@@ -11,6 +11,43 @@ in the historical `ChangeLog` file of the 1.x repository and is not continued he
 
 ## [Unreleased]
 
+## [2.1.0] — 2026-12-07 (2026120701)
+
+### Added — Moodle 5.3 LTS support
+`$plugin->supported` is now `[405, 503]`. Moodle 5.3 is an ordinary blocking
+entry in both CI workflows (PHPUnit on PostgreSQL 17 / PHP 8.3 and on MariaDB
+11.4 / PHP 8.4, Behat on MariaDB 11.4) and in the Playwright workflow, which now
+runs on 4.5 and 5.3. 5.3 refuses to install on PostgreSQL 16 or MariaDB 10.11,
+so the database images come from the matrix; the 4.5–5.2 cells keep the versions
+they were proven on. Playwright follows 5.3's `public/` layout for the plugin
+path and the web root. The experimental jobs stay on Moodle `main`, now the
+release after 5.3.
+
+Verified locally on Moodle 5.3.2 (PHP 8.3, PostgreSQL 17): the full PHPUnit
+suite passes. Two things 5.3 deprecates were in the plugin's tests, not its
+code, and now use the current API where it exists:
+`course_delete_module()` → `core_courseformat\formatactions::cm()->delete()`
+(privacy test), `user_create_user()` → `\core\user::create_user()` (Playwright
+seed). PHPUnit 11 on 5.3 warns that doc-comment metadata (`@covers`) ends with
+PHPUnit 12; that is not an error today and stays as it is while Moodle 4.5
+(PHPUnit 9, no attributes) is supported.
+
+### Changed — Coveralls is fed by the existing test runs
+The first Coveralls workflow ran PHPUnit a second time just to measure it. It
+now runs no tests at all. Coverage is measured during the runs that happen
+anyway, in one canonical configuration each (Moodle 5.3), and kept as
+artefacts: PHPUnit (Clover), Jest (LCOV), and — new — the Behat and Playwright
+browser runs on the server side, recorded per request with pcov by
+`tests/coverage/prepend.php` and merged by `tests/coverage/merge.php`.
+`.github/workflows/coverage.yml` waits until every test workflow for a commit
+has finished successfully, downloads those reports and sends them to Coveralls
+as one build for that commit. It never runs for pull requests, publishes
+nothing when a test run failed, and sends one build per commit even when two
+workflows finish together. `tests/coverage/` is excluded from release archives.
+
+Jest now measures all of `js/src`, including modules no test imports, so the
+figure cannot rise by leaving files out.
+
 ### Security — report scope fails closed (ELA-01, MDL Shield finding 1)
 In separate-groups mode, a teacher without `moodle/site:accessallgroups` who
 belonged to no group of the activity saw **every** group's attempts — in the
@@ -47,10 +84,7 @@ the same question and required to agree; reverting the fix fails 2 of them);
 `tests/behat/report_groups.feature` (16 scenarios without JavaScript, reading
 the exported bytes, editing the URL by hand; on the previous code 6 fail).
 
-### Added — code coverage on Coveralls
-New workflow `.github/workflows/coverage.yml` runs PHPUnit once with pcov on
-every push (no schedule) and sends the Clover report to Coveralls; README shows
-the coverage badge next to the MDL Shield badge.
+README shows the Coveralls badge next to the MDL Shield badge.
 
 ### Fixed — the downloadable artefact was a ZIP inside a ZIP
 The plugin directory rejected an upload with "Zip archive should contain one

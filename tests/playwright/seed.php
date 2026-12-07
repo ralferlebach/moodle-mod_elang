@@ -34,6 +34,23 @@ require(__DIR__ . '/../../../../config.php');
 require_once($CFG->dirroot . '/course/modlib.php');
 require_once($CFG->dirroot . '/user/lib.php');
 
+/**
+ * Create a user through whichever API this Moodle offers.
+ *
+ * Moodle 5.3 moved user_create_user() to \core\user::create_user() and
+ * deprecated the function, which then prints a deprecation notice into the
+ * seed output. 4.5 to 5.2 have only the function.
+ *
+ * @param stdClass $user The new user record
+ * @return int The new user's id
+ */
+function elang_seed_create_user(stdClass $user): int {
+    if (method_exists(\core\user::class, 'create_user')) {
+        return \core\user::create_user($user, true, false);
+    }
+    return user_create_user($user, true, false);
+}
+
 global $CFG, $DB;
 
 $admin = get_admin();
@@ -259,7 +276,7 @@ if (!$user) {
         'lastname' => 'Author',
         'password' => $password,
     ];
-    $userid = user_create_user($newuser, true, false);
+    $userid = elang_seed_create_user($newuser);
     $user = $DB->get_record('user', ['id' => $userid], '*', MUST_EXIST);
 }
 
@@ -288,7 +305,7 @@ if (!$student) {
     ];
     $student = $DB->get_record(
         'user',
-        ['id' => user_create_user($newstudent, true, false)],
+        ['id' => elang_seed_create_user($newstudent)],
         '*',
         MUST_EXIST
     );

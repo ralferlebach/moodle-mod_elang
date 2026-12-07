@@ -20,13 +20,14 @@ Requirements
 ------------
 
 This plugin requires Moodle 4.5+ (2024100700) and is declared as supported on
-Moodle 4.5 LTS through 5.2 (`$plugin->supported = [405, 502]`). Moodle main is
+Moodle 4.5 LTS through 5.3 LTS (`$plugin->supported = [405, 503]`). Moodle main is
 exercised in non-blocking CI jobs as an early warning; that is not a support
 claim.
 
-It is developed and supported on Moodle 4.5 LTS through Moodle 5.2, on PHP 8.1 to
-8.4, with PostgreSQL and MariaDB/MySQL. The upcoming Moodle 5.3 is additionally
-exercised in continuous integration.
+It is developed and supported on Moodle 4.5 LTS through Moodle 5.3 LTS, on PHP 8.1
+to 8.4, with PostgreSQL and MariaDB/MySQL, within the bounds each Moodle release
+sets itself. Moodle 5.3 requires PHP 8.3 or later, PostgreSQL 17 or later and
+MariaDB 11.4 or later.
 
 
 Motivation for this plugin

@@ -491,7 +491,13 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->assertSame(1, $DB->count_records('elang_attempt', ['id' => $this->attemptid]));
         $this->assertGreaterThan(0, $DB->count_records('elang_response', ['attemptid' => $this->attemptid]));
 
-        course_delete_module((int) $this->cm->id);
+        // Moodle 5.2 moved module deletion to the course format actions and
+        // deprecated course_delete_module(); 4.5 to 5.1 only have the function.
+        if (method_exists(\core_courseformat\local\cmactions::class, 'delete')) {
+            \core_courseformat\formatactions::cm((int) $this->cm->course)->delete((int) $this->cm->id);
+        } else {
+            course_delete_module((int) $this->cm->id);
+        }
 
         $this->assertSame(0, $DB->count_records('elang_attempt', ['id' => $this->attemptid]));
         $this->assertSame(0, $DB->count_records('elang_response', ['attemptid' => $this->attemptid]));

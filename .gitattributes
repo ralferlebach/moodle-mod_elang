@@ -41,3 +41,7 @@ lang/en/      -export-ignore
 # is supposed to prove cannot happen. They belong to the checkout, not to a
 # site: about 58 KB that no installation would ever read.
 tests/fixtures/media/ export-ignore
+
+# CI-only coverage tooling (pcov request recorder, report merger, path
+# helpers). It runs in the CI web server and on the runner, never on a site.
+tests/coverage/ export-ignore

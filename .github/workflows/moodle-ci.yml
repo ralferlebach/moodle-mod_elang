@@ -3,22 +3,30 @@
 #
 # Triggered on push / PR to any branch EXCEPT main (dev workflow).
 #
-# Officially supported: Moodle 4.5 LTS … 5.2, PHP 8.1 … 8.4 — the range
-# version.php declares in $plugin->supported. Moodle main (5.3-to-be) runs in
-# the experimental jobs only and is not a support claim; it will not be called
-# 5.3 LTS here until it is released and declared.
+# Officially supported: Moodle 4.5 LTS … 5.3 LTS, PHP 8.1 … 8.4 — the range
+# version.php declares in $plugin->supported. Moodle main (the release after
+# 5.3) runs in the experimental jobs only and is not a support claim.
 #
 # The matrix deliberately samples that range instead of forming the full cross
-# product, and it respects the per-release PHP bounds:
+# product, and it respects the per-release PHP and database bounds:
 #   Moodle 4.5 → PHP 8.1 – 8.3   (minimum 8.1)
 #   Moodle 5.0 → PHP 8.2 – 8.3   (minimum 8.2)
 #   Moodle 5.2 → PHP 8.3 – 8.4   (minimum 8.3)
-#   Moodle 5.3 → PHP 8.3 – 8.4   (not released yet, built from `main`)
+#   Moodle 5.3 → PHP 8.3 – 8.4   (minimum 8.3; PostgreSQL 17+, MariaDB 11.4+)
+# The database images therefore come from the matrix: 5.3 refuses to install
+# on PostgreSQL 16 or MariaDB 10.11, and the older releases keep the versions
+# they have been proven against.
 #
-# Moodle 5.3 is still under active development, and testing against `main`
-# genuinely can and does surface Moodle-side debugging()/deprecation output
-# that has nothing to do with this plugin — moodle-plugin-ci's own install
-# step treats any such output as a hard failure (see MoodleProcess.php in
+# Code coverage: exactly one PHPUnit cell and one Behat cell (both Moodle 5.3)
+# record coverage, and the Jest run in lint-js does. Each keeps its report as
+# an artefact named coverage-*; .github/workflows/coverage.yml collects them
+# after the run and sends one combined report to Coveralls. No test runs twice
+# for coverage, and identical matrix cells are not counted twice.
+#
+# Moodle main is under active development, and testing against it genuinely
+# can and does surface Moodle-side debugging()/deprecation output that has
+# nothing to do with this plugin — moodle-plugin-ci's own install step treats
+# any such output as a hard failure (see MoodleProcess.php in
 # moodlehq/moodle-plugin-ci). `main` is therefore tested in its OWN dedicated
 # jobs (phpunit-experimental, behat-experimental) rather than as an extra
 # matrix entry inside the blocking phpunit/behat jobs.
@@ -33,10 +41,11 @@
 # fail, which is why every step below in the *-experimental jobs sets it
 # individually instead of relying on a single job-level setting.
 #
-# After Moodle 5.3 is released (5 October 2026): replace `main` with
-# MOODLE_503_STABLE in the experimental jobs below, remove the per-step
-# continue-on-error, and fold them back into the regular phpunit/behat jobs'
-# matrices as ordinary blocking entries.
+# Moodle 5.3 was released on 5 October 2026 and is now an ordinary blocking
+# entry in the phpunit/behat matrices. The experimental jobs moved on to
+# `main`, the next release. When that one is released, do the same again: add
+# its stable branch to the blocking matrices and keep the experimental jobs on
+# `main`.
 #
 # The plugin has NO external plugin dependencies.
 ##############################################################################
@@ -296,8 +305,21 @@ jobs:
 
       - name: Jest – editor unit tests
         if: ${{ always() }}
-        run: set -o pipefail; npm test 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/jest.log"
+        run: set -o pipefail; npm test -- --coverage 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/jest.log"
         working-directory: ${{ github.workspace }}/plugin
+
+      - name: Keep the Jest coverage report
+        if: ${{ always() }}
+        run: bash plugin/tests/coverage/keep.sh jest plugin/coverage/lcov.info
+
+      - name: Upload the Jest coverage report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-jest
+          path: coverage-out
+          retention-days: 7
+          if-no-files-found: error
 
       - name: The committed React bundle must be reproducible
         if: ${{ always() }}
@@ -362,18 +384,25 @@ jobs:
           - { moodle: MOODLE_501_STABLE, php: '8.3', db: { engine: pgsql,   type: pgsql,   port: 5432, user: moodle, pass: moodle } }
           - { moodle: MOODLE_502_STABLE, php: '8.3', db: { engine: pgsql,   type: pgsql,   port: 5432, user: moodle, pass: moodle } }
           - { moodle: MOODLE_502_STABLE, php: '8.4', db: { engine: mariadb, type: mariadb, port: 3306, user: root,   pass: root   } }
+          # 5.3 LTS needs PostgreSQL 17+ / MariaDB 11.4+. The PostgreSQL cell is
+          # the one canonical coverage run for PHPUnit.
+          - { moodle: MOODLE_503_STABLE, php: '8.3', pgimage: 'postgres:17', coverage: true, db: { engine: pgsql,   type: pgsql,   port: 5432, user: moodle, pass: moodle } }
+          - { moodle: MOODLE_503_STABLE, php: '8.4', mariaimage: 'mariadb:11.4', db: { engine: mariadb, type: mariadb, port: 3306, user: root,   pass: root   } }
 
     services:
       mariadb:
-        image: mariadb:10.11
+        image: ${{ matrix.mariaimage || 'mariadb:10.11' }}
         env:
           MYSQL_ROOT_PASSWORD: root
         ports: ['3306:3306']
+        # healthcheck.sh ships in current MariaDB images and is the only probe
+        # MariaDB 11 has left (its mysql* aliases are gone); the fallback keeps
+        # an older 10.11 image working should it lack the script.
         options: >-
-          --health-cmd="mysqladmin ping --silent"
+          --health-cmd="healthcheck.sh --connect --innodb_initialized || mysqladmin ping --silent"
           --health-interval=10s --health-retries=10
       pgsql:
-        image: postgres:16
+        image: ${{ matrix.pgimage || 'postgres:16' }}
         env:
           POSTGRES_USER:     moodle
           POSTGRES_PASSWORD: moodle
@@ -393,7 +422,7 @@ jobs:
           php-version: ${{ matrix.php }}
           extensions: mbstring, pdo, pdo_mysql, pdo_pgsql, gd, xml, zip, intl, sodium
           ini-values: max_input_vars=5000
-          coverage: none
+          coverage: ${{ matrix.coverage && 'pcov' || 'none' }}
 
       - name: Prepare log directory
         run: mkdir -p ci-logs
@@ -434,7 +463,27 @@ jobs:
 
       - name: PHPUnit – all tests
         if: ${{ always() }}
-        run: set -o pipefail; moodle-plugin-ci phpunit --fail-on-warning --testdox 2>&1 | tee ci-logs/phpunit.log
+        run: |
+          set -o pipefail
+          args=(--fail-on-warning --testdox)
+          # One canonical cell measures coverage; the others run unchanged.
+          if [ "${{ matrix.coverage }}" = "true" ]; then
+            args+=(--coverage-pcov --coverage-clover)
+          fi
+          moodle-plugin-ci phpunit "${args[@]}" 2>&1 | tee ci-logs/phpunit.log
+
+      - name: Keep the PHPUnit coverage report
+        if: ${{ always() && matrix.coverage }}
+        run: bash plugin/tests/coverage/keep.sh phpunit coverage.xml
+
+      - name: Upload the PHPUnit coverage report
+        if: ${{ always() && matrix.coverage }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-phpunit
+          path: coverage-out
+          retention-days: 7
+          if-no-files-found: error
 
       - name: Collect diagnostics
         if: ${{ always() }}
@@ -458,7 +507,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # ── 3. Behat (blocking — Moodle 4.5, 5.2 only) ───────────────────────────
+  # ── 3. Behat (blocking — Moodle 4.5, 5.1, 5.2, 5.3) ───────────────────────
   behat:
     name: "Behat (${{ matrix.moodle }} / PHP ${{ matrix.php }} / Chrome)"
     runs-on: ubuntu-24.04
@@ -467,21 +516,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # The two ends of the declared range, plus 5.1 in the middle: the
-          # supported span is 4.5 to 5.2, and a version inside it that no
+          # The two ends of the declared range, plus 5.1 and 5.2 in between: the
+          # supported span is 4.5 to 5.3, and a version inside it that no
           # browser test ever touched is a claim rather than a result.
           - { moodle: MOODLE_405_STABLE, php: '8.3' }
           - { moodle: MOODLE_501_STABLE, php: '8.3' }
           - { moodle: MOODLE_502_STABLE, php: '8.3' }
+          # 5.3 LTS needs MariaDB 11.4+. This cell also records which plugin
+          # lines the browser scenarios reach on the server (coverage).
+          - { moodle: MOODLE_503_STABLE, php: '8.3', mariaimage: 'mariadb:11.4', coverage: true }
 
     services:
       mariadb:
-        image: mariadb:10.11
+        image: ${{ matrix.mariaimage || 'mariadb:10.11' }}
         env:
           MYSQL_ROOT_PASSWORD: root
         ports: ['3306:3306']
         options: >-
-          --health-cmd="mysqladmin ping --silent"
+          --health-cmd="healthcheck.sh --connect --innodb_initialized || mysqladmin ping --silent"
           --health-interval=10s --health-retries=10
 
     steps:
@@ -493,8 +545,11 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           extensions: mbstring, pdo, pdo_mysql, gd, xml, zip, intl, sodium
-          ini-values: max_input_vars=5000
-          coverage: none
+          # In the coverage cell the web server loads tests/coverage/prepend.php
+          # before every request; it records plugin lines with pcov and is
+          # inert anywhere but in the PHP built-in web server.
+          ini-values: ${{ matrix.coverage && format('max_input_vars=5000, pcov.enabled=1, pcov.directory={0}/moodle, auto_prepend_file={0}/plugin/tests/coverage/prepend.php', github.workspace) || 'max_input_vars=5000' }}
+          coverage: ${{ matrix.coverage && 'pcov' || 'none' }}
 
       - name: Prepare log directory
         run: mkdir -p ci-logs
@@ -563,11 +618,33 @@ jobs:
         if: ${{ always() }}
         run: |
           set -o pipefail
+          if [ "${{ matrix.coverage }}" = "true" ]; then
+            # Read by tests/coverage/prepend.php inside the web server that
+            # moodle-plugin-ci starts; it inherits this environment.
+            export ELANG_COVERAGE_DIR="$RUNNER_TEMP/coverage-behat"
+            export ELANG_COVERAGE_PLUGINDIR="$(bash plugin/tests/coverage/plugindir.sh)"
+            mkdir -p "$ELANG_COVERAGE_DIR"
+          fi
           moodle-plugin-ci behat \
             --profile chrome \
             --tags "@mod_elang&&~@broken" \
             --start-servers \
             --dump 2>&1 | tee ci-logs/behat.log
+
+      - name: Keep the Behat coverage report
+        if: ${{ always() && matrix.coverage }}
+        run: |
+          php plugin/tests/coverage/merge.php "$RUNNER_TEMP/coverage-behat" behat.lcov
+          bash plugin/tests/coverage/keep.sh behat behat.lcov
+
+      - name: Upload the Behat coverage report
+        if: ${{ always() && matrix.coverage }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-behat
+          path: coverage-out
+          retention-days: 7
+          if-no-files-found: error
 
       - name: Collect diagnostics and Behat failure dumps
         if: ${{ always() }}
@@ -604,22 +681,22 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # ── 4. PHPUnit against Moodle main (non-blocking — see header note) ─────
+  # ── 4. PHPUnit against Moodle main, the release after 5.3 (non-blocking) ─
   phpunit-experimental:
     name: "PHPUnit (main / PHP 8.4 / pgsql, experimental)"
     runs-on: ubuntu-24.04
     needs: [lint-php]
 
     services:
-      # PostgreSQL 17, not 16 as the blocking jobs use: Moodle main (5.3)
-      # raised its minimum to 17 and refuses to install on 16 with
+      # PostgreSQL 17, as for the blocking 5.3 cells: Moodle 5.3 raised its
+      # minimum to 17, main keeps it, and both refuse to install on 16 with
       # "[System] version 17 is required and you are running 16.15". That is
-      # what actually failed this job — not the plugin, and not the install
+      # what once failed this job — not the plugin, and not the install
       # arguments, whose usage text moodle-plugin-ci prints after any install
       # error and which reads misleadingly like a bad option.
       #
-      # The blocking jobs stay on 16 deliberately: 4.5 and 5.2 are supported
-      # against it and that coverage is proven green.
+      # The blocking 4.5–5.2 cells stay on 16 deliberately: they are supported
+      # against it and that is proven green.
       pgsql:
         image: postgres:17
         env:
@@ -680,18 +757,18 @@ jobs:
         continue-on-error: true
         run: moodle-plugin-ci phpunit --fail-on-warning
 
-  # ── 5. Behat against Moodle main (non-blocking — see header note) ───────
+  # ── 5. Behat against Moodle main, the release after 5.3 (non-blocking) ──
   behat-experimental:
     name: "Behat (main / PHP 8.4 / Chrome, experimental)"
     runs-on: ubuntu-24.04
     needs: [lint-php, lint-js]
 
     services:
-      # MariaDB 11.4, not 10.11: Moodle main (5.3) raised its minimum and
-      # refuses to install on the older one with "[System] version 11.4.0 is
-      # required and you are running 10.11.19". The same class of failure the
-      # experimental PHPUnit job had with PostgreSQL 16 against a required 17.
-      # The blocking jobs stay on their proven versions.
+      # MariaDB 11.4, not 10.11: Moodle 5.3 raised its minimum, main keeps it,
+      # and both refuse to install on the older one with "[System] version
+      # 11.4.0 is required and you are running 10.11.19". The same class of
+      # failure the experimental PHPUnit job had with PostgreSQL 16 against a
+      # required 17. The blocking 4.5–5.2 cells stay on their proven versions.
       #
       # The health check is MariaDB's own healthcheck.sh, not `mysqladmin ping`
       # as the 10.11 services use. MariaDB 11 dropped the mysql* command
@@ -852,7 +929,7 @@ jobs:
         run: |
           result="${{ needs.lint-php.result }}-${{ needs.lint-js.result }}-${{ needs.phpunit.result }}-${{ needs.behat.result }}-${{ needs.stale-files.result }}"
           if [[ "$result" == "success-success-success-success-success" ]]; then
-            echo "All blocking CI jobs passed. (main/5.3-dev results are informational only — see the phpunit-experimental / behat-experimental jobs.)"
+            echo "All blocking CI jobs passed. (Moodle main results are informational only — see the phpunit-experimental / behat-experimental jobs.)"
           else
             echo "CI result: $result – one or more blocking jobs failed or were cancelled."
             echo "lint-php:    ${{ needs.lint-php.result }}"

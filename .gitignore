@@ -32,7 +32,7 @@ moodle/
 # PHPUnit / coverage
 .phpunit.result.cache
 .phpunit.cache/
-coverage/
+/coverage/
 *.clover
 
 # Behat screenshots

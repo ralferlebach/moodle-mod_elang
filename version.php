@@ -25,18 +25,19 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component    = 'mod_elang';
-$plugin->version      = 2026120700;
+$plugin->version      = 2026120701;
 
 // Moodle 4.5.0 LTS — hard minimum. The plugin runs on PHP 8.1 (Moodle 4.5)
 // through PHP 8.4 (Moodle 5.2+), so no language feature above PHP 8.1 may be used.
 $plugin->requires     = 2024100700;
 
-// Supported and validated from Moodle 4.5 LTS through 5.2. Moodle 5.3 is not yet
-// stable, so it is not declared here; it is exercised in CI against its
-// development branch and the upper bound will be raised once 5.3 is released.
-$plugin->supported    = [405, 502];
+// Supported from Moodle 4.5 LTS through 5.3 LTS. Every release in this range is
+// installed and tested in blocking CI jobs; 5.3 needs PHP 8.3+, PostgreSQL 17+
+// or MariaDB 11.4+, so its jobs run on those. Moodle main (the next release) is
+// exercised in non-blocking CI jobs only and is not declared here.
+$plugin->supported    = [405, 503];
 $plugin->maturity     = MATURITY_STABLE;
-$plugin->release      = '2.0.0';
+$plugin->release      = '2.1.0';
 
 // No external plugin dependencies. Optional integrations (AI subsystem, OAuth 2
 // services, file converters, ffmpeg) are detected at runtime and are never required.

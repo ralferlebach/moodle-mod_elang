@@ -462,6 +462,7 @@ $string['report_noattempts'] = 'Hišće žane pospyty.';
 $string['report_nogaps'] = 'Wersija, na kotrejž bu tutón pospyt wuwjedźeny, žane prózdne městna nima.';
 $string['report_nomatchingattempts'] = 'Žadyn pospyt tutym filtram njewotpowěduje.';
 $string['report_noresponse'] = 'Bjez wotmołwy';
+$string['report_noscope'] = 'W tutej aktiwiće njejsće čłon žaneje skupiny, kotrejež pospyty móžeće widźeć. Tohodla so žane pospyty njepokazuja.';
 $string['report_response'] = 'Wotmołwa';
 $string['report_result'] = 'Wuslědk';
 $string['report_result_empty'] = 'Prózdna';

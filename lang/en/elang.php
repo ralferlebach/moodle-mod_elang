@@ -416,6 +416,7 @@ $string['report_noattempts'] = 'No attempts yet.';
 $string['report_nogaps'] = 'The version this attempt was taken on has no gaps.';
 $string['report_nomatchingattempts'] = 'No attempt matches these filters.';
 $string['report_noresponse'] = 'Not answered';
+$string['report_noscope'] = 'You are not a member of any group whose attempts you may see in this activity, so no attempts are shown.';
 $string['report_response'] = 'Response';
 $string['report_result'] = 'Result';
 $string['report_result_empty'] = 'Empty';

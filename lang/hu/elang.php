@@ -436,6 +436,7 @@ $string['report_noattempts'] = 'Még nincsenek kísérletek.';
 $string['report_nogaps'] = 'Annak a változatnak, amelyen ez a kísérlet készült, nincsenek kihagyásai.';
 $string['report_nomatchingattempts'] = 'Egyetlen kísérlet sem felel meg ezeknek a szűrőknek.';
 $string['report_noresponse'] = 'Nincs válasz';
+$string['report_noscope'] = 'Ebben a tevékenységben nem tagja egyetlen olyan csoportnak sem, amelynek a kísérleteit láthatja, ezért nem jelennek meg kísérletek.';
 $string['report_response'] = 'Válasz';
 $string['report_result'] = 'Eredmény';
 $string['report_result_empty'] = 'Üres';

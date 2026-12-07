@@ -439,6 +439,7 @@ $string['report_noattempts'] = 'Brak podejść.';
 $string['report_nogaps'] = 'Wersja, w której wykonano to podejście, nie ma luk.';
 $string['report_nomatchingattempts'] = 'Żadne podejście nie pasuje do tych filtrów.';
 $string['report_noresponse'] = 'Bez odpowiedzi';
+$string['report_noscope'] = 'W tej aktywności nie należysz do żadnej grupy, której podejścia możesz zobaczyć, dlatego nie są wyświetlane żadne podejścia.';
 $string['report_response'] = 'Odpowiedź';
 $string['report_result'] = 'Wynik';
 $string['report_result_empty'] = 'Pusta';

@@ -437,6 +437,7 @@ $string['report_noattempts'] = 'Zatím žádné pokusy.';
 $string['report_nogaps'] = 'Verze, ve které byl tento pokus proveden, nemá mezery.';
 $string['report_nomatchingattempts'] = 'Těmto filtrům neodpovídá žádný pokus.';
 $string['report_noresponse'] = 'Nezodpovězeno';
+$string['report_noscope'] = 'V této činnosti nejste členem žádné skupiny, jejíž pokusy smíte vidět, proto se nezobrazují žádné pokusy.';
 $string['report_response'] = 'Odpověď';
 $string['report_result'] = 'Výsledek';
 $string['report_result_empty'] = 'Prázdná';

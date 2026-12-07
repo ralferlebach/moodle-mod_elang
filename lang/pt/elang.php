@@ -435,6 +435,7 @@ $string['report_noattempts'] = 'Ainda não há tentativas.';
 $string['report_nogaps'] = 'A versão em que esta tentativa foi feita não tem lacunas.';
 $string['report_nomatchingattempts'] = 'Nenhuma tentativa corresponde a estes filtros.';
 $string['report_noresponse'] = 'Sem resposta';
+$string['report_noscope'] = 'Não é membro de nenhum grupo cujas tentativas possa ver nesta atividade, por isso não é apresentada nenhuma tentativa.';
 $string['report_response'] = 'Resposta';
 $string['report_result'] = 'Resultado';
 $string['report_result_empty'] = 'Vazia';

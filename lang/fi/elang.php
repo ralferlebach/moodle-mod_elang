@@ -436,6 +436,7 @@ $string['report_noattempts'] = 'Ei vielä yrityksiä.';
 $string['report_nogaps'] = 'Versiossa, johon tämä yritys tehtiin, ei ole aukkoja.';
 $string['report_nomatchingattempts'] = 'Yksikään yritys ei vastaa näitä suodattimia.';
 $string['report_noresponse'] = 'Ei vastausta';
+$string['report_noscope'] = 'Et ole tässä aktiviteetissa minkään sellaisen ryhmän jäsen, jonka yrityksiä saat nähdä, joten yrityksiä ei näytetä.';
 $string['report_response'] = 'Vastaus';
 $string['report_result'] = 'Tulos';
 $string['report_result_empty'] = 'Tyhjä';

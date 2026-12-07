@@ -86,11 +86,11 @@ final class attempt_report {
     }
 
     /**
-     * List the attempts for an activity, optionally restricted to one group and
-     * to a set of filters, sorted and paged.
+     * List the attempts for an activity within the caller's scope, optionally
+     * narrowed by a set of filters, sorted and paged.
      *
      * @param int $elangid The activity id
-     * @param int $groupid Only attempts by members of this group, or 0 for all
+     * @param report_scope $scope Whose attempts the caller may see
      * @param int $page The zero-based page to return
      * @param int $perpage The page size, or 0 to return every attempt unpaged
      * @param array $filters Filters as accepted by clean_filters()
@@ -100,7 +100,7 @@ final class attempt_report {
      */
     public function list_for_activity(
         int $elangid,
-        int $groupid = 0,
+        report_scope $scope,
         int $page = 0,
         int $perpage = 0,
         array $filters = [],
@@ -109,7 +109,7 @@ final class attempt_report {
     ): array {
         global $DB;
 
-        [$from, $where, $params] = $this->build_list_query($elangid, $groupid, $filters);
+        [$from, $where, $params] = $this->build_list_query($elangid, $scope, $filters);
 
         $usernamefields = \core_user\fields::for_name()->get_sql('u', false, '', '', false)->selects;
         $sql = "SELECT a.*, {$usernamefields} FROM $from WHERE $where ORDER BY " . $this->order_by($sort, $direction);
@@ -167,14 +167,14 @@ final class attempt_report {
      * as the listing, so a paged list and its total can never disagree.
      *
      * @param int $elangid The activity id
-     * @param int $groupid Only attempts by members of this group, or 0 for all
+     * @param report_scope $scope Whose attempts the caller may see
      * @param array $filters Filters as accepted by clean_filters()
      * @return int The total number of matching attempts
      */
-    public function count_for_activity(int $elangid, int $groupid = 0, array $filters = []): int {
+    public function count_for_activity(int $elangid, report_scope $scope, array $filters = []): int {
         global $DB;
 
-        [$from, $where, $params] = $this->build_list_query($elangid, $groupid, $filters);
+        [$from, $where, $params] = $this->build_list_query($elangid, $scope, $filters);
 
         return (int) $DB->count_records_sql("SELECT COUNT(1) FROM $from WHERE $where", $params);
     }
@@ -187,14 +187,14 @@ final class attempt_report {
      * query rather than one per attempt.
      *
      * @param int $elangid The activity id
-     * @param int $groupid Only attempts by members of this group, or 0 for all
+     * @param report_scope $scope Whose attempts the caller may see
      * @param array $filters Filters as accepted by clean_filters()
      * @return array total, finished, averagescore (of finished attempts) and hinted counts
      */
-    public function aggregate_for_activity(int $elangid, int $groupid = 0, array $filters = []): array {
+    public function aggregate_for_activity(int $elangid, report_scope $scope, array $filters = []): array {
         global $DB;
 
-        [$from, $where, $params] = $this->build_list_query($elangid, $groupid, $filters);
+        [$from, $where, $params] = $this->build_list_query($elangid, $scope, $filters);
 
         $sql = "SELECT COUNT(1) AS total,
                        SUM(CASE WHEN a.state = 'finished' THEN 1 ELSE 0 END) AS finished,
@@ -235,13 +235,13 @@ final class attempt_report {
      * return nothing.
      *
      * @param int $elangid The activity id
-     * @param int $groupid Only members of this group, or 0 for all
+     * @param report_scope $scope Whose attempts the caller may see
      * @return array User id => full name, sorted by name
      */
-    public function filter_users(int $elangid, int $groupid = 0): array {
+    public function filter_users(int $elangid, report_scope $scope): array {
         global $DB;
 
-        [$from, $where, $params] = $this->build_list_query($elangid, $groupid);
+        [$from, $where, $params] = $this->build_list_query($elangid, $scope);
 
         $usernamefields = \core_user\fields::for_name()->get_sql('u', false, '', '', false)->selects;
         $sql = "SELECT DISTINCT a.userid, {$usernamefields} FROM $from WHERE $where";
@@ -262,12 +262,20 @@ final class attempt_report {
      * Build the shared FROM and WHERE for the listing, the count and the
      * aggregate, so all three describe the same set of attempts.
      *
+     * The scope is applied here and nowhere else, so no report surface can
+     * apply it differently. A scope that shows nobody becomes a WHERE that
+     * matches nothing — the query still runs, and returns the same empty shape
+     * as an activity without attempts, so no caller needs a special case to
+     * stay safe.
+     *
      * @param int $elangid The activity id
-     * @param int $groupid Only attempts by members of this group, or 0 for all
+     * @param report_scope $scope Whose attempts the caller may see
      * @param array $filters Filters as accepted by clean_filters()
      * @return array{0: string, 1: string, 2: array} The FROM, the WHERE and their params
      */
-    private function build_list_query(int $elangid, int $groupid = 0, array $filters = []): array {
+    private function build_list_query(int $elangid, report_scope $scope, array $filters = []): array {
+        global $DB;
+
         $params = ['elangid' => $elangid];
         $where = ['a.elangid = :elangid'];
 
@@ -277,10 +285,14 @@ final class attempt_report {
         $from = "{elang_attempt} a
             LEFT JOIN {user} u ON u.id = a.userid";
 
-        if ($groupid > 0) {
-            $from .= "\n                 JOIN {groups_members} gm ON gm.userid = a.userid";
-            $where[] = 'gm.groupid = :groupid';
-            $params['groupid'] = $groupid;
+        if ($scope->is_none()) {
+            $where[] = '1 = 0';
+        } else if (!$scope->is_all()) {
+            // EXISTS rather than a JOIN: a learner in two of the listed groups
+            // must still be one row per attempt, not two.
+            [$insql, $inparams] = $DB->get_in_or_equal($scope->group_ids(), SQL_PARAMS_NAMED, 'scopegroup');
+            $where[] = "EXISTS (SELECT 1 FROM {groups_members} gm WHERE gm.userid = a.userid AND gm.groupid $insql)";
+            $params += $inparams;
         }
 
         $filters = self::clean_filters($filters);
@@ -339,7 +351,7 @@ final class attempt_report {
      * mod/elang:exportreports capability check.
      *
      * @param int $elangid The activity id
-     * @param int $groupid Only attempts by members of this group, or 0 for all
+     * @param report_scope $scope Whose attempts the caller may see
      * @param array $filters Filters as accepted by clean_filters()
      * @param string $sort A key of SORT_COLUMNS, or an empty string for the default order
      * @param string $direction ASC or DESC
@@ -347,7 +359,7 @@ final class attempt_report {
      */
     public function export_rows(
         int $elangid,
-        int $groupid = 0,
+        report_scope $scope,
         array $filters = [],
         string $sort = '',
         string $direction = 'DESC'
@@ -358,7 +370,7 @@ final class attempt_report {
         // filters on screen would quietly hand out more than the teacher was
         // looking at, which in separate-groups mode is a disclosure and
         // everywhere else is a surprise.
-        [$from, $where, $params] = $this->build_list_query($elangid, $groupid, $filters);
+        [$from, $where, $params] = $this->build_list_query($elangid, $scope, $filters);
 
         // Streamed rather than materialised: the export must not grow in memory
         // with the whole attempt history of a large activity. The user record is
@@ -367,7 +379,7 @@ final class attempt_report {
         $usernamefields = \core_user\fields::for_name()->get_sql('u', false, '', '', false)->selects;
 
         $sql = "SELECT a.id, a.userid, a.attemptnumber, a.state, a.score, a.answeredgaps,
-                       a.correctgaps, a.exactgaps, a.hintedgaps, a.timefinish, {$usernamefields}
+                       a.correctgaps, a.exactgaps, a.hintedgaps, a.timefinish, u.id AS userrecordid, {$usernamefields}
                   FROM $from
                  WHERE $where
               ORDER BY " . $this->order_by($sort, $direction);
@@ -376,7 +388,10 @@ final class attempt_report {
         try {
             foreach ($recordset as $record) {
                 yield [
-                    'user' => empty($record->id) ? (string) $record->userid : fullname($record),
+                    // The attempt id is always set; whether the learner's
+                    // user record still exists is what decides between a name
+                    // and the bare id.
+                    'user' => empty($record->userrecordid) ? (string) $record->userid : fullname($record),
                     'attemptnumber' => (int) $record->attemptnumber,
                     'state' => $record->state,
                     'score' => format_float((float) $record->score, 5),

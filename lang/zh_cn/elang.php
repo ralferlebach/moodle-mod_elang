@@ -436,6 +436,7 @@ $string['report_noattempts'] = '还没有尝试。';
 $string['report_nogaps'] = '本次尝试所用的版本没有空格。';
 $string['report_nomatchingattempts'] = '没有符合这些筛选条件的尝试。';
 $string['report_noresponse'] = '未作答';
+$string['report_noscope'] = '你不属于此活动中任何你有权查看其尝试的小组，因此不显示任何尝试。';
 $string['report_response'] = '答案';
 $string['report_result'] = '结果';
 $string['report_result_empty'] = '留空';

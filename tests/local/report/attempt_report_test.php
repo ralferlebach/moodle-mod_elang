@@ -88,7 +88,7 @@ final class attempt_report_test extends \advanced_testcase {
 
         $report = new attempt_report();
 
-        $list = $report->list_for_activity((int) $elang->id);
+        $list = $report->list_for_activity((int) $elang->id, report_scope::all());
         $this->assertCount(1, $list);
         $this->assertSame((int) $attempt->id, $list[0]['attemptid']);
         $this->assertSame((int) $student->id, $list[0]['userid']);
@@ -122,7 +122,7 @@ final class attempt_report_test extends \advanced_testcase {
         $generator = $this->getDataGenerator()->get_plugin_generator('mod_elang');
         $elang = $generator->create_instance(['course' => $course->id]);
 
-        $this->assertSame([], (new attempt_report())->list_for_activity((int) $elang->id));
+        $this->assertSame([], (new attempt_report())->list_for_activity((int) $elang->id, report_scope::all()));
     }
 
     /**
@@ -140,9 +140,9 @@ final class attempt_report_test extends \advanced_testcase {
         $this->getDataGenerator()->create_group_member(['groupid' => $group->id, 'userid' => $insider->id]);
 
         [$elang, $report] = $this->activity_attempted_by($course, $insider, $outsider);
-        $this->assertCount(2, $report->list_for_activity((int) $elang->id));
+        $this->assertCount(2, $report->list_for_activity((int) $elang->id, report_scope::all()));
 
-        $grouponly = $report->list_for_activity((int) $elang->id, (int) $group->id);
+        $grouponly = $report->list_for_activity((int) $elang->id, report_scope::groups([(int) $group->id]));
         $this->assertCount(1, $grouponly);
         $this->assertSame((int) $insider->id, $grouponly[0]['userid']);
     }
@@ -265,7 +265,7 @@ final class attempt_report_test extends \advanced_testcase {
         }
 
         $report = new attempt_report();
-        $rows = $report->export_rows((int) $elang->id);
+        $rows = $report->export_rows((int) $elang->id, report_scope::all());
 
         // A generator, not a materialised array.
         $this->assertInstanceOf(\Generator::class, $rows);
@@ -308,7 +308,7 @@ final class attempt_report_test extends \advanced_testcase {
         $this->assertArrayHasKey('score', $columns);
 
         // The export streams, so materialise it here for the assertions.
-        $rows = iterator_to_array($report->export_rows((int) $elang->id), false);
+        $rows = iterator_to_array($report->export_rows((int) $elang->id, report_scope::all()), false);
         $this->assertCount(1, $rows);
         $row = reset($rows);
         $this->assertSame(array_keys($columns), array_keys($row));
@@ -341,16 +341,16 @@ final class attempt_report_test extends \advanced_testcase {
         }
 
         $report = new attempt_report();
-        $this->assertSame(3, $report->count_for_activity((int) $elang->id));
+        $this->assertSame(3, $report->count_for_activity((int) $elang->id, report_scope::all()));
 
-        $firstpage = $report->list_for_activity((int) $elang->id, 0, 0, 2);
+        $firstpage = $report->list_for_activity((int) $elang->id, report_scope::all(), 0, 2);
         $this->assertCount(2, $firstpage);
 
-        $secondpage = $report->list_for_activity((int) $elang->id, 0, 1, 2);
+        $secondpage = $report->list_for_activity((int) $elang->id, report_scope::all(), 1, 2);
         $this->assertCount(1, $secondpage);
 
         // A perpage of 0 keeps the unpaged behaviour the export relies on.
-        $this->assertCount(3, $report->list_for_activity((int) $elang->id));
+        $this->assertCount(3, $report->list_for_activity((int) $elang->id, report_scope::all()));
     }
 
     /**
@@ -403,13 +403,13 @@ final class attempt_report_test extends \advanced_testcase {
         [$elang, , , ] = $this->make_filter_fixture();
         $report = new attempt_report();
 
-        $this->assertSame(3, $report->count_for_activity((int) $elang->id));
+        $this->assertSame(3, $report->count_for_activity((int) $elang->id, report_scope::all()));
 
-        $finished = $report->list_for_activity((int) $elang->id, 0, 0, 0, ['state' => 'finished']);
+        $finished = $report->list_for_activity((int) $elang->id, report_scope::all(), 0, 0, ['state' => 'finished']);
         $this->assertCount(2, $finished);
-        $this->assertSame(2, $report->count_for_activity((int) $elang->id, 0, ['state' => 'finished']));
+        $this->assertSame(2, $report->count_for_activity((int) $elang->id, report_scope::all(), ['state' => 'finished']));
 
-        $inprogress = $report->list_for_activity((int) $elang->id, 0, 0, 0, ['state' => 'inprogress']);
+        $inprogress = $report->list_for_activity((int) $elang->id, report_scope::all(), 0, 0, ['state' => 'inprogress']);
         $this->assertCount(1, $inprogress);
     }
 
@@ -424,7 +424,7 @@ final class attempt_report_test extends \advanced_testcase {
         [$elang, , , $users] = $this->make_filter_fixture();
         $report = new attempt_report();
 
-        $rows = $report->list_for_activity((int) $elang->id, 0, 0, 0, ['userid' => (int) $users['anna']->id]);
+        $rows = $report->list_for_activity((int) $elang->id, report_scope::all(), 0, 0, ['userid' => (int) $users['anna']->id]);
 
         $this->assertCount(1, $rows);
         $this->assertSame((int) $users['anna']->id, $rows[0]['userid']);
@@ -458,8 +458,8 @@ final class attempt_report_test extends \advanced_testcase {
         [$elang, , , ] = $this->make_filter_fixture();
         $report = new attempt_report();
 
-        $ascending = $report->list_for_activity((int) $elang->id, 0, 0, 0, [], 'user', 'ASC');
-        $descending = $report->list_for_activity((int) $elang->id, 0, 0, 0, [], 'user', 'DESC');
+        $ascending = $report->list_for_activity((int) $elang->id, report_scope::all(), 0, 0, [], 'user', 'ASC');
+        $descending = $report->list_for_activity((int) $elang->id, report_scope::all(), 0, 0, [], 'user', 'DESC');
 
         $this->assertSame('Aaltonen', substr($ascending[0]['fullname'], -8));
         $this->assertSame('Costa', substr($descending[0]['fullname'], -5));
@@ -481,8 +481,8 @@ final class attempt_report_test extends \advanced_testcase {
         [$elang, , , ] = $this->make_filter_fixture();
         $report = new attempt_report();
 
-        $default = $report->list_for_activity((int) $elang->id);
-        $bogus = $report->list_for_activity((int) $elang->id, 0, 0, 0, [], 'a.id; DROP TABLE', 'ASC');
+        $default = $report->list_for_activity((int) $elang->id, report_scope::all());
+        $bogus = $report->list_for_activity((int) $elang->id, report_scope::all(), 0, 0, [], 'a.id; DROP TABLE', 'ASC');
 
         $this->assertSame(array_column($default, 'attemptid'), array_column($bogus, 'attemptid'));
     }
@@ -498,7 +498,7 @@ final class attempt_report_test extends \advanced_testcase {
         [$elang, , , $users] = $this->make_filter_fixture();
         $report = new attempt_report();
 
-        $all = $report->aggregate_for_activity((int) $elang->id);
+        $all = $report->aggregate_for_activity((int) $elang->id, report_scope::all());
         $this->assertSame(3, $all['total']);
         $this->assertSame(2, $all['finished']);
         // Bruno took a hint; Anna and Carla did not.
@@ -506,11 +506,11 @@ final class attempt_report_test extends \advanced_testcase {
 
         // The average covers finished attempts only, so the one still in
         // progress cannot drag it down as a matter of timing.
-        $finished = $report->list_for_activity((int) $elang->id, 0, 0, 0, ['state' => 'finished']);
+        $finished = $report->list_for_activity((int) $elang->id, report_scope::all(), 0, 0, ['state' => 'finished']);
         $expected = array_sum(array_column($finished, 'score')) / 2;
         $this->assertEqualsWithDelta($expected, $all['averagescore'], 0.0001);
 
-        $onlyanna = $report->aggregate_for_activity((int) $elang->id, 0, ['userid' => (int) $users['anna']->id]);
+        $onlyanna = $report->aggregate_for_activity((int) $elang->id, report_scope::all(), ['userid' => (int) $users['anna']->id]);
         $this->assertSame(1, $onlyanna['total']);
         $this->assertSame(0, $onlyanna['hinted']);
     }
@@ -529,7 +529,7 @@ final class attempt_report_test extends \advanced_testcase {
         $generator = $this->getDataGenerator()->get_plugin_generator('mod_elang');
         $elang = $generator->create_instance(['course' => $course->id, 'language' => 'fr']);
 
-        $aggregate = (new attempt_report())->aggregate_for_activity((int) $elang->id);
+        $aggregate = (new attempt_report())->aggregate_for_activity((int) $elang->id, report_scope::all());
 
         $this->assertSame(0, $aggregate['total']);
         $this->assertSame(0, $aggregate['finished']);
@@ -548,7 +548,8 @@ final class attempt_report_test extends \advanced_testcase {
         [$elang, , , $users] = $this->make_filter_fixture();
         $report = new attempt_report();
 
-        $rows = iterator_to_array($report->export_rows((int) $elang->id, 0, ['userid' => (int) $users['anna']->id]));
+        $onlyanna = ['userid' => (int) $users['anna']->id];
+        $rows = iterator_to_array($report->export_rows((int) $elang->id, report_scope::all(), $onlyanna));
 
         $this->assertCount(1, $rows);
         $this->assertStringContainsString('Aaltonen', $rows[0]['user']);
@@ -589,17 +590,17 @@ final class attempt_report_test extends \advanced_testcase {
         [$elang, $report] = $this->activity_attempted_by($course, $insider, $outsider);
 
         // Scoped to one group: only that group's learner is offered.
-        $scoped = $report->filter_users((int) $elang->id, (int) $mine->id);
+        $scoped = $report->filter_users((int) $elang->id, report_scope::groups([(int) $mine->id]));
         $this->assertSame([(int) $insider->id], array_keys($scoped));
         $this->assertStringContainsString('Innen', reset($scoped));
 
         // The other group sees the other person, and only them.
-        $other = $report->filter_users((int) $elang->id, (int) $theirs->id);
+        $other = $report->filter_users((int) $elang->id, report_scope::groups([(int) $theirs->id]));
         $this->assertSame([(int) $outsider->id], array_keys($other));
 
         // Without a group restriction — no groups, or accessallgroups — both
         // are offered, which is the unchanged behaviour.
-        $all = $report->filter_users((int) $elang->id);
+        $all = $report->filter_users((int) $elang->id, report_scope::all());
         $this->assertCount(2, $all);
     }
 
@@ -625,12 +626,13 @@ final class attempt_report_test extends \advanced_testcase {
         [$elang, $report] = $this->activity_attempted_by($course, $insider, $outsider);
         $filters = ['userid' => (int) $outsider->id];
 
-        $this->assertCount(0, $report->list_for_activity((int) $elang->id, (int) $mine->id, 0, 0, $filters));
-        $this->assertSame(0, $report->count_for_activity((int) $elang->id, (int) $mine->id, $filters));
-        $this->assertSame(0, $report->aggregate_for_activity((int) $elang->id, (int) $mine->id, $filters)['total']);
+        $myscope = report_scope::groups([(int) $mine->id]);
+        $this->assertCount(0, $report->list_for_activity((int) $elang->id, $myscope, 0, 0, $filters));
+        $this->assertSame(0, $report->count_for_activity((int) $elang->id, $myscope, $filters));
+        $this->assertSame(0, $report->aggregate_for_activity((int) $elang->id, $myscope, $filters)['total']);
         $this->assertCount(
             0,
-            iterator_to_array($report->export_rows((int) $elang->id, (int) $mine->id, $filters))
+            iterator_to_array($report->export_rows((int) $elang->id, $myscope, $filters))
         );
     }
 }

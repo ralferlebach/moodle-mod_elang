@@ -439,6 +439,7 @@ $string['report_noattempts'] = '아직 시도가 없습니다.';
 $string['report_nogaps'] = '이 시도가 수행된 버전에는 빈칸이 없습니다.';
 $string['report_nomatchingattempts'] = '이 필터에 맞는 시도가 없습니다.';
 $string['report_noresponse'] = '답하지 않음';
+$string['report_noscope'] = '이 활동에서 시도를 볼 수 있는 그룹의 구성원이 아니므로 시도가 표시되지 않습니다.';
 $string['report_response'] = '답안';
 $string['report_result'] = '결과';
 $string['report_result_empty'] = '빈칸';

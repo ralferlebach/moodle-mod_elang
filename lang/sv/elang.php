@@ -429,6 +429,7 @@ $string['report_noattempts'] = 'Inga försök ännu.';
 $string['report_nogaps'] = 'Versionen som det här försöket gjordes på har inga luckor.';
 $string['report_nomatchingattempts'] = 'Inget försök matchar de här filtren.';
 $string['report_noresponse'] = 'Ej besvarad';
+$string['report_noscope'] = 'Du är inte medlem i någon grupp vars försök du får se i den här aktiviteten, så inga försök visas.';
 $string['report_response'] = 'Svar';
 $string['report_result'] = 'Resultat';
 $string['report_result_empty'] = 'Tomt';

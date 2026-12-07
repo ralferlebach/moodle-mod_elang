@@ -433,6 +433,7 @@ $string['report_noattempts'] = 'Todavía no hay intentos.';
 $string['report_nogaps'] = 'La versión sobre la que se hizo este intento no tiene huecos.';
 $string['report_nomatchingattempts'] = 'Ningún intento coincide con estos filtros.';
 $string['report_noresponse'] = 'Sin responder';
+$string['report_noscope'] = 'No es miembro de ningún grupo cuyos intentos pueda ver en esta actividad, por lo que no se muestra ningún intento.';
 $string['report_response'] = 'Respuesta';
 $string['report_result'] = 'Resultado';
 $string['report_result_empty'] = 'Vacía';

@@ -1,0 +1,121 @@
+##############################################################################
+# Code coverage → Coveralls
+#
+# Runs the PHPUnit suite once with coverage on every push (any branch) and
+# sends the result to Coveralls, which feeds the coverage badge in README.md.
+# The badge shows branch main, so main pushes are included here even though
+# the main CI matrix (moodle-ci.yml) skips main.
+#
+# One configuration only (Moodle 4.5 / PHP 8.3 / PostgreSQL): coverage is a
+# property of the code, not of the matrix, and the full matrix already runs
+# in moodle-ci.yml. Test failures here still fail this job.
+#
+# No schedule on purpose — runs only on push or when started by hand.
+#
+# Coveralls must have this repository switched on at coveralls.io. The
+# upload uses the COVERALLS_REPO_TOKEN secret if present, else GITHUB_TOKEN.
+##############################################################################
+
+name: Coverage
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: coverage-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  MOODLE_CI: '^4'
+
+jobs:
+  coverage:
+    name: "PHPUnit coverage (MOODLE_405_STABLE / PHP 8.3 / pgsql)"
+    runs-on: ubuntu-24.04
+
+    services:
+      pgsql:
+        image: postgres:16
+        env:
+          POSTGRES_USER:     moodle
+          POSTGRES_PASSWORD: moodle
+          POSTGRES_DB:       postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd="pg_isready -U moodle"
+          --health-interval=10s --health-retries=5
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: plugin
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo, pdo_pgsql, gd, xml, zip, intl, sodium
+          ini-values: max_input_vars=5000
+          coverage: pcov
+
+      - name: Install en_AU.UTF-8 locale
+        run: sudo locale-gen en_AU.UTF-8 && sudo update-locale
+
+      - name: Set TRAVIS_BRANCH
+        run: |
+          BRANCH=${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}
+          echo "TRAVIS_BRANCH=${BRANCH:-main}" >> "$GITHUB_ENV"
+
+      - name: Cache Composer downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ runner.os }}-${{ github.sha }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Install moodle-plugin-ci
+        run: |
+          composer create-project -n --no-dev moodlehq/moodle-plugin-ci ci ${{ env.MOODLE_CI }}
+          echo "$GITHUB_WORKSPACE/ci/bin"        >> "$GITHUB_PATH"
+          echo "$GITHUB_WORKSPACE/ci/vendor/bin" >> "$GITHUB_PATH"
+
+      - name: Install Moodle and plugin
+        run: |
+          moodle-plugin-ci install \
+            --plugin ./plugin \
+            --db-host 127.0.0.1 \
+            --db-port 5432 \
+            --db-user moodle \
+            --db-pass moodle \
+            --db-name moodle
+        env:
+          DB: pgsql
+          MOODLE_BRANCH: MOODLE_405_STABLE
+
+      - name: PHPUnit with coverage
+        run: moodle-plugin-ci phpunit --fail-on-warning --coverage-pcov --coverage-clover --coverage-text
+
+      # PHPUnit writes absolute paths into the plugin copy inside Moodle
+      # (…/moodle/mod/elang/classes/…). Coveralls matches files against the
+      # repository, so the paths are made relative to the repository root.
+      - name: Make coverage paths repository-relative
+        run: |
+          test -s coverage.xml || { echo "::error::coverage.xml was not written"; exit 1; }
+          sed -i "s#${GITHUB_WORKSPACE}/moodle/mod/elang/##g" coverage.xml
+          if grep -q "${GITHUB_WORKSPACE}" coverage.xml; then
+            echo "::error::coverage.xml still holds absolute paths"; grep -m5 "${GITHUB_WORKSPACE}" coverage.xml; exit 1
+          fi
+          grep -c '<file name=' coverage.xml | xargs echo "files with coverage data:"
+
+      - name: Coveralls GitHub Action
+        uses: coverallsapp/github-action@v2.3.8
+        with:
+          # The repository token from the COVERALLS_REPO_TOKEN secret when it
+          # is set, otherwise the workflow token, which Coveralls also accepts.
+          github-token: ${{ secrets.COVERALLS_REPO_TOKEN || secrets.GITHUB_TOKEN }}
+          file: coverage.xml
+          format: clover
+          base-path: plugin

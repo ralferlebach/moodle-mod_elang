@@ -428,6 +428,7 @@ $string['report_noattempts'] = 'Aucune tentative pour l\'instant.';
 $string['report_nogaps'] = 'La version sur laquelle cette tentative a été faite ne comporte aucun blanc.';
 $string['report_nomatchingattempts'] = 'Aucune tentative ne correspond à ces filtres.';
 $string['report_noresponse'] = 'Sans réponse';
+$string['report_noscope'] = 'Vous n\'êtes membre d\'aucun groupe dont vous pouvez voir les tentatives dans cette activité ; aucune tentative n\'est donc affichée.';
 $string['report_response'] = 'Réponse';
 $string['report_result'] = 'Résultat';
 $string['report_result_empty'] = 'Vide';

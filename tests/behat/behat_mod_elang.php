@@ -296,4 +296,107 @@ JS;
         $attempts->submit_response((int) $attempt->id, (int) $gap->id, $text);
         $attempts->finish_attempt((int) $attempt->id);
     }
+
+    /**
+     * Open the attempt report of a named activity with hand-written URL
+     * parameters — the way someone editing the address bar would, which is the
+     * point: the server must not trust what arrives there.
+     *
+     * Values may name objects instead of ids: "user:student2" becomes that
+     * user's id, "group:G2" that group's id (by idnumber), and
+     * "attempt:student2" the id of that user's latest attempt here.
+     *
+     * Example: I open the elang "Test elang" report with "fuser=user:student2&dataformat=csv"
+     *
+     * @When /^I open the elang "(?P<name>[^"]*)" report with "(?P<query>[^"]*)"$/
+     *
+     * @param string $name The activity name
+     * @param string $query URL parameters, & separated
+     * @return void
+     */
+    public function i_open_the_elang_report_with(string $name, string $query): void {
+        global $DB;
+
+        $elang = $DB->get_record('elang', ['name' => $name], '*', MUST_EXIST);
+        $cm = get_coursemodule_from_instance('elang', $elang->id, $elang->course, false, MUST_EXIST);
+
+        $params = ['id' => $cm->id];
+        parse_str($query, $given);
+        foreach ($given as $key => $value) {
+            if (preg_match('/^(user|group|attempt):(.+)$/', (string) $value, $m)) {
+                switch ($m[1]) {
+                    case 'user':
+                        $value = $DB->get_field('user', 'id', ['username' => $m[2]], MUST_EXIST);
+                        break;
+                    case 'group':
+                        $value = $DB->get_field('groups', 'id', ['idnumber' => $m[2], 'courseid' => $elang->course], MUST_EXIST);
+                        break;
+                    default:
+                        $userid = $DB->get_field('user', 'id', ['username' => $m[2]], MUST_EXIST);
+                        $where = ['elangid' => $elang->id, 'userid' => $userid];
+                        $attempts = $DB->get_records('elang_attempt', $where, 'id DESC', 'id', 0, 1);
+                        if (!$attempts) {
+                            throw new \coding_exception("{$m[2]} has no attempt at elang '{$name}'.");
+                        }
+                        $value = reset($attempts)->id;
+                }
+            }
+            $params[$key] = $value;
+        }
+
+        $url = new \moodle_url('/mod/elang/report.php', $params);
+        $this->getSession()->visit($this->locate_path($url->out_as_local_url(false)));
+    }
+
+    /**
+     * Open the report with hand-written parameters and expect the server to
+     * refuse with an error page that does not name the learner.
+     *
+     * The refusal is checked inside this step and the browser then moves on to
+     * the dashboard: an error page left open would be reported by Behat's own
+     * exception check as a failure of whatever step came next, although here
+     * the error is the expected outcome.
+     *
+     * @When /^I open the elang "(?P<name>[^"]*)" report with "(?P<query>[^"]*)" and am refused without seeing "(?P<hidden>[^"]*)"$/
+     *
+     * @param string $name The activity name
+     * @param string $query URL parameters, as for i_open_the_elang_report_with()
+     * @param string $hidden Text that must not appear on the refusal page, such as a learner's name
+     * @return void
+     */
+    public function i_open_the_elang_report_and_am_refused(string $name, string $query, string $hidden): void {
+        $this->i_open_the_elang_report_with($name, $query);
+
+        $text = $this->getSession()->getPage()->getText();
+        $refused = get_string('nopermissions', 'error', get_string('report_heading', 'mod_elang'));
+        if (strpos($text, $refused) === false && strpos($text, get_string('invalidrecord', 'error')) === false) {
+            throw new ExpectationException("The report with \"{$query}\" was not refused.", $this->getSession());
+        }
+        if (stripos($text, $hidden) !== false) {
+            throw new ExpectationException("The refusal page shows \"{$hidden}\".", $this->getSession());
+        }
+
+        $this->getSession()->visit($this->locate_path('/my/'));
+    }
+
+    /**
+     * Check the raw body of the last response — for an export, the file as
+     * downloaded, byte for byte, not a rendering of it.
+     *
+     * @Then /^the elang report response should(?P<not> not)? contain "(?P<text>[^"]*)"$/
+     *
+     * @param string $not " not" to assert absence
+     * @param string $text The text to look for
+     * @return void
+     */
+    public function the_elang_report_response_should_contain(string $not, string $text): void {
+        $body = $this->getSession()->getPage()->getContent();
+        $found = strpos($body, $text) !== false;
+        if ($not === '' && !$found) {
+            throw new ExpectationException("\"{$text}\" is not in the response.", $this->getSession());
+        }
+        if ($not !== '' && $found) {
+            throw new ExpectationException("\"{$text}\" is in the response.", $this->getSession());
+        }
+    }
 }

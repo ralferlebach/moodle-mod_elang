@@ -429,6 +429,7 @@ $string['report_noattempts'] = 'لا توجد محاولات بعد.';
 $string['report_nogaps'] = 'النسخة التي جرت عليها هذه المحاولة لا تحتوي على فراغات.';
 $string['report_nomatchingattempts'] = 'لا توجد محاولة تطابق هذه المرشحات.';
 $string['report_noresponse'] = 'بلا إجابة';
+$string['report_noscope'] = 'لست عضوًا في أي مجموعة يُسمح لك برؤية محاولاتها في هذا النشاط، لذلك لا تُعرض أي محاولات.';
 $string['report_response'] = 'الإجابة';
 $string['report_result'] = 'النتيجة';
 $string['report_result_empty'] = 'فارغة';

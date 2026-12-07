@@ -441,6 +441,7 @@ $string['report_noattempts'] = 'Nog geen pogingen.';
 $string['report_nogaps'] = 'De versie waarop deze poging is gemaakt, heeft geen invulvelden.';
 $string['report_nomatchingattempts'] = 'Geen enkele poging komt overeen met deze filters.';
 $string['report_noresponse'] = 'Niet beantwoord';
+$string['report_noscope'] = 'Je bent in deze activiteit geen lid van een groep waarvan je de pogingen mag zien, dus er worden geen pogingen getoond.';
 $string['report_response'] = 'Antwoord';
 $string['report_result'] = 'Resultaat';
 $string['report_result_empty'] = 'Leeg';

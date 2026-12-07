@@ -433,6 +433,7 @@ $string['report_noattempts'] = 'هنوز تلاشی نیست.';
 $string['report_nogaps'] = 'نسخه‌ای که این تلاش بر آن انجام شده جای خالی ندارد.';
 $string['report_nomatchingattempts'] = 'هیچ تلاشی با این پالایه‌ها همخوان نیست.';
 $string['report_noresponse'] = 'بی‌پاسخ';
+$string['report_noscope'] = 'شما در این فعالیت عضو هیچ گروهی نیستید که اجازهٔ دیدن تلاش‌های آن را داشته باشید؛ بنابراین هیچ تلاشی نمایش داده نمی‌شود.';
 $string['report_response'] = 'پاسخ';
 $string['report_result'] = 'نتیجه';
 $string['report_result_empty'] = 'خالی';

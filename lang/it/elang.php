@@ -436,6 +436,7 @@ $string['report_noattempts'] = 'Ancora nessun tentativo.';
 $string['report_nogaps'] = 'La versione su cui è stato svolto questo tentativo non ha spazi.';
 $string['report_nomatchingattempts'] = 'Nessun tentativo corrisponde a questi filtri.';
 $string['report_noresponse'] = 'Senza risposta';
+$string['report_noscope'] = 'Non sei membro di alcun gruppo di cui puoi vedere i tentativi in questa attività, quindi non viene mostrato alcun tentativo.';
 $string['report_response'] = 'Risposta';
 $string['report_result'] = 'Risultato';
 $string['report_result_empty'] = 'Vuota';

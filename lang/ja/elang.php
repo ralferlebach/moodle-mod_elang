@@ -442,6 +442,7 @@ $string['report_noattempts'] = '受験はまだありません。';
 $string['report_nogaps'] = 'この受験が行われたバージョンに空欄はありません。';
 $string['report_nomatchingattempts'] = 'これらのフィルタに一致する受験はありません。';
 $string['report_noresponse'] = '未解答';
+$string['report_noscope'] = 'このアクティビティで受験を閲覧できるグループのメンバーではないため、受験は表示されません。';
 $string['report_response'] = '解答';
 $string['report_result'] = '結果';
 $string['report_result_empty'] = '未入力';

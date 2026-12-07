@@ -466,6 +466,7 @@ $string['report_noattempts'] = 'Hyšći žedne wopyty.';
 $string['report_nogaps'] = 'Wersija, na kótarejž jo se toś ten wopyt wugbał, žedne proznotki njama.';
 $string['report_nomatchingattempts'] = 'Žeden wopyt toś tym filtram njewótpowědujo.';
 $string['report_noresponse'] = 'Bźez wótegrona';
+$string['report_noscope'] = 'W toś tej aktiwiśe njejsćo cłonk žedneje kupki, kótarejež wopyty móžośo wiźeś. Togodla se žedne wopyty njepokazuju.';
 $string['report_response'] = 'Wótegrono';
 $string['report_result'] = 'Wuslědk';
 $string['report_result_empty'] = 'Prozne';

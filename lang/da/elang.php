@@ -431,6 +431,7 @@ $string['report_noattempts'] = 'Ingen forsøg endnu.';
 $string['report_nogaps'] = 'Den version, dette forsøg blev lavet på, har ingen huller.';
 $string['report_nomatchingattempts'] = 'Ingen forsøg passer til disse filtre.';
 $string['report_noresponse'] = 'Ikke besvaret';
+$string['report_noscope'] = 'Du er ikke medlem af nogen gruppe, hvis forsøg du må se i denne aktivitet, så der vises ingen forsøg.';
 $string['report_response'] = 'Svar';
 $string['report_result'] = 'Resultat';
 $string['report_result_empty'] = 'Tomt';

@@ -435,6 +435,7 @@ $string['report_noattempts'] = 'Спроб поки немає.';
 $string['report_nogaps'] = 'Версія, у якій виконано цю спробу, не має пропусків.';
 $string['report_nomatchingattempts'] = 'Жодна спроба не відповідає цим фільтрам.';
 $string['report_noresponse'] = 'Без відповіді';
+$string['report_noscope'] = 'У цій діяльності ви не є учасником жодної групи, спроби якої можете бачити, тому спроби не показано.';
 $string['report_response'] = 'Відповідь';
 $string['report_result'] = 'Результат';
 $string['report_result_empty'] = 'Порожньо';

@@ -429,6 +429,7 @@ $string['report_noattempts'] = 'Δεν υπάρχουν προσπάθειες �
 $string['report_nogaps'] = 'Η έκδοση στην οποία έγινε αυτή η προσπάθεια δεν έχει κενά.';
 $string['report_nomatchingattempts'] = 'Καμία προσπάθεια δεν ταιριάζει σε αυτά τα φίλτρα.';
 $string['report_noresponse'] = 'Χωρίς απάντηση';
+$string['report_noscope'] = 'Δεν είστε μέλος καμίας ομάδας της οποίας τις προσπάθειες μπορείτε να δείτε σε αυτή τη δραστηριότητα, επομένως δεν εμφανίζονται προσπάθειες.';
 $string['report_response'] = 'Απάντηση';
 $string['report_result'] = 'Αποτέλεσμα';
 $string['report_result_empty'] = 'Κενή';

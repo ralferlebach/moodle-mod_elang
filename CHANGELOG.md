@@ -11,6 +11,47 @@ in the historical `ChangeLog` file of the 1.x repository and is not continued he
 
 ## [Unreleased]
 
+### Security — report scope fails closed (ELA-01, MDL Shield finding 1)
+In separate-groups mode, a teacher without `moodle/site:accessallgroups` who
+belonged to no group of the activity saw **every** group's attempts — in the
+table, the totals, the person filter and all four export formats. Core reports
+that situation as group id 0; the report used 0 to mean "no restriction". One
+number carried two opposite meanings.
+
+The report now asks a `report_scope` instead of a number. A scope has three
+named states — nobody, everyone, or a list of groups — and is decided once per
+request on the server from the course module and the caller's capabilities:
+
+- no group mode: everyone;
+- visible groups, or access to all groups: the selected group, or everyone for
+  "All participants";
+- separate groups without access to all groups: the selected group if it is
+  one of the caller's, otherwise nobody — never everyone.
+
+A group id from the URL or the session is checked against the groups core
+allows for this caller and this grouping; a foreign group gives nobody, not
+that group. All five report queries (list, count, aggregate, person filter,
+export) take the scope as a required argument with no default, and apply it in
+one shared query builder; a learner in several of the listed groups is still
+one row per attempt. With no scope the overview shows a message instead of a
+table, and an export request returns to that message instead of sending a file.
+New string `report_noscope` in all 26 full language packs (Sorbian wording
+pending native review like the other Sorbian strings).
+
+Also fixed in passing: an export row for a learner whose user account had been
+deleted showed an empty name instead of the user id — the check looked at the
+attempt id, which is always set.
+
+Tests: `tests/local/report/report_scope_test.php` (11 tests, every surface asked
+the same question and required to agree; reverting the fix fails 2 of them);
+`tests/behat/report_groups.feature` (16 scenarios without JavaScript, reading
+the exported bytes, editing the URL by hand; on the previous code 6 fail).
+
+### Added — code coverage on Coveralls
+New workflow `.github/workflows/coverage.yml` runs PHPUnit once with pcov on
+every push (no schedule) and sends the Clover report to Coveralls; README shows
+the coverage badge next to the MDL Shield badge.
+
 ### Fixed — the downloadable artefact was a ZIP inside a ZIP
 The plugin directory rejected an upload with "Zip archive should contain one
 directory". The package was right; what was uploaded was not. GitHub wraps every

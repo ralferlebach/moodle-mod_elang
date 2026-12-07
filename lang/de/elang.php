@@ -416,6 +416,7 @@ $string['report_noattempts'] = 'Noch keine Versuche.';
 $string['report_nogaps'] = 'Die Version, auf der dieser Versuch beruht, enthält keine Lücken.';
 $string['report_nomatchingattempts'] = 'Kein Versuch passt zu diesen Filtern.';
 $string['report_noresponse'] = 'Nicht beantwortet';
+$string['report_noscope'] = 'Sie gehören in dieser Aktivität keiner Gruppe an, deren Versuche Sie sehen dürfen. Daher werden keine Versuche angezeigt.';
 $string['report_response'] = 'Antwort';
 $string['report_result'] = 'Ergebnis';
 $string['report_result_empty'] = 'Leer';

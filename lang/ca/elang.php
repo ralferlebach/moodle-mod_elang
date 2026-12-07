@@ -434,6 +434,7 @@ $string['report_noattempts'] = 'Encara no hi ha intents.';
 $string['report_nogaps'] = 'La versió sobre la qual s\'ha fet aquest intent no té buits.';
 $string['report_nomatchingattempts'] = 'Cap intent no coincideix amb aquests filtres.';
 $string['report_noresponse'] = 'Sense resposta';
+$string['report_noscope'] = 'No ets membre de cap grup els intents del qual puguis veure en aquesta activitat, per tant no es mostra cap intent.';
 $string['report_response'] = 'Resposta';
 $string['report_result'] = 'Resultat';
 $string['report_result_empty'] = 'Buida';

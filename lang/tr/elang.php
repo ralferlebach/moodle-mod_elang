@@ -435,6 +435,7 @@ $string['report_noattempts'] = 'Henüz deneme yok.';
 $string['report_nogaps'] = 'Bu denemenin yapıldığı sürümde boşluk yok.';
 $string['report_nomatchingattempts'] = 'Bu süzgeçlere uyan deneme yok.';
 $string['report_noresponse'] = 'Yanıtsız';
+$string['report_noscope'] = 'Bu etkinlikte denemelerini görebileceğiniz hiçbir grubun üyesi değilsiniz; bu nedenle hiçbir deneme gösterilmiyor.';
 $string['report_response'] = 'Yanıt';
 $string['report_result'] = 'Sonuç';
 $string['report_result_empty'] = 'Boş';

@@ -98,19 +98,32 @@ $PAGE->set_activity_record($elang);
 $PAGE->set_secondary_active_tab('mod_elang_reports');
 
 $groupmode = groups_get_activity_groupmode($cm, $course);
-$currentgroup = $groupmode != NOGROUPS ? groups_get_activity_group($cm, true) : 0;
+
+// Whose attempts this request may show, decided once and on the server. Every
+// report surface below — list, count, aggregate, person filter and export —
+// reads this one value. A teacher in separate-groups mode who belongs to no
+// group they may see gets a scope that shows nobody, never "everyone": core
+// signals that case with group id 0, which is also what "All participants"
+// looks like, and reading the two alike is how the report used to leak.
+$scope = \mod_elang\local\report\report_scope::for_activity($cm, $context);
 
 // Streaming a data export must happen before any page output is sent. The
-// group filter in force on the overview is honoured so a teacher restricted to
-// separate groups only ever exports the attempts they may already see.
+// export reads the same scope and filters as the overview, so a teacher
+// restricted to separate groups only ever exports the attempts they may
+// already see — and one with no group gets no file at all, not an empty file
+// that looks like an activity without attempts. They are sent back to the
+// overview, which says why there is nothing to show.
 if ($dataformat !== '' && $attemptid === 0) {
     require_capability('mod/elang:exportreports', $context);
+    if ($scope->is_none()) {
+        redirect(new moodle_url('/mod/elang/report.php', ['id' => $cm->id]));
+    }
     $report = new \mod_elang\local\report\attempt_report();
     \core\dataformat::download_data(
         clean_filename(format_string($elang->name) . '-attempts'),
         $dataformat,
         $report->export_columns(),
-        $report->export_rows((int) $elang->id, (int) $currentgroup, $filters, $sort, $direction)
+        $report->export_rows((int) $elang->id, $scope, $filters, $sort, $direction)
     );
     exit;
 }
@@ -164,14 +177,14 @@ $report = new \mod_elang\local\report\attempt_report();
 // Built before any output: submitting the filters redirects to their
 // canonical URL, and a redirect after the header has been sent is too late.
 $filterform = null;
-if (!$attemptid) {
+if (!$attemptid && !$scope->is_none()) {
     // The person filter offers exactly the people this caller may already see:
     // filter_users() reuses the report's own group-scoped query. Its own
     // "everyone with an attempt here" query ignored the group scope, which in
     // separate-groups mode showed a teacher the names of learners whose
     // attempts the report itself was hiding.
     $useroptions = [0 => get_string('report_filterany', 'mod_elang')]
-        + $report->filter_users((int) $elang->id, (int) $currentgroup);
+        + $report->filter_users((int) $elang->id, $scope);
 
     $filterform = new \mod_elang\form\report_filter_form(
         new moodle_url('/mod/elang/report.php'),
@@ -217,6 +230,14 @@ if ($attemptid) {
         echo groups_print_activity_menu($cm, $PAGE->url, true);
     }
 
+    if ($scope->is_none()) {
+        // Nothing about any learner — no table, no totals, no names in a
+        // filter — only why the page is empty.
+        echo $OUTPUT->notification(get_string('report_noscope', 'mod_elang'), \core\output\notification::NOTIFY_INFO);
+        echo $OUTPUT->footer();
+        exit;
+    }
+
     $filterform->set_data([
         'id' => $cm->id,
         'filteruserid' => $filters['userid'] ?? 0,
@@ -233,14 +254,14 @@ if ($attemptid) {
         $baseurl,
         $report->list_for_activity(
             (int) $elang->id,
-            (int) $currentgroup,
+            $scope,
             $page,
             ELANG_REPORT_PERPAGE,
             $filters,
             $sort,
             $direction
         ),
-        $report->aggregate_for_activity((int) $elang->id, (int) $currentgroup, $filters),
+        $report->aggregate_for_activity((int) $elang->id, $scope, $filters),
         $sort,
         $direction,
         $candelete,
@@ -251,7 +272,7 @@ if ($attemptid) {
     echo $OUTPUT->render_from_template('mod_elang/report_overview', $overview->export_for_template($OUTPUT));
 
     echo $OUTPUT->paging_bar(
-        $report->count_for_activity((int) $elang->id, (int) $currentgroup, $filters),
+        $report->count_for_activity((int) $elang->id, $scope, $filters),
         $page,
         ELANG_REPORT_PERPAGE,
         $baseurl

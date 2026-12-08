@@ -21,6 +21,7 @@ use backup_controller;
 use restore_controller;
 use restore_dbops;
 use mod_elang\local\domain\attempt_manager;
+use mod_elang\local\domain\content_validator;
 use mod_elang\local\domain\version_manager;
 use mod_elang\local\grading\answer_evaluator;
 use mod_elang\local\grading\script_handler_manager;
@@ -286,6 +287,24 @@ final class restore_integrity_test extends \advanced_testcase {
                 'restore_reason_structure'],
             'offset outside any transcript' => [fn(\DOMXPath $x) => self::set($x, "$v2/charstart", '20000'),
                 'restore_reason_content'],
+            // Refused while the backup is read (the running total crosses the
+            // version budget at this cue), not after the version is loaded.
+            'text beyond the version budget' => [fn(\DOMXPath $x) => self::set(
+                $x,
+                '/activity/elang/versions/version[2]/cues/cue[1]/transcript',
+                str_repeat('a', content_validator::MAX_CONTENT_CHARS + 1)
+            ), 'restore_reason_content'],
+            'regex answers beyond the version budget' => [function (\DOMXPath $x) use ($v2) {
+                $answers = $x->query("$v2/answers")->item(0);
+                $template = $x->query("$v2/answers/answer[1]")->item(0);
+                for ($i = 0; $i <= content_validator::MAX_REGEX_ANSWERS; $i++) {
+                    $copy = $template->cloneNode(true);
+                    $copy->setAttribute('id', (string) (500000 + $i));
+                    $copy->getElementsByTagName('isregex')->item(0)->nodeValue = '1';
+                    $copy->getElementsByTagName('answer')->item(0)->nodeValue = 'ch' . $i;
+                    $answers->appendChild($copy);
+                }
+            }, 'restore_reason_content'],
             'gap outside its transcript' => [fn(\DOMXPath $x) => self::set($x, "$v2/charstart", '40'),
                 'restore_reason_notpublishable'],
             'malformed time' => [fn(\DOMXPath $x) => self::set(
@@ -532,6 +551,99 @@ final class restore_integrity_test extends \advanced_testcase {
      *
      * @return void
      */
+    /**
+     * A medium larger than the destination accepts is not restored as part of
+     * a usable version (#44): the same size limit as an upload applies.
+     *
+     * @return void
+     */
+    public function test_a_medium_over_the_size_limit_is_refused(): void {
+        global $DB, $USER;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $seed = $this->seed();
+        $backupid = $this->backup($seed->course->id);
+
+        set_config('maxbytes', filesize(__DIR__ . '/../fixtures/media/ratio-16x9.mp4') - 1);
+        $restored = $this->restore($backupid, (int) $USER->id);
+
+        $this->assertEmpty($restored->currentversionid);
+        $this->assertFalse($DB->record_exists('elang_version', ['elangid' => $restored->id, 'versionnumber' => 2]));
+        $this->assertContains(get_string('restore_versionrejected', 'mod_elang', (object) [
+            'version' => 2, 'reason' => get_string('restore_reason_media', 'mod_elang')]), $this->warnings);
+        $this->assert_integrity((int) $restored->id);
+    }
+
+    /**
+     * The stored totals of a restored attempt must follow from the answers
+     * restored with it (#34 AK4). Nothing is graded again: each answer keeps
+     * its recorded result, and an attempt whose totals or scores do not add up
+     * — because an answer was dropped on the way or a value was altered — is
+     * left out with a localised diagnostic instead of being kept or silently
+     * recounted.
+     *
+     * @return void
+     */
+    public function test_attempt_totals_must_follow_from_the_restored_answers(): void {
+        global $DB, $USER;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $seed = $this->seed();
+        $a = '/activity/elang/attempts/attempt[2]';
+        $r = "{$a}/responses/response[1]";
+        $structure = 'restore_reason_structure';
+        $inconsistent = 'restore_reason_inconsistentattempt';
+        $cases = [
+            'an answer dropped, the old totals kept' => [function (\DOMXPath $x) use ($r) {
+                $node = $x->query($r)->item(0);
+                $node->parentNode->removeChild($node);
+            }, [$inconsistent]],
+            'answered counter changed' => [fn(\DOMXPath $x) => self::set($x, "{$a}/answeredgaps", '0'), [$inconsistent]],
+            'exact counter changed' => [fn(\DOMXPath $x) => self::set($x, "{$a}/exactgaps", '0'), [$inconsistent]],
+            'hinted counter changed' => [fn(\DOMXPath $x) => self::set($x, "{$a}/hintedgaps", '1'), [$inconsistent]],
+            'attempt score changed' => [fn(\DOMXPath $x) => self::set($x, "{$a}/score", '0.5'), [$inconsistent]],
+            'answer score changed' => [fn(\DOMXPath $x) => self::set($x, "{$r}/score", '0.25'), [$inconsistent]],
+            'negative tries' => [fn(\DOMXPath $x) => self::set($x, "{$r}/tries", '-1'), [$structure, $inconsistent]],
+            'negative hint level' => [fn(\DOMXPath $x) => self::set($x, "{$r}/hintlevel", '-1'), [$structure, $inconsistent]],
+            'hint level beyond any gap' => [fn(\DOMXPath $x) => self::set($x, "{$r}/hintlevel", '11'),
+                [$structure, $inconsistent]],
+            'accepted neither 0 nor 1' => [fn(\DOMXPath $x) => self::set($x, "{$r}/accepted", '2'), [$structure, $inconsistent]],
+            'unknown result state' => [fn(\DOMXPath $x) => self::set($x, "{$r}/resultstate", 'perfect'),
+                [$structure, $inconsistent]],
+            'accepted without a match' => [fn(\DOMXPath $x) => self::set($x, "{$r}/resultstate", 'incorrect'),
+                [$structure, $inconsistent]],
+        ];
+        foreach ($cases as $name => [$edit, $reasons]) {
+            $backupid = $this->backup($seed->course->id);
+            $this->edit($backupid, $edit);
+            $restored = $this->restore($backupid, (int) $USER->id);
+            $this->assert_integrity((int) $restored->id);
+            $this->assertSame(1, $DB->count_records('elang_attempt', ['elangid' => $restored->id]), $name);
+            $kept = $DB->get_record('elang_attempt', ['elangid' => $restored->id], '*', MUST_EXIST);
+            $this->assertEquals(1, $kept->attemptnumber, $name . ': only the untouched attempt stays');
+            foreach ($reasons as $reason) {
+                $this->assertContains(get_string('restore_learnerdataskipped', 'mod_elang', (object) [
+                    'count' => 1, 'reason' => get_string($reason, 'mod_elang')]), $this->warnings, "$name: $reason");
+            }
+        }
+
+        // A consistent change is kept as recorded: the answer was helped by
+        // the level-1 hint (penalty 0.5), and every total says so.
+        $backupid = $this->backup($seed->course->id);
+        $this->edit($backupid, function (\DOMXPath $x) use ($a, $r) {
+            self::set($x, "{$r}/hintlevel", '1');
+            self::set($x, "{$r}/score", '0.5');
+            self::set($x, "{$a}/hintedgaps", '1');
+            self::set($x, "{$a}/score", '0.5');
+        });
+        $restored = $this->restore($backupid, (int) $USER->id);
+        $this->assertSame(2, $DB->count_records('elang_attempt', ['elangid' => $restored->id]));
+        $kept = $DB->get_record('elang_attempt', ['elangid' => $restored->id, 'attemptnumber' => 2], '*', MUST_EXIST);
+        $this->assertEquals(0.5, (float) $kept->score);
+        $this->assertEquals(1, (int) $kept->hintedgaps);
+        $this->assertSame([], $this->warnings);
+    }
+
     /**
      * An attempt row pinned to another activity's version — damage no plugin
      * path writes — exposes none of that version through the learner services

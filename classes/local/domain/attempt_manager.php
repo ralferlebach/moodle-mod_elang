@@ -74,15 +74,25 @@ class attempt_manager {
     /** @var int Seconds to wait for the learner lock. */
     private $locktimeout;
 
+    /** @var callable|null Called with the lock name right after a learner lock is acquired. */
+    private $onlock;
+
     /**
      * Construct the manager.
      *
      * @param answer_evaluator $evaluator Evaluates responses against a gap's solution and variants
      * @param int $locktimeout Seconds to wait for the learner lock; tests shorten it
+     * @param callable|null $onlock Observer called with the lock name and true as soon as a
+     *        learner lock is held, before the operation reads anything, and with the
+     *        lock name and false right before it is released. Instrumentation only —
+     *        the concurrency tests use it to hold one operation inside the lock while
+     *        another process tries the same learner, and to log when the lock is
+     *        given up; production passes none.
      */
-    public function __construct(answer_evaluator $evaluator, int $locktimeout = self::LOCK_TIMEOUT) {
+    public function __construct(answer_evaluator $evaluator, int $locktimeout = self::LOCK_TIMEOUT, ?callable $onlock = null) {
         $this->evaluator = $evaluator;
         $this->locktimeout = $locktimeout;
+        $this->onlock = $onlock;
     }
 
     /**
@@ -468,9 +478,7 @@ class attempt_manager {
                 return $attempt;
             });
 
-            if ($projection !== null) {
-                $projection($attempt);
-            }
+            $this->project($projection, $attempt);
 
             return $attempt;
         });
@@ -528,9 +536,7 @@ class attempt_manager {
                 $DB->delete_records('elang_attempt', ['id' => $attemptid]);
             });
 
-            if ($projection !== null) {
-                $projection($attempt);
-            }
+            $this->project($projection, $attempt);
 
             return $attempt;
         });
@@ -646,9 +652,55 @@ class attempt_manager {
         }
 
         try {
+            if ($this->onlock !== null) {
+                ($this->onlock)($resource, true);
+            }
             return $callback();
         } finally {
+            if ($this->onlock !== null) {
+                ($this->onlock)($resource, false);
+            }
             $lock->release();
+        }
+    }
+
+    /**
+     * Run the grade and completion projection for a learner under their lock.
+     *
+     * The projection is idempotent (learner_projection works from the
+     * activity and the learner, not from one attempt), so this is both the
+     * normal path after a finish or delete and the retry when an earlier run
+     * failed.
+     *
+     * @param int $elangid The activity
+     * @param int $userid The learner
+     * @param callable $projection Called with a record holding elangid and userid
+     * @return void
+     */
+    public function reconcile_learner(int $elangid, int $userid, callable $projection): void {
+        $this->with_lock(self::learner_lock_name($elangid, $userid), function () use ($elangid, $userid, $projection) {
+            $projection((object) ['elangid' => $elangid, 'userid' => $userid]);
+        });
+    }
+
+    /**
+     * Run a projection after a committed write; if it fails, queue a durable
+     * retry before passing the error on, so the gradebook and completion
+     * cannot stay stale just because one request failed half-way.
+     *
+     * @param callable|null $projection The projection, or null for none
+     * @param \stdClass $attempt The finished or deleted attempt
+     * @return void
+     */
+    private function project(?callable $projection, \stdClass $attempt): void {
+        if ($projection === null) {
+            return;
+        }
+        try {
+            $projection($attempt);
+        } catch (\Throwable $e) {
+            \mod_elang\task\reconcile_learner_task::queue((int) $attempt->elangid, (int) $attempt->userid);
+            throw $e;
         }
     }
 

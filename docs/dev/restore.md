@@ -41,7 +41,19 @@ geprüft in `tests/backup/restore_integrity_test.php`,
    die lernende Person und die Version gemappt sind, die Version zu dieser
    Aktivität gehört und veröffentlicht oder archiviert ist (nie ein Entwurf)
    und die Zähler zur Version passen. Eine Antwort bleibt nur, wenn ihre Lücke
-   zur Version ihres Versuchs gehört. Nicht zugeordnete Lernende werden
+   zur Version ihres Versuchs gehört und ihre Werte zulässig sind (Versuche
+   und Hinweisstufe ganzzahlig und nicht negativ, Hinweisstufe höchstens 10,
+   `accepted` 0 oder 1, bekannter Ergebnisstatus, „akzeptiert" nur bei
+   Treffer). Die gespeicherten Summen eines Versuchs müssen **genau** aus den
+   mitwiederhergestellten Antworten folgen — beantwortet, exakt, korrekt, mit
+   Hinweis, die Punktzahl jeder Antwort und des Versuchs (mit den Abzügen der
+   wiederhergestellten Version, wie `attempt_manager` rechnet). Neu bewertet
+   wird dabei nichts: jede Antwort behält ihr historisches Ergebnis. Fehlt
+   eine Antwort (fremde Lücke, fehlerhafte Zeile) oder passt eine Summe nicht,
+   wird der ganze Versuch mit `restore_reason_inconsistentattempt` ausgelassen
+   statt mit falschen Summen behalten oder stillschweigend umgezählt. Die
+   Regeln stehen in `classes/local/domain/restored_attempts.php`. Nicht
+   zugeordnete Lernende werden
    dokumentiert ausgelassen — ein Versuch ohne Person ergibt keinen Sinn, und
    eine fremde Benutzer-ID wird nie übernommen. Gleiches gilt für Autor
    (`usermodified`) und V1-Freigabe (`migrationapproveduserid`): ungemappt

@@ -267,42 +267,163 @@ final class content_validator_test extends \advanced_testcase {
     }
 
     /**
-     * Performance budget: content at the maximum size is checked well inside
-     * the budget documented in docs/dev/content-limits.md, and one cue more is
-     * refused as quickly.
+     * A version at every total limit at once: MAX_CUES cues, MAX_GAPS gaps,
+     * MAX_ANSWERS answer variants (MAX_REGEX_ANSWERS of them regular
+     * expressions), MAX_HINTS hints and exactly MAX_CONTENT_CHARS characters.
+     *
+     * @return array The cue list
+     */
+    private static function maximum_version(): array {
+        $regexleft = content_validator::MAX_REGEX_ANSWERS;
+        $cues = [];
+        $gapsleft = content_validator::MAX_GAPS;
+        for ($c = 0; $c < content_validator::MAX_CUES; $c++) {
+            $n = intdiv($gapsleft, content_validator::MAX_CUES - $c);
+            $gapsleft -= $n;
+            $gaps = [];
+            for ($g = 0; $g < $n; $g++) {
+                $gaps[] = self::maximum_gap($g, $regexleft);
+            }
+            $cues[] = ['cuekey' => "c$c", 'sortorder' => $c, 'starttime' => $c * 1000, 'endtime' => $c * 1000 + 900,
+                'transcript' => '', 'transcriptformat' => FORMAT_PLAIN, 'gaps' => $gaps];
+        }
+        // Fill the transcripts up to exactly the character budget.
+        $left = content_validator::MAX_CONTENT_CHARS - self::counted_chars($cues);
+        foreach (array_keys($cues) as $c) {
+            $len = intdiv($left, content_validator::MAX_CUES - $c);
+            $left -= $len;
+            $cues[$c]['transcript'] = mb_substr(str_repeat('chat é ', intdiv($len, 7) + 1), 0, $len);
+        }
+        return $cues;
+    }
+
+    /**
+     * One gap of the maximum version, with its share of the answer variants
+     * and hints; the first MAX_REGEX_ANSWERS variants are regular expressions.
+     *
+     * @param int $g The gap's position in its cue
+     * @param int $regexleft Regular expressions still to hand out, counted down
+     * @return array
+     */
+    private static function maximum_gap(int $g, int &$regexleft): array {
+        $answers = [];
+        for ($a = 0; $a < intdiv(content_validator::MAX_ANSWERS, content_validator::MAX_GAPS); $a++) {
+            $isregex = $regexleft > 0 ? 1 : 0;
+            $regexleft -= $isregex;
+            // Distinct patterns: every one is compiled and probed.
+            $pattern = 'ch[ae]t' . $regexleft . 's?';
+            $answers[] = ['sortorder' => $a, 'answer' => $isregex ? $pattern : 'chats', 'isregex' => $isregex];
+        }
+        $hints = [];
+        for ($h = 1; $h <= intdiv(content_validator::MAX_HINTS, content_validator::MAX_GAPS); $h++) {
+            $hints[] = ['level' => $h, 'hinttype' => 'text', 'hinttext' => 'animal', 'penalty' => 0.1];
+        }
+        return ['gapkey' => "g$g", 'sortorder' => $g, 'charstart' => $g * 5, 'charlength' => 4,
+            'solution' => 'chat', 'gradingalgorithm' => answer_evaluator::ALGORITHM_EXACT, 'maxlength' => 0,
+            'linkurl' => '', 'answers' => $answers, 'hints' => $hints];
+    }
+
+    /**
+     * The characters the budget counts in a cue list, transcripts aside.
+     *
+     * @param array $cues The cue list
+     * @return int
+     */
+    private static function counted_chars(array $cues): int {
+        $used = 0;
+        foreach ($cues as $cue) {
+            $used += mb_strlen($cue['cuekey']);
+            foreach ($cue['gaps'] as $gap) {
+                $used += mb_strlen($gap['solution']) + mb_strlen($gap['gapkey']);
+                $used += array_sum(array_map('mb_strlen', array_column($gap['answers'], 'answer')));
+                $used += array_sum(array_map('mb_strlen', array_column($gap['hints'], 'hinttext')));
+            }
+        }
+        return $used;
+    }
+
+    /**
+     * Performance budget at the real limits: a version at every total limit
+     * at once (cues, gaps, answers, regex answers, hints, characters) is
+     * validated inside the documented runtime and memory budget, and one more
+     * of anything is refused — quickly, before the item checks run.
+     *
+     * Runtime and peak memory are written to the test output for the record
+     * in docs/dev/content-limits.md.
      *
      * @return void
      */
     public function test_maximum_size_content_stays_inside_the_budget(): void {
-        $cues = [];
-        $gapspercue = intdiv(content_validator::MAX_GAPS, content_validator::MAX_CUES);
-        for ($c = 0; $c < content_validator::MAX_CUES; $c++) {
-            $gaps = [];
-            for ($g = 0; $g < $gapspercue; $g++) {
-                $gaps[] = self::payload(['gapkey' => "g$g", 'charstart' => $g * 5, 'charlength' => 4])[0]['gaps'][0];
-            }
-            $cues[] = self::payload([], [
-                'cuekey' => "c$c",
-                'starttime' => $c * 1000,
-                'endtime' => $c * 1000 + 900,
-                'transcript' => str_repeat('chat ', 20),
-                'gaps' => $gaps,
-            ])[0];
-        }
+        $before = memory_get_usage();
+        $cues = self::maximum_version();
+        $payload = (memory_get_usage() - $before) / 1048576;
+        $count = fn(string $k) => array_sum(array_map(fn($c) => array_sum(array_map(fn($g) => count($g[$k]), $c['gaps'])), $cues));
+        $this->assertCount(content_validator::MAX_CUES, $cues);
+        $this->assertSame(content_validator::MAX_GAPS, array_sum(array_map(fn($c) => count($c['gaps']), $cues)));
+        $this->assertSame(content_validator::MAX_ANSWERS, $count('answers'));
+        $this->assertSame(content_validator::MAX_HINTS, $count('hints'));
 
+        $memory = memory_get_usage();
+        // PHP 8.2+ can reset the peak, so it measures this validation alone.
+        // The plugin supports PHP 8.1, where the function does not exist; it is
+        // called by name behind the check, so the file still runs on 8.1 and the
+        // static 8.1 check judges the code as it executes there. On 8.1 the peak
+        // would be that of the whole test run, so it is not asserted there.
+        $resetpeak = 'memory_reset_peak_usage';
+        $measurable = function_exists($resetpeak);
+        if ($measurable) {
+            $resetpeak();
+        }
         $start = microtime(true);
         content_validator::assert_storable($cues);
         $elapsed = microtime(true) - $start;
-        $this->assertLessThan(10.0, $elapsed, 'Validating the maximum size took ' . round($elapsed, 2) . ' s');
-
-        $cues[] = self::payload([], ['cuekey' => 'one-too-many'])[0];
-        $start = microtime(true);
-        try {
-            content_validator::assert_storable($cues);
-            $this->fail('One cue above the limit was accepted');
-        } catch (\moodle_exception $e) {
-            $this->assertSame('error_contentlimit', $e->errorcode);
+        $peak = (memory_get_peak_usage() - $memory) / 1048576;
+        $format = "\n[budget] maximum version (payload %.1f MB in PHP): validated in %.2f s, peak %s above the payload\n";
+        fwrite(STDERR, sprintf($format, $payload, $elapsed, $measurable ? sprintf('%.1f MB', $peak) : 'not measurable on PHP 8.1'));
+        $this->assertLessThan(20.0, $elapsed, 'Validating the maximum size took ' . round($elapsed, 2) . ' s');
+        if ($measurable) {
+            $this->assertLessThan(64.0, $peak, 'Validating the maximum size used ' . round($peak, 1) . ' MB');
         }
-        $this->assertLessThan(1.0, microtime(true) - $start, 'The refusal must happen before the content is walked');
+
+        $last = count($cues) - 1;
+        $over = [
+            'one cue more' => function (array &$c) {
+                $c[] = self::payload([], ['cuekey' => 'one-too-many', 'transcript' => '', 'gaps' => []])[0];
+            },
+            'one gap more' => function (array &$c) use ($last) {
+                $gap = $c[$last]['gaps'][0];
+                $gap['gapkey'] = 'extra';
+                $gap['answers'] = [];
+                $gap['hints'] = [];
+                $gap['solution'] = '';
+                $c[$last]['gaps'][] = $gap;
+            },
+            'one answer more' => function (array &$c) use ($last) {
+                $c[$last]['gaps'][0]['answers'][] = ['sortorder' => 99, 'answer' => '', 'isregex' => 0];
+            },
+            'one regex answer more' => function (array &$c) use ($last) {
+                $c[$last]['gaps'][0]['answers'][0]['isregex'] = 1;
+            },
+            'one hint more' => function (array &$c) use ($last) {
+                $c[$last]['gaps'][0]['hints'][] = ['level' => 9, 'hinttype' => 'text', 'hinttext' => '', 'penalty' => 0];
+            },
+            'one character more' => function (array &$c) use ($last) {
+                $c[$last]['transcript'] .= 'x';
+            },
+        ];
+        foreach ($over as $name => $grow) {
+            $copy = $cues;
+            $grow($copy);
+            $start = microtime(true);
+            try {
+                content_validator::assert_storable($copy);
+                $this->fail("$name above the limit was accepted");
+            } catch (\moodle_exception $e) {
+                $this->assertSame('error_contentlimit', $e->errorcode, $name);
+            }
+            $refusal = microtime(true) - $start;
+            fwrite(STDERR, sprintf("[budget] %s: refused in %.3f s\n", $name, $refusal));
+            $this->assertLessThan(2.0, $refusal, "$name: the refusal must come from counting, before the item checks");
+        }
     }
 }

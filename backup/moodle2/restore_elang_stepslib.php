@@ -26,7 +26,7 @@ use mod_elang\local\domain\content_validator;
 use mod_elang\local\domain\media_policy;
 use mod_elang\local\domain\version_manager;
 use mod_elang\local\domain\version_validator;
-use mod_elang\local\domain\attempt_manager;
+use mod_elang\local\domain\restored_attempts;
 
 /**
  * Structure step to restore one elang activity.
@@ -74,6 +74,9 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
 
     /** @var array<int, int> New attempt id => new version id. */
     private $attemptversion = [];
+
+    /** @var array<int, array> New version id => running totals (content_validator::assert_totals() keys plus cues). */
+    private $budget = [];
 
     /** @var array<string, int> Reason => number of learner records left out. */
     private $skipped = [];
@@ -221,21 +224,35 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
         if (isset($this->invalidversions[$versionid])) {
             return self::SKIP_ALL_CHILDREN;
         }
-        if (
-            !$this->is_int_value($data->sortorder ?? null) || !$this->is_int_value($data->starttime ?? null)
-            || !$this->is_int_value($data->endtime ?? null) || !$this->is_int_value($data->transcriptformat ?? null)
-            || !$this->is_text($data->cuekey ?? null, content_validator::MAX_KEY_LENGTH)
-            || !$this->is_text($data->transcript ?? '', null)
-        ) {
+        if (!$this->cue_is_wellformed($data)) {
             return $this->reject_version($versionid, 'restore_reason_structure');
         }
         if ($DB->record_exists('elang_cue', ['versionid' => $versionid, 'cuekey' => $data->cuekey])) {
             return $this->reject_version($versionid, 'restore_reason_duplicatekey');
         }
+        if (!$this->charge($versionid, 'cues', [$data->transcript ?? '', $data->cuekey])) {
+            return self::SKIP_ALL_CHILDREN;
+        }
 
         $newitemid = $DB->insert_record('elang_cue', $data);
         $this->cueversion[$newitemid] = $versionid;
         $this->set_mapping('elang_cue', $oldid, $newitemid);
+    }
+
+    /**
+     * Whether a restored cue record has the expected field types.
+     *
+     * @param stdClass $data The cue record from the backup
+     * @return bool
+     */
+    private function cue_is_wellformed(stdClass $data): bool {
+        foreach (['sortorder', 'starttime', 'endtime', 'transcriptformat'] as $field) {
+            if (!$this->is_int_value($data->$field ?? null)) {
+                return false;
+            }
+        }
+        return $this->is_text($data->cuekey ?? null, content_validator::MAX_KEY_LENGTH)
+            && $this->is_text($data->transcript ?? '', null);
     }
 
     /**
@@ -271,6 +288,9 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
         if ($DB->record_exists('elang_gap', ['cueid' => $cueid, 'gapkey' => $data->gapkey])) {
             return $this->reject_version($versionid, 'restore_reason_duplicatekey');
         }
+        if (!$this->charge($versionid, 'gaps', [$data->solution ?? '', $data->gapkey, $data->linkurl ?? ''])) {
+            return self::SKIP_ALL_CHILDREN;
+        }
 
         $newitemid = $DB->insert_record('elang_gap', $data);
         $this->gapversion[$newitemid] = $versionid;
@@ -299,6 +319,10 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
             || !$this->is_text($data->answer ?? '', null)
         ) {
             $this->reject_version($versionid, 'restore_reason_structure');
+            return;
+        }
+        $regex = (int) $data->isregex === 1 ? ['regexanswers' => 1] : [];
+        if (!$this->charge($versionid, 'totalanswers', [$data->answer ?? ''], $regex)) {
             return;
         }
 
@@ -334,6 +358,9 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
             $this->reject_version($versionid, 'restore_reason_duplicatekey');
             return;
         }
+        if (!$this->charge($versionid, 'totalhints', [$data->hinttext ?? ''])) {
+            return;
+        }
         $data->timecreated = $this->is_int_value($data->timecreated ?? null) ? (int) $data->timecreated : time();
 
         $DB->insert_record('elang_gaphint', $data);
@@ -367,7 +394,6 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
         ) {
             return $this->skip('restore_reason_unmappedversion');
         }
-        $states = [attempt_manager::STATE_INPROGRESS, attempt_manager::STATE_FINISHED, attempt_manager::STATE_ABANDONED];
         $ints = ['attemptnumber', 'totalgaps', 'answeredgaps', 'exactgaps', 'correctgaps', 'hintedgaps', 'timestart'];
         foreach ($ints as $field) {
             if (!$this->is_int_value($data->$field ?? null) || (int) $data->$field < 0) {
@@ -375,7 +401,7 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
             }
         }
         if (
-            !in_array((string) $data->state, $states, true)
+            !restored_attempts::is_state((string) $data->state)
             || !is_numeric($data->score ?? null) || (float) $data->score < 0 || (float) $data->score > 1
             || $DB->record_exists('elang_attempt', [
                 'elangid' => $data->elangid,
@@ -416,10 +442,12 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
             return;
         }
         if (
-            !$this->is_int_value($data->tries ?? null) || !$this->is_int_value($data->hintlevel ?? null)
-            || !$this->is_int_value($data->accepted ?? null)
+            !$this->is_int_value($data->tries ?? null) || (int) $data->tries < 0
+            || !$this->is_int_value($data->hintlevel ?? null) || (int) $data->hintlevel < 0
+            || (int) $data->hintlevel > content_validator::MAX_HINTS_PER_GAP
             || !is_numeric($data->score ?? null) || (float) $data->score < 0 || (float) $data->score > 1
-            || !$this->is_text($data->responsetext ?? '', null) || !$this->is_text($data->resultstate ?? null, 20)
+            || !$this->is_text($data->responsetext ?? '', null)
+            || !restored_attempts::is_result((string) ($data->resultstate ?? ''), (string) ($data->accepted ?? ''))
             || $DB->record_exists('elang_response', ['attemptid' => $attemptid, 'gapid' => $gapid])
         ) {
             $this->skip('restore_reason_structure');
@@ -595,8 +623,10 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
     private function check_attempts(int $elangid): void {
         global $DB;
 
+        $derived = restored_attempts::derive($elangid);
+
         $attempts = $DB->get_records_sql(
-            'SELECT a.id, a.totalgaps, a.answeredgaps, a.exactgaps, a.correctgaps, a.hintedgaps, v.status,
+            'SELECT a.id, a.totalgaps, a.answeredgaps, a.exactgaps, a.correctgaps, a.hintedgaps, a.score, v.status,
                     (SELECT COUNT(g.id) FROM {elang_gap} g JOIN {elang_cue} c ON c.id = g.cueid
                       WHERE c.versionid = a.versionid) AS versiongaps,
                     (SELECT COUNT(r.id) FROM {elang_response} r WHERE r.attemptid = a.id) AS responses
@@ -616,13 +646,49 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
                     (int) $attempt->correctgaps,
                     (int) $attempt->hintedgaps
                 ) <= $total
-                && (int) $attempt->exactgaps <= (int) $attempt->answeredgaps;
+                && (int) $attempt->exactgaps <= (int) $attempt->answeredgaps
+                && restored_attempts::matches($attempt, $derived[$attempt->id] ?? null);
             if (!$fits) {
                 $DB->delete_records('elang_response', ['attemptid' => $attempt->id]);
                 $DB->delete_records('elang_attempt', ['id' => $attempt->id]);
                 $this->skip('restore_reason_inconsistentattempt');
             }
         }
+    }
+
+    /**
+     * Add one restored row to its version's running totals, and reject the
+     * version as soon as they exceed the version budget — while the backup is
+     * still being read, before the rest of an oversized version is inserted
+     * and long before it would be loaded for validation.
+     *
+     * @param int $versionid The new version id
+     * @param string $what The counter for this row: cues, gaps, totalanswers or totalhints
+     * @param array $texts The row's text fields, charged as characters
+     * @param array $extra Further counters to add (regexanswers)
+     * @return bool False when the version is now rejected
+     */
+    private function charge(int $versionid, string $what, array $texts, array $extra = []): bool {
+        $totals = $this->budget[$versionid] ?? ['cues' => 0, 'gaps' => 0, 'totalanswers' => 0, 'totalhints' => 0,
+            'regexanswers' => 0, 'contentchars' => 0];
+        $totals[$what]++;
+        foreach ($extra as $key => $n) {
+            $totals[$key] += $n;
+        }
+        foreach ($texts as $text) {
+            $totals['contentchars'] += is_scalar($text) ? core_text::strlen((string) $text) : 0;
+        }
+        $this->budget[$versionid] = $totals;
+        try {
+            if ($totals['cues'] > content_validator::MAX_CUES) {
+                throw new \moodle_exception('error_contentlimit', 'mod_elang');
+            }
+            content_validator::assert_totals($totals);
+        } catch (\moodle_exception $e) {
+            $this->reject_version($versionid, 'restore_reason_content');
+            return false;
+        }
+        return true;
     }
 
     /**

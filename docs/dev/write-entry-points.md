@@ -18,7 +18,7 @@ Datenbankzustand vorher/nachher, legitime Oberfläche).
 | `index.php` | Liste im Kurs | — | — |
 | `report.php` | Liste, Detail, Export, Bestätigungsseite fürs Löschen | Versuch löschen (`action=delete&confirm=1`) | `elang_require_post()` (POST + `require_sesskey()`), `mod/elang:deleteattempts`, `require_attempt_access()` (Aktivität + Gruppen), Bewertungsbuch in der Lernendensperre |
 | `edit.php` | Editor; ohne Entwurf ein Hinweis mit Schaltfläche | Entwurf anlegen (`createdraft=1`) | `elang_require_post()`, `mod/elang:manage` |
-| `media.php` | Formular; ohne Entwurf mit dem veröffentlichten Medium | Medium speichern (legt bei Bedarf den Entwurf an) | Moodle-Formular (POST, Sitzungsschlüssel wird von `moodleform` geprüft), `mod/elang:manage`, `media_policy` |
+| `media.php` | Formular; ohne Entwurf mit dem veröffentlichten Medium | Medium speichern (legt bei Bedarf den Entwurf an) | Moodle-Formular (POST, Sitzungsschlüssel wird von `moodleform` geprüft), `mod/elang:manage`, `media_policy`; HTTP-Regression: Behat „Saving the medium needs a POST …“ / „… without the authoring capability“ |
 | `transcript.php` | Export herunterladen | — | Lesezugriff, Freigaberegeln in `lib.php` |
 | `admin_migrate_v1.php` | Übersicht, Bestätigungsseiten | Migration einreihen, V1-Aktivität freigeben, V1 stilllegen | `admin_externalpage_setup()` (nur Administration), `elang_require_post()` für jede Aktion |
 | `mod_form.php` | Moodle-Kern (`course/modedit.php`) | Aktivitätseinstellungen | Kern |

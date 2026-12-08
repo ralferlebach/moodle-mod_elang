@@ -149,11 +149,10 @@ if ($action === 'delete') {
                 new \mod_elang\local\grading\script_handler_manager()
             )
         );
-        // The grade is recomputed inside the learner lock, after the delete
-        // committed, so it cannot race a finish of the same learner.
-        $manager->delete_attempt($deleteid, static function (\stdClass $deleted) use ($elang): void {
-            elang_update_grades($elang, (int) $deleted->userid);
-        });
+        // Grade and completion are recomputed inside the learner lock, after
+        // the delete committed, so they cannot race a finish of the same
+        // learner; a failure there queues a durable retry (#42).
+        $manager->delete_attempt($deleteid, \mod_elang\local\domain\learner_projection::for_attempt());
         redirect(
             new moodle_url('/mod/elang/report.php', ['id' => $cm->id]),
             get_string('report_deleted', 'mod_elang'),

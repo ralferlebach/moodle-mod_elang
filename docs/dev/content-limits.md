@@ -51,6 +51,25 @@ von Lernenden.
 | Mediendauer | 0–86 400 s | |
 | Mediendatei, Vorschaubild | je höchstens eine; Größe ≤ Kurs-/Website-Limit | `media_policy` |
 
+Gesamtgrenzen je Version (alle Lücken und Felder zusammen, #45) — die
+Einzelgrenzen allein ließen zehntausendfache Mengen zu:
+
+| Was | Grenze | Begründung |
+|---|---|---|
+| Akzeptierte Antworten | 20 000 | 10 000 Lücken × 50 wären 500 000; ein reales Diktat hat wenige je Lücke |
+| Hinweise | 20 000 | |
+| Antwortvarianten als regulärer Ausdruck | 1000 | jede wird beim Speichern kompiliert und gegen Proben geprüft |
+| Zeichen Text (Transkripte, Lösungen, Antworten, Hinweise, Schlüssel, Links) | 4 000 000 | eine 90-minütige Vorlesung hat ca. 100 000; begrenzt, was eine Anfrage, ein Import oder eine Sicherung den Server halten und speichern lässt |
+
+Geprüft wird zuerst nur gezählt (`content_validator::assert_budget()`), bevor
+irgendeine Einzelprüfung (UTF-8, Regex-Proben) läuft — ein übergroßer Inhalt
+wird abgelehnt, ohne dass Arbeit in ihn fließt. Nach einer Delta-Speicherung
+werden dieselben Summen gegen die gespeicherte Version geprüft
+(`assert_version_size()`, in derselben Transaktion: bei Überschreitung bleibt
+der Entwurf unverändert). Beim Wiederherstellen werden die Summen während des
+Einlesens mitgezählt; sobald eine Version eine Grenze überschreitet, wird sie
+verworfen und der Rest ihrer Zeilen nicht mehr geschrieben.
+
 Zahlen werden streng gelesen: `1.5`, `1e3`, `NaN`, `INF` oder ein Array sind
 keine ganze Zahl und werden abgelehnt, nicht stillschweigend gerundet.
 
@@ -92,8 +111,10 @@ Gemessen und als Test festgeschrieben (PHPUnit, Moodle 4.5 und 5.3, PHP 8.3):
 
 | Fall | Budget | gemessen lokal |
 |---|---|---|
-| Validieren der Maximalgröße (4000 Blöcke, 8000 Lücken) | < 10 s | ca. 1 s, Spitzenspeicher < 80 MB |
-| Ablehnung eines Blocks über der Grenze | < 1 s | sofort, vor dem Durchlaufen |
+| Validieren einer Version an **allen** Gesamtgrenzen zugleich (4000 Blöcke, 10 000 Lücken, 20 000 Antworten davon 1000 verschiedene reguläre Ausdrücke, 20 000 Hinweise, genau 4 000 000 Zeichen) | < 20 s, < 64 MB über der Nutzlast (auf PHP 8.1 nur die Zeit: dort lässt sich der Spitzenspeicher nicht zurücksetzen) | 0,19 s (4.5, PostgreSQL 16), 0,20 s (4.5, MariaDB 10.11), 0,24 s (5.3, PostgreSQL 17); Nutzlast im Speicher 32,8–33,2 MB, Spitzenspeicher der Prüfung 0,4 MB darüber |
+| Ablehnung von je einem Block, einer Lücke, einer Antwort, einer Regex-Antwort, einem Hinweis oder einem Zeichen über der Grenze | < 2 s | 0,001–0,10 s, durch Zählen, vor den Einzelprüfungen |
+| Delta-Speicherung, die die gespeicherte Version über das Zeichenbudget hebt | abgelehnt, Entwurf unverändert | `content_channel_test` |
+| Wiederherstellung einer Version über dem Zeichen- bzw. Regex-Budget | Version verworfen, Grund im Protokoll | `restore_integrity_test` |
 | Bewerten an den Grenzen, Varianten ohne gemeinsame Zeichen | < 0,5 s | < 0,05 s |
 | Bewerten an den Grenzen, Varianten mit gleichen Zeichen | < 5 s | ca. 1,5 s |
 

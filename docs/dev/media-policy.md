@@ -27,13 +27,26 @@ Veröffentlichen und Wiederherstellen abgelehnt (`error_mediacombination` u. a.)
 * Höchstens eine Datei je Bereich, Größe höchstens das Kurs-/Website-Limit;
   geprüft, bevor irgendetwas kopiert wird. `file_save_draft_area_files()`
   bekommt an der zentralen Stelle dieselben Optionen wie der Dateimanager.
+  Dasselbe Größenlimit gilt beim Veröffentlichen und beim Wiederherstellen
+  (`assert_version_media()`): eine Kopie in einen Kurs mit kleinerem Limit
+  oder ein Entwurf, dessen Datei das inzwischen gesenkte Limit übersteigt,
+  wird nicht veröffentlicht bzw. die Version verworfen. Eine Ausnahme für
+  Altbestände gibt es nicht; eine V1-Aktivität mit zu großer Datei bleibt mit
+  Diagnose unmigriert, bis das Limit angehoben ist.
 * Entwurfsbereiche werden immer im Benutzerkontext der handelnden Person
-  gelesen. Eine fremde Draft-Item-ID ist dort leer: es wird nichts Fremdes
-  kopiert.
+  gelesen; nichts Fremdes wird kopiert. Eine Draft-Item-ID, die nur im
+  Benutzerkontext einer anderen Person existiert, wird mit
+  `error_foreigndraftarea` abgelehnt, statt als „leer" das Medium zu löschen.
+  Moodle speichert unbenutzte IDs nicht; eine ID, die nirgends existiert, ist
+  von einem eigenen geleerten Bereich nicht zu unterscheiden und gilt als
+  leer — das ist es, was das Formular schickt, wenn die Datei entfernt wurde.
 * `pluginfile.php` liefert weiterhin objekt- und versionsgebunden aus
-  (`user_can_access_version_file`) und zusätzlich nur erlaubte Typen
-  (`media_policy::is_servable()`); HTML, SVG oder Skript werden aus den
-  Medien- und Vorschaubereichen nie ausgeliefert.
+  (`user_can_access_version_file`) und zusätzlich nur, wenn sowohl der von
+  Moodle gespeicherte Typ als auch der Inhalt der Datei (erste Bytes) erlaubt
+  sind (`media_policy::is_servable()`). Eine Datei mit erlaubtem
+  gespeichertem Typ, aber HTML-, SVG- oder Skript-Inhalt wird nie
+  ausgeliefert; gesendet wird der gespeicherte Typ mit
+  `X-Content-Type-Options: nosniff`.
 
 ## Externe Medien
 

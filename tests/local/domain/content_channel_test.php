@@ -233,4 +233,43 @@ final class content_channel_test extends \advanced_testcase {
         $restored = (int) reset($cms)->instance;
         $this->assertSame(0, $DB->count_records('elang_version', ['elangid' => $restored]), 'the invalid draft was restored');
     }
+
+    /**
+     * A delta save is checked against what the version already holds: the
+     * payload alone is small, the version as a whole would cross the
+     * character budget, and the draft stays exactly as it was (#45).
+     *
+     * @return void
+     */
+    public function test_a_delta_save_cannot_push_the_version_over_its_budget(): void {
+        global $DB;
+        $manager = $this->manager;
+        $draftid = (int) $manager->get_or_create_draft($this->elang->id)->id;
+        $cue = fn(int $n, int $length) => [
+            'cuekey' => "c$n", 'sortorder' => $n, 'starttime' => $n * 1000, 'endtime' => $n * 1000 + 900,
+            'transcript' => str_repeat('a', $length), 'transcriptformat' => FORMAT_PLAIN, 'gaps' => [],
+        ];
+        $full = intdiv(content_validator::MAX_CONTENT_CHARS, content_validator::MAX_TRANSCRIPT_LENGTH) - 1;
+        $cues = [];
+        for ($n = 0; $n < $full; $n++) {
+            $cues[] = $cue($n, content_validator::MAX_TRANSCRIPT_LENGTH);
+        }
+        $manager->save_draft_content($draftid, $cues);
+        $revision = (int) $DB->get_field('elang_version', 'revision', ['id' => $draftid]);
+
+        // Room for a small cue: accepted.
+        $manager->save_draft_cues($draftid, [$cue($full, 100)], [], $revision);
+        $revision++;
+
+        // A full-length cue would cross the budget: refused, nothing changed.
+        try {
+            $manager->save_draft_cues($draftid, [$cue($full + 1, content_validator::MAX_TRANSCRIPT_LENGTH)], [], $revision);
+            $this->fail('A delta that pushes the version over its character budget was accepted');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error_contentlimit', $e->errorcode);
+            $this->assertStringContainsString(get_string('limitname_contentchars', 'mod_elang'), $e->getMessage());
+        }
+        $this->assertSame($revision, (int) $DB->get_field('elang_version', 'revision', ['id' => $draftid]));
+        $this->assertSame($full + 1, $DB->count_records('elang_cue', ['versionid' => $draftid]));
+    }
 }

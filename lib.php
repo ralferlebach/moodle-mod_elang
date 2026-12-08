@@ -657,6 +657,9 @@ function mod_elang_pluginfile(
     }
 
     // Media is immutable per version, so it is safe to let clients cache it.
+    // The type sent is the recorded one, which is_servable() has just matched
+    // against the bytes; nosniff keeps the browser from guessing another.
+    header('X-Content-Type-Options: nosniff');
     send_stored_file($file, DAYSECS, 0, $forcedownload, $options);
 
     return true;

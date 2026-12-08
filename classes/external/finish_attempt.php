@@ -90,26 +90,7 @@ class finish_attempt extends external_api {
      * @return callable Takes the attempt record
      */
     public static function projection(): callable {
-        return static function (\stdClass $finished): void {
-            global $CFG, $DB;
-
-            // Gradebook callbacks in lib.php are plain global functions, not
-            // guaranteed to be autoloaded in an external-function context.
-            require_once($CFG->dirroot . '/mod/elang/lib.php');
-            $elang = $DB->get_record('elang', ['id' => $finished->elangid], '*', MUST_EXIST);
-            elang_update_grades($elang, (int) $finished->userid);
-
-            // Re-evaluate completion now, so the course page and any downstream
-            // availability reflect the finished attempt immediately.
-            // update_state() asks custom_completion::get_state() for the actual
-            // state; COMPLETION_COMPLETE is only the hint the API expects.
-            require_once($CFG->libdir . '/completionlib.php');
-            $cm = get_coursemodule_from_instance('elang', $finished->elangid, 0, false, MUST_EXIST);
-            $completion = new \completion_info(get_course($cm->course));
-            if ($completion->is_enabled($cm)) {
-                $completion->update_state($cm, COMPLETION_COMPLETE, (int) $finished->userid);
-            }
-        };
+        return \mod_elang\local\domain\learner_projection::for_attempt();
     }
 
     /**

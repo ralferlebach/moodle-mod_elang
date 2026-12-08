@@ -235,14 +235,86 @@ final class media_policy_test extends \advanced_testcase {
      * @return void
      */
     public function test_a_foreign_draft_area_copies_nothing(): void {
+        global $DB;
         $other = $this->getDataGenerator()->create_user();
         $foreign = $this->draft(['secret.mp4' => $this->mp4()], (int) $other->id);
 
+        // An existing medium, so "copies nothing" cannot be mistaken for
+        // "cleared it" (#44): a foreign id is refused and the draft keeps it.
         $draft = $this->manager->get_or_create_draft($this->elang->id);
-        $version = $this->manager->set_draft_media($draft->id, ['kind' => 'file', 'mediadraftitemid' => $foreign]);
+        $own = $this->draft(['own.mp4' => $this->mp4()]);
+        $this->manager->set_draft_media($draft->id, ['kind' => 'file', 'mediadraftitemid' => $own]);
+        try {
+            $this->manager->set_draft_media($draft->id, ['kind' => 'file', 'mediadraftitemid' => $foreign]);
+            $this->fail('Another user\'s draft area was accepted');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error_foreigndraftarea', $e->errorcode);
+        }
+        $files = get_file_storage()->get_area_files($this->context->id, 'mod_elang', 'media', $draft->id, 'id', false);
+        $this->assertSame(['own.mp4'], array_values(array_map(fn($f) => $f->get_filename(), $files)));
+        $this->assertSame('file', $DB->get_field('elang_version', 'mediakind', ['id' => $draft->id]));
 
+        // An own area the author emptied clears the medium, as the form intends.
+        $own = file_get_unused_draft_itemid();
+        $version = $this->manager->set_draft_media($draft->id, ['kind' => 'file', 'mediadraftitemid' => $own]);
         $this->assertNull($version->mediakind);
-        $this->assertEmpty(get_file_storage()->get_area_files($this->context->id, 'mod_elang', 'media', $draft->id, 'id', false));
+    }
+
+    /**
+     * A file whose recorded type is allowed but whose bytes are active content
+     * is not delivered (#44): the delivery check reads the bytes, not only the
+     * type Moodle recorded.
+     *
+     * @return void
+     */
+    public function test_pluginfile_refuses_active_content_behind_an_allowed_type(): void {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/mod/elang/lib.php');
+
+        $draft = $this->manager->get_or_create_draft($this->elang->id);
+        $fs = get_file_storage();
+        $cm = get_coursemodule_from_instance('elang', $this->elang->id);
+        $cases = [
+            ['media', 'clip.mp4', '<!DOCTYPE html><html><script>alert(1)</script></html>', 'video/mp4'],
+            ['poster', 'poster.png', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', 'image/png'],
+        ];
+        foreach ($cases as [$area, $name, $content, $mimetype]) {
+            $file = $fs->create_file_from_string(['contextid' => $this->context->id, 'component' => 'mod_elang',
+                'filearea' => $area, 'itemid' => $draft->id, 'filepath' => '/', 'filename' => $name,
+                'mimetype' => $mimetype], $content);
+            // The recorded type is the allowed one: only the bytes give it away.
+            $this->assertSame($mimetype, $DB->get_field('files', 'mimetype', ['id' => $file->get_id()]));
+            $this->assertFalse(media_policy::is_servable($area, $file), $name);
+            $this->assertFalse(mod_elang_pluginfile($this->course, $cm, $this->context, $area, [$draft->id, $name], false));
+        }
+    }
+
+    /**
+     * Publishing and restoring apply the same size limit as an upload into
+     * the course (#44): a file over the course limit blocks publishing.
+     *
+     * @return void
+     */
+    public function test_publishing_applies_the_course_size_limit(): void {
+        global $DB;
+        require_once(__DIR__ . '/../../fixtures/content_fixtures.php');
+        $draft = $this->manager->get_or_create_draft($this->elang->id);
+        $this->manager->save_draft_content($draft->id, \mod_elang\fixtures\content_fixtures::payload());
+        $clip = $this->draft(['clip.mp4' => $this->mp4()]);
+        $this->manager->set_draft_media($draft->id, ['kind' => 'file', 'mediadraftitemid' => $clip]);
+        $size = strlen($this->mp4());
+
+        $DB->set_field('course', 'maxbytes', $size - 1, ['id' => $this->course->id]);
+        try {
+            $this->manager->publish($draft->id);
+            $this->fail('A medium over the course size limit was published');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error_mediafiletoolarge', $e->errorcode);
+        }
+        $this->assertSame(version_manager::STATUS_DRAFT, $DB->get_field('elang_version', 'status', ['id' => $draft->id]));
+
+        $DB->set_field('course', 'maxbytes', $size, ['id' => $this->course->id]);
+        $this->assertSame(version_manager::STATUS_PUBLISHED, $this->manager->publish($draft->id)->status);
     }
 
     /**

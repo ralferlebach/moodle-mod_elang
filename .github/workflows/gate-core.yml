@@ -83,7 +83,7 @@ jobs:
         if: ${{ always() }}
         run: |
           set -o pipefail
-          plugin/.github/scripts/phpmd.sh plugin "$GITHUB_WORKSPACE/ci/res/config/phpmd.xml" 2>&1 | tee ci-logs/phpmd.log
+          bash plugin/.github/scripts/phpmd.sh plugin "$GITHUB_WORKSPACE/ci/res/config/phpmd.xml" 2>&1 | tee ci-logs/phpmd.log
 
       # PHP 8.1 is not executed in CI (#31), but Moodle 4.5 runs on it and the
       # plugin keeps that floor. PHPCompatibility flags syntax or built-ins 8.1
@@ -145,25 +145,61 @@ jobs:
           first=$(grep -v '^\s*\(#\|$\)' "$neg/db/removed_files.txt" | head -1)
           mkdir -p "$neg/$(dirname "$first")" && touch "$neg/$first"
 
+          # A rejection only counts when the tool ran and reported the planted
+          # defect: exit 1 or 2 (126/127 mean the tool never ran, other codes a
+          # crash), and the defect itself in its output. Each tool also gets the
+          # unmodified plugin first, which it must accept — a tool that rejects
+          # everything proves nothing either (#50).
           expect_failure() {
-            local name="$1"; shift
-            if "$@" > "ci-logs/negative-$name.log" 2>&1; then
+            local name="$1" pattern="$2"; shift 2
+            local out="ci-logs/negative-$name.log" code=0
+            "$@" > "$out" 2>&1 || code=$?
+            if [ "$code" -eq 0 ]; then
               echo "::error::$name accepted the broken fixture."
               return 1
             fi
-            echo "$name rejected the broken fixture, as it must."
+            if [ "$code" -ne 1 ] && [ "$code" -ne 2 ]; then
+              echo "::error::$name did not run properly (exit $code) — that is no rejection."
+              tail -n 5 "$out"
+              return 1
+            fi
+            if ! grep -qE "$pattern" "$out"; then
+              echo "::error::$name failed (exit $code) without reporting the planted defect /$pattern/."
+              tail -n 5 "$out"
+              return 1
+            fi
+            echo "$name rejected the broken fixture for the planted defect (exit $code), as it must."
           }
+          expect_success() {
+            local name="$1"; shift
+            if ! "$@" > "ci-logs/control-$name.log" 2>&1; then
+              echo "::error::$name rejects the unmodified plugin; its rejection of the fixture proves nothing."
+              tail -n 5 "ci-logs/control-$name.log"
+              return 1
+            fi
+            echo "$name accepts the unmodified plugin (control)."
+          }
+          tool="$RUNNER_TEMP/phpcompat"
+          phpmdconf="$GITHUB_WORKSPACE/ci/res/config/phpmd.xml"
+          phpcompat=("$tool/vendor/bin/phpcs" --standard=PHPCompatibility --runtime-set testVersion 8.1-
+            --extensions=php --ignore='*/node_modules/*,*/vendor/*')
           rc=0
+          expect_success phplint moodle-plugin-ci phplint plugin || rc=1
+          expect_success phpcs moodle-plugin-ci phpcs plugin --max-warnings 0 || rc=1
+          expect_success phpmd bash plugin/.github/scripts/phpmd.sh plugin "$phpmdconf" || rc=1
+          expect_success phpcompat "${phpcompat[@]}" plugin || rc=1
+          expect_success stale-files bash plugin/.github/scripts/check-stale-files.sh plugin || rc=1
+
           rm "$neg/classes/negative_fixture.php"
-          expect_failure phplint moodle-plugin-ci phplint "$neg" || rc=1
+          expect_failure phplint 'negative_syntax\.php' moodle-plugin-ci phplint "$neg" || rc=1
           rm "$neg/negative_syntax.php"
           write_negative_class
-          expect_failure phpcs moodle-plugin-ci phpcs "$neg" --max-warnings 0 || rc=1
-          expect_failure phpmd plugin/.github/scripts/phpmd.sh "$neg" "$GITHUB_WORKSPACE/ci/res/config/phpmd.xml" || rc=1
-          tool="$RUNNER_TEMP/phpcompat"
-          expect_failure phpcompat "$tool/vendor/bin/phpcs" --standard=PHPCompatibility --runtime-set testVersion 8.1- \
-            --extensions=php --ignore='*/node_modules/*,*/vendor/*' "$neg" || rc=1
-          expect_failure stale-files plugin/.github/scripts/check-stale-files.sh "$neg" || rc=1
+          expect_failure phpcs 'negative_fixture\.php' moodle-plugin-ci phpcs "$neg" --max-warnings 0 || rc=1
+          expect_failure phpmd 'negative_fixture\.php.*(neverused|UnusedLocalVariable)|(neverused|UnusedLocalVariable).*negative_fixture' \
+            bash plugin/.github/scripts/phpmd.sh "$neg" "$phpmdconf" || rc=1
+          expect_failure phpcompat '[Rr]eadonly class' "${phpcompat[@]}" "$neg" || rc=1
+          expect_failure stale-files "$(printf '%s' "$first" | sed 's/[.[\*^$/]/\\&/g')" \
+            bash plugin/.github/scripts/check-stale-files.sh "$neg" || rc=1
           exit $rc
 
       # The release gate decides whether a tagged commit may be published
@@ -172,7 +208,7 @@ jobs:
       # run here so a change that weakens it fails before any release.
       - name: Release gate fixtures
         if: ${{ always() && inputs.phpcompat }}
-        run: plugin/.github/scripts/test-release-gate.sh 2>&1 | tee ci-logs/release-gate-fixtures.log
+        run: bash plugin/.github/scripts/test-release-gate.sh 2>&1 | tee ci-logs/release-gate-fixtures.log
 
       - name: Upload diagnostics
         if: ${{ failure() }}
@@ -189,4 +225,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Files removed in earlier releases must not still be present
-        run: .github/scripts/check-stale-files.sh .
+        run: bash .github/scripts/check-stale-files.sh .

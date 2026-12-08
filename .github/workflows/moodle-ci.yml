@@ -451,7 +451,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # ── 3. Behat (blocking — Moodle 4.5, 5.1, 5.2, 5.3) ───────────────────────
+  # ── 3. Behat (blocking — Moodle 4.5, 5.0, 5.1, 5.2, 5.3) ───────────────────────
   behat:
     name: "Behat (${{ matrix.moodle }} / PHP ${{ matrix.php }} / Chrome)"
     runs-on: ubuntu-24.04
@@ -460,10 +460,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # The two ends of the declared range, plus 5.1 and 5.2 in between: the
-          # supported span is 4.5 to 5.3, and a version inside it that no
-          # browser test ever touched is a claim rather than a result.
+          # Every declared version (4.5 to 5.3): a version that no browser test
+          # ever touched is a claim rather than a result. 5.0 runs with its
+          # lowest PHP (8.2), the others with 8.3.
           - { moodle: MOODLE_405_STABLE, php: '8.3' }
+          - { moodle: MOODLE_500_STABLE, php: '8.2' }
           - { moodle: MOODLE_501_STABLE, php: '8.3' }
           - { moodle: MOODLE_502_STABLE, php: '8.3' }
           # 5.3 LTS needs MariaDB 11.4+. This cell also records which plugin

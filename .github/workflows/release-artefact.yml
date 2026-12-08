@@ -61,6 +61,8 @@ jobs:
       release: ${{ steps.version.outputs.release }}
       version: ${{ steps.version.outputs.version }}
       maturity: ${{ steps.version.outputs.maturity }}
+      moodlerange: ${{ steps.version.outputs.moodlerange }}
+      commit: ${{ steps.ref.outputs.resolved }}
 
     steps:
       # Cloned whole, then moved to whatever was asked for.
@@ -83,26 +85,26 @@ jobs:
           # present, and the version-date guard reads the commit's own date.
           fetch-depth: 0
 
+      # The dispatch input is untrusted text: it reaches the script as an
+      # argument (through env), never spliced into the shell source, and the
+      # script accepts only ref-shaped values. On a tag run it insists that the
+      # built commit is the tagged one (#51); everything below — the release
+      # gate, the ZIP, the release text — uses this one resolved SHA.
       - name: Move to the ref this release is built from
+        id: ref
+        env:
+          REQUESTED_REF: ${{ github.event.inputs.ref }}
         run: |
-          cd plugin
-          ref="${{ github.event.inputs.ref || github.ref }}"
-          echo "Angefordert: $ref"
-
-          # git resolves all four shapes; ^{commit} makes an annotated tag yield
-          # the commit it points at rather than the tag object.
-          if ! resolved=$(git rev-parse --verify --quiet "${ref}^{commit}"); then
-            echo "'$ref' laesst sich in diesem Repository nicht aufloesen."
+          echo "Angefordert: ${REQUESTED_REF:-$GITHUB_REF}"
+          if ! resolved=$(bash plugin/.github/scripts/resolve-release-ref.sh plugin "$REQUESTED_REF" "$GITHUB_REF" "$GITHUB_SHA"); then
             echo "Erwartet wird ein Tagname, ein Branchname oder ein Commit-Hash"
             echo "(abgekuerzt genuegt). Vorhandene Tags:"
-            git tag --list | tail -10
+            git -C plugin tag --list | tail -10
             exit 1
           fi
-
-          git checkout --detach "$resolved"
+          git -C plugin checkout --detach "$resolved"
           echo "Gebaut wird aus $resolved"
           echo "resolved=$resolved" >> "$GITHUB_OUTPUT"
-        id: ref
 
       - name: Refuse to publish a commit the pipeline never passed
         if: ${{ startsWith(github.ref, 'refs/tags/') }}
@@ -130,13 +132,13 @@ jobs:
           # The decision itself lives in .github/scripts/release-gate.sh, whose
           # fixtures (test-release-gate.sh) run in the gate core on every push.
           set -euo pipefail
-          sha="${{ github.sha }}"
-          echo "Getaggter Commit: $sha"
+          sha="${{ steps.ref.outputs.resolved }}"
+          echo "Getaggter und gebauter Commit: $sha"
           gh api --paginate \
             "repos/${{ github.repository }}/actions/runs?head_sha=$sha&per_page=100" \
             --jq '.workflow_runs[] | [.id, .name, .status, (.conclusion // "pending")] | @tsv' \
             > "$RUNNER_TEMP/runs.tsv"
-          if ! plugin/.github/scripts/release-gate.sh "$RUNNER_TEMP/runs.tsv"; then
+          if ! bash plugin/.github/scripts/release-gate.sh "$RUNNER_TEMP/runs.tsv"; then
             echo
             echo "Nicht jeder geforderte Workflow ist auf $sha abgeschlossen und gruen."
             exit 1
@@ -177,6 +179,13 @@ jobs:
               define("MATURITY_STABLE", 200);
               $plugin = new stdClass();
               require "plugin/version.php";
+              if ($argv[1] === "moodlerange") {
+                  // [405, 503] -> "4.5 bis 5.3": the release text states what
+                  // version.php declares, not a second hand-kept copy.
+                  $fmt = fn($v) => intdiv($v, 100) . "." . ($v % 100);
+                  echo $fmt($plugin->supported[0]) . " bis " . $fmt($plugin->supported[1]);
+                  exit;
+              }
               echo $plugin->{$argv[1]};
           PHP
           }
@@ -184,11 +193,12 @@ jobs:
           release=$(read_version release)
           version=$(read_version version)
           maturity=$(read_version maturity)
+          moodlerange=$(read_version moodlerange)
 
           # Empty means the file could not be read, not that the value is empty.
           # Left unchecked it turns into a comparison against "v" and a message
           # about the wrong thing.
-          if [ -z "$release" ] || [ -z "$version" ] || [ -z "$maturity" ]; then
+          if [ -z "$release" ] || [ -z "$version" ] || [ -z "$maturity" ] || [ -z "$moodlerange" ]; then
             echo "version.php liess sich nicht auslesen:"
             echo "  release='$release' version='$version' maturity='$maturity'"
             exit 1
@@ -198,8 +208,9 @@ jobs:
             echo "release=$release"
             echo "version=$version"
             echo "maturity=$maturity"
+            echo "moodlerange=$moodlerange"
           } >> "$GITHUB_OUTPUT"
-          echo "release=$release version=$version maturity=$maturity"
+          echo "release=$release version=$version maturity=$maturity moodle=$moodlerange"
 
           # Only a tag push has a tag to compare. A dispatched run builds from a
           # branch or a commit, and the field naming a different ref is optional
@@ -238,7 +249,7 @@ jobs:
           # tomorrow still produces the same archive.
           version="${{ steps.version.outputs.version }}"
           versiondate="${version:0:8}"
-          commitdate=$(git -C plugin log -1 --format=%cd --date=format:%Y%m%d "${{ github.sha }}")
+          commitdate=$(git -C plugin log -1 --format=%cd --date=format:%Y%m%d "${{ steps.ref.outputs.resolved }}")
 
           if [ "$versiondate" != "$commitdate" ]; then
             echo "version.php traegt $versiondate, der getaggte Commit stammt vom $commitdate."
@@ -335,6 +346,16 @@ jobs:
 
           if unzip -l "${{ steps.zip.outputs.name }}" | grep -E 'node_modules|/\.git/|js/vendor/react/.*\.map'; then
             echo "Das Archiv enthaelt Artefakte, die nicht ausgeliefert werden duerfen."
+            exit 1
+          fi
+
+          # Development tooling that seeds or drives test sites (#41), including
+          # the second processes of the concurrency tests and the tests that
+          # start them.
+          tooling='elang/(tests/(playwright|load|migration|coverage)/|tools/|\.github/)'
+          childprocs='elang/tests/(fixtures/(hold_learner_lock|learner_operation|phpunit_child_bootstrap)|local/domain/attempt_(lock|interleaving)_test)\.php'
+          if unzip -l "${{ steps.zip.outputs.name }}" | grep -E "$tooling|$childprocs"; then
+            echo "Das Archiv enthaelt Entwicklungs- oder CI-Werkzeuge."
             exit 1
           fi
           echo "Keine Fremdartefakte im Archiv."
@@ -723,9 +744,9 @@ jobs:
 
             | | |
             |---|---|
-            | Commit | `${{ github.sha }}` |
-            | Moodle | 4.5 LTS bis 5.2 |
-            | PHP | 8.1 bis 8.4 |
+            | Commit | `${{ needs.artefact.outputs.commit }}` |
+            | Moodle | ${{ needs.artefact.outputs.moodlerange }} (laut `version.php`) |
+            | PHP | innerhalb der Grenzen der jeweiligen Moodle-Version, siehe `docs/dev/support-matrix.md` |
             | Reifegrad | `${{ needs.artefact.outputs.maturity }}` (200 = MATURITY_STABLE) |
             | Pruefsumme | SHA-256, als eigene Datei beigelegt |
 

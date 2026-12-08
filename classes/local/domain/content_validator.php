@@ -85,6 +85,29 @@ final class content_validator {
     /** @var int Cue times in milliseconds: no recording is longer than a day. */
     public const MAX_TIME_MS = 86400000;
 
+    /**
+     * @var int Accepted-answer variants in one version, all gaps together.
+     * The per-gap bound alone would allow 10 000 x 50; this keeps a version's
+     * grading data, and the regex checks it triggers, proportionate.
+     */
+    public const MAX_ANSWERS = 20000;
+
+    /** @var int Hints in one version, all gaps together. */
+    public const MAX_HINTS = 20000;
+
+    /** @var int Answer variants marked as regular expressions in one version (each is probed when saved). */
+    public const MAX_REGEX_ANSWERS = 1000;
+
+    /**
+     * @var int Characters of text in one version: transcripts, solutions,
+     * answer variants, hint texts, keys and links together. The per-field
+     * limits alone would allow hundreds of millions; 4 million characters is
+     * far beyond any real exercise (a 90-minute lecture transcript is about
+     * 100 000) and bounds what one request, import or backup can make the
+     * server hold and store.
+     */
+    public const MAX_CONTENT_CHARS = 4000000;
+
     /** @var string[] Hint types the player knows how to render. */
     public const HINT_TYPES = ['text', 'firstletter', 'wordlength', 'partial', 'solution', 'translation'];
 
@@ -97,6 +120,10 @@ final class content_validator {
      */
     public static function assert_storable(array $cues): void {
         self::limit(count($cues), self::MAX_CUES, 'cues');
+        // The whole payload is measured first, with nothing but counting, so
+        // an oversized one is refused before any per-item work (UTF-8 checks,
+        // regex probes) is spent on it.
+        self::assert_budget($cues);
 
         $knownalgorithms = [answer_evaluator::ALGORITHM_EXACT, answer_evaluator::ALGORITHM_WORDRECOGNIZED];
         $totalgaps = 0;
@@ -211,6 +238,75 @@ final class content_validator {
                 }
             }
         }
+    }
+
+    /**
+     * Refuse a cue list whose totals exceed the version budget.
+     *
+     * Only counts and lengths: cheap enough to run before anything else, and
+     * shared by every channel (the same totals are checked against the stored
+     * version after a delta save, and while a backup is being read).
+     *
+     * @param array $cues The cue list
+     * @return void
+     * @throws \moodle_exception error_contentlimit naming the exceeded total
+     */
+    public static function assert_budget(array $cues): void {
+        $totals = ['gaps' => 0, 'totalanswers' => 0, 'totalhints' => 0, 'regexanswers' => 0, 'contentchars' => 0];
+        foreach ($cues as $cue) {
+            if (!is_array($cue)) {
+                throw new \moodle_exception('error_invalidtext', 'mod_elang');
+            }
+            $totals['contentchars'] += self::chars($cue['transcript'] ?? '') + self::chars($cue['cuekey'] ?? '');
+            $gaps = is_array($cue['gaps'] ?? null) ? $cue['gaps'] : [];
+            $totals['gaps'] += count($gaps);
+            foreach ($gaps as $gap) {
+                $totals['contentchars'] += self::chars($gap['solution'] ?? '') + self::chars($gap['gapkey'] ?? '')
+                    + self::chars($gap['linkurl'] ?? '');
+                $answers = is_array($gap['answers'] ?? null) ? $gap['answers'] : [];
+                $hints = is_array($gap['hints'] ?? null) ? $gap['hints'] : [];
+                $totals['totalanswers'] += count($answers);
+                $totals['totalhints'] += count($hints);
+                foreach ($answers as $answer) {
+                    $totals['contentchars'] += self::chars($answer['answer'] ?? '');
+                    $totals['regexanswers'] += (int) (($answer['isregex'] ?? 0) == 1);
+                }
+                foreach ($hints as $hint) {
+                    $totals['contentchars'] += self::chars($hint['hinttext'] ?? '');
+                }
+            }
+            // Checked as the totals grow, so a huge payload stops early.
+            self::assert_totals($totals);
+        }
+    }
+
+    /**
+     * Refuse totals above the version budget.
+     *
+     * @param array $totals gaps, totalanswers, totalhints, regexanswers, contentchars
+     * @return void
+     */
+    public static function assert_totals(array $totals): void {
+        self::limit($totals['gaps'] ?? 0, self::MAX_GAPS, 'gaps');
+        self::limit($totals['totalanswers'] ?? 0, self::MAX_ANSWERS, 'totalanswers');
+        self::limit($totals['totalhints'] ?? 0, self::MAX_HINTS, 'totalhints');
+        self::limit($totals['regexanswers'] ?? 0, self::MAX_REGEX_ANSWERS, 'regexanswers');
+        self::limit($totals['contentchars'] ?? 0, self::MAX_CONTENT_CHARS, 'contentchars');
+    }
+
+    /**
+     * Length of a value in characters for budgeting; bytes for invalid UTF-8,
+     * which the item checks refuse later anyway.
+     *
+     * @param mixed $value The value
+     * @return int
+     */
+    private static function chars($value): int {
+        if (!is_scalar($value)) {
+            return 0;
+        }
+        $value = (string) $value;
+        return mb_check_encoding($value, 'UTF-8') ? mb_strlen($value, 'UTF-8') : strlen($value);
     }
 
     /**

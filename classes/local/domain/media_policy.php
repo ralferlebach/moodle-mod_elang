@@ -194,8 +194,13 @@ final class media_policy {
      * content type.
      *
      * Only the current user's own draft areas can be read here (Moodle keys
-     * them by the user context), so a draft item id belonging to someone else
-     * is simply an empty area: nothing of theirs is ever copied.
+     * them by the user context), so nothing of anyone else's is ever copied.
+     * A draft item id that exists only in someone else's user context is
+     * refused outright rather than read as "empty" — an empty area would clear
+     * the medium. Moodle does not record unused item ids, so an id that exists
+     * nowhere cannot be told apart from an own area left empty; that case is
+     * treated as empty, which is what the upload form sends when the author
+     * removed the file.
      *
      * @param int $mediadraftid Draft item id of the media upload, 0 for none
      * @param int $posterdraftid Draft item id of the poster upload, 0 for none
@@ -206,35 +211,61 @@ final class media_policy {
     public static function check_draft_files(int $mediadraftid, int $posterdraftid, int $maxbytes): ?string {
         global $USER;
 
-        $usercontext = \context_user::instance((int) $USER->id);
-        $fs = get_file_storage();
-
-        $mediatype = null;
-        foreach (
-            [[$mediadraftid, self::MEDIA_TYPES, 'error_invalidmediafile'], [$posterdraftid, self::POSTER_TYPES,
-                'error_invalidposterfile']] as $index => [$draftid, $types, $error]
-        ) {
-            if ($draftid <= 0) {
-                continue;
-            }
-            $files = $fs->get_area_files($usercontext->id, 'user', 'draft', $draftid, 'id', false);
-            if (count($files) > 1) {
-                throw new \moodle_exception('error_toomanymediafiles', 'mod_elang');
-            }
-            foreach ($files as $file) {
-                if ($maxbytes > 0 && $file->get_filesize() > $maxbytes) {
-                    throw new \moodle_exception('error_mediafiletoolarge', 'mod_elang', '', display_size($maxbytes));
-                }
-                $type = self::content_type($file);
-                if (!in_array($type, $types, true)) {
-                    throw new \moodle_exception($error, 'mod_elang');
-                }
-                if ($index === 0) {
-                    $mediatype = $type;
-                }
-            }
-        }
+        $usercontextid = (int) \context_user::instance((int) $USER->id)->id;
+        $mediatype = self::draft_file_type($usercontextid, $mediadraftid, self::MEDIA_TYPES, 'error_invalidmediafile', $maxbytes);
+        self::draft_file_type($usercontextid, $posterdraftid, self::POSTER_TYPES, 'error_invalidposterfile', $maxbytes);
         return $mediatype;
+    }
+
+    /**
+     * Check one of the current user's draft areas and return the type of its file.
+     *
+     * @param int $usercontextid The current user's context id
+     * @param int $draftid The draft item id, 0 or less for none
+     * @param string[] $types The allowed MIME types
+     * @param string $error The string id to use for a file of another type
+     * @param int $maxbytes The size limit, 0 for none
+     * @return string|null The detected type of the single file, null for an empty or missing area
+     * @throws \moodle_exception When the area is foreign, holds several files or a file is refused
+     */
+    private static function draft_file_type(int $usercontextid, int $draftid, array $types, string $error, int $maxbytes): ?string {
+        if ($draftid <= 0) {
+            return null;
+        }
+        if (self::is_foreign_draft($draftid, $usercontextid)) {
+            throw new \moodle_exception('error_foreigndraftarea', 'mod_elang');
+        }
+        $files = get_file_storage()->get_area_files($usercontextid, 'user', 'draft', $draftid, 'id', false);
+        if (count($files) > 1) {
+            throw new \moodle_exception('error_toomanymediafiles', 'mod_elang');
+        }
+        $file = reset($files);
+        if ($file === false) {
+            return null;
+        }
+        if ($maxbytes > 0 && $file->get_filesize() > $maxbytes) {
+            throw new \moodle_exception('error_mediafiletoolarge', 'mod_elang', '', display_size($maxbytes));
+        }
+        $type = self::content_type($file);
+        if (!in_array($type, $types, true)) {
+            throw new \moodle_exception($error, 'mod_elang');
+        }
+        return $type;
+    }
+
+    /**
+     * Whether a draft item id is in use only in other users' draft areas.
+     *
+     * @param int $draftid The draft item id
+     * @param int $usercontextid The current user's context id
+     * @return bool
+     */
+    private static function is_foreign_draft(int $draftid, int $usercontextid): bool {
+        global $DB;
+        $where = "component = 'user' AND filearea = 'draft' AND itemid = :itemid";
+        $params = ['itemid' => $draftid, 'own' => $usercontextid];
+        return !$DB->record_exists_select('files', "$where AND contextid = :own", $params)
+            && $DB->record_exists_select('files', "$where AND contextid <> :own", $params);
     }
 
     /**
@@ -260,9 +291,11 @@ final class media_policy {
     /**
      * Whether a file may be served from a media or poster area.
      *
-     * The stored type is checked at delivery as a second line: whatever reached
-     * an area by some path this policy did not cover is still never sent to a
-     * browser as HTML, SVG or script.
+     * Checked at delivery as a second line, on both what Moodle recorded and
+     * what the bytes are: a file whose recorded type is allowed but whose
+     * content is HTML, SVG or script — a spoofed type, however it got into the
+     * area — is never sent. The browser receives the recorded (allowed) type
+     * together with nosniff, so it does not second-guess it either.
      *
      * @param string $filearea media or poster
      * @param \stored_file $file The file
@@ -271,7 +304,8 @@ final class media_policy {
     public static function is_servable(string $filearea, \stored_file $file): bool {
         $types = $filearea === 'poster' ? self::POSTER_TYPES : self::MEDIA_TYPES;
         $allowed = array_merge($types, self::EXTENSION_TYPES[$filearea] ?? []);
-        return in_array(strtolower((string) $file->get_mimetype()), $allowed, true);
+        return in_array(strtolower((string) $file->get_mimetype()), $allowed, true)
+            && in_array(self::content_type($file), $types, true);
     }
 
     /** @var array Extension-derived types Moodle records for allowed media that libmagic names differently. */
@@ -322,15 +356,35 @@ final class media_policy {
         if (count($media) !== 1 || count($posters) > 1) {
             throw new \moodle_exception('error_toomanymediafiles', 'mod_elang');
         }
+        // The same size limit as an upload into this course: a restore into a
+        // course with a smaller limit, or a version published after the limit
+        // was lowered, cannot carry a file the course would refuse today.
+        $coursecontext = \context::instance_by_id($contextid)->get_course_context(false);
+        $maxbytes = $coursecontext ? self::max_bytes((int) $coursecontext->instanceid) : 0;
         foreach ($media as $file) {
+            self::assert_size($file, $maxbytes);
             if (!in_array(self::content_type($file), self::MEDIA_TYPES, true)) {
                 throw new \moodle_exception('error_invalidmediafile', 'mod_elang');
             }
         }
         foreach ($posters as $file) {
+            self::assert_size($file, $maxbytes);
             if (!in_array(self::content_type($file), self::POSTER_TYPES, true)) {
                 throw new \moodle_exception('error_invalidposterfile', 'mod_elang');
             }
+        }
+    }
+
+    /**
+     * Refuse a file above the size limit.
+     *
+     * @param \stored_file $file The file
+     * @param int $maxbytes The limit, 0 for none
+     * @return void
+     */
+    private static function assert_size(\stored_file $file, int $maxbytes): void {
+        if ($maxbytes > 0 && $file->get_filesize() > $maxbytes) {
+            throw new \moodle_exception('error_mediafiletoolarge', 'mod_elang', '', display_size($maxbytes));
         }
     }
 }

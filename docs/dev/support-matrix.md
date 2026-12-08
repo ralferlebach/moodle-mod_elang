@@ -30,7 +30,7 @@ docs.moodle.org/en/PHP, gelesen am 08.12.2026.
 | Moodle | PHPUnit (dev / main) | Behat | Playwright | Install + Backup/Restore mit dem ZIP | Upgrade |
 |---|---|---|---|---|---|
 | 4.5 | PHP 8.2 PostgreSQL, PHP 8.3 MariaDB | ja | ja (PostgreSQL 16, Chromium + Firefox) | ja | `upgrade_test` in jeder Zelle; 1.3.5 → 2.x mit dem ZIP (`migration-v1.yml`) |
-| 5.0 | PHP 8.2 MariaDB | main-Pipeline | — | — | `upgrade_test` |
+| 5.0 | PHP 8.2 MariaDB | ja (PHP 8.2) | — | — | `upgrade_test` |
 | 5.1 | PHP 8.3 PostgreSQL | ja | — | — | `upgrade_test` |
 | 5.2 | PHP 8.3 PostgreSQL, PHP 8.4 MariaDB | ja | — | — | `upgrade_test` |
 | 5.3 | PHP 8.3 PostgreSQL 17, PHP 8.4 MariaDB 11.4 | ja | ja (PostgreSQL 17, Chromium + Firefox) | ja | `upgrade_test` |
@@ -38,9 +38,8 @@ docs.moodle.org/en/PHP, gelesen am 08.12.2026.
 Begründung der Auswahl statt eines vollständigen kartesischen Produkts: jede
 erklärte Moodle-Version läuft mit PHPUnit, jede mit der niedrigsten und der
 höchsten PHP-Version, die sie zulässt (über die Versionen verteilt), und beide
-Datenbankfamilien laufen auf den beiden LTS-Versionen. Behat läuft im
-Entwicklungszweig ohne 5.0 (keine Oberflächenänderung zwischen 4.5 und 5.1, die
-PHPUnit nicht abdeckt), in der `main`-Pipeline mit 5.0. Browserpfade
+Datenbankfamilien laufen auf den beiden LTS-Versionen. Behat läuft auf
+jeder erklärten Version, 5.0 mit seiner niedrigsten PHP-Version 8.2. Browserpfade
 (Playwright) und das Installieren des echten ZIPs laufen auf der niedrigsten und
 der höchsten Version. Moodle `main` läuft nur experimentell.
 

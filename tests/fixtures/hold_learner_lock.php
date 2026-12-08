@@ -46,42 +46,7 @@ if (!preg_match('/^attempt_learner_\d+_\d+$/', $lockname) || !is_dir($barrierdir
     exit(2);
 }
 
-// Point at the PHPUnit site, never at the real one.
-if (empty($CFG->phpunit_prefix) || empty($CFG->phpunit_dataroot)) {
-    fwrite(STDERR, "No PHPUnit site configured\n");
-    exit(2);
-}
-// The same overrides lib/phpunit/bootstrap.php applies.
-$testsite = ['prefix' => $CFG->phpunit_prefix, 'dataroot' => $CFG->phpunit_dataroot];
-foreach (['dbtype', 'dblibrary', 'dbhost', 'dbname', 'dbuser', 'dbpass', 'dboptions'] as $setting) {
-    $override = 'phpunit_' . $setting;
-    if (isset($CFG->$override)) {
-        $testsite[$setting] = $CFG->$override;
-    }
-}
-foreach ($testsite as $setting => $value) {
-    $CFG->$setting = $value;
-}
-define('ABORT_AFTER_CONFIG_CANCEL', true);
-require($CFG->dirroot . '/lib/setup.php');
-
-// Setup re-applies the values from config.php once it has connected. The lock
-// factories derive their namespace from these settings, so put the test
-// site's values back before asking for one.
-foreach ($testsite as $setting => $value) {
-    $CFG->$setting = $value;
-}
-if ($DB->get_prefix() !== $CFG->phpunit_prefix) {
-    fwrite(STDERR, "Not connected to the PHPUnit site\n");
-    exit(1);
-}
-
-// An uninitialised site would hand out the installation lock factory, which
-// locks nothing; a test built on that would prove nothing.
-if (during_initial_install() || !$DB->get_manager()->table_exists('config')) {
-    fwrite(STDERR, "The PHPUnit site is not initialised\n");
-    exit(1);
-}
+require(__DIR__ . '/phpunit_child_bootstrap.php');
 
 $lock = \core\lock\lock_config::get_lock_factory('mod_elang')->get_lock($lockname, 10);
 if (!$lock) {

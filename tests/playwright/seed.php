@@ -56,6 +56,14 @@ global $CFG, $DB;
 $admin = get_admin();
 \core\session\manager::set_user($admin);
 
+// Moodle's MathJax filter loads MathJax from a public CDN (cdn.jsdelivr.net);
+// on 4.5 it does so on every page. consent.spec.ts asserts every off-site
+// request the browser makes, so the test site must not make third-party
+// requests of its own: the filter is switched off here and nothing else is
+// allowed through. No page in these tests contains mathematics.
+require_once($CFG->libdir . '/filterlib.php');
+filter_set_global_state('mathjaxloader', TEXTFILTER_DISABLED);
+
 $unique = time();
 $course = create_course((object) [
     'fullname' => 'Elang PW ' . $unique,

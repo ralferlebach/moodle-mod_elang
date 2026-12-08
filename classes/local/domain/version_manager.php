@@ -665,7 +665,10 @@ class version_manager {
     }
 
     /**
-     * Throw when a version holds more cues or gaps than the content limits allow.
+     * Throw when a version as stored exceeds the version budget: cues, gaps,
+     * answer variants, hints, regex variants or characters of text. Run after a
+     * delta save, whose payload alone cannot show what the rest of the version
+     * already holds.
      *
      * @param int $versionid The version
      * @return void
@@ -674,20 +677,42 @@ class version_manager {
     private function assert_version_size(int $versionid): void {
         global $DB;
 
-        $cues = $DB->count_records('elang_cue', ['versionid' => $versionid]);
-        $gaps = $DB->count_records_sql(
-            'SELECT COUNT(g.id) FROM {elang_gap} g JOIN {elang_cue} c ON c.id = g.cueid WHERE c.versionid = ?',
+        $len = fn(string $field) => 'COALESCE(SUM(' . $DB->sql_length('COALESCE(' . $field . ", '')") . '), 0)';
+        $cue = $DB->get_record_sql(
+            'SELECT COUNT(c.id) AS n, ' . $len('c.transcript') . ' + ' . $len('c.cuekey') . ' AS chars
+               FROM {elang_cue} c WHERE c.versionid = ?',
             [$versionid]
         );
-        $limits = [['cues', $cues, content_validator::MAX_CUES], ['gaps', $gaps, content_validator::MAX_GAPS]];
-        foreach ($limits as [$what, $n, $max]) {
-            if ($n > $max) {
-                throw new \moodle_exception('error_contentlimit', 'mod_elang', '', (object) [
-                    'limit' => $max,
-                    'what' => get_string('limitname_' . $what, 'mod_elang'),
-                ]);
-            }
+        $gap = $DB->get_record_sql(
+            'SELECT COUNT(g.id) AS n, ' . $len('g.solution') . ' + ' . $len('g.gapkey') . ' + ' . $len('g.linkurl') . ' AS chars
+               FROM {elang_gap} g JOIN {elang_cue} c ON c.id = g.cueid WHERE c.versionid = ?',
+            [$versionid]
+        );
+        $answer = $DB->get_record_sql(
+            'SELECT COUNT(a.id) AS n, COALESCE(SUM(a.isregex), 0) AS regex, ' . $len('a.answer') . ' AS chars
+               FROM {elang_gapanswer} a JOIN {elang_gap} g ON g.id = a.gapid JOIN {elang_cue} c ON c.id = g.cueid
+              WHERE c.versionid = ?',
+            [$versionid]
+        );
+        $hint = $DB->get_record_sql(
+            'SELECT COUNT(h.id) AS n, ' . $len('h.hinttext') . ' AS chars
+               FROM {elang_gaphint} h JOIN {elang_gap} g ON g.id = h.gapid JOIN {elang_cue} c ON c.id = g.cueid
+              WHERE c.versionid = ?',
+            [$versionid]
+        );
+        if ((int) $cue->n > content_validator::MAX_CUES) {
+            throw new \moodle_exception('error_contentlimit', 'mod_elang', '', (object) [
+                'limit' => content_validator::MAX_CUES,
+                'what' => get_string('limitname_cues', 'mod_elang'),
+            ]);
         }
+        content_validator::assert_totals([
+            'gaps' => (int) $gap->n,
+            'totalanswers' => (int) $answer->n,
+            'totalhints' => (int) $hint->n,
+            'regexanswers' => (int) $answer->regex,
+            'contentchars' => (int) $cue->chars + (int) $gap->chars + (int) $answer->chars + (int) $hint->chars,
+        ]);
     }
 
     /**

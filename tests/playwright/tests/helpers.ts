@@ -130,3 +130,24 @@ export async function expectNoSeriousA11yViolations(builder: AxeBuilder, label: 
     const summary = serious.map((v) => `${v.id} (${v.nodes.length})`).join(', ');
     expect(serious, `${label} has serious a11y violations: ${summary}`).toEqual([]);
 }
+
+/**
+ * Check the off-site requests a page made against exactly what was expected.
+ *
+ * Every expected URL must have been requested (an empty list is a failure,
+ * not a pass), and nothing else may have been: there is no allowlist of
+ * "harmless" hosts. Throws with the offending URLs otherwise.
+ *
+ * @param requested URLs of the off-site requests, in order
+ * @param expected the URLs the page is supposed to load
+ */
+export function assertExactExternalRequests(requested: string[], expected: string[]): void {
+    const missing = expected.filter((url) => !requested.includes(url));
+    const unexpected = requested.filter((url) => !expected.includes(url));
+    if (missing.length || unexpected.length) {
+        throw new Error(
+            `off-site requests differ from the expected set: missing [${missing.join(', ')}], ` +
+            `unexpected [${unexpected.join(', ')}]`
+        );
+    }
+}

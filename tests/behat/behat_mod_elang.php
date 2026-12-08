@@ -673,6 +673,23 @@ JS;
     }
 
     /**
+     * Check the medium URL of an activity's draft.
+     *
+     * @Then /^elang "(?P<name>[^"]*)" draft medium should be "(?P<url>[^"]*)"$/
+     * @param string $name The activity name
+     * @param string $url The expected URL
+     * @return void
+     */
+    public function elang_draft_medium_should_be(string $name, string $url): void {
+        global $DB;
+        $elangid = $DB->get_field('elang', 'id', ['name' => $name], MUST_EXIST);
+        $actual = (string) $DB->get_field('elang_version', 'mediaurl', ['elangid' => $elangid, 'status' => 'draft']);
+        if ($actual !== $url) {
+            throw new ExpectationException("The draft medium of '$name' is '$actual', expected '$url'.", $this->getSession());
+        }
+    }
+
+    /**
      * Check how many V1 migration tasks are queued.
      *
      * @Then /^(?P<count>\d+) elang version 1 migration tasks? should be queued$/

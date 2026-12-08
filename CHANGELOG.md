@@ -87,8 +87,41 @@ declares and what CI runs. The Playwright accessibility checks leave Moodle's
 own course index drawer out of scope (a core Firefox finding once the course
 lists more activities); everything the plugin renders is still checked.
 
+### Security — re-audit follow-up (#34, #44, #45)
+Restore now checks that an attempt's counters and scores follow exactly from
+the answers restored with it — answered, exact, correct and hinted gaps, every
+answer's score and the attempt's score, with the hint penalties of the restored
+version (`restored_attempts`). Nothing is regraded; an attempt whose totals do
+not match is left out with `restore_reason_inconsistentattempt`. Responses with
+impossible values (negative tries, unknown result, "accepted" without a match)
+are refused. Versions have cumulative limits — answer variants, hints, regular
+expressions and characters per version — that every save, publish and restore
+enforces; restore charges them while it reads, so an oversized version is
+rejected before the rest of it is inserted. Media: a draft area of another user
+is refused by name, `pluginfile.php` checks the stored bytes as well as the
+recorded type and sends `X-Content-Type-Options: nosniff`, and publishing
+applies the course's upload limit.
+
+### Fixed — gradebook and completion are repaired automatically (#42)
+After a finish or a delete the learner's grade and completion are recomputed
+from the attempts that exist (`learner_projection`), inside the learner lock.
+If that fails, an ad-hoc task (`reconcile_learner_task`) repeats it. Every
+pair of start, re-pin, answer, hint, finish and delete is run in two real
+processes in both orders (`attempt_interleaving_test`).
+
+### CI — gates that cannot pass by accident (#50, #51)
+Workflow scripts are run with `bash`, so lost file modes cannot turn a gate
+into exit 126. The negative fixture first proves each gate passes on the
+unmodified plugin, then accepts only exit 1 or 2 with the expected finding. The
+release workflow resolves the requested ref to one commit (`resolve-release-ref.sh`)
+and builds, gates and labels exactly that commit; the release names the Moodle
+range from `$plugin->supported`. Playwright, load and migration tests, and the
+child-process helpers of the two multi-process PHPUnit tests together with
+those tests, are no longer part of the release ZIP; CI runs them from the
+checkout. Behat also runs on Moodle 5.0.
+
 ### Language
-38 new strings, in all 26 full language packs.
+43 new strings, in all 26 full language packs.
 
 ## [2.1.0] — 2026-12-08 (2026120800)
 

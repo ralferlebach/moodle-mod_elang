@@ -23,7 +23,7 @@ blockierend, nichts `continue-on-error`:
 | PHP-8.1-Kompatibilität | PHP 8.4 | PHPCompatibility `testVersion 8.1-`, fail closed. Statischer Nachweis, **kein** Laufzeittest unter 8.1 (#31). |
 | Stale files | 1 | keine Datei aus `db/removed_files.txt` vorhanden (`.github/scripts/check-stale-files.sh`) |
 | Release-Gate-Fixtures | PHP 8.4 | `.github/scripts/test-release-gate.sh`: das Gate des Release-Workflows (`release-gate.sh`) muss bei grünen Pflicht-Workflows bestehen (auch wenn der eigene Lauf noch läuft) und bei fehlendem, fehlgeschlagenem, laufendem, übersprungenem, neutralem oder durch einen neueren roten Lauf überholtem Pflicht-Workflow ablehnen |
-| Negativ-Fixture | PHP 8.4 | Kopie des Plugins mit je einem absichtlichen Fehler pro Gate (Syntaxfehler, fehlender Dateikopf, ungenutzte Variable, `readonly class`, wiederbelebte entfernte Datei). Jedes Gate **muss** daran scheitern; besteht eines, scheitert der Lauf — ein Gate, das kaputten Code durchlässt, schützt nichts. |
+| Negativ-Fixture | PHP 8.4 | Kopie des Plugins mit je einem absichtlichen Fehler pro Gate (Syntaxfehler, fehlender Dateikopf, ungenutzte Variable, `readonly class`, wiederbelebte entfernte Datei). Jedes Gate **muss** daran scheitern, und zwar mit Exit 1 oder 2 und dem gepflanzten Befund in seiner Ausgabe; 126/127 (Werkzeug lief nicht) oder ein Fehler ohne den Befund zählen nicht als Ablehnung. Vorher muss jedes Werkzeug das unveränderte Plugin akzeptieren (Positivkontrolle). Die Skripte unter `.github/scripts/` werden immer über `bash` aufgerufen, damit ein verlorener Dateimodus (ZIP-Overlay) sie nicht lahmlegt. |
 
 ## Blockierend — Entwicklungszweige (`.github/workflows/moodle-ci.yml`)
 

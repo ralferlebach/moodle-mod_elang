@@ -51,8 +51,8 @@ tests/coverage/ export-ignore
 # Playwright suite and its seed, the load scenarios and their seed, and the
 # 1.3.5 migration seed/assertions. The workflows take them from the checkout,
 # never from the archive, and no site needs them. The PHPUnit and Behat tests
-# stay, as Moodle expects, including tests/fixtures/hold_learner_lock.php:
-# a shipped PHPUnit test (attempt_lock_test) starts it as its second process.
+# stay, as Moodle expects — except the two multi-process tests below, which
+# leave together with the child processes they start.
 tests/playwright/ export-ignore
 tests/load/       export-ignore
 tests/migration/  export-ignore

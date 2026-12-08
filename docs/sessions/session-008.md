@@ -3324,6 +3324,75 @@ JMeter lokal      20 Samples, 0 Fehler
 
 ---
 
+## Inkrement 45 — Re-Audit-Nacharbeit 2.1.0 (2026120801)
+
+In der Rücklieferung als „Teilpaket A" bezeichnet; diese Bezeichnung war ein
+Fehler und weicht von der Sitzungs-/Inkrement-Nomenklatur ab. Gemeint ist der
+Stand, den Ralf als `3b09138` („fix CI") auf `development` übernommen hat
+(Basis 2214bb1, lokal `fb51a61`, Unterschied nur Dateimodi).
+
+Inhalt: exakte Restore-Konsistenz der Versuchssummen (#34 AK4), kumulative
+Versionsgrenzen samt früher Ablehnung im Restore (#45), Medienrichtlinie für
+fremde Draft-IDs, ausgelieferte Bytes, `nosniff` und Kurslimit (#44),
+Gradebook-/Completion-Projektion unter der Learner-Sperre mit Reconcile-Task
+und Mehrprozess-Interleaving-Tests (#42), Gate-Skripte per `bash`,
+Negativfixture mit exakten Exitcodes, Release-Ref-Auflösung (#31/#50/#51),
+Exportregeln der Kindprozess-Tests (#41), Media-Save-Behat (#40).
+
+Ergebnis laut Re-Audit vom 08.12. abends: Moodle-CI, Playwright 4.5/5.3,
+Migration und unveröffentlichter ZIP-Testbuild auf `3b09138` grün; #31, #34,
+#35, #41, #42, #44, #45 geschlossen. k6 und JMeter scheiterten beim Seeding —
+siehe Inkrement 46.
+
+## Inkrement 46 — Lasttest-Seed repariert, Dispatch-Eingaben geprüft (2026120801, kein Bump)
+
+### Ursache
+
+Beide `selfcontained`-Läufe endeten nach „Installation completed successfully"
+mit Exit 1 und ohne Meldung. Lokal reproduziert:
+
+```
+!!! The uploaded file is not an audio or video file that this activity can play. !!!
+```
+
+`seed_large.php` lud zwei Megabyte Nullbytes mit `.mp4`-Namen hoch; die
+Medienrichtlinie aus #44 prüft seither die Bytes und lehnt das zu Recht ab. Die
+Meldung lief auf stdout — und stdout war nach `/tmp/seed.env` umgeleitet.
+
+### Behebung
+
+- Medium: der projekteigene Clip `tests/fixtures/media/ratio-16x9.mp4`,
+  mit einer MP4-`free`-Box auf 2 MiB aufgefüllt — ein gültiger Container, die
+  Richtlinie bleibt unverändert.
+- Der Seed meldet Fehler auf stderr, prüft, dass die veröffentlichte Version
+  ein Medium der erwarteten Größe trägt, und gibt `MEDIABYTES` aus.
+- **Zweiter, älterer Fehler**: Der Dienst wurde mit `downloadfiles = 0`
+  angelegt; `webservice/pluginfile.php` antwortete auf jeden Medienabruf mit
+  HTTP 200 und JSON-Fehler, und k6 zählte 200 als Erfolg. Die Medienhälfte lief
+  seit jeher ins Leere. Jetzt `downloadfiles = 1`, und k6 wertet nur Audio-/
+  Videoinhalt als ausgeliefert.
+- Gemeinsamer Bootstrap `.github/scripts/load-site.sh` für k6 und JMeter:
+  Eingaben nur als Umgebungsvariablen, jede gegen Allowlist/Zahlenbereich
+  geprüft; Token im Modus `external` aus dem Secret `ELANG_LOAD_TOKEN`, nicht
+  mehr als Dispatch-Eingabe; Vorabprüfung von Inhalt und Range-Abruf (206,
+  `bytes 0-65535/2097152`).
+- Getrennte Concurrency-Gruppen (beide hießen `load-k6-…`, mit
+  `cancel-in-progress`).
+- `test-load-site.sh`: 20 Eingabe-Fixtures plus Prüfung der Ausgabedateien, laufen im Gate-Kern.
+- `github.ref` in den Diagnose-Schritten und `inputs.artefact` im
+  Migrations-Workflow kommen als Umgebungsvariable statt als Skripttext.
+
+### Verifikation (lokal, beide Workflows wie geschrieben)
+
+```
+k6      smoke  selfcontained  p95 53,8 ms (Grenze 800), Medium p95 35,5 ms, 0,00 % Fehler, 26 Sitzungen
+JMeter  smoke  selfcontained  30 Samples, 0 Fehler, Avg 48 ms
+Preflight  50 Untertitel; Medium HTTP 206, bytes 0-65535/2097152
+test-load-site.sh  20/20
+```
+
+---
+
 ## Stand der acht UI-Issues
 
 Alle acht sind umgesetzt. Die JS-Unit-Tests zu #3 und #4 kamen mit

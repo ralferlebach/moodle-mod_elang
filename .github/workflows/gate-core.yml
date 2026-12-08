@@ -210,6 +210,14 @@ jobs:
         if: ${{ always() && inputs.phpcompat }}
         run: bash plugin/.github/scripts/test-release-gate.sh 2>&1 | tee ci-logs/release-gate-fixtures.log
 
+      # The load workflows take their dispatch inputs through load-site.sh,
+      # which validates every one before use (#51, BR-01.01/BR-01.04). Its
+      # fixtures prove the refusals: shell syntax, unknown values, numbers out
+      # of range, non-http URLs, a missing token secret.
+      - name: Load workflow input fixtures
+        if: ${{ always() && inputs.phpcompat }}
+        run: bash plugin/.github/scripts/test-load-site.sh 2>&1 | tee ci-logs/load-site-fixtures.log
+
       - name: Upload diagnostics
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4

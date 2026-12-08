@@ -202,6 +202,9 @@ jobs:
           path: artefact
 
       - name: Replace the plugin with this branch and upgrade
+        env:
+          # An input, so it reaches the script as data, never as source (#51).
+          ARTEFACT: ${{ inputs.artefact }}
         run: |
           # From here on every line of PHP that runs is either Moodle's or ours,
           # so the strictest setting Moodle has is switched on and nothing is
@@ -210,7 +213,7 @@ jobs:
           php moodle/admin/cli/cfg.php --name=debugdisplay --set=1
 
           rm -rf moodle/mod/elang
-          if [ -n "${{ inputs.artefact }}" ]; then
+          if [ -n "$ARTEFACT" ]; then
             # The release path. A site administrator upgrades by unpacking the
             # published archive over the old plugin, so that is what happens
             # here — the checkout is not consulted.

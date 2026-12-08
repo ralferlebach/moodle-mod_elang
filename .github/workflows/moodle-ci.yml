@@ -289,11 +289,14 @@ jobs:
 
       - name: Collect diagnostics
         if: ${{ always() }}
+        env:
+          # Branch names are user-chosen text: passed as data, not pasted into the script (#51).
+          REF: ${{ github.ref }}
         run: |
           {
             echo "job:    lint-js"
             echo "status: ${{ job.status }}"
-            echo "ref:    ${{ github.ref }}"
+            echo "ref:    $REF"
             echo "sha:    ${{ github.sha }}"
             echo ""
             ls -1 ci-logs
@@ -431,11 +434,14 @@ jobs:
 
       - name: Collect diagnostics
         if: ${{ always() }}
+        env:
+          # Branch names are user-chosen text: passed as data, not pasted into the script (#51).
+          REF: ${{ github.ref }}
         run: |
           {
             echo "job:    phpunit (${{ matrix.moodle }} / PHP ${{ matrix.php }} / ${{ matrix.db.engine }})"
             echo "status: ${{ job.status }}"
-            echo "ref:    ${{ github.ref }}"
+            echo "ref:    $REF"
             echo "sha:    ${{ github.sha }}"
             echo ""
             ls -1 ci-logs
@@ -594,6 +600,9 @@ jobs:
 
       - name: Collect diagnostics and Behat failure dumps
         if: ${{ always() }}
+        env:
+          # Branch names are user-chosen text: passed as data, not pasted into the script (#51).
+          REF: ${{ github.ref }}
         run: |
           # moodle-plugin-ci writes failure HTML and screenshots to
           # $CFG->behat_faildump_path, which it sets to <data dir>/behat_dump
@@ -611,7 +620,7 @@ jobs:
           {
             echo "job:    behat (${{ matrix.moodle }} / PHP ${{ matrix.php }})"
             echo "status: ${{ job.status }}"
-            echo "ref:    ${{ github.ref }}"
+            echo "ref:    $REF"
             echo "sha:    ${{ github.sha }}"
             echo ""
             ls -1 ci-logs

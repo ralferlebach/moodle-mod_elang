@@ -12,7 +12,8 @@
 #   selfcontained (default) — build a fresh Moodle, install this plugin, seed a
 #                             50-cue exercise and load-test it here.
 #   external                — point at a Moodle you already run and seeded
-#                             (enter base_url, token and versionid).
+#                             (enter base_url and versionid; the token is the
+#                             repository secret ELANG_LOAD_TOKEN).
 #
 # Not wired into the blocking pipeline: a hosted runner's throughput varies
 # enough that a threshold in a pull request would produce false alarms rather
@@ -57,9 +58,6 @@ on:
       base_url:
         description: '[external mode] Base URL of your seeded Moodle'
         required: false
-      token:
-        description: '[external mode] Web service token of the seeded user'
-        required: false
       versionid:
         description: '[external mode] Published elang_version id to read'
         required: false
@@ -80,13 +78,16 @@ on:
         default: '300'
         required: false
 
+permissions:
+  contents: read
+
 concurrency:
   group: load-k6-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   k6:
-    name: "k6 (${{ github.event.inputs.mode }} / ${{ github.event.inputs.scenario }})"
+    name: "k6 (${{ inputs.mode }} / ${{ inputs.scenario }})"
     runs-on: ubuntu-24.04
 
     services:
@@ -101,18 +102,32 @@ jobs:
           --health-cmd="pg_isready -U moodle"
           --health-interval=10s --health-timeout=5s --health-retries=5
 
+    # Every dispatch input reaches the scripts through the environment and is
+    # validated there (.github/scripts/load-site.sh); no step pastes an input
+    # into shell source (#51, BR-01.01).
     env:
       MOODLE_BRANCH: MOODLE_405_STABLE
       MOODLE_WWWROOT: http://127.0.0.1:8000
+      LOAD_STATE: /tmp/elang-load
+      LOAD_TOOL: k6
+      LOAD_MODE: ${{ inputs.mode }}
+      LOAD_SCENARIO: ${{ inputs.scenario }}
+      LOAD_CUSTOM_LOAD: ${{ inputs.vus }}
+      LOAD_CUSTOM_DURATION: ${{ inputs.duration }}
+      LOAD_P95: ${{ inputs.p95 }}
+      LOAD_P95TARGET: ${{ inputs.p95target }}
+      LOAD_EXT_BASE_URL: ${{ inputs.base_url }}
+      LOAD_EXT_VERSIONID: ${{ inputs.versionid }}
 
     steps:
       - name: Check out plugin
         uses: actions/checkout@v4
         with:
           path: plugin
+          persist-credentials: false
 
       - name: Set up PHP
-        if: ${{ github.event.inputs.mode == 'selfcontained' }}
+        if: ${{ inputs.mode == 'selfcontained' }}
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
@@ -122,201 +137,98 @@ jobs:
 
       - name: Resolve the scenario
         id: scenario
-        run: |
-          # Two agreed shapes, both on a 50-cue exercise — the length of a real
-          # listening exercise rather than of a stress fixture.
-          #
-          #   classroom   200 learners: a full course sitting the exercise at once
-          #   lecturehall 2000 learners: the largest lecture hall in Germany,
-          #               overfull. Not a plausible Tuesday; the point is to know
-          #               where the cliff is before somebody finds it.
-          #
-          # Each scenario also carries its ROLE, because what a red run means
-          # depends on what the run was for:
-          #
-          #   gate        smoke. A load the plugin claims to handle, so a
-          #               latency breach is evidence against the release.
-          #   diagnostic  classroom, lecturehall and any custom run. Built to
-          #               find the cliff; getting slow there is the answer, not
-          #               a fault. Errors and Moodle exceptions still fail.
-          case "${{ github.event.inputs.scenario }}" in
-            smoke)
-              echo "learners=25"  >> "$GITHUB_OUTPUT"
-              echo "cues=50" >> "$GITHUB_OUTPUT"
-              echo "duration=90" >> "$GITHUB_OUTPUT"
-              echo "role=gate" >> "$GITHUB_OUTPUT"
-              ;;
-            classroom)
-              echo "learners=200"  >> "$GITHUB_OUTPUT"
-              echo "cues=50"  >> "$GITHUB_OUTPUT"
-              echo "duration=120" >> "$GITHUB_OUTPUT"
-              echo "role=diagnostic" >> "$GITHUB_OUTPUT"
-              ;;
-            lecturehall)
-              echo "learners=2000" >> "$GITHUB_OUTPUT"
-              echo "cues=50"  >> "$GITHUB_OUTPUT"
-              echo "duration=180" >> "$GITHUB_OUTPUT"
-              echo "role=diagnostic" >> "$GITHUB_OUTPUT"
-              ;;
-            *)
-              echo "learners=${{ github.event.inputs.vus }}" >> "$GITHUB_OUTPUT"
-              echo "cues=50" >> "$GITHUB_OUTPUT"
-              echo "duration=${{ github.event.inputs.duration }}" >> "$GITHUB_OUTPUT"
-              echo "role=diagnostic" >> "$GITHUB_OUTPUT"
-              ;;
-          esac
-
-          # The self-contained site is PHP's built-in development server on a
-          # shared four-core runner. It answers a smoke run honestly and cannot
-          # answer the agreed scenarios at all: a 25-user run already sits at a
-          # p95 of roughly 580 ms there, so 200 users would cross the 800 ms
-          # gate because of the target, not because of the plugin.
-          if [ "${{ github.event.inputs.mode }}" = "selfcontained" ] \
-             && [ "${{ github.event.inputs.scenario }}" != "smoke" ]; then
-            echo "::warning::Szenario '${{ github.event.inputs.scenario }}' im Modus"\
-              "'selfcontained': Die Zahlen beschreiben den GitHub-Runner, nicht das"\
-              "Plugin. Fuer classroom und lecturehall den Modus 'external' gegen eine"\
-              "echte Moodle-Installation verwenden - siehe docs/dev/load-testing.md."
-          fi
+        # Shapes, roles and the validation of every input live in one place for
+        # both load tools: smoke 25 (gate), classroom 200 and lecturehall 2000
+        # (diagnostic), all on 50 cues. See docs/dev/load-testing.md.
+        run: bash plugin/.github/scripts/load-site.sh resolve
 
       - name: Build, install and seed a self-contained site
-        id: selfcontained
-        if: ${{ github.event.inputs.mode == 'selfcontained' }}
-        run: |
-          git clone --depth 1 --branch "$MOODLE_BRANCH" \
-            https://github.com/moodle/moodle.git moodle
-          rm -rf moodle/mod/elang
-          mkdir -p moodle/mod
-          cp -a plugin moodle/mod/elang
-          rm -rf moodle/mod/elang/.git
+        if: ${{ inputs.mode == 'selfcontained' }}
+        # No web server is started here: seeding is a CLI script and needs
+        # none, and a background server does not reliably survive beyond the
+        # step that started it. The run step starts its own. The seed reports
+        # problems on stderr and is checked for a published version with a
+        # medium; its outputs go to files in $LOAD_STATE, the token readable
+        # only by the runner user and masked.
+        env:
+          LOAD_CUES: ${{ steps.scenario.outputs.cues }}
+        run: bash plugin/.github/scripts/load-site.sh install-seed
 
-          mkdir -p /tmp/moodledata
-          cd moodle
-          php admin/cli/install.php \
-            --non-interactive --agree-license \
-            --dbtype=pgsql --dbhost=127.0.0.1 --dbport=5432 --dbname=moodle \
-            --dbuser=moodle --dbpass=moodle \
-            --wwwroot="$MOODLE_WWWROOT" --dataroot=/tmp/moodledata \
-            --fullname="CI" --shortname="CI" \
-            --adminpass="Admin!23" --adminemail=ci@example.invalid
-
-          # No web server is started here: seeding is a CLI script and needs
-          # none, and a background server does not reliably survive beyond the
-          # step that started it. Every step needing HTTP starts its own.
-          #
-          # seed_large.php prints "export KEY='value'" lines (BASE_URL, TOKEN,
-          # CMID, VERSIONID); expose the ones the load plan needs as outputs.
-          php mod/elang/tests/load/seed_large.php "${{ steps.scenario.outputs.cues }}" > /tmp/seed.env
-          get() { sed -n "s/^export $1='\(.*\)'$/\1/p" /tmp/seed.env; }
-          {
-            echo "base_url=$(get BASE_URL)"
-            echo "versionid=$(get VERSIONID)"
-          } >> "$GITHUB_OUTPUT"
-          echo "::add-mask::$(get TOKEN)"
-          echo "token=$(get TOKEN)" >> "$GITHUB_OUTPUT"
-
-      - name: Resolve run parameters
-        id: params
-        run: |
-          if [ "${{ github.event.inputs.mode }}" = "external" ]; then
-            for name in base_url token versionid; do
-              case "$name" in
-                base_url)  value="${{ github.event.inputs.base_url }}" ;;
-                token)     value="${{ github.event.inputs.token }}" ;;
-                versionid) value="${{ github.event.inputs.versionid }}" ;;
-              esac
-              if [ -z "$value" ]; then
-                echo "Im Modus 'external' muss '$name' angegeben werden."
-                exit 1
-              fi
-            done
-            echo "::add-mask::${{ github.event.inputs.token }}"
-            {
-              echo "base_url=${{ github.event.inputs.base_url }}"
-              echo "token=${{ github.event.inputs.token }}"
-              echo "versionid=${{ github.event.inputs.versionid }}"
-            } >> "$GITHUB_OUTPUT"
-          else
-            {
-              echo "base_url=${{ steps.selfcontained.outputs.base_url }}"
-              echo "token=${{ steps.selfcontained.outputs.token }}"
-              echo "versionid=${{ steps.selfcontained.outputs.versionid }}"
-            } >> "$GITHUB_OUTPUT"
-          fi
+      - name: Take the target of an external site
+        if: ${{ inputs.mode == 'external' }}
+        # The token is a repository secret, never a dispatch input: inputs are
+        # shown in the run's metadata.
+        env:
+          LOAD_EXT_TOKEN: ${{ secrets.ELANG_LOAD_TOKEN }}
+        run: bash plugin/.github/scripts/load-site.sh external
 
       - name: Set up k6
         uses: grafana/setup-k6-action@v1
 
       - name: Run the read-endpoint load plan
+        env:
+          LOAD_REQUIRE_MEDIUM: ${{ inputs.mode == 'selfcontained' && '1' || '0' }}
+          ROLE: ${{ steps.scenario.outputs.role }}
+          LEARNERS: ${{ steps.scenario.outputs.learners }}
+          P95: ${{ steps.scenario.outputs.p95 }}
+          P95_TARGET: ${{ steps.scenario.outputs.p95target }}
         run: |
-          if [ "${{ github.event.inputs.mode }}" = "selfcontained" ]; then
-            # Multiple workers so parallel requests do not serialise. Started
-            # inside THIS step so it is alive for the whole run. Bound to
-            # 127.0.0.1 rather than "localhost": the built-in server listens on
-            # one address, while k6 may resolve "localhost" to ::1 and report
-            # connection errors as HTTP 0.
-            PHP_CLI_SERVER_WORKERS=8 php -S 127.0.0.1:8000 -t moodle \
-              >/tmp/moodle-server.log 2>&1 &
-            ready=0
-            for _ in $(seq 1 40); do
-              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 \
-                http://127.0.0.1:8000/login/index.php || true)
-              if [ "$code" = "200" ]; then ready=1; break; fi
-              sleep 3
-            done
-            if [ "$ready" != "1" ]; then
-              echo "Der Moodle-Testserver ist nicht erreichbar geworden (letzter HTTP-Status: $code)."
-              tail -50 /tmp/moodle-server.log || true
-              exit 1
-            fi
+          if [ "$LOAD_MODE" = selfcontained ]; then
+            bash plugin/.github/scripts/load-site.sh serve
           fi
+          # Pre-flight: the target answers, the content read works and, when
+          # the site was seeded here, the medium answers a Range request with
+          # 206 and the seeded size. A dead or empty target otherwise surfaces
+          # as "100% of requests failed" and looks like a plugin problem.
+          bash plugin/.github/scripts/load-site.sh preflight
 
-          # Pre-flight: confirm the target answers before generating load. A
-          # dead server otherwise surfaces as "100% of requests failed" and
-          # looks like a plugin problem.
-          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 \
-            "${{ steps.params.outputs.base_url }}/login/index.php" || true)
-          if [ "$code" != "200" ]; then
-            echo "Ziel ist nicht erreichbar (HTTP $code): ${{ steps.params.outputs.base_url }}"
-            tail -50 /tmp/moodle-server.log || true
-            exit 1
-          fi
-
-          k6 run \
-            -e BASE_URL='${{ steps.params.outputs.base_url }}' \
-            -e TOKEN='${{ steps.params.outputs.token }}' \
-            -e VERSIONID='${{ steps.params.outputs.versionid }}' \
-            -e LEARNERS='${{ steps.scenario.outputs.learners }}' \
-            -e ARRIVAL_WINDOW='180' \
-            -e P95='${{ github.event.inputs.p95 }}' \
-            -e P95_TARGET='${{ github.event.inputs.p95target }}' \
-            -e ROLE='${{ steps.scenario.outputs.role }}' \
-            --summary-export=k6-summary.json \
-            plugin/tests/load/elang-read-endpoints.k6.js
+          # k6 reads the environment as __ENV; the token is never on a
+          # command line.
+          BASE_URL=$(cat "$LOAD_STATE/base_url") \
+          TOKEN=$(cat "$LOAD_STATE/token") \
+          VERSIONID=$(cat "$LOAD_STATE/versionid") \
+          ARRIVAL_WINDOW=180 \
+            k6 run --summary-export=k6-summary.json plugin/tests/load/elang-read-endpoints.k6.js
 
       - name: Show the tail of the server log on failure
-        if: failure() && github.event.inputs.mode == 'selfcontained'
+        if: failure() && inputs.mode == 'selfcontained'
         run: tail -100 /tmp/moodle-server.log || true
 
       - name: Write a run description alongside the numbers
         if: always()
+        env:
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          JOB_STATUS: ${{ job.status }}
+          OUT_MODE: ${{ steps.scenario.outputs.mode }}
+          OUT_SCENARIO: ${{ steps.scenario.outputs.scenario }}
+          OUT_ROLE: ${{ steps.scenario.outputs.role }}
+          OUT_LEARNERS: ${{ steps.scenario.outputs.learners }}
+          OUT_CUES: ${{ steps.scenario.outputs.cues }}
+          OUT_DURATION: ${{ steps.scenario.outputs.duration }}
+          OUT_P95: ${{ steps.scenario.outputs.p95 }}
+          OUT_P95TARGET: ${{ steps.scenario.outputs.p95target }}
+          OUT_THREADS: ${{ steps.scenario.outputs.threads }}
+          OUT_LOOPS: ${{ steps.scenario.outputs.loops }}
+          OUT_RAMPUP: ${{ steps.scenario.outputs.rampup }}
         run: |
           # A load summary is only interpretable next to the conditions it was
           # produced under, and a hosted runner is not a fixed reference point.
+          # Inputs are printed from the validated outputs, not as typed.
           {
-            echo "ref:       ${{ github.ref }}"
-            echo "sha:       ${{ github.sha }}"
-            echo "mode:      ${{ github.event.inputs.mode }}"
-            echo "scenario:  ${{ github.event.inputs.scenario }}"
-            echo "role:      ${{ steps.scenario.outputs.role }}"
-            echo "learners:  ${{ steps.scenario.outputs.learners }}"
+            echo "ref:       $REF"
+            echo "sha:       $SHA"
+            echo "mode:      $OUT_MODE"
+            echo "scenario:  $OUT_SCENARIO"
+            echo "role:      $OUT_ROLE"
+            echo "learners:  $OUT_LEARNERS"
             echo "arrival:   180s"
-            echo "cues:      ${{ steps.scenario.outputs.cues }}"
-            echo "duration:  ${{ steps.scenario.outputs.duration }}s"
-            echo "p95 limit: ${{ github.event.inputs.p95 }}ms (fails above)"
-            echo "p95 target:${{ github.event.inputs.p95target }}ms (reported)"
+            echo "cues:      $OUT_CUES"
+            echo "duration:  ${OUT_DURATION}s"
+            echo "p95 limit: ${OUT_P95}ms (fails above)"
+            echo "p95 target:${OUT_P95TARGET}ms (reported)"
             echo "runner:    $(nproc) CPUs, $(free -m | awk '/^Mem:/{print $2}') MB RAM"
-            echo "status:    ${{ job.status }}"
+            echo "status:    $JOB_STATUS"
           } > k6-run-context.txt
           cat k6-run-context.txt
 

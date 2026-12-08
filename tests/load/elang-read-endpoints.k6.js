@@ -247,8 +247,13 @@ function requestMedium(url) {
 
     // 206 is the expected answer to a Range request; 200 means the server
     // ignored the header and sent everything, which is still a success for the
-    // authorisation path this measures.
-    const ok = res.status === 206 || res.status === 200;
+    // authorisation path this measures — but only with media bytes. The web
+    // service answers a refused token or service with HTTP 200 and a JSON
+    // error body, and counting that as served once hid that the seeded service
+    // could not download files at all.
+    const type = String(res.headers['Content-Type'] || '').toLowerCase();
+    const media = type.startsWith('video/') || type.startsWith('audio/');
+    const ok = (res.status === 206 || res.status === 200) && media;
     mediaLatency.add(res.timings.duration);
     mediaErrors.add(!ok);
     check(res, {'medium served': () => ok});

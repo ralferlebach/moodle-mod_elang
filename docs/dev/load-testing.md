@@ -226,6 +226,43 @@ vCPU plausibel, aber ungemessen. Ein belastbarer Hörsaal-Nachweis gehört in de
 Für `classroom` und `lecturehall` braucht es `mode=external` gegen eine echte
 Installation mit einem richtigen Webserver.
 
+## Aufbau eines Laufs (beide Werkzeuge)
+
+Beide Workflows teilen sich `.github/scripts/load-site.sh`:
+
+| Schritt | Aufruf | Was geprüft wird |
+|---|---|---|
+| Szenario | `load-site.sh resolve` | jede Dispatch-Eingabe gegen eine Allowlist bzw. einen Zahlenbereich; Eingaben kommen nur als Umgebungsvariablen an, nie als Skripttext (#51, BR-01.01/BR-01.04) |
+| Site (`selfcontained`) | `load-site.sh install-seed` | Installation; `seed_large.php` meldet Fehler auf stderr (stdout trägt nur die `export`-Zeilen) und bricht ab, wenn die veröffentlichte Version kein Medium der erwarteten Größe trägt; Basis-URL, Kursmodul, Version, Mediengröße und Token-Form werden geprüft |
+| Ziel (`external`) | `load-site.sh external` | Basis-URL nur `http(s)`, Version numerisch; das Token kommt aus dem Repository-Secret **`ELANG_LOAD_TOKEN`**, nicht mehr aus dem Dispatch-Formular |
+| Server | `load-site.sh serve` | PHPs eingebauter Server im selben Schritt wie die Messung, Bereitschaft über `login/index.php` |
+| Vorabprüfung | `load-site.sh preflight` | ein Inhaltsabruf mit Untertiteln ohne `exception`; bei `selfcontained` zusätzlich ein Range-Abruf des Mediums über `webservice/pluginfile.php`, der **206** mit `bytes 0-65535/<Größe>` liefern muss |
+
+Übergaben zwischen den Schritten laufen über Dateien in `$LOAD_STATE`; das
+Token liegt dort nur für den Runner-Benutzer lesbar (Modus 600) und wird
+maskiert, nie ausgegeben. Die Eingabeprüfung hat eigene Fixtures
+(`.github/scripts/test-load-site.sh`), die im Gate-Kern laufen.
+
+Die beiden Workflows haben getrennte Concurrency-Gruppen (`load-k6-…`,
+`load-jmeter-…`); vorher teilten sie sich `load-k6-…` mit
+`cancel-in-progress`, und ein JMeter-Start brach einen laufenden k6-Lauf ab.
+
+### Medium der Fixture
+
+Bis 2.1.0 lud der Seed zwei Megabyte Nullbytes mit `.mp4`-Namen hoch. Seit #44
+prüft die Medienrichtlinie die Bytes, und das Seeding scheiterte — unsichtbar,
+weil die Fehlermeldung in die umgeleitete Ausgabe lief. Der Seed nimmt jetzt den
+projekteigenen Testclip `tests/fixtures/media/ratio-16x9.mp4` und füllt ihn mit
+einer MP4-`free`-Box auf zwei Megabyte auf: ein gültiger Container, den die
+Richtlinie unverändert annimmt.
+
+Dabei fiel ein älterer Messfehler auf: Der Seed legte den Webservice mit
+`downloadfiles = 0` an, `webservice/pluginfile.php` lehnte jedes Medium mit
+HTTP 200 und einem JSON-Fehler ab — und k6 zählte HTTP 200 als „ausgeliefert".
+Die Medienhälfte jeder Sitzung lief also ins Leere, ohne Fehlerquote. Der Dienst
+erlaubt jetzt Downloads, und k6 wertet nur noch 206/200 **mit** Audio- oder
+Videoinhalt als Erfolg. JMeter misst ausschließlich den Inhaltsabruf.
+
 ## Was eine belastbare Hörsaal-Messung braucht (P2-3)
 
 Der `external`-Modus misst gegen eine Installation, die du stellst. Damit die

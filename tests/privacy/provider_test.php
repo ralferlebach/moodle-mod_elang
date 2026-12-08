@@ -96,6 +96,8 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
 
         $versionmanager = new \mod_elang\local\domain\version_manager();
         $draft = $versionmanager->create_draft($elang->id, $author->id);
+        $cue = $generator->create_cue(['versionid' => $draft->id, 'transcript' => 'Le chat dort']);
+        $generator->create_gap(['cueid' => $cue->id, 'solution' => 'chat', 'charstart' => 3, 'charlength' => 4]);
         $versionmanager->publish($draft->id, $author->id);
         $this->assertSame((int) $author->id, (int) $DB->get_field('elang_version', 'usermodified', ['id' => $draft->id]));
 

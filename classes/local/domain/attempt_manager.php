@@ -30,13 +30,24 @@ use mod_elang\local\grading\grading_result;
  * elang_response's own score are recomputed after every submission or hint
  * request, so they never drift out of sync with each other.
  *
- * Concurrency: every state-dependent read that a write depends on (an
- * existing in-progress attempt, an existing response row, the current hint
- * level) happens inside both a per-resource Moodle lock and the delegated
- * transaction that follows it, not before either. Two concurrent calls for
- * the same attempt/gap therefore serialise on the lock rather than racing to
- * read the same "nothing exists yet" state and both trying to create it, which
- * would produce a duplicate attempt or a lost response.
+ Concurrency (docs/dev/concurrency.md): every lifecycle operation — start
+ * and re-pin, submit, hint, finish and delete — takes the same single lock,
+ * the learner lock "attempt_learner_{elangid}_{userid}", and no other lock
+ * while holding it. One lock per operation means there is no lock order that
+ * could deadlock, and it also means a re-pin can never interleave with a
+ * response or hint on the attempt it moves: the "untouched" check and the
+ * version change happen inside the same critical section every response write
+ * also needs. The authoring lock of version_manager ("activity_{elangid}") is
+ * never taken while the learner lock is held, nor the other way round.
+ *
+ * Every state-dependent read that a write depends on (the attempt's state and
+ * pinned version, an existing response row, the current hint level) is made
+ * after the lock is acquired, inside the delegated transaction that follows
+ * it, never before. finish_attempt() and delete_attempt() also run the
+ * caller's gradebook/completion projection inside the lock, after the commit,
+ * so concurrent finishes and deletes for the same learner project their grades
+ * in the order they committed; a projection that fails can be retried by
+ * finishing again, which is idempotent.
  *
  * @package    mod_elang
  * @copyright  2026 Ralf Erlebach
@@ -60,13 +71,30 @@ class attempt_manager {
     /** @var answer_evaluator */
     private $evaluator;
 
+    /** @var int Seconds to wait for the learner lock. */
+    private $locktimeout;
+
     /**
      * Construct the manager.
      *
      * @param answer_evaluator $evaluator Evaluates responses against a gap's solution and variants
+     * @param int $locktimeout Seconds to wait for the learner lock; tests shorten it
      */
-    public function __construct(answer_evaluator $evaluator) {
+    public function __construct(answer_evaluator $evaluator, int $locktimeout = self::LOCK_TIMEOUT) {
         $this->evaluator = $evaluator;
+        $this->locktimeout = $locktimeout;
+    }
+
+    /**
+     * The name of the one lock every lifecycle operation of a learner's
+     * attempts at an activity takes.
+     *
+     * @param int $elangid The activity
+     * @param int $userid The learner
+     * @return string
+     */
+    public static function learner_lock_name(int $elangid, int $userid): string {
+        return "attempt_learner_{$elangid}_{$userid}";
     }
 
     /**
@@ -85,7 +113,7 @@ class attempt_manager {
     public function start_attempt(int $elangid, int $userid, int $versionid): \stdClass {
         global $DB;
 
-        return $this->with_lock("attempt_start_{$elangid}_{$userid}", function () use ($DB, $elangid, $userid, $versionid) {
+        return $this->with_lock(self::learner_lock_name($elangid, $userid), function () use ($DB, $elangid, $userid, $versionid) {
             // Re-pinning an untouched attempt and creating a new one both
             // touch several columns that describe one attempt between them.
             return $this->in_transaction(function () use ($DB, $elangid, $userid, $versionid) {
@@ -208,8 +236,8 @@ class attempt_manager {
     ): grading_result {
         global $DB;
 
-        return $this->with_lock(
-            "attempt_write_{$attemptid}",
+        return $this->with_attempt_lock(
+            $attemptid,
             function () use ($DB, $attemptid, $gapid, $responsetext, $expectedtries) {
                 $attempt = $DB->get_record('elang_attempt', ['id' => $attemptid], '*', MUST_EXIST);
                 if ($attempt->state !== self::STATE_INPROGRESS) {
@@ -221,8 +249,14 @@ class attempt_manager {
 
                 // Optimistic-concurrency retry guard, atomic under the write lock.
                 if ($expectedtries >= 0 && $expectedtries < $currenttries) {
-                    // A prior submission already committed: replay its stored
-                    // outcome without counting another try.
+                    // A prior submission already committed. Only a request for
+                    // exactly that answer is a retry, and gets the stored outcome
+                    // without counting another try; a different answer from a
+                    // client that has fallen behind is refused, so it can never
+                    // be told "accepted" for something that was not graded.
+                    if ($expectedtries !== $currenttries - 1 || (string) $existing->responsetext !== $responsetext) {
+                        throw new \moodle_exception('error_staleattemptstate', 'mod_elang');
+                    }
                     return new grading_result($existing->resultstate, (bool) $existing->accepted);
                 }
                 if ($expectedtries > $currenttries) {
@@ -316,8 +350,8 @@ class attempt_manager {
     public function request_hint(int $attemptid, int $gapid, int $expectedlevel = -1): \stdClass {
         global $DB;
 
-        return $this->with_lock(
-            "attempt_write_{$attemptid}",
+        return $this->with_attempt_lock(
+            $attemptid,
             function () use ($DB, $attemptid, $gapid, $expectedlevel) {
                 $attempt = $DB->get_record('elang_attempt', ['id' => $attemptid], '*', MUST_EXIST);
                 if ($attempt->state !== self::STATE_INPROGRESS) {
@@ -399,14 +433,21 @@ class attempt_manager {
      * spurious error. Only a genuinely different state (for example
      * "abandoned") is rejected.
      *
+     * The optional projection (gradebook, completion) runs inside the learner
+     * lock after the state change has committed, so it reads committed data and
+     * no other finish or delete of the same learner can interleave with it. It
+     * also runs on the idempotent repeat, so a projection that failed half-way
+     * is completed by simply finishing again.
+     *
      * @param int $attemptid The elang_attempt id
+     * @param callable|null $projection Called with the finished attempt record
      * @return \stdClass The updated (or already-finished) elang_attempt record
      */
-    public function finish_attempt(int $attemptid): \stdClass {
+    public function finish_attempt(int $attemptid, ?callable $projection = null): \stdClass {
         global $DB;
 
-        return $this->with_lock("attempt_write_{$attemptid}", function () use ($DB, $attemptid) {
-            return $this->in_transaction(function () use ($DB, $attemptid) {
+        return $this->with_attempt_lock($attemptid, function () use ($DB, $attemptid, $projection) {
+            $attempt = $this->in_transaction(function () use ($DB, $attemptid) {
                 $attempt = $DB->get_record('elang_attempt', ['id' => $attemptid], '*', MUST_EXIST);
 
                 // Finishing twice is the ordinary result of a double click or a
@@ -426,6 +467,12 @@ class attempt_manager {
 
                 return $attempt;
             });
+
+            if ($projection !== null) {
+                $projection($attempt);
+            }
+
+            return $attempt;
         });
     }
 
@@ -459,26 +506,31 @@ class attempt_manager {
      * Wrapped in a transaction so a half-deleted attempt (responses gone but
      * the attempt row left behind, or vice versa) can never result from a
      * mid-operation failure. The caller is responsible for the capability check
-     * (mod/elang:deleteattempts) and for pushing the recomputed gradebook grade
-     * afterwards, since this class deliberately performs no gradebook bootstrap.
+     * (mod/elang:deleteattempts). The gradebook projection is passed in and run
+     * inside the learner lock after the commit, like finish_attempt()'s, since
+     * this class deliberately performs no gradebook bootstrap itself.
      *
      * @param int $attemptid The elang_attempt id
+     * @param callable|null $projection Called with the deleted attempt record
      * @return \stdClass The deleted attempt record, so the caller can regrade its owner
      */
-    public function delete_attempt(int $attemptid): \stdClass {
+    public function delete_attempt(int $attemptid, ?callable $projection = null): \stdClass {
         global $DB;
 
-        // The same lock name as every other write to this attempt. It used to
-        // take one of its own, so a delete could run alongside an answer that
-        // was still being graded — and the answer would then be written back
-        // into an attempt that no longer existed.
-        return $this->with_lock("attempt_write_{$attemptid}", function () use ($DB, $attemptid): \stdClass {
+        // The same lock as every other write of this learner. A delete running
+        // alongside an answer that was still being graded would otherwise let
+        // the answer be written back into an attempt that no longer existed.
+        return $this->with_attempt_lock($attemptid, function () use ($DB, $attemptid, $projection): \stdClass {
             $attempt = $DB->get_record('elang_attempt', ['id' => $attemptid], '*', MUST_EXIST);
 
             $this->in_transaction(function () use ($DB, $attemptid) {
                 $DB->delete_records('elang_response', ['attemptid' => $attemptid]);
                 $DB->delete_records('elang_attempt', ['id' => $attemptid]);
             });
+
+            if ($projection !== null) {
+                $projection($attempt);
+            }
 
             return $attempt;
         });
@@ -588,7 +640,7 @@ class attempt_manager {
      */
     private function with_lock(string $resource, callable $callback) {
         $lockfactory = \core\lock\lock_config::get_lock_factory('mod_elang');
-        $lock = $lockfactory->get_lock($resource, self::LOCK_TIMEOUT);
+        $lock = $lockfactory->get_lock($resource, $this->locktimeout);
         if (!$lock) {
             throw new \moodle_exception('error_couldnotobtainlock', 'mod_elang');
         }
@@ -598,5 +650,24 @@ class attempt_manager {
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Run a callback under the learner lock of an existing attempt.
+     *
+     * The attempt's activity and learner never change, so reading them before
+     * the lock is safe; everything else is re-read by the callback after the
+     * lock is held.
+     *
+     * @param int $attemptid The attempt
+     * @param callable $callback The work
+     * @return mixed What the callback returns
+     */
+    private function with_attempt_lock(int $attemptid, callable $callback) {
+        global $DB;
+
+        $owner = $DB->get_record('elang_attempt', ['id' => $attemptid], 'id, elangid, userid', MUST_EXIST);
+
+        return $this->with_lock(self::learner_lock_name((int) $owner->elangid, (int) $owner->userid), $callback);
     }
 }

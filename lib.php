@@ -649,10 +649,36 @@ function mod_elang_pluginfile(
         return false;
     }
 
+    // Only audio and video leave the media area, and only raster images the
+    // poster area: whatever reached an area by a path the media policy did not
+    // cover is still never delivered as HTML, SVG or script.
+    if (!\mod_elang\local\domain\media_policy::is_servable($filearea, $file)) {
+        return false;
+    }
+
     // Media is immutable per version, so it is safe to let clients cache it.
     send_stored_file($file, DAYSECS, 0, $forcedownload, $options);
 
     return true;
+}
+
+/**
+ * Refuse a state-changing page request unless it is a POST with a valid
+ * session key.
+ *
+ * GET and HEAD requests must never change anything: browsers prefetch links,
+ * link scanners follow them and a reload repeats them. Every page action that
+ * creates, deletes, approves or migrates calls this first; the web services
+ * are protected by core's own session-key check for AJAX calls.
+ *
+ * @return void
+ * @throws moodle_exception error_postrequired, or invalidsesskey
+ */
+function elang_require_post(): void {
+    if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
+        throw new moodle_exception('error_postrequired', 'mod_elang');
+    }
+    require_sesskey();
 }
 
 /**

@@ -1,0 +1,109 @@
+@mod @mod_elang
+Feature: State-changing page actions accept only a POST with a valid session key
+  In order to keep data safe from prefetchers, link scanners, reloads and forged requests
+  As a site
+  I need every page action that creates, deletes or migrates to refuse GET and missing or wrong session keys
+
+  Background:
+    Given the following "users" exist:
+      | username | firstname | lastname | email                |
+      | teacher1 | Teacher   | One      | teacher1@example.com |
+      | teacher2 | Teacher   | Two      | teacher2@example.com |
+      | student1 | Student   | One      | student1@example.com |
+    And the following "courses" exist:
+      | fullname | shortname |
+      | Course 1 | C1        |
+    And the following "course enrolments" exist:
+      | user     | course | role           |
+      | teacher1 | C1     | editingteacher |
+      | teacher2 | C1     | teacher        |
+      | student1 | C1     | student        |
+    And the following "activities" exist:
+      | activity | course | name       | idnumber |
+      | elang    | C1     | Test elang | elang1   |
+    And elang "Test elang" publishes transcript "Le chat dort" gap "chat"
+    And elang "Test elang" has a finished attempt by "student1" answering "chat"
+
+  Scenario: Deleting an attempt by GET is refused even with a valid session key
+    Given I am on the "Test elang" "elang activity" page logged in as teacher1
+    When I send a GET request to "report.php" of elang "Test elang" with "id={cmid}&action=delete&attemptid={attempt:student1}&confirm=1" and a valid session key
+    Then the elang request should have been refused with "This action can only be carried out with its button on the page."
+    And elang "Test elang" should have 1 attempt
+
+  Scenario: Deleting an attempt by POST without or with a wrong session key is refused
+    Given I am on the "Test elang" "elang activity" page logged in as teacher1
+    When I send a POST request to "report.php" of elang "Test elang" with "id={cmid}&action=delete&attemptid={attempt:student1}&confirm=1" and no session key
+    Then the elang request should have been refused with "A required parameter (sesskey) was missing"
+    And elang "Test elang" should have 1 attempt
+    When I send a POST request to "report.php" of elang "Test elang" with "id={cmid}&action=delete&attemptid={attempt:student1}&confirm=1" and an invalid session key
+    Then the elang request should have been refused with "Your session has most likely timed out"
+    And elang "Test elang" should have 1 attempt
+
+  Scenario: Deleting an attempt needs the capability even with a valid POST
+    Given I am on the "Test elang" "elang activity" page logged in as teacher2
+    When I send a POST request to "report.php" of elang "Test elang" with "id={cmid}&action=delete&attemptid={attempt:student1}&confirm=1" and a valid session key
+    Then the elang request should have been refused with "Sorry, but you do not currently have permissions to do that"
+    And elang "Test elang" should have 1 attempt
+
+  Scenario: The confirmation page only shows, and its button deletes
+    Given I am on the "Test elang" "elang activity" page logged in as teacher1
+    When I send a GET request to "report.php" of elang "Test elang" with "id={cmid}&action=delete&attemptid={attempt:student1}" and no session key
+    Then the elang request should have been carried out
+    And elang "Test elang" should have 1 attempt
+    When I send a POST request to "report.php" of elang "Test elang" with "id={cmid}&action=delete&attemptid={attempt:student1}&confirm=1" and a valid session key
+    Then the elang request should have been carried out
+    And elang "Test elang" should have 0 attempts
+
+  Scenario: Opening the editor and the media page never creates a draft
+    Given I am on the "Test elang" "elang activity" page logged in as teacher1
+    And elang "Test elang" should have 0 drafts
+    When I send a GET request to "edit.php" of elang "Test elang" with "id={cmid}" and no session key
+    And I send a GET request to "media.php" of elang "Test elang" with "id={cmid}" and no session key
+    And I send a GET request to "edit.php" of elang "Test elang" with "id={cmid}&createdraft=1" and a valid session key
+    Then the elang request should have been refused with "This action can only be carried out with its button on the page."
+    And elang "Test elang" should have 0 drafts
+    When I send a POST request to "edit.php" of elang "Test elang" with "id={cmid}&createdraft=1" and an invalid session key
+    Then the elang request should have been refused with "Your session has most likely timed out"
+    And elang "Test elang" should have 0 drafts
+    When I send a POST request to "edit.php" of elang "Test elang" with "id={cmid}&createdraft=1" and a valid session key
+    Then the elang request should have been carried out
+    And elang "Test elang" should have 1 draft
+
+  Scenario: A teacher without the authoring capability cannot create a draft
+    Given I am on the "Test elang" "elang activity" page logged in as teacher2
+    When I send a POST request to "edit.php" of elang "Test elang" with "id={cmid}&createdraft=1" and a valid session key
+    Then the elang request should have been refused with "Sorry, but you do not currently have permissions to do that"
+    And elang "Test elang" should have 0 drafts
+
+  Scenario: The version 1 migration starts only from its POST button
+    Given I log in as "admin"
+    And I am on site homepage
+    When I send a GET request to "admin_migrate_v1.php" of elang "Test elang" with "action=migrate&confirm=1" and a valid session key
+    Then the elang request should have been refused with "This action can only be carried out with its button on the page."
+    And 0 elang version 1 migration tasks should be queued
+    When I send a POST request to "admin_migrate_v1.php" of elang "Test elang" with "action=migrate&confirm=1" and no session key
+    Then the elang request should have been refused with "A required parameter (sesskey) was missing"
+    And 0 elang version 1 migration tasks should be queued
+    When I send a GET request to "admin_migrate_v1.php" of elang "Test elang" with "action=approve&elangid={elangid}" and a valid session key
+    Then the elang request should have been refused with "This action can only be carried out with its button on the page."
+    When I send a POST request to "admin_migrate_v1.php" of elang "Test elang" with "action=migrate&confirm=1" and a valid session key
+    Then the elang request should have been carried out
+    And 1 elang version 1 migration task should be queued
+
+  Scenario: The version 1 migration page is for administrators only
+    Given I am on the "Test elang" "elang activity" page logged in as teacher1
+    When I send a POST request to "admin_migrate_v1.php" of elang "Test elang" with "action=migrate&confirm=1" and a valid session key
+    Then the elang request should have been refused with "Access denied"
+    And 0 elang version 1 migration tasks should be queued
+
+  Scenario: The editor offers a button that creates the draft
+    Given elang "Test elang" has a draft medium
+    And elang "Test elang" publishes transcript "Le chien dort" gap "chien"
+    And I am on the "Test elang" "elang activity" page logged in as teacher1
+    And elang "Test elang" should have 0 drafts
+    When I select "Subtitles & gaps" from secondary navigation
+    Then I should see "There is no draft to edit."
+    And elang "Test elang" should have 0 drafts
+    When I press "Create a new draft"
+    Then elang "Test elang" should have 1 draft
+    And I should not see "There is no draft to edit."

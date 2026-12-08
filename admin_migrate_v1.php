@@ -35,6 +35,7 @@
 
 require(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
+require_once(__DIR__ . '/lib.php');
 
 use mod_elang\local\migration\v1_decommissioner;
 use mod_elang\local\migration\v1_detector;
@@ -49,13 +50,20 @@ $action = optional_param('action', '', PARAM_ALPHA);
 $elangid = optional_param('elangid', 0, PARAM_INT);
 $confirmed = optional_param('confirm', 0, PARAM_BOOL);
 
-if ($action === 'migrate' && confirm_sesskey()) {
+// Every action changes site state, so every action is POST-only with a valid
+// session key: the buttons below post their parameters in the request body, and
+// a GET carrying the same parameters is refused before anything happens.
+if (in_array($action, ['migrate', 'approve', 'decommission'], true)) {
+    elang_require_post();
+}
+
+if ($action === 'migrate') {
     if (!$confirmed) {
         echo $OUTPUT->header();
         echo $OUTPUT->confirm(
             get_string('migratev1_confirmmigrate', 'mod_elang'),
-            new moodle_url($pageurl, ['action' => 'migrate', 'confirm' => 1, 'sesskey' => sesskey()]),
-            $pageurl
+            new single_button(new moodle_url($pageurl, ['action' => 'migrate', 'confirm' => 1]), get_string('continue'), 'post'),
+            new single_button($pageurl, get_string('cancel'), 'get')
         );
         echo $OUTPUT->footer();
         exit;
@@ -65,12 +73,12 @@ if ($action === 'migrate' && confirm_sesskey()) {
     redirect($pageurl, get_string('migratev1_queued', 'mod_elang'), null, \core\output\notification::NOTIFY_SUCCESS);
 }
 
-if ($action === 'approve' && $elangid > 0 && confirm_sesskey()) {
+if ($action === 'approve' && $elangid > 0) {
     v1_signoff::approve($elangid, (int) $USER->id);
     redirect($pageurl, get_string('migratev1_approved', 'mod_elang', $elangid), null, \core\output\notification::NOTIFY_SUCCESS);
 }
 
-if ($action === 'decommission' && confirm_sesskey()) {
+if ($action === 'decommission') {
     $blockers = v1_decommissioner::blockers();
     if (!empty($blockers)) {
         redirect(
@@ -85,8 +93,13 @@ if ($action === 'decommission' && confirm_sesskey()) {
         echo $OUTPUT->header();
         echo $OUTPUT->confirm(
             get_string('migratev1_confirmdecommission', 'mod_elang'),
-            new moodle_url($pageurl, ['action' => 'decommission', 'confirm' => 1, 'sesskey' => sesskey()]),
-            $pageurl
+            new single_button(
+                new moodle_url($pageurl, ['action' => 'decommission', 'confirm' => 1]),
+                get_string('continue'),
+                'post',
+                single_button::BUTTON_DANGER
+            ),
+            new single_button($pageurl, get_string('cancel'), 'get')
         );
         echo $OUTPUT->footer();
         exit;

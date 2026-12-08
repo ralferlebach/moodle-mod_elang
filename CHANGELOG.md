@@ -11,6 +11,85 @@ in the historical `ChangeLog` file of the 1.x repository and is not continued he
 
 ## [Unreleased]
 
+## [2.1.0] — 2026-12-08 (2026120801)
+
+### Security — one validator for every way content is written (#33, #38, #45)
+Content reached the database through the editor's full and partial saves, both
+web services, publishing, the version-1 migration and backup restore, and each
+path checked what it happened to know about — restore checked nothing. Now all
+of them use `content_validator`: identity keys, cue times, gap offsets, enums,
+hint levels, penalties, UTF-8, regular expressions and their evaluation cost,
+and documented size limits (`docs/dev/content-limits.md`). Numbers are read
+strictly: `1.5`, `1e3`, `NaN` or `INF` are refused, not rounded. `publish()` has
+no validation switch any more; every caller — authoring, V1 migration, tests —
+gets the storable, publishable and media checks, and a refused publish leaves
+the activity on the version it had. Regular expressions run with a PCRE budget
+that is set for the one call and restored afterwards; patterns such as `(a+)+`
+are refused when saved. Grading skips the quadratic Jaro comparison when a
+linear upper bound shows it cannot reach the threshold.
+
+### Security — restore fails closed (#33, #34, #35)
+The current-version pointer is written empty and set only to a version this
+restore created for this activity; `get_published()` also refuses any pointer
+that is not a published version of the same activity. Every restored version
+passes the storable and media checks, regex answers need
+`mod/elang:useregex` of the restoring person in the target, and the current
+version has to be publishable. A version that fails is removed with its files
+and attempts, and the restore log says which and why, in the user's language;
+nothing is converted or regraded. Attempts need a mapped learner and a version
+of this activity; responses need a gap of their attempt's version. The
+learner services and the report also refuse to read an attempt whose version
+belongs to another activity, so a row damaged outside the plugin shows
+nothing rather than someone else's content. Content hashes are recomputed. A scale grade is now annotated and remapped onto the
+destination's copy; a scale missing from the backup leaves the activity
+ungraded, with a warning (`docs/dev/restore.md`).
+
+### Security — media policy on every channel (#44)
+`media_policy` decides what a version's medium may be: absolute http(s) URLs
+with a host, providers from the allowlist with normalised references, file
+types read from the bytes (an HTML page renamed to `.mp4` or an SVG poster is
+refused), one file per area within the upload limit, and only the person's own
+draft areas. Publishing and restore refuse mixed states. `pluginfile.php`
+serves only audio, video and raster images from these areas
+(`docs/dev/media-policy.md`). A Playwright test proves that no request reaches
+a video provider before consent, with every provider host answered locally.
+
+### Security — GET never changes anything (#40)
+Opening the editor or the media page no longer creates a draft: the editor
+offers a *Create a new draft* button, the media form creates it when saved.
+Deleting an attempt and every action of the V1 migration page accept only a
+POST with the session key in the body; confirmation buttons post, no link
+carries a session key. Inventory and tests: `docs/dev/write-entry-points.md`.
+
+### Fixed — attempt lifecycle under one lock (#42)
+Start and re-pin, answer, hint, finish and delete now take one lock per learner
+and activity, so a re-pin can no longer interleave with an answer. Gradebook
+and completion are updated inside that lock after the commit; a failed update
+is completed by finishing again. A different answer sent with a stale try
+counter is refused instead of being given another answer's result
+(`docs/dev/concurrency.md`). Proved with a real second process.
+
+### Fixed — V1 migration rolls back a refused activity
+A version-1 activity whose content fails the rules used to leave its
+transaction open, which would have swallowed every activity the task migrated
+after it. It now rolls back cleanly and stays unmigrated with the reason in the
+task log; the task moves on instead of retrying it forever.
+
+### CI — one gate core, PHPMD blocking, honest release gate (#50, #51)
+Both pipelines call `.github/workflows/gate-core.yml`: PHP lint, phpcs without
+warnings, PHPMD against a reviewed baseline (blocking for every new finding),
+the static PHP 8.1 check, the stale-files check, and a negative fixture that
+each gate must reject. The release artefact is installed, used, backed up and
+restored on Moodle 4.5 and 5.3. The release gate checks an explicit list of
+required workflows on the tagged commit and no longer waits for itself.
+`docs/dev/support-matrix.md` aligns Moodle's requirements with what the plugin
+declares and what CI runs. The Playwright accessibility checks leave Moodle's
+own course index drawer out of scope (a core Firefox finding once the course
+lists more activities); everything the plugin renders is still checked.
+
+### Language
+38 new strings, in all 26 full language packs.
+
 ## [2.1.0] — 2026-12-08 (2026120800)
 
 ### Security — detail and delete use the report's own scope (#32 AK2)

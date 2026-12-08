@@ -28,10 +28,16 @@ embeds in [provider-embeds.md](provider-embeds.md).
   structure (`exception`, `errorcode`, `message`). Typical codes:
   `nopermissions`, `invalidrecord`, `requireloginerror`, `invalidparameter`,
   `invalidsesskey`, and plugin codes such as `error_noaccesstoattempt`,
-  `error_attemptnotinprogress`, `error_solutionnotavailable`.
+  `error_attemptnotinprogress`, `error_solutionnotavailable`,
+  `error_postrequired` (a state-changing page action reached by anything but
+  a POST), `error_contentlimit` and the other content errors listed in
+  [content-limits.md](content-limits.md).
 - **Input validation** is Moodle's `PARAM_*` cleaning for the declared type,
-  followed by the plugin's own validation of meaning (offsets, enums, regular
-  expressions, sizes) in the domain layer.
+  followed by the plugin's own validation of meaning in the domain layer: one
+  content validator for every write path (keys, times, offsets, enums, hint
+  levels, penalties, sizes, UTF-8, regular expressions and their cost — see
+  [content-limits.md](content-limits.md)) and one media policy
+  ([media-policy.md](media-policy.md)). A refused write changes nothing.
 - Identifiers in examples are illustrative; no real data is shown.
 
 ## 1. Web services
@@ -60,15 +66,24 @@ the editor only. All are callable through AJAX.
 
 Object-level rules that the tables below cannot show:
 
-- **Learner functions** act only on the caller's own attempt
-  (`error_noaccesstoattempt` otherwise) and, for writes, only on an attempt in
-  progress. Cues are returned from the version the attempt is pinned to, with
+- **Learner functions** act only on the caller's own attempt, pinned to a
+  non-draft version of the attempt's own activity (`error_noaccesstoattempt`
+  otherwise) and, for writes, only on an attempt in progress. Cues are returned from the version the attempt is pinned to, with
   the solutions masked out of the transcript; a solution is never part of a
   learner response unless a hint level reveals it deliberately.
 - **Authoring functions** act only on versions of the activity named by the
-  call. Writes go to the activity's draft and carry an expected revision; a
-  stale revision is rejected rather than overwritten. Regular-expression
-  answers additionally require `mod/elang:useregex`.
+  call. `save_draft_version` and `save_draft_cues` write to the activity's
+  draft and carry an expected revision; a stale revision is rejected rather
+  than overwritten. Saving a regular-expression answer through either of them
+  additionally requires `mod/elang:useregex`. Both check the content against
+  the storable rules before anything is removed; `save_draft_cues` also checks
+  the resulting cue and gap counts of the whole draft. `set_draft_media` and
+  `publish_version` act on the draft named in the call; publishing always
+  validates (storable, publishable, media) and has no way to skip that.
+- **Concurrency.** Every learner write takes one lock per learner and activity
+  ([concurrency.md](concurrency.md)); a different answer sent with a stale
+  `expectedtries` is refused with `error_staleattemptstate` rather than given
+  another answer's stored outcome.
 
 ### `mod_elang_get_attempt_exercise`
 
@@ -425,6 +440,12 @@ Validate and publish a draft version.
 | `versionnumber` | int | required | Sequential version number within the activity |
 | `status` | string (letters) | required | Version status, published on success |
 
+Refusals: `error_versionnotpublishable` with the list of problems (no cues, a
+gap outside its transcript, cues out of time order, hint levels with holes, …),
+a content error from [content-limits.md](content-limits.md), or a media error
+from [media-policy.md](media-policy.md). A refused publish leaves the draft a
+draft and the activity on the version it had.
+
 ### `mod_elang_get_version_content`
 
 Read a version's full authoring content, including solutions.
@@ -596,20 +617,36 @@ Set a draft version's medium: an uploaded file, a url, a provider, or none.
 | `mediamime` | string (raw) | required | MIME type hint, empty if unset |
 | `mediaduration` | int | required | Media duration in whole seconds, 0 if unknown |
 
+Constraints ([media-policy.md](media-policy.md)): `url` must be an absolute
+`http(s)` address with a host, no credentials, at most 2048 characters;
+`provider` must be on the allowlist and `providerref` is stored normalised;
+`mime` is a hint for `url` media only (an `audio/*` or `video/*` type) — for
+file media the type is read from the uploaded bytes; `duration` 0–86 400.
+`mediadraftitemid`/`posterdraftitemid` are read from the caller's own draft
+area only, may hold at most one file each, within the course upload limit, and
+must be audio/video respectively a JPEG, PNG, GIF or WebP image. Errors:
+`error_invalidmediakind`, `error_invalidsourceurl`, `error_unknownmediaprovider`,
+`error_invalidproviderref`, `error_invalidmediamime`, `error_invalidmediaduration`,
+`error_invalidmediafile`, `error_invalidposterfile`, `error_toomanymediafiles`,
+`error_mediafiletoolarge`; nothing is stored when one is raised.
+
 ## 2. Pages
 
-All pages take the course module id as `id` (`PARAM_INT`, required unless
-noted) and call `require_login($course, …, $cm)`.
+The activity pages take the course module id as `id` (`PARAM_INT`,
+required) and call `require_login()` with the course and course module. Two pages differ:
+`index.php` takes the **course** id and calls `require_course_login()`;
+`admin_migrate_v1.php` takes no id at all and is an admin page
+(`admin_externalpage_setup()`, which requires `moodle/site:config`).
 
 | Page | Capability | Further parameters | What it does |
 |---|---|---|---|
 | `/mod/elang/index.php` | course access (`require_course_login`) | `id` = **course** id | Lists the course's eLang activities. Read only. |
 | `/mod/elang/view.php` | `mod/elang:view` | — | Learner player. Read only; attempts are started and written through the web services above. |
-| `/mod/elang/edit.php` | `mod/elang:manage` | — | Authoring editor (React). Content is read and saved through the authoring web services. |
-| `/mod/elang/media.php` | `mod/elang:manage` | form fields of the media form | Sets the draft's medium: uploaded file, direct URL, or provider reference (YouTube, Vimeo). |
-| `/mod/elang/report.php` | `mod/elang:viewreports` | `attemptid` (int), `page` (int), `fuser` (int, person filter), `fstate` (`inprogress`/`finished`), `ffrom`, `fto` (timestamps), `fattempt` (int), `tsort` (whitelisted column key), `tdir` (`ASC`/`DESC`), `dataformat` (export, see §4), `action=delete` with `attemptid`, `confirm`, `sesskey` | Attempt overview, attempt detail, export, delete. Every list, count, total, person filter, export and detail is limited to the groups the viewer may see (`report_scope`); in separate-groups mode a viewer without a group sees nobody. Export needs `mod/elang:exportreports`, delete `mod/elang:deleteattempts` plus a confirmed request with a valid `sesskey`. |
-| `/mod/elang/transcript.php` | `mod/elang:exporttranscript` | `format` (`pdf`, `txt`, `docx`, `odt`), `solution` (bool) | Transcript download, see §4. |
-| `/mod/elang/admin_migrate_v1.php` | site administration (`moodle/site:config` via `admin_externalpage_setup`) | `action` (`migrate`, `approve`, `decommission`), `elangid` (int), `confirm` (bool), `sesskey` | Migration of version 1.x data: start the migration, sign off migrated activities, remove the old tables. State changes need a valid `sesskey`. |
+| `/mod/elang/edit.php` | `mod/elang:manage` | `createdraft` (bool, POST only, with `sesskey`) | Authoring editor (React). Content is read and saved through the authoring web services. Opening the page changes nothing: without a draft it offers a *Create a new draft* button, whose POST creates the draft (a copy of the published version). A GET with `createdraft` is refused (`error_postrequired`). |
+| `/mod/elang/media.php` | `mod/elang:manage` | form fields of the media form | Sets the draft's medium: uploaded file, direct URL, or provider reference (YouTube, Vimeo), under the media policy. Opening the page changes no activity data (it only prepares the user's own temporary file-picker area); saving — a POST with a valid `sesskey`, checked by the Moodle form — creates the draft if there is none. |
+| `/mod/elang/report.php` | `mod/elang:viewreports` | `attemptid` (int), `page` (int), `fuser` (int, person filter), `fstate` (`inprogress`, `finished` or `abandoned`; anything else is ignored), `ffrom`, `fto` (timestamps), `fattempt` (int), `tsort` (whitelisted column key), `tdir` (`ASC`/`DESC`), `dataformat` (export, see §4), `action=delete` with `attemptid`, `confirm`, `sesskey` | Attempt overview, attempt detail, export, delete. Every list, count, total, person filter, export and detail is limited to the groups the viewer may see (`report_scope`); in separate-groups mode a viewer without a group sees nobody. Export needs `mod/elang:exportreports`. Delete needs `mod/elang:deleteattempts` and a **POST** with `confirm=1` and a valid `sesskey` in the body; a GET only shows the confirmation page, and a GET carrying `confirm` is refused (`error_postrequired`). The gradebook is updated inside the learner lock. |
+| `/mod/elang/transcript.php` | `mod/elang:exporttranscript` (page entry, for everyone) | `format` (`pdf`, `txt`, `docx`, `odt`; anything else shows the page), `solution` (bool) | Transcript download, see §4. |
+| `/mod/elang/admin_migrate_v1.php` | site administration (`moodle/site:config` via `admin_externalpage_setup`) | `action` (`migrate`, `approve`, `decommission`), `elangid` (int), `confirm` (bool), `sesskey` | Migration of version 1.x data: start the migration, sign off migrated activities, remove the old tables. Every action is POST only with a valid `sesskey` in the body (`error_postrequired` otherwise); GET shows the overview and the confirmation pages. |
 
 Site settings (`settings.php`): `mod_elang/allowedlanguages` (which exercise
 languages authors may choose) and `mod_elang/providerconsent` (whether the
@@ -628,9 +665,11 @@ Served by `mod_elang_pluginfile()` (`lib.php`) under
 Rules: module context only; `require_login` and `mod/elang:view`; the version
 must belong to this activity. Learners receive only the published version's
 files or those of an archived version their own attempt is pinned to; draft
-files are served to managers only. Any other area, version or path returns
-"not found". Files are immutable per version and sent with a one-day cache
-lifetime.
+files are served to managers only. Only audio and video leave the
+`media` area and only JPEG, PNG, GIF or WebP images the `poster` area; anything
+else (HTML, SVG, script) is never served. Any other area, version, path or type
+returns "not found". Files are immutable per version and sent with a one-day
+cache lifetime.
 
 ## 4. Exports
 
@@ -645,7 +684,7 @@ with the filters of the overview.
 |---|---|
 | `user` | Learner's full name (the user id if the account no longer exists) |
 | `attemptnumber` | Attempt number for that learner |
-| `state` | `inprogress` or `finished` |
+| `state` | `inprogress`, `finished` or `abandoned` |
 | `score` | Score 0–1, five decimals |
 | `answered`, `correct`, `exact`, `hinted` | Gap counters |
 | `finished` | Finish date, empty while in progress |
@@ -664,12 +703,23 @@ why.
 | `odt` | `\mod_elang\local\export\odt_writer` |
 
 `solution=0` delivers the worksheet (gaps masked), `solution=1` the solution.
-Who may download what (`lib.php`): `mod/elang:exportsolution` always gets
-both. Otherwise `mod/elang:exporttranscript` is required, the worksheet only
-when the activity allows transcript downloads, and the solution only when the
-activity's solution availability is `always`, or `aftersubmission` and the
-user has finished an attempt. A refused solution request ends with
-`error_solutionnotavailable`.
+The transcript is always that of the **currently published** version.
+
+Who may download what (`transcript.php`, `lib.php`):
+
+1. Everyone needs `mod/elang:exporttranscript` to open the page at all — staff
+   included; `mod/elang:exportsolution` alone does not get past the page.
+2. **Worksheet** (`elang_can_export_worksheet()`): holders of
+   `mod/elang:exportsolution` always; everyone else only when the activity's
+   *Allow transcript download* setting is on.
+3. **Solution** (`elang_can_export_solution()`): holders of
+   `mod/elang:exportsolution` always; everyone else depending on the activity's
+   *Solution availability*: `never` — no; `always` — yes; `aftersubmission` —
+   once the user has a finished attempt at this activity.
+
+Refusals: `error_transcriptnotavailable` when neither product is available
+or the worksheet is refused, `error_solutionnotavailable` when the solution
+is refused. A format other than the four shows the export page instead.
 
 ## 5. Command line
 
@@ -690,10 +740,10 @@ The plugin implements these core APIs; their contracts are Moodle's.
 | API | Where | Notes |
 |---|---|---|
 | Activity module (`*_add_instance`, `*_update_instance`, `*_delete_instance`, `*_supports`, course module info, reset) | `lib.php` | Standard activity lifecycle and course reset. |
-| Gradebook | `lib.php` (`elang_grade_item_update`, `elang_update_grades`) | Point grades and scales; best finished attempt counts. |
+| Gradebook | `lib.php` (`elang_grade_item_update`, `elang_update_grades`) | Point grades and scales; best finished attempt counts. Updated inside the learner lock after a finish or delete. |
 | Completion | `classes/completion/custom_completion.php` | Custom completion rules. |
 | Course overview | `classes/courseformat/overview.php` | Activity overview in the course. |
-| Backup and restore | `backup/moodle2/` | Activity settings and versions; attempts and responses only with user data. |
+| Backup and restore | `backup/moodle2/` | Activity settings and versions; attempts and responses only with user data. Restore fails closed — pointer only from mapping, content/media/regex checks, scales remapped: [restore.md](restore.md). |
 | Privacy (GDPR) | `classes/privacy/provider.php` | Exports and deletes attempts and responses per user and per context; declares the third-party video providers. |
 | Events | `classes/event/` | `course_module_viewed`, `course_module_instance_list_viewed`. |
 | Navigation | `lib.php` (`elang_extend_settings_navigation`) | Activity mode tabs, driven by capabilities. |

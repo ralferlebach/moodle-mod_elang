@@ -49,8 +49,6 @@ class finish_attempt extends external_api {
      * @return array The finished attempt's final state, see execute_returns()
      */
     public static function execute(int $attemptid): array {
-        global $DB, $CFG;
-
         ['attemptid' => $attemptid] = self::validate_parameters(self::execute_parameters(), [
             'attemptid' => $attemptid,
         ]);
@@ -70,30 +68,11 @@ class finish_attempt extends external_api {
             throw new \moodle_exception('error_attemptnotinprogress', 'mod_elang');
         }
 
-        $finished = self::get_attempt_manager()->finish_attempt($attemptid);
-
-        // Gradebook callbacks in lib.php are plain global functions, not
-        // guaranteed to be autoloaded in an external-function context —
-        // require it explicitly rather than relying on it having been
-        // pulled in by something else already.
-        require_once($CFG->dirroot . '/mod/elang/lib.php');
-        $elang = $DB->get_record('elang', ['id' => $finished->elangid], '*', MUST_EXIST);
-        elang_update_grades($elang, (int) $finished->userid);
-
-        // Tell Moodle to re-evaluate this activity's completion for the learner
-        // now, so the course page and any downstream availability reflect the
-        // finished attempt immediately rather than on the next page load or
-        // cron run. update_state() calls custom_completion::get_state()
-        // (classes/completion/custom_completion.php) to decide the actual
-        // state; the COMPLETION_COMPLETE argument is only the hint Moodle's API
-        // expects. Guarded by is_enabled() so it is a no-op when completion is
-        // off for this activity.
-        require_once($CFG->libdir . '/completionlib.php');
-        $cm = get_coursemodule_from_instance('elang', $finished->elangid, 0, false, MUST_EXIST);
-        $completion = new \completion_info(get_course($cm->course));
-        if ($completion->is_enabled($cm)) {
-            $completion->update_state($cm, COMPLETION_COMPLETE, (int) $finished->userid);
-        }
+        // The gradebook and completion are updated inside the learner lock,
+        // after the finish committed (see attempt_manager::finish_attempt()),
+        // so a concurrent delete of the same learner's attempt cannot leave a
+        // stale grade behind. A retried finish runs the projection again.
+        $finished = self::get_attempt_manager()->finish_attempt($attemptid, self::projection());
 
         return [
             'attemptid' => (int) $finished->id,
@@ -103,6 +82,34 @@ class finish_attempt extends external_api {
             'score' => (float) $finished->score,
             'timefinish' => (int) $finished->timefinish,
         ];
+    }
+
+    /**
+     * The gradebook and completion projection of a finished attempt.
+     *
+     * @return callable Takes the attempt record
+     */
+    public static function projection(): callable {
+        return static function (\stdClass $finished): void {
+            global $CFG, $DB;
+
+            // Gradebook callbacks in lib.php are plain global functions, not
+            // guaranteed to be autoloaded in an external-function context.
+            require_once($CFG->dirroot . '/mod/elang/lib.php');
+            $elang = $DB->get_record('elang', ['id' => $finished->elangid], '*', MUST_EXIST);
+            elang_update_grades($elang, (int) $finished->userid);
+
+            // Re-evaluate completion now, so the course page and any downstream
+            // availability reflect the finished attempt immediately.
+            // update_state() asks custom_completion::get_state() for the actual
+            // state; COMPLETION_COMPLETE is only the hint the API expects.
+            require_once($CFG->libdir . '/completionlib.php');
+            $cm = get_coursemodule_from_instance('elang', $finished->elangid, 0, false, MUST_EXIST);
+            $completion = new \completion_info(get_course($cm->course));
+            if ($completion->is_enabled($cm)) {
+                $completion->update_state($cm, COMPLETION_COMPLETE, (int) $finished->userid);
+            }
+        };
     }
 
     /**

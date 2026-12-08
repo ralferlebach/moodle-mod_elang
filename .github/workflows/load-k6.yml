@@ -258,7 +258,7 @@ jobs:
             PHP_CLI_SERVER_WORKERS=8 php -S 127.0.0.1:8000 -t moodle \
               >/tmp/moodle-server.log 2>&1 &
             ready=0
-            for i in $(seq 1 40); do
+            for _ in $(seq 1 40); do
               code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 \
                 http://127.0.0.1:8000/login/index.php || true)
               if [ "$code" = "200" ]; then ready=1; break; fi

@@ -141,10 +141,12 @@ jobs:
               | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 
-          echo "ready=$ready" >> "$GITHUB_OUTPUT"
-          echo "ids=${ids[*]}" >> "$GITHUB_OUTPUT"
-          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
-          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          {
+            echo "ready=$ready"
+            echo "ids=${ids[*]}"
+            echo "sha=$SHA"
+            echo "branch=$BRANCH"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Check out the tested commit
         if: ${{ steps.runs.outputs.ready == 'true' }}

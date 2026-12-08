@@ -43,17 +43,27 @@ $context = context_module::instance($cm->id);
 require_capability('mod/elang:manage', $context);
 
 $versionmanager = new \mod_elang\local\domain\version_manager();
-$draft = $versionmanager->get_or_create_draft((int) $elang->id);
+// Opening the page never writes: without a draft, the form shows the published
+// version's medium (or none), and the draft is created only when the form is
+// submitted — a POST that moodleform checks for a valid session key.
+$draft = $versionmanager->get_draft((int) $elang->id);
+$shown = $draft ?? $versionmanager->get_published((int) $elang->id);
 
 $mediaurl = new moodle_url('/mod/elang/media.php', ['id' => $cm->id]);
 
-$mediaoptions = ['subdirs' => 0, 'maxfiles' => 1, 'accepted_types' => ['video', 'audio']];
-$posteroptions = ['subdirs' => 0, 'maxfiles' => 1, 'accepted_types' => ['image']];
+$maxbytes = \mod_elang\local\domain\media_policy::max_bytes((int) $course->id);
+$mediaoptions = \mod_elang\local\domain\media_policy::media_file_options($maxbytes);
+$posteroptions = \mod_elang\local\domain\media_policy::poster_file_options($maxbytes);
 
+// Preparing a file-manager area is the one technical write a GET makes: it
+// copies the shown version's files into the current user's own temporary
+// draft area, which Moodle's file picker needs and cleans up by itself. No
+// activity data changes.
+$sourceitemid = $shown !== null ? (int) $shown->id : null;
 $mediadraftid = file_get_submitted_draft_itemid('mediafiles');
-file_prepare_draft_area($mediadraftid, $context->id, 'mod_elang', 'media', $draft->id, $mediaoptions);
+file_prepare_draft_area($mediadraftid, $context->id, 'mod_elang', 'media', $sourceitemid, $mediaoptions);
 $posterdraftid = file_get_submitted_draft_itemid('posterfiles');
-file_prepare_draft_area($posterdraftid, $context->id, 'mod_elang', 'poster', $draft->id, $posteroptions);
+file_prepare_draft_area($posterdraftid, $context->id, 'mod_elang', 'poster', $sourceitemid, $posteroptions);
 
 $providers = implode(', ', array_map(
     fn(string $key): string => get_string('provider_' . $key, 'mod_elang'),
@@ -67,18 +77,18 @@ $form = new \mod_elang\form\media_form(null, [
 ]);
 $form->set_data([
     'id' => $cm->id,
-    'versionid' => $draft->id,
+    'versionid' => $draft !== null ? (int) $draft->id : 0,
     'mediafiles' => $mediadraftid,
     'posterfiles' => $posterdraftid,
-    // Guarded with ??: get_or_create_draft() returns a freshly inserted record
-    // whose nullable media columns are not populated on the object it hands
-    // back, so reading them directly warns on a brand new draft.
-    'mediaurl' => ($draft->mediakind ?? '') === 'file' ? '' : (string) ($draft->mediaurl ?? ''),
+    // Guarded with ??: a freshly inserted record does not carry its nullable
+    // media columns on the object, so reading them directly would warn.
+    'mediaurl' => $shown === null || ($shown->mediakind ?? '') === 'file' ? '' : (string) ($shown->mediaurl ?? ''),
 ]);
 
 if ($form->is_cancelled()) {
     redirect($mediaurl);
 } else if ($data = $form->get_data()) {
+    $draft = $versionmanager->get_or_create_draft((int) $elang->id);
     $source = trim((string) ($data->mediaurl ?? ''));
 
     if ($source !== '') {
@@ -120,10 +130,10 @@ $PAGE->set_secondary_active_tab('mod_elang_media');
 
 echo $OUTPUT->header();
 
-$hascues = $DB->record_exists('elang_cue', ['versionid' => $draft->id]);
+$hascues = $shown !== null && $DB->record_exists('elang_cue', ['versionid' => $shown->id]);
 
 echo $OUTPUT->render_from_template('mod_elang/media_page', (new \mod_elang\output\media_page(
-    $draft,
+    $shown ?? (object) ['id' => 0, 'mediakind' => null],
     $context,
     $form->render(),
     $hascues

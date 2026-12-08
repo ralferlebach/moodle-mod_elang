@@ -29,6 +29,7 @@
 require(__DIR__ . '/../../config.php');
 // The filter form extends moodleform, which is not autoloaded.
 require_once($CFG->libdir . '/formslib.php');
+require_once(__DIR__ . '/lib.php');
 
 $id = required_param('id', PARAM_INT);
 $attemptid = optional_param('attemptid', 0, PARAM_INT);
@@ -139,14 +140,20 @@ if ($action === 'delete') {
     $todelete = (new \mod_elang\local\report\attempt_report())
         ->require_attempt_access($deleteid, (int) $elang->id, $cm, $context);
 
-    if (optional_param('confirm', 0, PARAM_BOOL) && confirm_sesskey()) {
+    if (optional_param('confirm', 0, PARAM_BOOL)) {
+        // Only a POST with a valid session key deletes; a GET carrying the
+        // same parameters (a prefetch, a scanner, a reload) is refused.
+        elang_require_post();
         $manager = new \mod_elang\local\domain\attempt_manager(
             new \mod_elang\local\grading\answer_evaluator(
                 new \mod_elang\local\grading\script_handler_manager()
             )
         );
-        $deleted = $manager->delete_attempt($deleteid);
-        elang_update_grades($elang, (int) $deleted->userid);
+        // The grade is recomputed inside the learner lock, after the delete
+        // committed, so it cannot race a finish of the same learner.
+        $manager->delete_attempt($deleteid, static function (\stdClass $deleted) use ($elang): void {
+            elang_update_grades($elang, (int) $deleted->userid);
+        });
         redirect(
             new moodle_url('/mod/elang/report.php', ['id' => $cm->id]),
             get_string('report_deleted', 'mod_elang'),
@@ -157,16 +164,22 @@ if ($action === 'delete') {
 
     $PAGE->set_url('/mod/elang/report.php', ['id' => $cm->id, 'action' => 'delete', 'attemptid' => $deleteid]);
     echo $OUTPUT->header();
+    // The continue button posts its parameters and the session key in the
+    // request body; no link with a session key is ever rendered.
     echo $OUTPUT->confirm(
         get_string('report_deleteconfirm', 'mod_elang'),
-        new moodle_url('/mod/elang/report.php', [
-            'id' => $cm->id,
-            'action' => 'delete',
-            'attemptid' => $deleteid,
-            'confirm' => 1,
-            'sesskey' => sesskey(),
-        ]),
-        new moodle_url('/mod/elang/report.php', ['id' => $cm->id])
+        new single_button(
+            new moodle_url('/mod/elang/report.php', [
+                'id' => $cm->id,
+                'action' => 'delete',
+                'attemptid' => $deleteid,
+                'confirm' => 1,
+            ]),
+            get_string('delete'),
+            'post',
+            single_button::BUTTON_DANGER
+        ),
+        new single_button(new moodle_url('/mod/elang/report.php', ['id' => $cm->id]), get_string('cancel'), 'get')
     );
     echo $OUTPUT->footer();
     exit;

@@ -99,6 +99,19 @@ final class version_manager_test extends \advanced_testcase {
     }
 
     /**
+     * Give a draft the smallest publishable content: one cue with one gap.
+     *
+     * @param int $versionid The draft
+     * @return void
+     */
+    private function fill(int $versionid): void {
+        /** @var \mod_elang_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('mod_elang');
+        $cue = $generator->create_cue(['versionid' => $versionid, 'transcript' => 'Le chat dort']);
+        $generator->create_gap(['cueid' => $cue->id, 'solution' => 'chat', 'charstart' => 3, 'charlength' => 4]);
+    }
+
+    /**
      * Publishing a version marks it published and updates elang.currentversionid.
      *
      * @return void
@@ -107,6 +120,7 @@ final class version_manager_test extends \advanced_testcase {
         global $DB;
 
         $draft = $this->manager->get_or_create_draft($this->elang->id, 2);
+        $this->fill($draft->id);
 
         $published = $this->manager->publish($draft->id, 2);
 
@@ -125,6 +139,7 @@ final class version_manager_test extends \advanced_testcase {
         global $DB;
 
         $versionone = $this->manager->get_or_create_draft($this->elang->id, 2);
+        $this->fill($versionone->id);
         $this->manager->publish($versionone->id, 2);
 
         $versiontwo = $this->manager->create_draft($this->elang->id, 2);
@@ -172,6 +187,7 @@ final class version_manager_test extends \advanced_testcase {
      */
     public function test_publish_rejects_a_version_that_is_not_a_draft(): void {
         $draft = $this->manager->get_or_create_draft($this->elang->id, 2);
+        $this->fill($draft->id);
         $this->manager->publish($draft->id, 2);
 
         $this->expectException(\coding_exception::class);
@@ -522,7 +538,7 @@ final class version_manager_test extends \advanced_testcase {
             'itemid' => $source->id,
             'filepath' => '/',
             'filename' => 'clip.mp4',
-        ], 'video-bytes');
+        ], file_get_contents(__DIR__ . '/../../fixtures/media/ratio-16x9.mp4'));
         $DB->set_field('elang_version', 'mediakind', 'file', ['id' => $source->id]);
         $DB->set_field('elang_version', 'jarothreshold', 0.7, ['id' => $source->id]);
         $this->manager->publish($source->id, 2);
@@ -585,7 +601,7 @@ final class version_manager_test extends \advanced_testcase {
         $draft = $this->manager->get_or_create_draft($this->elang->id, 2);
 
         $this->expectException(\moodle_exception::class);
-        $this->manager->publish($draft->id, 2, true);
+        $this->manager->publish($draft->id, 2);
     }
 
     /**
@@ -601,24 +617,60 @@ final class version_manager_test extends \advanced_testcase {
         $cue = $generator->create_cue(['versionid' => $draft->id, 'transcript' => 'Le chat dort']);
         $generator->create_gap(['cueid' => $cue->id, 'solution' => 'chat']);
 
-        $published = $this->manager->publish($draft->id, 2, true);
+        $published = $this->manager->publish($draft->id, 2);
 
         $this->assertSame(version_manager::STATUS_PUBLISHED, $published->status);
     }
 
     /**
-     * The default publish path performs no content validation, so it stays a
-     * pure lifecycle operation — the behaviour V1 migration relies on when it
-     * publishes versions built from imperfect legacy data.
+     * There is no publish path without validation, and a refused publish
+     * changes nothing: the draft stays a draft and the activity keeps pointing
+     * at the version it had.
      *
      * @return void
      */
-    public function test_publish_without_validation_allows_an_empty_version(): void {
-        $draft = $this->manager->get_or_create_draft($this->elang->id, 2);
+    public function test_refused_publish_leaves_the_published_pointer_unchanged(): void {
+        global $DB;
+        /** @var \mod_elang_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('mod_elang');
 
-        $published = $this->manager->publish($draft->id, 2);
+        $first = $this->manager->get_or_create_draft($this->elang->id, 2);
+        $cue = $generator->create_cue(['versionid' => $first->id, 'transcript' => 'Le chat dort']);
+        $generator->create_gap(['cueid' => $cue->id, 'solution' => 'chat']);
+        $published = $this->manager->publish($first->id, 2);
 
-        $this->assertSame(version_manager::STATUS_PUBLISHED, $published->status);
+        $empty = $this->manager->create_draft($this->elang->id, 2);
+        $DB->delete_records_select(
+            'elang_gap',
+            'cueid IN (SELECT id FROM {elang_cue} WHERE versionid = ?)',
+            [$empty->id]
+        );
+        $DB->delete_records('elang_cue', ['versionid' => $empty->id]);
+
+        try {
+            $this->manager->publish($empty->id, 2);
+            $this->fail('An empty draft must not be publishable');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error_versionnotpublishable', $e->errorcode);
+        }
+
+        $this->assertEquals($published->id, $DB->get_field('elang', 'currentversionid', ['id' => $this->elang->id]));
+        $this->assertSame(version_manager::STATUS_DRAFT, $DB->get_field('elang_version', 'status', ['id' => $empty->id]));
+        $this->assertSame(
+            version_manager::STATUS_PUBLISHED,
+            $DB->get_field('elang_version', 'status', ['id' => $published->id])
+        );
+    }
+
+    /**
+     * publish() takes no flag that could switch validation off.
+     *
+     * @return void
+     */
+    public function test_publish_has_no_validation_switch(): void {
+        $method = new \ReflectionMethod(version_manager::class, 'publish');
+        $names = array_map(static fn(\ReflectionParameter $p) => $p->getName(), $method->getParameters());
+        $this->assertSame(['versionid', 'userid'], $names);
     }
 
     /**
@@ -698,12 +750,13 @@ final class version_manager_test extends \advanced_testcase {
         $version = $this->manager->set_draft_media($draft->id, [
             'kind' => 'provider',
             'provider' => 'youtube',
-            'providerref' => 'abc123',
+            'providerref' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
         ]);
 
         $this->assertSame('provider', $version->mediakind);
         $this->assertSame('youtube', $version->mediaprovider);
-        $this->assertSame('abc123', $version->mediaproviderref);
+        // Stored normalised, whatever link form was passed in.
+        $this->assertSame('dQw4w9WgXcQ', $version->mediaproviderref);
     }
 
     /**
@@ -726,7 +779,7 @@ final class version_manager_test extends \advanced_testcase {
             'itemid' => $draftitemid,
             'filepath' => '/',
             'filename' => 'clip.mp4',
-        ], 'video-bytes');
+        ], file_get_contents(__DIR__ . '/../../fixtures/media/ratio-16x9.mp4'));
 
         $version = $this->manager->set_draft_media($draft->id, [
             'kind' => 'file',
@@ -760,7 +813,7 @@ final class version_manager_test extends \advanced_testcase {
             'itemid' => $draftitemid,
             'filepath' => '/',
             'filename' => 'clip.mp4',
-        ], 'video-bytes');
+        ], file_get_contents(__DIR__ . '/../../fixtures/media/ratio-16x9.mp4'));
         $this->manager->set_draft_media($draft->id, ['kind' => 'file', 'mediadraftitemid' => $draftitemid]);
 
         $version = $this->manager->set_draft_media($draft->id, ['kind' => 'url', 'url' => 'https://example.org/video.mp4']);
@@ -777,6 +830,7 @@ final class version_manager_test extends \advanced_testcase {
      */
     public function test_set_draft_media_rejects_a_published_version(): void {
         $draft = $this->manager->create_draft($this->elang->id, 2);
+        $this->fill($draft->id);
         $this->manager->publish($draft->id, 2);
 
         $this->expectException(\moodle_exception::class);

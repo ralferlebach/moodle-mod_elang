@@ -127,6 +127,9 @@ $version = $manager->get_published($elangid);
 if ($version === null) {
     cli_error('Publishing the seeded version failed.');
 }
+// Opening edit.php never creates a draft any more (#40): a teacher creates
+// one with an explicit POST. The editor tests start where that click leads.
+$manager->get_or_create_draft($elangid, (int) $admin->id);
 
 // One activity per subtitle position, plus an audio one. The player renders
 // these three cases quite differently — a bounded transcript below the medium,
@@ -203,6 +206,37 @@ foreach ($variants as $key => $variant) {
     $variantcmids[$key] = (int) $info->coursemodule;
 }
 
+// A provider medium behind the consent prompt (#44): the browser test answers
+// every request to the provider's hosts itself, so nothing leaves the machine,
+// and checks that none is made before the learner agrees.
+set_config('providerconsent', '1', 'mod_elang');
+$providerinfo = create_module((object) [
+    'modulename' => 'elang',
+    'course' => $course->id,
+    'section' => 0,
+    'visible' => 1,
+    'name' => 'Player provider ' . $unique,
+    'introeditor' => ['text' => 'Playwright fixture', 'format' => FORMAT_HTML, 'itemid' => 0],
+    'language' => 'en',
+    'jarothreshold' => 90,
+    'grade' => 100,
+    'completion' => 0,
+    'cmidnumber' => '',
+    'groupmode' => 0,
+    'groupingid' => 0,
+    'visibleoncoursepage' => 1,
+    'subtitleposition' => 'below',
+    'cuepausemode' => 'auto',
+]);
+$providerdraft = $manager->get_or_create_draft((int) $providerinfo->instance, (int) $admin->id);
+$manager->save_draft_content((int) $providerdraft->id, $cues);
+$manager->set_draft_media((int) $providerdraft->id, [
+    'kind' => 'provider',
+    'provider' => 'youtube',
+    'providerref' => 'dQw4w9WgXcQ',
+]);
+$manager->publish((int) $providerdraft->id, (int) $admin->id);
+
 // A long transcript, for the cue list. Forty cues is what the workspace was
 // built for: before it, every one of them rendered its whole form at once.
 $longinfo = create_module((object) [
@@ -260,6 +294,7 @@ $manager->set_draft_media((int) $longdraft->id, [
 // Published, or view.php shows its "nothing to play yet" notice and the player
 // never runs — which is the one thing this fixture exists to exercise.
 $manager->publish((int) $longdraft->id, (int) $admin->id);
+$manager->get_or_create_draft((int) $longinfo->instance, (int) $admin->id);
 
 // A dedicated editing teacher with a known password to drive the editor.
 $username = 'elang_pw_' . $unique;
@@ -330,5 +365,6 @@ foreach (['16x9', '4x3', '9x16', '21x9'] as $ratio) {
         . "='" . $variantcmids['ratio' . $ratio] . "'\n";
 }
 echo "export ELANG_CMID_LONG='" . $longinfo->coursemodule . "'\n";
+echo "export ELANG_CMID_PROVIDER='" . $providerinfo->coursemodule . "'\n";
 echo "export ELANG_STUDENT='" . $studentname . "'\n";
 echo "export ELANG_STUDENT_PASS='" . $studentpassword . "'\n";

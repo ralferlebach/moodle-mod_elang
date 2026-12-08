@@ -46,6 +46,8 @@ Feature: The Subtitle Studio authoring editor
     Given elang "Test elang" has version transcript "Le chat dort" gap "chat"
     And I am on the "Test elang" "elang activity" page logged in as teacher1
     And I select "Subtitles & gaps" from secondary navigation
+    # Publishing closed the draft; opening the editor no longer creates one.
+    And I press "Create a new draft"
     When I press "Learner preview"
     Then I should not see "chat" in the "[data-region=maskedpreview]" "css_element"
 
@@ -53,6 +55,8 @@ Feature: The Subtitle Studio authoring editor
     Given elang "Test elang" has version transcript "Le chat dort" gap "chat"
     And I am on the "Test elang" "elang activity" page logged in as teacher1
     And I select "Subtitles & gaps" from secondary navigation
+    # Publishing closed the draft; opening the editor no longer creates one.
+    And I press "Create a new draft"
     And I should see "Transcript"
     # The seeded cue starts at 0 ms; one right-arrow press nudges the start edge
     # by 100 ms (the browser delivers this as KeyboardEvent.key 'ArrowRight').
@@ -64,6 +68,8 @@ Feature: The Subtitle Studio authoring editor
     Given elang "Test elang" has version transcript "Le chat dort" gap "chat"
     And I am on the "Test elang" "elang activity" page logged in as teacher1
     And I select "Subtitles & gaps" from secondary navigation
+    # Publishing closed the draft; opening the editor no longer creates one.
+    And I press "Create a new draft"
     And I should see "Transcript"
     When I set the field "Words to blank out" to "dort"
     And I press "Generate gaps"

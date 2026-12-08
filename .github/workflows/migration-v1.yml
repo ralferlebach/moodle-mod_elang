@@ -143,13 +143,16 @@ jobs:
             --adminpass="Migr@tion-1" --adminemail=ci@example.invalid
 
           echo "Installed plugin version:"
-          php -r 'define("MOODLE_INTERNAL", true); define("MATURITY_ALPHA", 50); define("MATURITY_BETA", 100); define("MATURITY_RC", 150); define("MATURITY_STABLE", 200); $plugin = new stdClass(); require "moodle/mod/elang/version.php"; echo $plugin->version, " / ", $plugin->release, "\n";'
+          php <<'PHP'
+          <?php define("MOODLE_INTERNAL", true); define("MATURITY_ALPHA", 50); define("MATURITY_BETA", 100); define("MATURITY_RC", 150); define("MATURITY_STABLE", 200); $plugin = new stdClass(); require "moodle/mod/elang/version.php"; echo $plugin->version, " / ", $plugin->release, "\n";
+          PHP
 
       - name: Confirm the legacy tables really exist
         run: |
           # Without this the seed step's failure would look like a fixture bug
           # rather than an install that never happened.
-          php -r '
+          php <<'PHP'
+          <?php
             define("CLI_SCRIPT", true);
             require "moodle/config.php";
             $missing = [];
@@ -163,7 +166,7 @@ jobs:
               exit(1);
             }
             echo "V1-Tabellen vorhanden.\n";
-          '
+          PHP
 
       - name: Seed a version 1 activity, its files and four learners
         run: |
@@ -180,7 +183,8 @@ jobs:
       - name: Record what version 1 held, for comparison afterwards
         run: |
           set -a; . ./seed.env; set +a
-          php -r '
+          php <<'PHP' | tee v1-state.txt
+          <?php
             define("CLI_SCRIPT", true);
             require "moodle/config.php";
             $id = (int) getenv("MIGV1_ELANGID");
@@ -188,7 +192,7 @@ jobs:
             printf("v1 learners:  %d\n", $GLOBALS["DB"]->count_records_sql(
               "SELECT COUNT(DISTINCT id_user) FROM {elang_users} WHERE id_elang = ?", [$id]));
             printf("v1 responses: %d\n", $GLOBALS["DB"]->count_records("elang_users", ["id_elang" => $id]));
-          ' | tee v1-state.txt
+          PHP
 
       - name: Download the release ZIP, when one was handed in
         if: ${{ inputs.artefact != '' }}
@@ -220,7 +224,9 @@ jobs:
           fi
 
           echo "New plugin version:"
-          php -r 'define("MOODLE_INTERNAL", true); define("MATURITY_ALPHA", 50); define("MATURITY_BETA", 100); define("MATURITY_RC", 150); define("MATURITY_STABLE", 200); $plugin = new stdClass(); require "moodle/mod/elang/version.php"; echo $plugin->version, " / ", $plugin->release, "\n";'
+          php <<'PHP'
+          <?php define("MOODLE_INTERNAL", true); define("MATURITY_ALPHA", 50); define("MATURITY_BETA", 100); define("MATURITY_RC", 150); define("MATURITY_STABLE", 200); $plugin = new stdClass(); require "moodle/mod/elang/version.php"; echo $plugin->version, " / ", $plugin->release, "\n";
+          PHP
 
           # This is the step a site administrator performs. Everything the
           # upgrade prints is kept: a migration that succeeds with warnings is

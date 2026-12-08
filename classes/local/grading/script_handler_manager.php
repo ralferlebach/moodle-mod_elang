@@ -105,7 +105,7 @@ class script_handler_manager {
     private function discover_subplugin_handlers(): array {
         $handlers = [];
 
-        foreach (\core_component::get_plugin_list('elangscript') as $name => $unused) {
+        foreach (array_keys(\core_component::get_plugin_list('elangscript')) as $name) {
             $classname = '\\elangscript_' . $name . '\\handler';
             if (!class_exists($classname)) {
                 continue;

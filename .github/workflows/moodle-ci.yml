@@ -85,98 +85,21 @@ jobs:
 
   # ── 1a. PHP Lint (lower and upper bound of the supported PHP range) ──────
   lint-php:
-    name: "PHP Lint – ${{ matrix.php }}"
-    runs-on: ubuntu-24.04
+    # The static gates live in the reusable gate core (#50), shared with the
+    # release pipeline: PHP lint, phpcs without warnings, PHPMD against the
+    # reviewed baseline, the static PHP 8.1 check, the stale-files check and
+    # the negative fixture that proves each gate rejects broken code.
+    name: "Gate core – PHP ${{ matrix.php }}"
     strategy:
       fail-fast: false
       matrix:
         # PHP 8.1 is not executed in CI any more (#31): lowest and highest
-        # PHP the matrices run. 8.1 compatibility is checked statically below.
+        # PHP the matrices run. 8.1 compatibility is checked statically.
         php: ['8.2', '8.4']
-
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          path: plugin
-
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: ${{ matrix.php }}
-          ini-values: max_input_vars=5000
-          coverage: none
-
-      - name: Prepare log directory
-        run: mkdir -p ci-logs
-
-      - name: Cache Composer downloads
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/composer
-          key: composer-${{ runner.os }}-${{ github.sha }}
-          restore-keys: composer-${{ runner.os }}-
-
-      - name: Install moodle-plugin-ci
-        run: |
-          composer create-project -n --no-dev moodlehq/moodle-plugin-ci ci ${{ env.MOODLE_CI }}
-          echo "$GITHUB_WORKSPACE/ci/bin"        >> "$GITHUB_PATH"
-          echo "$GITHUB_WORKSPACE/ci/vendor/bin" >> "$GITHUB_PATH"
-
-      # Every check below runs even when an earlier one failed, and every one
-      # keeps its full output in ci-logs/. Without both, the first failing check
-      # hides the state of all the others and the run tells you one problem at a
-      # time. `set -o pipefail` is required or `tee` would mask the exit code.
-      - name: PHP Lint
-        if: ${{ always() }}
-        run: set -o pipefail; moodle-plugin-ci phplint plugin 2>&1 | tee ci-logs/phplint.log
-
-      - name: PHP CodeSniffer (Moodle coding standard)
-        if: ${{ always() }}
-        run: set -o pipefail; moodle-plugin-ci phpcs plugin --max-warnings 0 2>&1 | tee ci-logs/phpcs.log
-
-      - name: PHP Mess Detector
-        if: ${{ always() }}
-        continue-on-error: true
-        run: set -o pipefail; moodle-plugin-ci phpmd plugin 2>&1 | tee ci-logs/phpmd.log
-
-      # PHP 8.1 is no longer executed in CI (#31), but Moodle 4.5 still runs
-      # on it and the plugin does not raise that floor. What keeps the code
-      # 8.1-compatible is therefore a static check: PHPCompatibility flags any
-      # syntax or built-in that 8.1 lacks (readonly classes, true/null/false
-      # standalone types, new functions …). Pinned version; development-only.
-      - name: PHP 8.1 compatibility (static, PHPCompatibility)
-        if: ${{ always() && matrix.php == '8.4' }}
-        run: |
-          set -o pipefail
-          tool="$RUNNER_TEMP/phpcompat"
-          composer require --quiet --no-interaction --working-dir="$tool" \
-            "phpcompatibility/php-compatibility:10.0.0-alpha2"
-          "$tool/vendor/bin/phpcs" --config-set installed_paths \
-            "$tool/vendor/phpcompatibility/php-compatibility,$tool/vendor/phpcsstandards/phpcsutils"
-          "$tool/vendor/bin/phpcs" --standard=PHPCompatibility --runtime-set testVersion 8.1- \
-            --extensions=php --ignore='*/node_modules/*,*/vendor/*' \
-            plugin 2>&1 | tee ci-logs/phpcompat.log
-
-      - name: Collect diagnostics
-        if: ${{ always() }}
-        run: |
-          {
-            echo "job:    lint-php (PHP ${{ matrix.php }})"
-            echo "status: ${{ job.status }}"
-            echo "ref:    ${{ github.ref }}"
-            echo "sha:    ${{ github.sha }}"
-            echo ""
-            ls -1 ci-logs
-          } > ci-logs/summary.txt
-          cat ci-logs/summary.txt
-
-      - name: Upload diagnostics
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: diagnostics-lint-php-${{ matrix.php }}
-          path: ci-logs
-          retention-days: 7
-          if-no-files-found: ignore
+    uses: ./.github/workflows/gate-core.yml
+    with:
+      php: ${{ matrix.php }}
+      phpcompat: ${{ matrix.php == '8.4' }}
 
   # ── 1b. JS / Mustache / PHPDoc Lint (against the 4.5 LTS baseline) ───────
   #
@@ -643,7 +566,8 @@ jobs:
             # Read by tests/coverage/prepend.php inside the web server that
             # moodle-plugin-ci starts; it inherits this environment.
             export ELANG_COVERAGE_DIR="$RUNNER_TEMP/coverage-behat"
-            export ELANG_COVERAGE_PLUGINDIR="$(bash plugin/tests/coverage/plugindir.sh)"
+            ELANG_COVERAGE_PLUGINDIR="$(bash plugin/tests/coverage/plugindir.sh)"
+            export ELANG_COVERAGE_PLUGINDIR
             mkdir -p "$ELANG_COVERAGE_DIR"
           fi
           moodle-plugin-ci behat \
@@ -906,57 +830,22 @@ jobs:
           if-no-files-found: ignore
 
   # ── Gate — only the blocking jobs decide the outcome ─────────────────────
-  # ── Stale files removed in earlier releases must not still be present ────
-  stale-files:
-    name: Stale files
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Files removed in earlier releases must not still be present
-        run: |
-          # Unpacking a plugin ZIP adds and overwrites files but never deletes
-          # any, so a file removed upstream survives in an installed copy or in
-          # a repository updated that way. It then still autoloads, duplicates a
-          # class, or reads columns that no longer exist. This turns that into a
-          # loud failure instead of confusing downstream errors.
-          list=db/removed_files.txt
-          if [[ ! -f "$list" ]]; then
-            echo "Keine Liste entfernter Dateien vorhanden – nichts zu pruefen."
-            exit 0
-          fi
-          rc=0
-          while IFS= read -r path; do
-            [[ -z "$path" || "$path" == \#* ]] && continue
-            if [[ -e "$path" ]]; then
-              echo "Veraltete Datei ist noch vorhanden: $path"
-              rc=1
-            fi
-          done < "$list"
-          if [[ $rc -ne 0 ]]; then
-            echo "Diese Dateien wurden in frueheren Releases entfernt und muessen geloescht werden."
-            exit 1
-          fi
-          echo "Keine veralteten Dateien gefunden."
-
-  # ── Gate — only the blocking jobs decide the outcome ─────────────────────
   ci-complete:
     name: CI complete
-    needs: [lint-php, lint-js, phpunit, behat, stale-files]
+    needs: [lint-php, lint-js, phpunit, behat]
     runs-on: ubuntu-24.04
     if: always()
     steps:
       - name: All blocking matrix jobs must have succeeded
         run: |
-          result="${{ needs.lint-php.result }}-${{ needs.lint-js.result }}-${{ needs.phpunit.result }}-${{ needs.behat.result }}-${{ needs.stale-files.result }}"
-          if [[ "$result" == "success-success-success-success-success" ]]; then
+          result="${{ needs.lint-php.result }}-${{ needs.lint-js.result }}-${{ needs.phpunit.result }}-${{ needs.behat.result }}"
+          if [[ "$result" == "success-success-success-success" ]]; then
             echo "All blocking CI jobs passed. (Moodle main results are informational only — see the phpunit-experimental / behat-experimental jobs.)"
           else
             echo "CI result: $result – one or more blocking jobs failed or were cancelled."
-            echo "lint-php:    ${{ needs.lint-php.result }}"
+            echo "gate core (lint-php, incl. stale files): ${{ needs.lint-php.result }}"
             echo "lint-js:     ${{ needs.lint-js.result }}"
             echo "phpunit:     ${{ needs.phpunit.result }}"
             echo "behat:       ${{ needs.behat.result }}"
-            echo "stale-files: ${{ needs.stale-files.result }}"
             exit 1
           fi

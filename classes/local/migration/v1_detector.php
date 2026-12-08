@@ -81,9 +81,10 @@ final class v1_detector {
      * written, for instance) — see the class docblock.
      *
      * @param int $limit The maximum number of ids to return, or 0 for all
+     * @param int $afterid Only ids above this one (a cursor through the pending set), 0 for all
      * @return int[] Sorted, unique elang ids
      */
-    public static function pending_activity_ids(int $limit = 0): array {
+    public static function pending_activity_ids(int $limit = 0, int $afterid = 0): array {
         global $DB;
 
         if (!self::v1_tables_present()) {
@@ -97,14 +98,17 @@ final class v1_detector {
         // site but treated as pending rather than fatal. The optional $limit is
         // applied in the database so the scheduled task's block size bounds the
         // work of finding pending activities, not just the work of migrating
-        // them.
+        // them. $afterid lets a run walk the pending set as a cursor, so an
+        // activity that fails validation is passed over rather than retried in
+        // every following block.
         $sql = "SELECT DISTINCT c.id_elang
                   FROM {elang_cues} c
              LEFT JOIN {elang} e ON e.id = c.id_elang
-                 WHERE e.id IS NULL OR e.currentversionid IS NULL OR e.currentversionid = 0
+                 WHERE (e.id IS NULL OR e.currentversionid IS NULL OR e.currentversionid = 0)
+                   AND c.id_elang > :afterid
               ORDER BY c.id_elang";
 
-        $records = $DB->get_records_sql($sql, null, 0, $limit > 0 ? $limit : 0);
+        $records = $DB->get_records_sql($sql, ['afterid' => $afterid], 0, $limit > 0 ? $limit : 0);
 
         return array_map('intval', array_column($records, 'id_elang'));
     }

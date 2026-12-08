@@ -125,11 +125,21 @@ Interfaces
 ----------
 
 Every interface through which something outside the plugin talks to it — the
-fourteen web services (also used by the Moodle app), the pages and their URL
+fourteen web services (seven of them, the learner functions, also used by
+the Moodle app), the pages and their URL
 parameters, served files, report and transcript exports, command-line scripts,
 the Moodle core APIs it implements and the embedded video providers — is
 listed with inputs, outputs, permissions and errors in
 [docs/dev/external-interfaces.md](docs/dev/external-interfaces.md).
+
+The rules behind them, for developers and reviewers (in German):
+content limits and validation ([content-limits.md](docs/dev/content-limits.md)),
+media policy ([media-policy.md](docs/dev/media-policy.md)), backup and restore
+([restore.md](docs/dev/restore.md)), concurrency of attempts
+([concurrency.md](docs/dev/concurrency.md)), state-changing entry points
+([write-entry-points.md](docs/dev/write-entry-points.md)), CI gates
+([ci-gates.md](docs/dev/ci-gates.md)) and the supported versions
+([support-matrix.md](docs/dev/support-matrix.md)).
 
 
 Scheduled Tasks

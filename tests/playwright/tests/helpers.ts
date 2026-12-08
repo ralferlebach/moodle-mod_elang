@@ -114,7 +114,16 @@ export async function loginAs(page: Page, username: string, password: string): P
  * @param label A short label for the page under test.
  */
 export async function expectNoSeriousA11yViolations(builder: AxeBuilder, label: string): Promise<void> {
-    const results = await builder.withTags(['wcag2a', 'wcag2aa']).analyze();
+    // Moodle's own course index drawer is left out. In Firefox it becomes a
+    // scrollable region without a focusable element as soon as the course
+    // lists more activities than fit — axe reports that as
+    // scrollable-region-focusable against core markup
+    // (#theme_boost-drawers-courseindex) whatever page of this plugin is open.
+    // Everything the plugin renders, and the rest of the page, is still checked.
+    const results = await builder
+        .exclude('#theme_boost-drawers-courseindex')
+        .withTags(['wcag2a', 'wcag2aa'])
+        .analyze();
     const serious = results.violations.filter(
         (v) => v.impact === 'serious' || v.impact === 'critical'
     );

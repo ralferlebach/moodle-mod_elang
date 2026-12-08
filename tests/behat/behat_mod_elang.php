@@ -451,4 +451,238 @@ JS;
             throw new ExpectationException("\"{$text}\" is in the response.", $this->getSession());
         }
     }
+    /**
+     * Send a raw HTTP request to one of the plugin's pages, as a prefetcher, a
+     * link scanner or a forged form would, and land on the response.
+     *
+     * Placeholders in the parameters: {cmid} for the activity's module id,
+     * {elangid} for its instance id, {attempt:username} for the newest attempt
+     * of that user. The session key is taken from the page the session is on
+     * (a valid one), replaced by a wrong one, or left out.
+     *
+     * @When /^I send a (GET|POST) request to "([^"]*)" of elang "([^"]*)" with "([^"]*)" and (a valid|an invalid|no) session key$/
+     * @param string $method GET or POST
+     * @param string $page The script below mod/elang, e.g. report.php
+     * @param string $name The activity name
+     * @param string $params Query-string style parameters with placeholders
+     * @param string $sesskey Which session key to send
+     * @return void
+     */
+    public function i_send_a_request_to_an_elang_page(
+        string $method,
+        string $page,
+        string $name,
+        string $params,
+        string $sesskey
+    ): void {
+        global $CFG, $DB;
+
+        $driver = $this->getSession()->getDriver();
+        if (!method_exists($driver, 'getClient')) {
+            throw new ExpectationException('This step needs the non-JavaScript (BrowserKit) driver.', $this->getSession());
+        }
+        if (!preg_match('/^[a-z0-9_]+\.php$/', $page)) {
+            throw new \coding_exception('Not a plugin page: ' . $page);
+        }
+
+        $elang = $DB->get_record('elang', ['name' => $name], '*', MUST_EXIST);
+        $cm = get_coursemodule_from_instance('elang', $elang->id, $elang->course, false, MUST_EXIST);
+        parse_str($params, $values);
+        foreach ($values as $key => $value) {
+            $value = str_replace(['{cmid}', '{elangid}'], [(string) $cm->id, (string) $elang->id], (string) $value);
+            if (preg_match('/^\{attempt:(.+)\}$/', $value, $m)) {
+                $userid = $DB->get_field('user', 'id', ['username' => $m[1]], MUST_EXIST);
+                $where = ['elangid' => $elang->id, 'userid' => $userid];
+                $attempts = $DB->get_records('elang_attempt', $where, 'id DESC', 'id', 0, 1);
+                $value = (string) reset($attempts)->id;
+            }
+            $values[$key] = $value;
+        }
+
+        if ($sesskey === 'a valid') {
+            if (!preg_match('/"sesskey":"([^"]+)"/', $this->getSession()->getPage()->getContent(), $m)) {
+                throw new ExpectationException('The current page carries no session key.', $this->getSession());
+            }
+            $values['sesskey'] = $m[1];
+        } else if ($sesskey === 'an invalid') {
+            $values['sesskey'] = 'notthesesskey';
+        }
+
+        $url = $CFG->wwwroot . '/mod/elang/' . $page;
+        $client = $driver->getClient();
+        $client->followRedirects(false);
+        if ($method === 'GET') {
+            $client->request('GET', $url . '?' . http_build_query($values, '', '&'));
+        } else {
+            $client->request('POST', $url, $values);
+        }
+        $response = $client->getInternalResponse();
+        $this->lastresponse = [
+            'status' => $response->getStatusCode(),
+            'body' => $response->getContent(),
+        ];
+        $client->followRedirects(true);
+
+        // Leave the session on an ordinary page: a refused request renders
+        // Moodle's error page, which the framework would otherwise report as
+        // an unexpected exception after this step. The response is kept for
+        // the assertion steps below.
+        $client->request('GET', $CFG->wwwroot . '/course/view.php?id=' . $elang->course);
+    }
+
+    /** @var array|null Status and body of the last raw request. */
+    private $lastresponse = null;
+
+    /**
+     * Damage a reference the way only a broken import or a hand-edited table
+     * could: point an activity at another activity's published version.
+     *
+     * @Given /^elang "(?P<name>[^"]*)" points at the published version of elang "(?P<other>[^"]*)"$/
+     *
+     * @param string $name The activity whose pointer is damaged
+     * @param string $other The activity whose version it is made to point at
+     * @return void
+     */
+    public function elang_points_at_the_published_version_of(string $name, string $other): void {
+        global $DB;
+
+        $elang = $DB->get_record('elang', ['name' => $name], '*', MUST_EXIST);
+        $foreign = $DB->get_record('elang', ['name' => $other], '*', MUST_EXIST);
+        $DB->set_field('elang', 'currentversionid', $foreign->currentversionid, ['id' => $elang->id]);
+    }
+
+    /**
+     * Damage an attempt the same way: a finished attempt in one activity,
+     * pinned to another activity's published version.
+     *
+     * @Given /^elang "([^"]*)" has an attempt by "([^"]*)" pinned to the published version of elang "([^"]*)"$/
+     *
+     * @param string $name The activity the attempt is recorded in
+     * @param string $username The learner
+     * @param string $other The activity whose version the attempt is pinned to
+     * @return void
+     */
+    public function elang_has_an_attempt_pinned_to_a_foreign_version(string $name, string $username, string $other): void {
+        global $DB;
+
+        $elang = $DB->get_record('elang', ['name' => $name], '*', MUST_EXIST);
+        $foreign = $DB->get_record('elang', ['name' => $other], '*', MUST_EXIST);
+        $userid = (int) $DB->get_field('user', 'id', ['username' => $username], MUST_EXIST);
+        $DB->insert_record('elang_attempt', (object) [
+            'elangid' => $elang->id, 'userid' => $userid, 'versionid' => $foreign->currentversionid,
+            'attemptnumber' => 1 + (int) $DB->count_records('elang_attempt', ['elangid' => $elang->id, 'userid' => $userid]),
+            'state' => 'finished', 'score' => 1, 'totalgaps' => 1, 'answeredgaps' => 1, 'correctgaps' => 1,
+            'exactgaps' => 1, 'hintedgaps' => 0, 'timestart' => time() - 60, 'timefinish' => time(), 'timemodified' => time(),
+        ]);
+    }
+
+    /**
+     * Check the raw body of the last raw request, byte for byte.
+     *
+     * @Then /^the elang request response should(?P<not> not)? contain "(?P<text>[^"]*)"$/
+     *
+     * @param string $not " not" to assert absence
+     * @param string $text The text to look for
+     * @return void
+     */
+    public function the_elang_request_response_should_contain(string $not, string $text): void {
+        if ($this->lastresponse === null) {
+            throw new ExpectationException('No raw request was sent.', $this->getSession());
+        }
+        $found = strpos($this->lastresponse['body'], $text) !== false;
+        if ($not === '' && !$found) {
+            throw new ExpectationException("\"{$text}\" is not in the response.", $this->getSession());
+        }
+        if ($not !== '' && $found) {
+            throw new ExpectationException("\"{$text}\" is in the response.", $this->getSession());
+        }
+    }
+
+    /**
+     * Check that the last raw request was refused, and how.
+     *
+     * @Then /^the elang request should have been refused with "(?P<text>[^"]*)"$/
+     * @param string $text Text the error page must show
+     * @return void
+     */
+    public function the_elang_request_should_have_been_refused_with(string $text): void {
+        if ($this->lastresponse === null) {
+            throw new ExpectationException('No raw request was sent.', $this->getSession());
+        }
+        $body = $this->lastresponse['body'];
+        if (strpos($body, 'data-rel="fatalerror"') === false) {
+            throw new ExpectationException(
+                'The request was not refused (HTTP ' . $this->lastresponse['status'] . ').',
+                $this->getSession()
+            );
+        }
+        if (strpos(html_entity_decode(strip_tags($body), ENT_QUOTES), $text) === false) {
+            throw new ExpectationException("The refusal does not say \"$text\".", $this->getSession());
+        }
+    }
+
+    /**
+     * Check that the last raw request was carried out (a redirect or a page,
+     * not an error).
+     *
+     * @Then /^the elang request should have been carried out$/
+     * @return void
+     */
+    public function the_elang_request_should_have_been_carried_out(): void {
+        if ($this->lastresponse === null) {
+            throw new ExpectationException('No raw request was sent.', $this->getSession());
+        }
+        if (strpos($this->lastresponse['body'], 'data-rel="fatalerror"') !== false) {
+            throw new ExpectationException('The request was refused: '
+                . trim(html_entity_decode(strip_tags($this->lastresponse['body']), ENT_QUOTES)), $this->getSession());
+        }
+    }
+
+    /**
+     * Check how many attempts an activity holds.
+     *
+     * @Then /^elang "(?P<name>[^"]*)" should have (?P<count>\d+) attempts?$/
+     * @param string $name The activity name
+     * @param int $count The expected number
+     * @return void
+     */
+    public function elang_should_have_attempts(string $name, int $count): void {
+        global $DB;
+        $elangid = $DB->get_field('elang', 'id', ['name' => $name], MUST_EXIST);
+        $actual = $DB->count_records('elang_attempt', ['elangid' => $elangid]);
+        if ($actual !== $count) {
+            throw new ExpectationException("elang '$name' has $actual attempts, expected $count.", $this->getSession());
+        }
+    }
+
+    /**
+     * Check how many draft versions an activity holds.
+     *
+     * @Then /^elang "(?P<name>[^"]*)" should have (?P<count>\d+) drafts?$/
+     * @param string $name The activity name
+     * @param int $count The expected number
+     * @return void
+     */
+    public function elang_should_have_drafts(string $name, int $count): void {
+        global $DB;
+        $elangid = $DB->get_field('elang', 'id', ['name' => $name], MUST_EXIST);
+        $actual = $DB->count_records('elang_version', ['elangid' => $elangid, 'status' => 'draft']);
+        if ($actual !== $count) {
+            throw new ExpectationException("elang '$name' has $actual drafts, expected $count.", $this->getSession());
+        }
+    }
+
+    /**
+     * Check how many V1 migration tasks are queued.
+     *
+     * @Then /^(?P<count>\d+) elang version 1 migration tasks? should be queued$/
+     * @param int $count The expected number
+     * @return void
+     */
+    public function v1_migration_tasks_should_be_queued(int $count): void {
+        $actual = count(\core\task\manager::get_adhoc_tasks(\mod_elang\task\migrate_v1_activities_task::class));
+        if ($actual !== $count) {
+            throw new ExpectationException("$actual migration tasks are queued, expected $count.", $this->getSession());
+        }
+    }
 }

@@ -34,6 +34,7 @@ lang/en/      -export-ignore
 .gitattributes export-ignore
 .gitignore     export-ignore
 .phpcsignore   export-ignore
+.phpmd-baseline.xml export-ignore
 
 # Test media. Four short clips in four aspect ratios, generated once so the
 # canvas tests have something with real dimensions to measure — a video element

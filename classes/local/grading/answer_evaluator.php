@@ -99,7 +99,91 @@ class answer_evaluator {
      * @return bool True when the pattern compiles, false otherwise
      */
     public static function is_valid_regex(string $pattern): bool {
-        return @preg_match(self::REGEX_DELIMITER . $pattern . self::REGEX_DELIMITER . 'u', '') !== false;
+        return self::regex_problem($pattern) === self::REGEX_OK;
+    }
+
+    /** @var int Longest regular-expression answer variant accepted, in characters. */
+    public const MAX_PATTERN_LENGTH = 500;
+
+    /** @var int PCRE backtracking budget for one match (PHP's default is 1 000 000). */
+    public const PCRE_BACKTRACK_LIMIT = 100000;
+
+    /** @var int PCRE recursion budget for one match (PHP's default is 100 000). */
+    public const PCRE_RECURSION_LIMIT = 10000;
+
+    /** @var string The pattern compiles and stays within budget on the probes. */
+    public const REGEX_OK = 'ok';
+
+    /** @var string The pattern does not compile (or is too long). */
+    public const REGEX_INVALID = 'invalid';
+
+    /** @var string The pattern compiles but exhausts the budget on a probe. */
+    public const REGEX_TOO_COSTLY = 'toocostly';
+
+    /**
+     * Classify an author-supplied pattern: usable, invalid, or too costly.
+     *
+     * "Too costly" catches the patterns whose matching time explodes with the
+     * input — nested quantifiers such as (a+)+ or (a|a)* — before a learner's
+     * answer ever runs into them. The pattern is tried against a few short
+     * adversarial strings inside the same budget the grading uses; a pattern
+     * that runs out of budget there would do so on real answers too. This is
+     * a policy check, not a proof: the budget at grading time stays in force
+     * for anything the probes do not provoke.
+     *
+     * @param string $pattern The stored pattern, without PCRE delimiters
+     * @return string One of the REGEX_* constants
+     */
+    public static function regex_problem(string $pattern): string {
+        if (\core_text::strlen($pattern) > self::MAX_PATTERN_LENGTH || !mb_check_encoding($pattern, 'UTF-8')) {
+            return self::REGEX_INVALID;
+        }
+        [$result] = self::budgeted_match($pattern, '');
+        if ($result === false) {
+            return self::REGEX_INVALID;
+        }
+        $probes = [
+            str_repeat('a', 64) . '!',
+            str_repeat('ab', 48) . '!',
+            str_repeat('a ', 48) . '!',
+            str_repeat('1', 64) . '!',
+        ];
+        foreach ($probes as $probe) {
+            [$result, $error] = self::budgeted_match($pattern, $probe);
+            if (
+                $result === false && ($error === PREG_BACKTRACK_LIMIT_ERROR || $error === PREG_RECURSION_LIMIT_ERROR
+                    || $error === PREG_JIT_STACKLIMIT_ERROR)
+            ) {
+                return self::REGEX_TOO_COSTLY;
+            }
+        }
+        return self::REGEX_OK;
+    }
+
+    /**
+     * Run one match inside the evaluation budget and put PHP's limits back.
+     *
+     * The PCRE limits are process-wide ini settings. They are lowered for this
+     * one call only and restored in a finally block, so nothing else in the
+     * request — Moodle core included — runs with the plugin's budget.
+     *
+     * @param string $pattern The pattern, without delimiters
+     * @param string $subject The text to match
+     * @return array{0: int|false, 1: int} preg_match's result and preg_last_error()
+     */
+    private static function budgeted_match(string $pattern, string $subject): array {
+        $backtrack = ini_get('pcre.backtrack_limit');
+        $recursion = ini_get('pcre.recursion_limit');
+        ini_set('pcre.backtrack_limit', (string) self::PCRE_BACKTRACK_LIMIT);
+        ini_set('pcre.recursion_limit', (string) self::PCRE_RECURSION_LIMIT);
+        try {
+            $result = @preg_match(self::REGEX_DELIMITER . $pattern . self::REGEX_DELIMITER . 'u', $subject);
+            $error = preg_last_error();
+        } finally {
+            ini_set('pcre.backtrack_limit', (string) $backtrack);
+            ini_set('pcre.recursion_limit', (string) $recursion);
+        }
+        return [$result, $error];
     }
 
     /** @var script_handler_manager */
@@ -217,7 +301,49 @@ class answer_evaluator {
             return false;
         }
 
+        // The quadratic comparison only runs when it could reach the
+        // threshold at all. jaro_upper_bound() is a true upper bound, so this
+        // changes how fast a non-match is found, never which answers match.
+        if (self::jaro_upper_bound($reducedresponse, $reducedcandidate) < $jarothreshold) {
+            return false;
+        }
+
         return self::jaro_similarity($reducedresponse, $reducedcandidate) >= $jarothreshold;
+    }
+
+    /**
+     * An upper bound for the Jaro similarity of two strings, in linear time.
+     *
+     * Jaro is (m/|a| + m/|b| + (m - t)/m) / 3, and the number of matching
+     * characters m can never exceed the number of characters the two strings
+     * have in common, counted with multiplicity. Replacing m by that count and
+     * the transposition term by 1 gives a value no exact computation can
+     * exceed. It bounds the grading cost of long variants that cannot match: a
+     * learner's 500-character answer against a 1 000-character variant made of
+     * other letters costs two passes instead of a quarter of a million
+     * comparisons.
+     *
+     * @param string $a First string
+     * @param string $b Second string
+     * @return float Between 0.0 and 1.0
+     */
+    public static function jaro_upper_bound(string $a, string $b): float {
+        $achars = preg_split('//u', $a, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $bchars = preg_split('//u', $b, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $alen = count($achars);
+        $blen = count($bchars);
+        if ($alen === 0 || $blen === 0) {
+            return $alen === $blen ? 1.0 : 0.0;
+        }
+        $acounts = array_count_values($achars);
+        $common = 0;
+        foreach (array_count_values($bchars) as $char => $count) {
+            $common += min($count, $acounts[$char] ?? 0);
+        }
+        if ($common === 0) {
+            return 0.0;
+        }
+        return ($common / $alen + $common / $blen + 1) / 3;
     }
 
     /**
@@ -366,13 +492,18 @@ class answer_evaluator {
             return false;
         }
 
-        $result = @preg_match(self::REGEX_DELIMITER . $pattern . self::REGEX_DELIMITER . 'u', $responsetext);
+        if (!mb_check_encoding($responsetext, 'UTF-8')) {
+            return false;
+        }
+
+        [$result, $error] = self::budgeted_match($pattern, $responsetext);
 
         if ($result === false) {
-            debugging(
-                'mod_elang: invalid regex answer variant could not be compiled: ' . preg_last_error_msg(),
-                DEBUG_DEVELOPER
-            );
+            // Either the pattern does not compile (stored before the authoring
+            // checks existed) or this answer exhausted the budget. Both count
+            // as "no match" for this variant only; the reason goes to the
+            // developer log without the learner's text.
+            debugging('mod_elang: regex answer variant not evaluated, PCRE error ' . $error, DEBUG_DEVELOPER);
             return false;
         }
 

@@ -432,8 +432,17 @@ final class attempt_report {
     public function require_attempt_access(int $attemptid, int $elangid, $cm, \context $context): \stdClass {
         global $DB;
 
-        $attempt = $DB->get_record('elang_attempt', ['id' => $attemptid], '*', IGNORE_MISSING);
-        if ($attempt === false || (int) $attempt->elangid !== $elangid) {
+        // Found only when it belongs to this activity and is pinned to a
+        // non-draft version of this activity: an attempt row that names
+        // another activity's version is treated as not there at all.
+        $attempt = $DB->get_record_sql(
+            'SELECT a.*
+               FROM {elang_attempt} a
+               JOIN {elang_version} v ON v.id = a.versionid AND v.elangid = a.elangid AND v.status <> :draft
+              WHERE a.id = :attemptid AND a.elangid = :elangid',
+            ['attemptid' => $attemptid, 'elangid' => $elangid, 'draft' => \mod_elang\local\domain\version_manager::STATUS_DRAFT]
+        );
+        if ($attempt === false) {
             throw new \moodle_exception('invalidrecord', 'error');
         }
 
@@ -482,7 +491,17 @@ final class attempt_report {
 
         $attempt = $DB->get_record('elang_attempt', ['id' => $attemptid], '*', MUST_EXIST);
 
-        $cues = $DB->get_records('elang_cue', ['versionid' => $attempt->versionid], 'sortorder ASC, id ASC');
+        // Only cues of a version that belongs to the attempt's own activity:
+        // a damaged attempt row then shows no content instead of another
+        // activity's transcript and solutions.
+        $cues = $DB->get_records_sql(
+            'SELECT c.*
+               FROM {elang_cue} c
+               JOIN {elang_version} v ON v.id = c.versionid
+              WHERE c.versionid = :versionid AND v.elangid = :elangid
+           ORDER BY c.sortorder ASC, c.id ASC',
+            ['versionid' => (int) $attempt->versionid, 'elangid' => (int) $attempt->elangid]
+        );
         $gaps = [];
         if (!empty($cues)) {
             [$cuein, $cueparams] = $DB->get_in_or_equal(array_keys($cues));

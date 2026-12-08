@@ -142,31 +142,38 @@ final class v1_migrator {
         ];
 
         $transaction = $DB->start_delegated_transaction();
+        try {
+            // Persist the grading threshold mapped from this activity's V1 options
+            // onto the activity row before creating the draft. It becomes the
+            // activity's default for future drafts and, because create_draft seeds
+            // a new version's grading settings from the activity, the published
+            // version's pinned threshold too — so grading a new attempt scores
+            // answers exactly as V1 did. (language needs no such fix here: it is
+            // migrated onto the activity separately and create_draft copies it.)
+            $DB->set_field('elang', 'jarothreshold', $jarothreshold, ['id' => $elangid]);
 
-        // Persist the grading threshold mapped from this activity's V1 options
-        // onto the activity row before creating the draft. It becomes the
-        // activity's default for future drafts and, because create_draft seeds
-        // a new version's grading settings from the activity, the published
-        // version's pinned threshold too — so grading a new attempt scores
-        // answers exactly as V1 did. (language needs no such fix here: it is
-        // migrated onto the activity separately and create_draft copies it.)
-        $DB->set_field('elang', 'jarothreshold', $jarothreshold, ['id' => $elangid]);
+            $draft = $this->versionmanager->create_draft($elangid);
+            $cuemap = $this->migrate_cues($draft->id, $elangid, $gradingalgorithm, $report);
 
-        $draft = $this->versionmanager->create_draft($elangid);
-        $cuemap = $this->migrate_cues($draft->id, $elangid, $gradingalgorithm, $report);
+            // Copy the V1 video/poster files into the new version's media areas
+            // before publishing, so the published version's content hash already
+            // reflects that it is file-kind media (see v1_media_migrator and
+            // version_manager::compute_content_hash()).
+            $mediaresult = (new v1_media_migrator())->migrate($elangid, $draft->id);
+            $report->mediafilecount = $mediaresult->mediafiles;
+            $report->posterfilecount = $mediaresult->posterfiles;
 
-        // Copy the V1 video/poster files into the new version's media areas
-        // before publishing, so the published version's content hash already
-        // reflects that it is file-kind media (see v1_media_migrator and
-        // version_manager::compute_content_hash()).
-        $mediaresult = (new v1_media_migrator())->migrate($elangid, $draft->id);
-        $report->mediafilecount = $mediaresult->mediafiles;
-        $report->posterfilecount = $mediaresult->posterfiles;
+            $version = $this->versionmanager->publish($draft->id);
+            $this->migrate_learners($elang, $version->id, $cuemap, $gradingalgorithm, $jarothreshold, $report);
 
-        $version = $this->versionmanager->publish($draft->id);
-        $this->migrate_learners($elang, $version->id, $cuemap, $gradingalgorithm, $jarothreshold, $report);
-
-        $transaction->allow_commit();
+            $transaction->allow_commit();
+        } catch (\Throwable $e) {
+            // Roll back explicitly: the caller (the migration task) catches
+            // the failure per activity and carries on, so a transaction left
+            // open here would swallow every activity migrated after it. A
+            // refused activity keeps no draft, no version and no pointer.
+            $transaction->rollback($e);
+        }
 
         return $report;
     }

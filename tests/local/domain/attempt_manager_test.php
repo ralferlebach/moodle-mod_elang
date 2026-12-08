@@ -859,31 +859,27 @@ final class attempt_manager_test extends \advanced_testcase {
     }
 
     /**
-     * Deleting an attempt takes the same lock as writing to it.
+     * Every lifecycle operation names the one learner lock and no other.
      *
-     * It used to take one of its own, so a delete could run alongside an answer
-     * that was still being graded, and the answer would be written back into an
-     * attempt that no longer existed.
+     * Deleting used to take a lock of its own, and starting another, so a
+     * delete or a re-pin could run alongside an answer that was still being
+     * graded. The multi-process proof is in attempt_lock_test; this guards the
+     * source against a new lock name creeping back in.
      *
      * @return void
      */
-    public function test_deleting_takes_the_attempt_write_lock(): void {
+    public function test_every_lock_is_the_learner_lock(): void {
         $source = file_get_contents(
             (new \ReflectionClass(attempt_manager::class))->getFileName()
         );
         $this->assertNotFalse($source);
 
-        // Every per-attempt lock in this class names the same resource.
-        preg_match_all('~with_lock\(\s*[\x27"]([^\x27"]*attempt[^\x27"]*)~', $source, $matches);
-        $perattempt = array_values(array_filter(
-            $matches[1],
-            fn(string $name): bool => str_contains($name, 'attempt_write')
-                || (str_contains($name, 'attempt') && !str_contains($name, 'attempt_start'))
-        ));
-
-        $this->assertNotEmpty($perattempt);
-        foreach ($perattempt as $name) {
-            $this->assertStringStartsWith('attempt_write_', $name, 'A per-attempt lock uses its own name.');
+        preg_match_all('~->with_lock\(\s*([^,]+),~', $source, $matches);
+        $this->assertNotEmpty($matches[1]);
+        foreach ($matches[1] as $argument) {
+            $this->assertStringContainsString('learner_lock_name', $argument);
         }
+        $this->assertStringNotContainsString('attempt_write_', $source);
+        $this->assertStringNotContainsString('attempt_start_', $source);
     }
 }

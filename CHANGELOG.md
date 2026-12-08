@@ -11,6 +11,56 @@ in the historical `ChangeLog` file of the 1.x repository and is not continued he
 
 ## [Unreleased]
 
+## [2.1.0] — 2026-12-08 (2026120800)
+
+### Security — detail and delete use the report's own scope (#32 AK2)
+Opening or deleting an attempt by its id used a group check of its own, next
+to the scope the list, count, totals, person filter and export apply. It gave
+the same answers, but two rules can drift apart. `require_attempt_access()` now
+asks the shared query builder whether the attempt lies inside
+`report_scope::authorised_for_activity()` — the union of everything the group
+menu could ever show this person. A teacher in two groups still opens attempts
+from both, whichever group the menu shows; nobody opens one from a group they
+may not see. A new test opens every attempt by id for separate, visible and no
+groups and for four kinds of teacher, and requires exactly the set the list can
+show. The Behat export scenarios now open the XLSX and ODS files and read their
+cells, not only CSV and JSON.
+
+### Fixed — flaky cue-list scroll test on Firefox / Moodle 5.3 (#57)
+The test measured the list as soon as it was visible, before its rows were in
+it, and compared an empty 64 px region with itself. Holding the editor's web
+service back for four seconds reproduces exactly that (64 against 64); the
+product was never at fault (480 px region, `overflow-y: auto`, 46 000 px of
+rows). The test now waits for all 400 rows, polls until the region overflows,
+checks it stays within its 30rem maximum, scrolls it to the last cue and
+confirms the page itself did not move.
+
+### Changed — PHP 8.1 is no longer executed in CI (#31)
+Every matrix cell that ran PHP 8.1 now runs 8.2 (PHPUnit and release CI on
+Moodle 4.5, PHP lint, the 1.3.5 migration). Moodle 4.5 still runs on PHP 8.1
+and the plugin keeps supporting it: a static PHPCompatibility check
+(`testVersion 8.1-`, pinned 10.0.0-alpha2) now fails the build on anything
+8.1 lacks.
+
+### Removed — `tools/fix_phpdoc.php` (#41)
+A developer script that rewrote files and had no CLI guard; in a git
+deployment it sat under the web root. Nothing referenced it except a make
+target, removed with it; PHPDoc is checked by moodle-plugin-ci phpdoc and
+phpcs. `tools/mustache_check.php` now refuses to run outside the CLI. Listed in
+`db/removed_files.txt`, so CI fails should it reappear.
+
+### Changed — coverage scope is the whole production tree (#49)
+`tests/coverage.php` widens PHPUnit's coverage scope from Moodle's default
+(classes/, lib.php …) to every production PHP file: entry-point pages,
+backup/restore, db/, cli/. Files no test loads now count as 0 % instead of
+being left out, so the server-side Behat/Playwright reports merge onto a
+complete denominator. `tests/coverage_scope_test.php` fails when a new
+production file is not in scope. `tests/coverage/merge.php` now stops on an
+unreadable request file instead of skipping it.
+
+### Documentation — external interface reference (#56)
+`docs/dev/external-interfaces.md`, linked from the README.
+
 ## [2.1.0] — 2026-12-07 (2026120701)
 
 ### Added — Moodle 5.3 LTS support

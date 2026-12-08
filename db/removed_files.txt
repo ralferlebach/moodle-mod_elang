@@ -26,3 +26,8 @@ js/vendor/react/editor.bundle.js.map
 # in 2.0.0-beta.30: keeping a second, independent load-test tool was a product
 # decision, and the file is back. Left as a note because a path that appears and
 # disappears from this list is worth being able to trace.
+
+# Removed in 2.1.0 (#41 / ELA-10): a developer tool that rewrote files and had
+# no CLI guard. A git deployment keeps tools/ under the web root, so it must not
+# survive in one.
+tools/fix_phpdoc.php

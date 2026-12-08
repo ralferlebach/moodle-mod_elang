@@ -411,17 +411,23 @@ final class attempt_report {
      * Assert that the current user may act on one specific attempt.
      *
      * This is the object-level authorisation for every per-attempt action
-     * (viewing a detail, deleting). Capability checks alone are not enough: in
-     * separate-groups mode a teacher may only reach attempts of learners who
-     * share one of their groups, so every entry point must funnel through here
-     * rather than repeating the check.
+     * (viewing a detail, deleting). It asks the same question the list, the
+     * count, the aggregate, the person filter and the export ask — "is this
+     * attempt inside the scope?" — through the same query builder, with the
+     * scope report_scope::authorised_for_activity() returns. A second, hand-
+     * written group check here could drift from the one the overview applies;
+     * one shared WHERE cannot.
+     *
+     * The scope is the authorisation, not the group currently chosen in the
+     * menu: a teacher in two groups can open an attempt from either, whichever
+     * the menu shows, and none from a group they do not belong to.
      *
      * @param int $attemptid The attempt being acted on.
      * @param int $elangid The activity the attempt must belong to.
      * @param \stdClass|\cm_info $cm The course module of that activity.
      * @param \context $context The module context, for the capability checks.
      * @return \stdClass The attempt record, once access is granted.
-     * @throws \moodle_exception If the attempt belongs to another activity or another group.
+     * @throws \moodle_exception If the attempt belongs to another activity or is outside the scope.
      */
     public function require_attempt_access(int $attemptid, int $elangid, $cm, \context $context): \stdClass {
         global $DB;
@@ -431,26 +437,36 @@ final class attempt_report {
             throw new \moodle_exception('invalidrecord', 'error');
         }
 
-        $groupmode = groups_get_activity_groupmode($cm);
-        if ($groupmode == SEPARATEGROUPS && !has_capability('moodle/site:accessallgroups', $context)) {
-            $shared = false;
-            foreach (array_keys(groups_get_activity_allowed_groups($cm)) as $groupid) {
-                if (groups_is_member($groupid, (int) $attempt->userid)) {
-                    $shared = true;
-                    break;
-                }
-            }
-            if (!$shared) {
-                throw new \moodle_exception(
-                    'nopermissions',
-                    'error',
-                    '',
-                    get_string('report_heading', 'mod_elang')
-                );
-            }
+        $modcontext = $context instanceof \context_module ? $context : \context_module::instance((int) $cm->id);
+        $scope = report_scope::authorised_for_activity($cm, $modcontext);
+        if (!$this->attempt_in_scope($attemptid, $elangid, $scope)) {
+            throw new \moodle_exception(
+                'nopermissions',
+                'error',
+                '',
+                get_string('report_heading', 'mod_elang')
+            );
         }
 
         return $attempt;
+    }
+
+    /**
+     * Whether one attempt lies inside a scope, decided by the same FROM and
+     * WHERE every report query uses.
+     *
+     * @param int $attemptid The attempt
+     * @param int $elangid The activity it must belong to
+     * @param report_scope $scope The scope
+     * @return bool
+     */
+    public function attempt_in_scope(int $attemptid, int $elangid, report_scope $scope): bool {
+        global $DB;
+
+        [$from, $where, $params] = $this->build_list_query($elangid, $scope);
+        $params['scopeattemptid'] = $attemptid;
+
+        return $DB->record_exists_sql("SELECT 1 FROM $from WHERE $where AND a.id = :scopeattemptid", $params);
     }
 
     /**

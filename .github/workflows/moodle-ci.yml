@@ -9,7 +9,7 @@
 #
 # The matrix deliberately samples that range instead of forming the full cross
 # product, and it respects the per-release PHP and database bounds:
-#   Moodle 4.5 → PHP 8.1 – 8.3   (minimum 8.1)
+#   Moodle 4.5 → PHP 8.2 – 8.3   (Moodle's minimum is 8.1; not executed, #31)
 #   Moodle 5.0 → PHP 8.2 – 8.3   (minimum 8.2)
 #   Moodle 5.2 → PHP 8.3 – 8.4   (minimum 8.3)
 #   Moodle 5.3 → PHP 8.3 – 8.4   (minimum 8.3; PostgreSQL 17+, MariaDB 11.4+)
@@ -90,7 +90,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.1', '8.4']
+        # PHP 8.1 is not executed in CI any more (#31): lowest and highest
+        # PHP the matrices run. 8.1 compatibility is checked statically below.
+        php: ['8.2', '8.4']
 
     steps:
       - uses: actions/checkout@v4
@@ -135,6 +137,24 @@ jobs:
         if: ${{ always() }}
         continue-on-error: true
         run: set -o pipefail; moodle-plugin-ci phpmd plugin 2>&1 | tee ci-logs/phpmd.log
+
+      # PHP 8.1 is no longer executed in CI (#31), but Moodle 4.5 still runs
+      # on it and the plugin does not raise that floor. What keeps the code
+      # 8.1-compatible is therefore a static check: PHPCompatibility flags any
+      # syntax or built-in that 8.1 lacks (readonly classes, true/null/false
+      # standalone types, new functions …). Pinned version; development-only.
+      - name: PHP 8.1 compatibility (static, PHPCompatibility)
+        if: ${{ always() && matrix.php == '8.4' }}
+        run: |
+          set -o pipefail
+          tool="$RUNNER_TEMP/phpcompat"
+          composer require --quiet --no-interaction --working-dir="$tool" \
+            "phpcompatibility/php-compatibility:10.0.0-alpha2"
+          "$tool/vendor/bin/phpcs" --config-set installed_paths \
+            "$tool/vendor/phpcompatibility/php-compatibility,$tool/vendor/phpcsstandards/phpcsutils"
+          "$tool/vendor/bin/phpcs" --standard=PHPCompatibility --runtime-set testVersion 8.1- \
+            --extensions=php --ignore='*/node_modules/*,*/vendor/*' \
+            plugin 2>&1 | tee ci-logs/phpcompat.log
 
       - name: Collect diagnostics
         if: ${{ always() }}
@@ -375,7 +395,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { moodle: MOODLE_405_STABLE, php: '8.1', db: { engine: pgsql,   type: pgsql,   port: 5432, user: moodle, pass: moodle } }
+          # 8.2, not 8.1: PHP 8.1 is no longer executed in CI (#31).
+          - { moodle: MOODLE_405_STABLE, php: '8.2', db: { engine: pgsql,   type: pgsql,   port: 5432, user: moodle, pass: moodle } }
           - { moodle: MOODLE_405_STABLE, php: '8.3', db: { engine: mariadb, type: mariadb, port: 3306, user: root,   pass: root   } }
           - { moodle: MOODLE_500_STABLE, php: '8.2', db: { engine: mariadb, type: mariadb, port: 3306, user: root,   pass: root   } }
           # 5.1 is inside the declared support range (supported = [405, 502]),

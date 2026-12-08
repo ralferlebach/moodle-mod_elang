@@ -151,6 +151,35 @@ final class report_scope {
     }
 
     /**
+     * Whose attempts this person may reach at all on this activity — the
+     * authorisation, as opposed to the selection for_activity() makes.
+     *
+     * for_activity() answers "which group is chosen in the menu right now";
+     * this answers "which groups could they ever choose". The detail and
+     * delete pages need the second: an attempt opened by its id has to belong
+     * to someone the person may see, whichever group the menu happens to show,
+     * so switching between one's own groups stays possible and a group one is
+     * not allowed into stays closed. Every selection for_activity() can
+     * return lies inside this scope.
+     *
+     *  - no group mode, visible groups, or access to all groups: everyone;
+     *  - separate groups without access to all groups: the groups core allows
+     *    this person in this activity's grouping, or nobody without any.
+     *
+     * @param \stdClass|\cm_info $cm The course module
+     * @param \context_module $context Its context
+     * @return self
+     */
+    public static function authorised_for_activity($cm, \context_module $context): self {
+        $groupmode = (int) groups_get_activity_groupmode($cm);
+        if ($groupmode !== SEPARATEGROUPS || has_capability('moodle/site:accessallgroups', $context)) {
+            return self::all();
+        }
+
+        return self::groups(array_keys(groups_get_activity_allowed_groups($cm)));
+    }
+
+    /**
      * Whether this scope shows nobody.
      *
      * @return bool

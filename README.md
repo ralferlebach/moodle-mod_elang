@@ -29,6 +29,11 @@ to 8.4, with PostgreSQL and MariaDB/MySQL, within the bounds each Moodle release
 sets itself. Moodle 5.3 requires PHP 8.3 or later, PostgreSQL 17 or later and
 MariaDB 11.4 or later.
 
+PHP 8.1 (the minimum of Moodle 4.5) stays supported, but CI no longer executes
+tests on it (#31): the test matrices run PHP 8.2 to 8.4, and a static
+PHPCompatibility check (`testVersion 8.1-`) keeps the code free of anything
+PHP 8.1 lacks.
+
 
 Motivation for this plugin
 --------------------------
@@ -115,6 +120,16 @@ This plugin introduces these additional capabilities:
 * **mod/elang:exporttranscript** - Export a transcript (PDF, plain text, DOCX or ODT). Assigned to **students**, teachers, editing teachers and managers by default. Whether a given activity offers it to learners is the `allowtranscriptdownload` setting, not a capability.
 * **mod/elang:exportsolution** - Export the full solution transcript, including the hidden answers. Assigned to teachers and managers by default.
 * **mod/elang:deleteattempts** - Delete learner attempts. Assigned to **editing teachers** and managers by default; non-editing teachers may view and export reports but not destroy them.
+
+Interfaces
+----------
+
+Every interface through which something outside the plugin talks to it — the
+fourteen web services (also used by the Moodle app), the pages and their URL
+parameters, served files, report and transcript exports, command-line scripts,
+the Moodle core APIs it implements and the embedded video providers — is
+listed with inputs, outputs, permissions and errors in
+[docs/dev/external-interfaces.md](docs/dev/external-interfaces.md).
 
 
 Scheduled Tasks

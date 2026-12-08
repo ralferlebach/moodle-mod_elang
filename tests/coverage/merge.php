@@ -23,9 +23,15 @@
  * relative to the plugin root, which is the repository root, so Coveralls can
  * match them against the repository without any rewriting.
  *
- * Exits non-zero when the directory holds no coverage at all: a browser run
- * that produced nothing means the measurement was not active, and an empty
- * report must not be passed off as a result.
+ * Exits non-zero when the directory holds no coverage at all, or when any
+ * request file is unreadable: a browser run that produced nothing means the
+ * measurement was not active, and a partial or empty report must not be
+ * passed off as a result.
+ *
+ * The report lists only files some request loaded. The full denominator —
+ * every production file, loaded or not — comes from the PHPUnit report, whose
+ * scope tests/coverage.php sets to the whole production tree; Coveralls merges
+ * the two per file.
  *
  * Not part of the plugin: excluded from release archives by .gitattributes.
  *
@@ -56,8 +62,11 @@ $requests = 0;
 foreach (glob(rtrim($dir, '/') . '/*.json') ?: [] as $file) {
     $data = json_decode((string) file_get_contents($file), true);
     if (!is_array($data)) {
-        fwrite(STDERR, "Skipping unreadable coverage file: $file\n");
-        continue;
+        // A request file that cannot be read means lost measurements, and a
+        // report built without them would understate coverage while looking
+        // complete. Stop instead of skipping it.
+        fwrite(STDERR, "Unreadable coverage file: $file\n");
+        exit(1);
     }
     $requests++;
     foreach ($data as $path => $lines) {

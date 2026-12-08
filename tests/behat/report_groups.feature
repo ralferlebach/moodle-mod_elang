@@ -112,6 +112,30 @@ Feature: The attempt report keeps to the viewer's groups
       | json   | 0             |
       | csv    | user:student1 |
 
+  Scenario Outline: A grouped teacher's spreadsheet export holds their own group only
+    Given I log in as "teacher1"
+    When I open the elang "Grouped elang" report with "dataformat=<format>"
+    # The file itself is opened and its cells read: names live inside the
+    # archive, not in the bytes on the wire.
+    Then the elang report spreadsheet should contain "Anna Alpha"
+    And the elang report spreadsheet should not contain "Bert Beta"
+
+    Examples:
+      | format |
+      | excel  |
+      | ods    |
+
+  Scenario Outline: A teacher with access to all groups exports everyone as a spreadsheet
+    Given I log in as "manager1"
+    When I open the elang "Grouped elang" report with "dataformat=<format>"
+    Then the elang report spreadsheet should contain "Anna Alpha"
+    And the elang report spreadsheet should contain "Bert Beta"
+
+    Examples:
+      | format |
+      | excel  |
+      | ods    |
+
   Scenario: A grouped teacher's export is empty for a learner outside the group
     Given I log in as "teacher1"
     When I open the elang "Grouped elang" report with "dataformat=csv&fuser=user:student2"

@@ -99,7 +99,10 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.1'
+          # 8.2, not 8.1: PHP 8.1 is no longer executed in CI (#31). Version
+          # 1 (2018) raises more deprecation notices on 8.2 (dynamic
+          # properties); the version-1 phase suppresses deprecations already.
+          php-version: '8.2'
           extensions: pgsql, zip, gd, xmlrpc, soap, intl, mbstring
           ini-values: max_input_vars=5000
           coverage: none

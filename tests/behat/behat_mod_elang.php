@@ -380,6 +380,58 @@ JS;
     }
 
     /**
+     * Check the text inside a spreadsheet the last response delivered.
+     *
+     * XLSX and ODS are ZIP archives: the names are in their XML parts, not in
+     * the bytes on the wire, so a plain search of the response cannot see
+     * them. This opens the archive and searches the parts that hold cell text
+     * — xl/sharedStrings.xml and the worksheets for XLSX, content.xml for ODS.
+     * A response that is not a spreadsheet fails the step rather than passing
+     * an absence check by accident.
+     *
+     * @Then /^the elang report spreadsheet should(?P<not> not)? contain "(?P<text>[^"]*)"$/
+     *
+     * @param string $not " not" to assert absence
+     * @param string $text The cell text to look for
+     * @return void
+     */
+    public function the_elang_report_spreadsheet_should_contain(string $not, string $text): void {
+        // The raw bytes from the HTTP client. The page content Mink offers has
+        // been through an HTML parser, which a binary archive does not survive.
+        $driver = $this->getSession()->getDriver();
+        if (!method_exists($driver, 'getClient')) {
+            throw new ExpectationException('This step needs the non-JavaScript (BrowserKit) driver.', $this->getSession());
+        }
+        $body = $driver->getClient()->getInternalResponse()->getContent();
+        $file = make_request_directory() . '/report.zip';
+        file_put_contents($file, $body);
+
+        $zip = new \ZipArchive();
+        if ($zip->open($file) !== true) {
+            throw new ExpectationException('The response is not a spreadsheet (no ZIP archive).', $this->getSession());
+        }
+        $cells = '';
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = $zip->getNameIndex($i);
+            if ($name === 'content.xml' || $name === 'xl/sharedStrings.xml' || strpos($name, 'xl/worksheets/') === 0) {
+                $cells .= ' ' . html_entity_decode(strip_tags((string) $zip->getFromIndex($i)), ENT_QUOTES | ENT_XML1);
+            }
+        }
+        $zip->close();
+        if (trim($cells) === '') {
+            throw new ExpectationException('The archive holds no spreadsheet cell text.', $this->getSession());
+        }
+
+        $found = strpos($cells, $text) !== false;
+        if ($not === '' && !$found) {
+            throw new ExpectationException("\"{$text}\" is not in the spreadsheet.", $this->getSession());
+        }
+        if ($not !== '' && $found) {
+            throw new ExpectationException("\"{$text}\" is in the spreadsheet.", $this->getSession());
+        }
+    }
+
+    /**
      * Check the raw body of the last response — for an export, the file as
      * downloaded, byte for byte, not a rendering of it.
      *

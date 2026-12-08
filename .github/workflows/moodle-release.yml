@@ -7,7 +7,8 @@
 # Officially supported: Moodle 4.5 LTS … 5.3 LTS, PHP 8.1 … 8.4 — the range
 # version.php declares. Moodle main (the release after 5.3) runs
 # experimentally only.
-# Per-release PHP bounds are respected (4.5 → 8.1-8.3, 5.0 → 8.2-8.3,
+# Per-release PHP bounds are respected (4.5 → 8.2-8.3 executed, 8.1 checked
+# statically (#31), 5.0 → 8.2-8.3,
 # 5.2 → 8.3-8.4, 5.3 → 8.3-8.4). Moodle 5.3 also needs PostgreSQL 17+ or
 # MariaDB 11.4+, so the database images come from the matrix.
 #
@@ -74,7 +75,9 @@ jobs:
       matrix:
         include:
           # Moodle 4.5 LTS — minimum supported release.
-          - { moodle-branch: MOODLE_405_STABLE, php: '8.1', db: { engine: pgsql,   type: pgsql,   port: 5432, user: moodle, pass: moodle, name: moodle } }
+          # 8.2, not 8.1: PHP 8.1 is no longer executed in CI (#31); its
+          # compatibility is checked statically in the coverage cell.
+          - { moodle-branch: MOODLE_405_STABLE, php: '8.2', db: { engine: pgsql,   type: pgsql,   port: 5432, user: moodle, pass: moodle, name: moodle } }
           - { moodle-branch: MOODLE_405_STABLE, php: '8.3', db: { engine: mariadb, type: mariadb, port: 3306, user: root,   pass: root,   name: moodle } }
           # Moodle 5.0 (requires PHP 8.2+).
           - { moodle-branch: MOODLE_500_STABLE, php: '8.2', db: { engine: mariadb, type: mariadb, port: 3306, user: root,   pass: root,   name: moodle } }
@@ -205,6 +208,24 @@ jobs:
       - name: PHP Lint
         if: ${{ always() }}
         run: set -o pipefail; moodle-plugin-ci phplint 2>&1 | tee ci-logs/phplint.log
+
+      # PHP 8.1 is no longer executed in CI (#31), but Moodle 4.5 still runs
+      # on it and the plugin does not raise that floor. What keeps the code
+      # 8.1-compatible is therefore a static check: PHPCompatibility flags any
+      # syntax or built-in that 8.1 lacks (readonly classes, true/null/false
+      # standalone types, new functions …). Pinned version; development-only.
+      - name: PHP 8.1 compatibility (static, PHPCompatibility)
+        if: ${{ always() && matrix.coverage }}
+        run: |
+          set -o pipefail
+          tool="$RUNNER_TEMP/phpcompat"
+          composer require --quiet --no-interaction --working-dir="$tool" \
+            "phpcompatibility/php-compatibility:10.0.0-alpha2"
+          "$tool/vendor/bin/phpcs" --config-set installed_paths \
+            "$tool/vendor/phpcompatibility/php-compatibility,$tool/vendor/phpcsstandards/phpcsutils"
+          "$tool/vendor/bin/phpcs" --standard=PHPCompatibility --runtime-set testVersion 8.1- \
+            --extensions=php --ignore='*/node_modules/*,*/vendor/*' \
+            plugin 2>&1 | tee ci-logs/phpcompat.log
 
       - name: PHP Copy/Paste Detector
         if: ${{ always() }}

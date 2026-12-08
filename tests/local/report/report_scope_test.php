@@ -377,6 +377,57 @@ final class report_scope_test extends \advanced_testcase {
     }
 
     /**
+     * Detail and delete reach exactly the attempts the overview can list.
+     *
+     * For each kind of teacher, every attempt is opened by its id, and the
+     * result is compared with the union of what the group menu could ever show
+     * them. The two must be the same set: an attempt the list never offers must
+     * not open by id, and one it offers must open — including from a group
+     * other than the one currently selected.
+     *
+     * @return void
+     */
+    public function test_detail_and_delete_reach_exactly_what_the_list_can_show(): void {
+        foreach ([SEPARATEGROUPS, VISIBLEGROUPS, NOGROUPS] as $groupmode) {
+            foreach ([[false, []], [false, ['a']], [false, ['a', 'b']], [true, []]] as [$accessall, $groups]) {
+                $this->groups = $this->learners = $this->attempts = [];
+                $this->build($groupmode);
+                $this->teacher($accessall, $groups);
+                $label = "mode $groupmode, accessall " . (int) $accessall . ', groups ' . implode('', $groups);
+
+                // What the menu could ever show: "All participants" where it
+                // exists, and each group the person may pick.
+                $listable = [];
+                $choices = array_merge([0], array_keys(groups_get_activity_allowed_groups($this->cm())));
+                foreach ($choices as $choice) {
+                    $scope = report_scope::for_activity($this->cm(), $this->context(), (int) $choice);
+                    $listable = array_merge($listable, $this->visible($scope));
+                }
+                $listable = array_values(array_unique($listable));
+                sort($listable);
+
+                $openable = [];
+                foreach ($this->attempts as $name => $attempt) {
+                    try {
+                        (new attempt_report())->require_attempt_access(
+                            (int) $attempt->id,
+                            (int) $this->elang->id,
+                            $this->cm(),
+                            $this->context()
+                        );
+                        $openable[] = $name;
+                    } catch (\moodle_exception $e) {
+                        $this->assertSame('nopermissions', $e->errorcode, $label);
+                    }
+                }
+                sort($openable);
+
+                $this->assertSame($listable, $openable, $label);
+            }
+        }
+    }
+
+    /**
      * The detail and delete paths refuse the ungrouped teacher in separate
      * groups too, and still serve the teacher who shares a group.
      *

@@ -46,6 +46,30 @@ $string['allowtranscriptdownload_help'] = 'Når dette er slået til, kan deltage
 
 Det er slået fra som standard. Undervisere med tilladelse kan altid downloade transskriptionen, uanset denne indstilling.';
 $string['allowtranscriptdownload_label'] = 'Deltagere må downloade arbejdsarket';
+$string['attemptlimit'] = 'Tilladte forsøg';
+$string['attemptlimit_help'] = 'Hvor mange forsøg hver deltager må starte. Hvert startet forsøg tæller, også et afbrudt. Karakteren er det bedste afsluttede forsøg.
+
+Ubegrænset passer til øvelse. Ved en bedømt aktivitet bør du begrænse forsøgene og overveje først at frigive løsningen efter det sidste.';
+$string['attemptlimit_unlimited'] = 'Ubegrænset';
+$string['cli_decommission_aborted'] = 'Afbrudt, intet blev registreret.';
+$string['cli_decommission_blocked'] = 'Fjernelsen af de gamle data fra version 1 er blokeret:';
+$string['cli_decommission_checkonly'] = 'Kun kontrol, intet blev registreret.';
+$string['cli_decommission_confirm'] = 'Godkend fjernelsen? Den næste opgradering af dette plugin fjerner derefter de gamle data fra version 1 uigenkaldeligt. Skriv "yes" for at fortsætte:';
+$string['cli_decommission_help'] = 'Fjern de gamle data fra version 1 af mod_elang.
+
+Dette script registrerer kun beslutningen. Tabellerne elang_cues, elang_users,
+elang_help, elang_check og kolonnen elang.options fjernes af den næste
+opgradering af dette plugin, og kun hvis intet blokerer den til den tid.
+
+Options:
+  --check    Vis, hvad der er tilbage, og hvad der blokerer fjernelsen; registrer intet.
+  --approve  Registrer godkendelsen, hvis intet blokerer.
+  --yes      Spørg ikke (med --approve).
+  --revoke   Træk en registreret godkendelse tilbage.
+  -h, --help Denne hjælp.';
+$string['cli_decommission_left'] = 'Gamle strukturer fra version 1 på dette websted: {$a}';
+$string['cli_decommission_noapproval'] = 'Der var ingen registreret godkendelse.';
+$string['cli_decommission_orphans'] = 'Gamle rækker fra aktiviteter, der ikke længere findes (fjernes med deres tabeller): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Afslutte et forsøg';
 $string['completionfinishattempt'] = 'Deltageren skal afslutte et forsøg';
 $string['cuepausemode'] = 'Pause ved slutningen af en undertekst';
@@ -59,6 +83,9 @@ $string['cuepausemode_help'] = 'Om mediet holder pause ved slutningen af en unde
 Ingen af de to første holder pause ved en undertekst, hvor alle huller er udfyldt: det er færdigt arbejde, og en pause dér ville kræve et tastetryk uden virkning. Det betyder også, at en anden gennemgang af en øvelse kun holder pause, hvor der stadig mangler noget.';
 $string['cuepausemode_nostop'] = 'Stop aldrig';
 $string['cuepausemode_stop'] = 'Stop ved hver ubesvaret undertekst';
+$string['decommission_blocker_pending'] = '{$a->count} version 1-aktivitet(er) endnu ikke migreret (id\'er: {$a->examples})';
+$string['decommission_blocker_queued'] = 'En migreringsopgave for version 1 står i kø eller kører.';
+$string['decommission_blocker_unapproved'] = '{$a->count} migreret/migrerede aktivitet(er) endnu ikke godkendt (id\'er: {$a->examples})';
 $string['editcontent'] = 'Rediger indhold';
 $string['editor_addcue'] = 'Tilføj segment';
 $string['editor_addgap'] = 'Opret et hul ud fra markeringen';
@@ -73,6 +100,7 @@ $string['editor_autosaved'] = 'Alle ændringer er gemt.';
 $string['editor_autosaveerror'] = 'Automatisk lagring mislykkedes — brug Gem for at prøve igen.';
 $string['editor_captureend'] = 'Sæt slutningen ud fra afspilningen';
 $string['editor_capturestart'] = 'Sæt starten ud fra afspilningen';
+$string['editor_createdraft'] = 'Opret en ny kladde';
 $string['editor_cueactions'] = 'Handlinger for segmentet';
 $string['editor_cuecount'] = 'Segmenter: {$a}';
 $string['editor_cuenotsaved'] = 'Ikke gemt';
@@ -148,6 +176,7 @@ $string['editor_mediaurl'] = 'Direkte medie-URL';
 $string['editor_nocues'] = 'Ingen segmenter endnu. Tilføj et, eller importer undertekster.';
 $string['editor_nocueselected'] = 'Vælg et segment i listen for at redigere det.';
 $string['editor_nocuesmatch'] = 'Ingen segmenter passer til denne søgning.';
+$string['editor_nodraftnotice'] = 'Der er ingen kladde at redigere. En ny kladde starter som en kopi af den udgivne version; de studerende ser fortsat den udgivne version, indtil kladden bliver udgivet.';
 $string['editor_nogaps'] = 'Ingen huller';
 $string['editor_nomedia'] = 'ingen';
 $string['editor_nomedianotice'] = 'Tilføj først video- eller lydfilen under fanen Medier. Underteksterne times efter mediet, så editoren har brug for det, før du kan arbejde med segmenter og huller.';
@@ -210,43 +239,73 @@ $string['elang:manage'] = 'Oprette og redigere øvelsesindhold';
 $string['elang:useregex'] = 'Bruge regulære udtryk i accepterede svar';
 $string['elang:view'] = 'Se et videodiktat';
 $string['elang:viewreports'] = 'Se deltagerrapporter';
+$string['error_attemptlimitreached'] = 'Du har brugt alle {$a} tilladte forsøg i denne aktivitet.';
 $string['error_attemptnotinprogress'] = 'Dette forsøg er ikke længere i gang.';
+$string['error_contentlimit'] = 'Indholdet overskrider en grænse ({$a->what}: højst {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'Der kunne ikke opnås en lås til denne handling. Prøv igen.';
 $string['error_draftrevisionmismatch'] = 'Denne kladde er ændret, siden du indlæste den. Genindlæs den, og prøv igen.';
 $string['error_duplicatecuekey'] = 'To segmenter deler nøglen »{$a}«; hvert segment skal have en unik nøgle.';
 $string['error_duplicategapkey'] = 'To huller i samme segment deler nøglen »{$a}«; hvert hul skal have en unik nøgle.';
 $string['error_duplicatehintlevel'] = 'Et hul har to hjælpetekster på niveau {$a}; hvert niveau skal være unikt.';
+$string['error_foreigndraftarea'] = 'Uploadområdet tilhører ikke dig. Upload filen igen.';
 $string['error_gapnotinattemptversion'] = 'Dette hul hører ikke til øvelsesversionen for dette forsøg.';
 $string['error_importnocues'] = 'Der kunne ikke læses undertekster ud af dette indhold. En WebVTT- eller SubRip-fil har en tidslinje som 00:00:01.000 --> 00:00:04.000 over hver undertekst.';
 $string['error_importnotutf8'] = 'Denne fil er ikke gyldig UTF-8. Den er sandsynligvis gemt i en ældre tegnkodning — åbn den i en teksteditor, og gem den igen som UTF-8.';
 $string['error_importtoolarge'] = 'Denne fil fylder {$a->size}; importen accepterer højst {$a->max}. En undertekstfil til en undervisningsoptagelse er meget mindre, så det er næppe en sådan.';
 $string['error_importtoomanycues'] = 'Denne fil indeholder {$a->count} undertekster; importen accepterer højst {$a->max}.';
+$string['error_invalidattemptlimit'] = 'Vælg et af de tilbudte antal forsøg.';
 $string['error_invalidcuepausemode'] = 'Vælg en af de tilbudte muligheder for pause ved slutningen af en undertekst.';
+$string['error_invalidcuetime'] = 'Tider for segmenter skal være hele millisekunder mellem 0 og 24 timer.';
 $string['error_invalidgradingalgorithm'] = 'Bedømmelsesalgoritmen »{$a}« er hverken exact eller wordrecognized.';
+$string['error_invalidhintlevel'] = 'Hjælpeniveauer skal være hele tal fra 1 til {$a}.';
 $string['error_invalidhinttype'] = 'Hjælpetypen »{$a}« er ikke en af de tilladte typer.';
 $string['error_invalidisregex'] = 'Regex-markeringen for en variant skal være 0 eller 1.';
+$string['error_invalidlinkurl'] = 'Et huls link skal være en fuld adresse, der begynder med http:// eller https://.';
+$string['error_invalidmaxlength'] = 'Et huls maksimale svarlængde skal ligge mellem 0 og {$a} tegn.';
+$string['error_invalidmediaduration'] = 'Medievarigheden skal ligge mellem 0 og 86400 sekunder.';
+$string['error_invalidmediafile'] = 'Den uploadede fil er ikke en lyd- eller videofil, som denne aktivitet kan afspille.';
 $string['error_invalidmediakind'] = 'Den valgte medietype er ikke file, url eller provider.';
+$string['error_invalidmediamime'] = 'Medietypen skal være en lyd- eller videotype som video/mp4.';
 $string['error_invalidpenalty'] = 'Et fradrag for hjælp skal ligge mellem 0 og 1.';
+$string['error_invalidposterfile'] = 'Plakaten skal være et JPEG-, PNG-, GIF- eller WebP-billede.';
 $string['error_invalidproviderref'] = '»{$a}« er ikke et genkendt video-id eller link for denne udbyder.';
 $string['error_invalidregexpattern'] = '»{$a}« er ikke et gyldigt regulært udtryk.';
 $string['error_invalidsolutionavailability'] = 'Vælg en af de tilbudte muligheder for, hvornår deltagere må se transskriptionen med løsninger.';
+$string['error_invalidsolutionrelease'] = 'Vælg en af de tilbudte frigivelsesmuligheder.';
 $string['error_invalidsourceurl'] = 'Angiv en fuld adresse, der begynder med http:// eller https://, eller et YouTube- eller Vimeo-link.';
 $string['error_invalidsubtitleposition'] = 'Vælg en af de tilbudte muligheder for, hvor underteksterne vises.';
+$string['error_invalidtext'] = 'Indholdet indeholder en tom nøgle eller tekst, der ikke er gyldig UTF-8.';
 $string['error_invalidv1cuejson'] = 'Dette segment fra version 1 kunne ikke behandles.';
+$string['error_mediacombination'] = 'Det gemte medie blander indstillinger for forskellige mediearter.';
+$string['error_mediafiletoolarge'] = 'Filen er større end de tilladte {$a}.';
 $string['error_negativegapoffset'] = 'Et huls placering og længde må ikke være negative.';
 $string['error_noaccesstoattempt'] = 'Du har ikke adgang til dette forsøg.';
 $string['error_nomorehints'] = 'Der er ikke mere hjælp til dette hul.';
 $string['error_nopublishedversion'] = 'Denne øvelse har endnu ikke udgivet indhold.';
+$string['error_postrequired'] = 'Denne handling kan kun udføres med dens knap på siden.';
+$string['error_regextoocostly'] = 'Kontrollen af det regulære udtryk \'{$a}\' kan tage for lang tid. Forenkl det, fx ved at undgå indlejrede gentagelser som (a+)+.';
 $string['error_responsetoolong'] = 'Dit svar er for langt. Grænsen for dette hul er {$a} tegn.';
 $string['error_solutionnotavailable'] = 'Transskriptionen med løsninger er ikke tilgængelig for dig i denne aktivitet.';
+$string['error_solutionreleasenolimit'] = 'Løsningen kan kun vente på det sidste forsøg, når antallet af forsøg er begrænset.';
 $string['error_staleattemptstate'] = 'Din visning af dette forsøg er forældet. Genindlæs den aktuelle tilstand, og prøv igen.';
+$string['error_toomanymediafiles'] = 'En version kan kun indeholde én mediefil og ét plakatbillede.';
 $string['error_transcriptnotavailable'] = 'Der er ingen transskription at downloade i denne aktivitet.';
 $string['error_unknowngaprule'] = 'Ukendt type regel for huller »{$a}«.';
 $string['error_unknownmediaprovider'] = '»{$a}« er ikke en af de understøttede medieudbydere.';
+$string['error_v1alreadyapproved'] = 'Migreringen af aktiviteten {$a} er allerede godkendt.';
+$string['error_v1decommissionblocked'] = 'Fjernelsen af de gamle data fra version 1 er blokeret: {$a}';
+$string['error_v1findingsnotaccepted'] = 'Verificeringen fandt {$a} afvigelse(r). Godkend først, når du udtrykkeligt har accepteret dem som en undtagelse.';
+$string['error_v1lifecyclebusy'] = 'Et andet trin i migreringen fra version 1 kører lige nu. Prøv igen om et øjeblik.';
+$string['error_v1nolegacydata'] = 'Der er ikke flere gamle data fra version 1 på dette websted.';
+$string['error_v1notmigrated'] = 'Aktiviteten {$a} er ikke en migreret version 1-aktivitet.';
+$string['error_v1stalereview'] = 'Migreringen af aktiviteten {$a} er ændret, siden den blev verificeret, eller den er aldrig blevet verificeret. Verificer den igen, og gennemgå det nye resultat, før du godkender.';
 $string['error_versionnotadraft'] = 'Kun en version med status kladde kan redigeres.';
 $string['error_versionnotfound'] = 'Denne version af øvelsen findes ikke længere.';
 $string['error_versionnotpublishable'] = 'Denne version kan ikke udgives: {$a}';
-$string['export_audienceaftersubmission'] = 'Deltagere kan downloade den, når de har afsluttet et forsøg';
+$string['event_v1decommissionapproved'] = 'Fjernelse af gamle data fra version 1 godkendt';
+$string['event_v1migrationapproved'] = 'Migrering fra version 1 godkendt';
+$string['export_audienceafterlastattempt'] = 'Deltagere kan downloade den, når de har brugt alle deres forsøg';
+$string['export_audienceaftersubmission'] = 'Deltagere kan downloade den, når de har afsluttet et forsøg på den aktuelle version';
 $string['export_audiencealways'] = 'Deltagere kan downloade den når som helst';
 $string['export_audiencestaff'] = 'Kun undervisere med tilladelse — ikke tilgængelig for deltagere';
 $string['export_docx'] = 'Download som Word (DOCX)';
@@ -267,6 +326,7 @@ $string['exporttranscript'] = 'Eksporter transskriptionen';
 $string['filearea_media'] = 'Medier';
 $string['filearea_poster'] = 'Plakatbillede';
 $string['gradingheading'] = 'Bedømmelse af svar';
+$string['gradingriskwarning'] = 'Hvis deltagere kan få løsningen, mens der stadig er forsøg tilbage, kan de forbedre deres karakter med løsningen ved hånden, fordi karakteren er det bedste afsluttede forsøg. Ved en bedømt aktivitet bør du begrænse forsøgene og først frigive løsningen efter det sidste tilladte forsøg; ved øvelse er det meningen.';
 $string['import_badtiming'] = 'Tidslinjen kunne ikke læses: {$a}';
 $string['import_emptytranscript'] = 'Et segment uden tekst blev sprunget over.';
 $string['import_warnlinetoolong'] = 'Blok {$a->block} blev sprunget over: den indeholder en linje på mere end {$a->max} tegn, hvilket ikke er en undertekstlinje.';
@@ -276,6 +336,16 @@ $string['jarothresholdrange'] = 'Tærsklen skal ligge mellem 0 og 1.';
 $string['language'] = 'Indholdets sprog';
 $string['language_help'] = 'Vælg sproget for øvelsens indhold. Det styrer, hvordan svar sammenlignes, herunder store og små bogstaver og translitteration. Vælg »Generisk (ikke angivet)«, hvis der ikke skal bruges sprogspecifik behandling. Nye indholdsversioner tager udgangspunkt i denne indstilling.';
 $string['language_none'] = 'Generisk (ikke angivet)';
+$string['limitname_answers'] = 'godkendte svar pr. hul';
+$string['limitname_characters'] = 'tegn';
+$string['limitname_contentchars'] = 'tegn tekst i hele versionen';
+$string['limitname_cues'] = 'segmenter';
+$string['limitname_gaps'] = 'huller';
+$string['limitname_gapspercue'] = 'huller pr. segment';
+$string['limitname_hints'] = 'hjælp pr. hul';
+$string['limitname_regexanswers'] = 'svar med regulære udtryk i hele versionen';
+$string['limitname_totalanswers'] = 'accepterede svar i hele versionen';
+$string['limitname_totalhints'] = 'tip i hele versionen';
 $string['media_cuenote'] = 'Eksisterende undertekster og huller bevares, når du skifter medie. Deres tider justeres ikke, så kontroller dem bagefter i editoren.';
 $string['media_current'] = 'Nuværende medie';
 $string['media_heading'] = 'Medier';
@@ -291,6 +361,8 @@ En adresse, der angives her, erstatter en uploadet fil. Lad den stå tom for at 
 En udbyders video afspilles i udbyderens egen ramme, som ikke melder sin afspilningstid. En sådan øvelse viser altid underteksterne under mediet og stopper aldrig ved slutningen af en undertekst.
 
 **Hvor data havner.** En YouTube- eller Vimeo-ramme forbinder hver deltagers browser til det pågældende firma, som dermed modtager deltagerens IP-adresse og enhedsoplysninger. Som standard spørger øvelsen først. Har din institution sin egen medieserver — Opencast, Panopto, Kaltura eller lignende — så indsæt i stedet filens direkte adresse derfra: den behandles som en almindelig medie-URL, bevarer den valgte undertekstplacering og pauseindstilling, og ingen tredjepart er involveret.';
+$string['migratev1_acceptfindings'] = 'Jeg har gennemgået de {$a} afvigelse(r) og accepterer dem som en undtagelse.';
+$string['migratev1_activityheading'] = 'Aktivitet {$a}';
 $string['migratev1_approvalheading'] = 'Migreret, afventer kontrol';
 $string['migratev1_approvebutton'] = 'Godkend denne migrering';
 $string['migratev1_approved'] = 'Videodiktatet {$a} er markeret som godkendt.';
@@ -300,25 +372,35 @@ $string['migratev1_colcues'] = 'Segmenter';
 $string['migratev1_colgaps'] = 'Huller';
 $string['migratev1_colissues'] = 'Problemer';
 $string['migratev1_collearners'] = 'Deltagere';
-$string['migratev1_confirmdecommission'] = 'Dette sletter UIGENKALDELIGT de gamle tabeller fra version 1 og elang.options. Det kan ikke fortrydes. Fortsæt?';
+$string['migratev1_confirmdecommission'] = 'Godkend fjernelse af de gamle tabeller fra version 1 og elang.options? Den næste opgradering af dette plugin fjerner dem uigenkaldeligt; indtil da kan godkendelsen trækkes tilbage. Gamle rækker fra aktiviteter, der ikke længere findes, fjernet med deres tabeller: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Dette sætter en baggrundsopgave i kø, som skriver version 2-data for hver aktivitet ovenfor. Tabellerne fra version 1 og elang.options røres ikke. Fortsæt?';
-$string['migratev1_decommissionblocked'] = 'Sletningen er stadig blokeret; se listen nedenfor.';
-$string['migratev1_decommissionblockedintro'] = 'Sletningen er blokeret, indtil:';
-$string['migratev1_decommissionbutton'] = 'Slet de gamle data fra version 1';
-$string['migratev1_decommissioned'] = 'De gamle data fra version 1 er slettet.';
-$string['migratev1_decommissionheading'] = 'Udfasning af data fra version 1';
-$string['migratev1_decommissionready'] = 'Alle aktiviteter fra version 1 er migreret og godkendt. De gamle tabeller og elang.options kan nu slettes. Det kan ikke fortrydes.';
+$string['migratev1_decommissionapproved'] = 'Fjernelsen af de gamle data fra version 1 er godkendt. Den udføres af den næste opgradering af dette plugin.';
+$string['migratev1_decommissionblocked'] = 'Fjernelsen af de gamle data fra version 1 er stadig blokeret; se listen nedenfor.';
+$string['migratev1_decommissionblockedintro'] = 'Fjernelsen af de gamle data fra version 1 er blokeret, indtil:';
+$string['migratev1_decommissionbutton'] = 'Godkend fjernelse af de gamle data fra version 1';
+$string['migratev1_decommissioned'] = 'De gamle data fra version 1 blev fjernet den {$a}.';
+$string['migratev1_decommissionheading'] = 'Fjern gamle data fra version 1';
+$string['migratev1_decommissionready'] = 'Alle version 1-aktiviteter er migreret og godkendt. Du kan godkende fjernelse af de gamle tabeller fra version 1 og elang.options; den næste opgradering af dette plugin udfører det uigenkaldeligt.';
+$string['migratev1_decommissionrevokebutton'] = 'Træk godkendelsen tilbage';
+$string['migratev1_decommissionrevoked'] = 'Godkendelsen til at fjerne de gamle data fra version 1 er trukket tilbage.';
+$string['migratev1_decommissionscheduled'] = 'Fjernelse godkendt den {$a}. Den udføres af den næste opgradering af dette plugin.';
+$string['migratev1_decommissionstale'] = 'Fjernelse godkendt den {$a}, men mængden af version 1-aktiviteter er ændret siden. Godkendelsen udføres ikke; træk den tilbage, og godkend igen.';
 $string['migratev1_heading'] = 'Migrer aktiviteter fra version 1';
+$string['migratev1_legacyleft'] = 'Gamle strukturer fra version 1 på dette websted: {$a}';
 $string['migratev1_migratebutton'] = 'Migrer disse aktiviteter';
 $string['migratev1_noissues'] = 'Ingen';
 $string['migratev1_nonepending'] = 'Ingen aktiviteter fra version 1 venter på migrering.';
 $string['migratev1_nonependingapproval'] = 'Ingen migrerede aktiviteter venter på kontrol.';
 $string['migratev1_notablespresent'] = 'Der blev ikke fundet gamle tabeller fra version 1 på dette websted. Der er intet at migrere.';
+$string['migratev1_notverified'] = 'Endnu ikke verificeret.';
 $string['migratev1_parseerrorcount'] = 'Segmenter der ikke kunne behandles: {$a}';
 $string['migratev1_pendingheading'] = 'Endnu ikke migreret';
 $string['migratev1_queued'] = 'Migreringsopgaven er sat i kø. Den kører ved næste cron-kørsel eller straks via admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'Migreringen er ændret siden den seneste verificering. Verificer den igen, før du godkender.';
+$string['migratev1_verified'] = 'Migreringen af aktiviteten {$a} er verificeret. Gennemgå resultatet nedenfor.';
 $string['migratev1_verifiedclean'] = 'Kontrolleret: de migrerede data svarer til kilden fra version 1 uden afvigelser.';
 $string['migratev1_verifieddiscrepancies'] = 'Kontrollen fandt afvigelser i forhold til kilden fra version 1: {$a}';
+$string['migratev1_verifybutton'] = 'Verificer';
 $string['migratev1_verifyfailed'] = 'Denne aktivitet kunne ikke kontrolleres: {$a}';
 $string['modulename'] = 'Videodiktat';
 $string['modulename_help'] = 'Aktiviteten videodiktat lader deltagere udfylde huller i tidskodede undertekster, mens de ser eller lytter til en video.
@@ -431,6 +513,7 @@ $string['report_noattempts'] = 'Ingen forsøg endnu.';
 $string['report_nogaps'] = 'Den version, dette forsøg blev lavet på, har ingen huller.';
 $string['report_nomatchingattempts'] = 'Ingen forsøg passer til disse filtre.';
 $string['report_noresponse'] = 'Ikke besvaret';
+$string['report_noscope'] = 'Du er ikke medlem af nogen gruppe, hvis forsøg du må se i denne aktivitet, så der vises ingen forsøg.';
 $string['report_response'] = 'Svar';
 $string['report_result'] = 'Resultat';
 $string['report_result_empty'] = 'Tomt';
@@ -451,17 +534,41 @@ $string['report_user'] = 'Deltager';
 $string['report_view'] = 'Vis';
 $string['reports'] = 'Rapporter';
 $string['resetattempts'] = 'Slet alle deltageres forsøg og svar';
+$string['restore_learnerdataskipped'] = 'Studenterposter, der ikke blev gendannet: {$a->count}. {$a->reason}';
+$string['restore_reason_content'] = 'Indholdet bryder indholdsreglerne (grænser, tider, positioner, fradrag eller regulære udtryk).';
+$string['restore_reason_duplicatekey'] = 'Indholdet indeholder en dobbelt segmentnøgle, hulnøgle eller et dobbelt hjælpeniveau.';
+$string['restore_reason_extradraft'] = 'En aktivitet kan kun have én kladde.';
+$string['restore_reason_foreigngap'] = 'Det besvarede hul hører ikke til forsøgets version.';
+$string['restore_reason_inconsistentattempt'] = 'Forsøgets tællere passer ikke til dets version.';
+$string['restore_reason_media'] = 'Mediet opfylder ikke reglerne for medier.';
+$string['restore_reason_notpublishable'] = 'Versionen er markeret som udgivet, men kan ikke udgives.';
+$string['restore_reason_regex'] = 'Indholdet bruger svar med regulære udtryk, som du ikke må bruge i denne aktivitet.';
+$string['restore_reason_structure'] = 'Dataene er fejlbehæftede.';
+$string['restore_reason_unmappeduser'] = 'Den studerende er ikke med i gendannelsen.';
+$string['restore_reason_unmappedversion'] = 'Øvelsesversionen for forsøget blev ikke gendannet.';
+$string['restore_scalemissing'] = 'Skalaen, der bruges til at bedømme »{$a}«, er ikke med i sikkerhedskopien. Aktiviteten blev gendannet uden bedømmelse; vælg en karaktertype i dens indstillinger.';
+$string['restore_unpublished'] = 'Aktiviteten »{$a}« blev gendannet uden en udgivet version. De studerende ser den, så snart en version udgives.';
+$string['restore_versionrejected'] = 'Version {$a->version} blev ikke gendannet. {$a->reason}';
 $string['solutionavailability'] = 'Transskription med løsninger til deltagere';
 $string['solutionavailability_aftersubmission'] = 'Når forsøget er afsluttet';
 $string['solutionavailability_always'] = 'Når som helst';
 $string['solutionavailability_help'] = 'Hvornår deltagere må downloade den fulde transskription med løsningen på hvert hul synlig.
 
 * Aldrig — kun undervisere kan downloade den.
-* Når forsøget er afsluttet — en deltager må downloade den, når vedkommende har afsluttet et forsøg i denne aktivitet.
+* Når forsøget er afsluttet — en deltager må downloade den, når vedkommende har afsluttet et forsøg på den aktuelle version af øvelsen; se også "Frigiv løsningen efter".
 * Når som helst — en deltager må downloade den også før svarene gives.
 
 Undervisere med tilladelse kan altid downloade den, uanset denne indstilling.';
 $string['solutionavailability_never'] = 'Aldrig';
+$string['solutionrelease'] = 'Frigiv løsningen efter';
+$string['solutionrelease_final'] = 'Det sidste tilladte forsøg';
+$string['solutionrelease_finished'] = 'Ethvert afsluttet forsøg';
+$string['solutionrelease_help'] = 'Gælder, når deltagere må få den fulde transskription efter deres forsøg.
+
+* Ethvert afsluttet forsøg — så snart en deltager har afsluttet et forsøg på den aktuelle version. Passer til øvelse: at læse løsningen og prøve igen er meningen.
+* Det sidste tilladte forsøg — først når en deltager har brugt alle tilladte forsøg og ikke har et i gang, så der ikke kan følge flere. Passer til bedømmelse; kræver et begrænset antal forsøg.
+
+Et forsøg på en tidligere version af øvelsen frigiver aldrig løsningen til en nyere.';
 $string['subplugintype_elangscript'] = 'Skrifthåndtering';
 $string['subplugintype_elangscript_plural'] = 'Skrifthåndteringer';
 $string['subtitleposition'] = 'Visning af undertekster';
@@ -496,6 +603,7 @@ $string['verify_missingattempt'] = 'Bruger {$a}: et migreret forsøg var forvent
 $string['verify_missingcue'] = 'Segment {$a}: det migrerede segment mangler.';
 $string['verify_missinggap'] = 'Hul {$a}: det migrerede hul mangler.';
 $string['verify_missinghint'] = 'Hul {$a}: version 1 tillod hjælp her, men der blev ikke migreret nogen hjælp.';
+$string['verify_nosource'] = 'Denne aktivitets kilderækker fra version 1 findes ikke længere, så der kunne ikke sammenlignes noget.';
 $string['verify_orphancue'] = 'Segment {$a}: der blev ikke fundet et tilsvarende segment fra version 1.';
 $string['verify_orphangap'] = 'Hul {$a}: der blev ikke fundet et tilsvarende hul fra version 1.';
 $string['verify_rangemismatch'] = 'Hul {$a}: tegnintervallet svarer ikke til kilden fra version 1.';

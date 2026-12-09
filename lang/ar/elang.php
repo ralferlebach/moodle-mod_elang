@@ -44,6 +44,30 @@ $string['allowtranscriptdownload_help'] = 'عند تفعيله، يمكن للم
 
 هذا الخيار معطّل افتراضياً. ويمكن للمعلمين تنزيل النص دائماً بصرف النظر عن هذا الإعداد.';
 $string['allowtranscriptdownload_label'] = 'يمكن للمتعلمين تنزيل ورقة العمل';
+$string['attemptlimit'] = 'المحاولات المسموح بها';
+$string['attemptlimit_help'] = 'عدد المحاولات التي يمكن لكل متعلم بدؤها. كل محاولة بدأت تُحتسب، حتى المتروكة. الدرجة هي أفضل محاولة منتهية.
+
+غير محدود يناسب التدريب. في نشاط مُقيَّم حدّد عدد المحاولات وفكّر في إتاحة الحل بعد آخر محاولة فقط.';
+$string['attemptlimit_unlimited'] = 'غير محدود';
+$string['cli_decommission_aborted'] = 'أُلغي، لم يُسجَّل شيء.';
+$string['cli_decommission_blocked'] = 'إزالة البيانات القديمة من الإصدار 1 محظورة:';
+$string['cli_decommission_checkonly'] = 'فحص فقط، لم يُسجَّل شيء.';
+$string['cli_decommission_confirm'] = 'اعتماد الإزالة؟ ستزيل الترقية التالية لهذه الإضافة البيانات القديمة من الإصدار 1 نهائيًا. اكتب "yes" للمتابعة:';
+$string['cli_decommission_help'] = 'إزالة البيانات القديمة من الإصدار 1 لـ mod_elang.
+
+يسجّل هذا السكربت القرار فقط. تُزال الجداول elang_cues و elang_users
+و elang_help و elang_check والعمود elang.options في الترقية التالية
+لهذه الإضافة، وفقط إن لم يحظرها شيء حينها.
+
+Options:
+  --check    عرض ما تبقى وما يحظر الإزالة؛ دون تسجيل أي شيء.
+  --approve  تسجيل الاعتماد إن لم يحظره شيء.
+  --yes      عدم السؤال (مع --approve).
+  --revoke   سحب اعتماد مسجَّل.
+  -h, --help هذه المساعدة.';
+$string['cli_decommission_left'] = 'البنى القديمة من الإصدار 1 على هذا الموقع: {$a}';
+$string['cli_decommission_noapproval'] = 'لم يكن هناك اعتماد مسجَّل.';
+$string['cli_decommission_orphans'] = 'صفوف قديمة لأنشطة لم تعد موجودة (تُزال مع جداولها): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'إنهاء محاولة';
 $string['completionfinishattempt'] = 'على الطالب إنهاء محاولة';
 $string['cuepausemode'] = 'التوقف عند حدود الترجمة المصاحبة';
@@ -57,6 +81,9 @@ $string['cuepausemode_help'] = 'ما إذا كان الوسيط يتوقف عن�
 لا يتوقف أي من الخيارين الأولين عند ترجمة مصاحبة امتلأت كل فراغاتها: فذلك عمل منجَز، والتوقف هناك يطلب ضغطة مفتاح بلا فائدة. وهذا يعني أيضاً أن المرور الثاني على التمرين لا يتوقف إلا حيث ما يزال هناك نقص.';
 $string['cuepausemode_nostop'] = 'عدم التوقف أبداً';
 $string['cuepausemode_stop'] = 'التوقف عند كل ترجمة مصاحبة غير مُجابة';
+$string['decommission_blocker_pending'] = 'أنشطة من الإصدار 1 لم تُهاجَر بعد: {$a->count} (المعرّفات: {$a->examples})';
+$string['decommission_blocker_queued'] = 'مهمة هجرة للإصدار 1 في قائمة الانتظار أو قيد التشغيل.';
+$string['decommission_blocker_unapproved'] = 'أنشطة مُهاجَرة لم تُعتمد بعد: {$a->count} (المعرّفات: {$a->examples})';
 $string['editcontent'] = 'تحرير المحتوى';
 $string['editor_addcue'] = 'إضافة مقطع';
 $string['editor_addgap'] = 'تعليم فراغ من التحديد';
@@ -71,6 +98,7 @@ $string['editor_autosaved'] = 'حُفظت كل التغييرات.';
 $string['editor_autosaveerror'] = 'تعذر الحفظ التلقائي — استخدم «حفظ» لإعادة المحاولة.';
 $string['editor_captureend'] = 'تعيين النهاية من التشغيل';
 $string['editor_capturestart'] = 'تعيين البداية من التشغيل';
+$string['editor_createdraft'] = 'إنشاء مسودة جديدة';
 $string['editor_cueactions'] = 'إجراءات المقطع';
 $string['editor_cuecount'] = 'المقاطع: {$a}';
 $string['editor_cuenotsaved'] = 'لم يُحفظ';
@@ -146,6 +174,7 @@ $string['editor_mediaurl'] = 'رابط مباشر';
 $string['editor_nocues'] = 'لا توجد مقاطع بعد. أضف مقطعاً أو استورد ترجمات مصاحبة.';
 $string['editor_nocueselected'] = 'اختر مقطعاً من القائمة لتحريره.';
 $string['editor_nocuesmatch'] = 'لا يطابق أي مقطع هذا البحث.';
+$string['editor_nodraftnotice'] = 'لا توجد مسودة لتحريرها. تبدأ المسودة الجديدة نسخةً من النسخة المنشورة، ويظل المتعلمون يرون النسخة المنشورة حتى تُنشر المسودة.';
 $string['editor_nogaps'] = 'لا توجد فراغات';
 $string['editor_nomedia'] = 'لا شيء';
 $string['editor_nomedianotice'] = 'أضف ملف الفيديو أو الصوت في تبويب الوسائط أولاً. تُوقَّت الترجمات المصاحبة على الوسيط، لذا يحتاجه المحرر قبل أن تتمكن من العمل على المقاطع والفراغات.';
@@ -208,43 +237,73 @@ $string['elang:manage'] = 'إنشاء محتوى التمارين وتحريره
 $string['elang:useregex'] = 'استعمال التعابير النمطية في الإجابات المقبولة';
 $string['elang:view'] = 'عرض إملاء بالفيديو';
 $string['elang:viewreports'] = 'عرض تقارير المتعلمين';
+$string['error_attemptlimitreached'] = 'لقد استنفدت كل المحاولات المسموح بها لهذا النشاط ({$a}).';
 $string['error_attemptnotinprogress'] = 'لم تعد هذه المحاولة جارية.';
+$string['error_contentlimit'] = 'يتجاوز المحتوى حداً ({$a->what}: {$a->limit} كحد أقصى).';
 $string['error_couldnotobtainlock'] = 'تعذر الحصول على قفل لهذه العملية. يرجى المحاولة مرة أخرى.';
 $string['error_draftrevisionmismatch'] = 'تغيّرت هذه المسودة منذ أن حمّلتها. يرجى إعادة التحميل والمحاولة مرة أخرى.';
 $string['error_duplicatecuekey'] = 'يتشارك مقطعان المفتاح ‏\'{$a}\'؛ يحتاج كل مقطع إلى مفتاح فريد.';
 $string['error_duplicategapkey'] = 'يتشارك فراغان في المقطع نفسه المفتاح ‏\'{$a}\'؛ يحتاج كل فراغ إلى مفتاح فريد.';
 $string['error_duplicatehintlevel'] = 'لأحد الفراغات تلميحان بالمستوى {$a}؛ يجب أن يكون كل مستوى تلميح فريداً.';
+$string['error_foreigndraftarea'] = 'منطقة الرفع لا تخصك. ارفع الملف مرة أخرى.';
 $string['error_gapnotinattemptversion'] = 'لا ينتمي هذا الفراغ إلى نسخة التمرين الخاصة بهذه المحاولة.';
 $string['error_importnocues'] = 'تعذرت قراءة أي ترجمة مصاحبة من هذا المحتوى. يحتوي ملف ‏WebVTT أو ‏SubRip على سطر توقيت مثل 00:00:01.000 --> 00:00:04.000 فوق كل ترجمة مصاحبة.';
 $string['error_importnotutf8'] = 'هذا الملف ليس ‏UTF-8 صالحاً. غالباً حُفظ بترميز أقدم — افتحه في محرر نصوص واحفظه من جديد بترميز ‏UTF-8.';
 $string['error_importtoolarge'] = 'حجم هذا الملف {$a->size}؛ الاستيراد يقبل {$a->max} كحد أقصى. ملف الترجمة المصاحبة لتسجيل درس أصغر من ذلك بكثير، لذا من غير المرجح أن يكون هذا ملف ترجمة مصاحبة.';
 $string['error_importtoomanycues'] = 'يحتوي هذا الملف على {$a->count} ترجمة مصاحبة؛ الاستيراد يقبل {$a->max} كحد أقصى.';
+$string['error_invalidattemptlimit'] = 'اختر أحد أعداد المحاولات المعروضة.';
 $string['error_invalidcuepausemode'] = 'اختر أحد الخيارات المعروضة للتوقف عند حدود الترجمة المصاحبة.';
+$string['error_invalidcuetime'] = 'يجب أن تكون أوقات المقاطع أجزاء ألف من الثانية صحيحة بين 0 و24 ساعة.';
 $string['error_invalidgradingalgorithm'] = 'خوارزمية التقييم ‏\'{$a}\' ليست ‏exact ولا ‏wordrecognized.';
+$string['error_invalidhintlevel'] = 'يجب أن تكون مستويات التلميح أعداداً صحيحة من 1 إلى {$a}.';
 $string['error_invalidhinttype'] = 'نوع التلميح ‏\'{$a}\' ليس من الأنواع المسموح بها.';
 $string['error_invalidisregex'] = 'يجب أن تكون علامة التعبير النمطي لصيغة الإجابة 0 أو 1.';
+$string['error_invalidlinkurl'] = 'يجب أن يكون رابط الفراغ عنواناً كاملاً يبدأ بـ ‏http:// أو ‏https://.';
+$string['error_invalidmaxlength'] = 'يجب أن يكون الحد الأقصى لطول إجابة الفراغ بين 0 و{$a} حرفاً.';
+$string['error_invalidmediaduration'] = 'يجب أن تكون مدة الوسائط بين 0 و86400 ثانية.';
+$string['error_invalidmediafile'] = 'الملف المرفوع ليس ملف صوت أو فيديو يستطيع هذا النشاط تشغيله.';
 $string['error_invalidmediakind'] = 'نوع الوسيط المختار ليس ملفاً ولا رابطاً ولا مزوداً.';
+$string['error_invalidmediamime'] = 'يجب أن يكون نوع الوسائط نوع صوت أو فيديو مثل ‏video/mp4.';
 $string['error_invalidpenalty'] = 'يجب أن يكون خصم التلميح بين 0 و1.';
+$string['error_invalidposterfile'] = 'يجب أن تكون الصورة الملصقة بصيغة ‏JPEG أو ‏PNG أو ‏GIF أو ‏WebP.';
 $string['error_invalidproviderref'] = '‏\'{$a}\' ليس معرّف فيديو ولا رابطاً معروفاً لهذا المزود.';
 $string['error_invalidregexpattern'] = '‏\'{$a}\' ليس تعبيراً نمطياً صالحاً.';
 $string['error_invalidsolutionavailability'] = 'اختر أحد الخيارات المعروضة لتحديد متى يمكن للمتعلمين رؤية نص الحل.';
+$string['error_invalidsolutionrelease'] = 'اختر أحد خيارات الإتاحة المعروضة.';
 $string['error_invalidsourceurl'] = 'أدخل عنواناً كاملاً يبدأ بـ ‏http:// أو ‏https://، أو رابط ‏YouTube أو ‏Vimeo.';
 $string['error_invalidsubtitleposition'] = 'اختر أحد الخيارات المعروضة لموضع عرض الترجمات المصاحبة.';
+$string['error_invalidtext'] = 'يحتوي المحتوى على مفتاح فارغ أو نص ليس بترميز ‏UTF-8 صالح.';
 $string['error_invalidv1cuejson'] = 'تعذر تحليل مقطع الإصدار 1 هذا.';
+$string['error_mediacombination'] = 'تخلط الوسائط المحفوظة إعدادات أنواع وسائط مختلفة.';
+$string['error_mediafiletoolarge'] = 'الملف أكبر من الحجم المسموح به {$a}.';
 $string['error_negativegapoffset'] = 'يجب ألا يكون موضع الفراغ أو طوله سالباً.';
 $string['error_noaccesstoattempt'] = 'ليس لديك صلاحية الوصول إلى هذه المحاولة.';
 $string['error_nomorehints'] = 'لا تتوفر تلميحات إضافية لهذا الفراغ.';
 $string['error_nopublishedversion'] = 'لا يحتوي هذا التمرين على محتوى منشور بعد.';
+$string['error_postrequired'] = 'لا يمكن تنفيذ هذا الإجراء إلا بزره في الصفحة.';
+$string['error_regextoocostly'] = 'قد يستغرق فحص التعبير النمطي ‏\'{$a}\' وقتاً طويلاً جداً. بسّطه، مثلاً بتجنب التكرار المتداخل مثل ‏(a+)+.';
 $string['error_responsetoolong'] = 'إجابتك طويلة جداً. الحد الأقصى لهذا الفراغ هو {$a} حرفاً.';
 $string['error_solutionnotavailable'] = 'نص الحل غير متاح لك في هذا النشاط.';
+$string['error_solutionreleasenolimit'] = 'لا يمكن أن ينتظر الحل آخر محاولة إلا إذا كان عدد المحاولات محدودًا.';
 $string['error_staleattemptstate'] = 'عرضك لهذه المحاولة غير محدّث. يرجى إعادة تحميل الحالة الحالية والمحاولة مرة أخرى.';
+$string['error_toomanymediafiles'] = 'لا يمكن أن تحتوي النسخة إلا على ملف وسائط واحد وصورة ملصقة واحدة.';
 $string['error_transcriptnotavailable'] = 'لا يوجد نص متاح لك للتنزيل في هذا النشاط.';
 $string['error_unknowngaprule'] = 'نوع قاعدة الفراغات ‏\'{$a}\' غير معروف.';
 $string['error_unknownmediaprovider'] = '‏\'{$a}\' ليس من مزودي الوسائط المدعومين.';
+$string['error_v1alreadyapproved'] = 'هجرة النشاط {$a} معتمَدة بالفعل.';
+$string['error_v1decommissionblocked'] = 'إزالة البيانات القديمة من الإصدار 1 محظورة: {$a}';
+$string['error_v1findingsnotaccepted'] = 'وجد التحقق {$a} اختلافًا (اختلافات). لا تعتمد إلا بعد قبولها صراحةً كاستثناء.';
+$string['error_v1lifecyclebusy'] = 'خطوة أخرى من هجرة الإصدار 1 قيد التشغيل حاليًا. حاول مرة أخرى بعد قليل.';
+$string['error_v1nolegacydata'] = 'لم تعد هناك بيانات قديمة من الإصدار 1 على هذا الموقع.';
+$string['error_v1notmigrated'] = 'النشاط {$a} ليس نشاطًا مُهاجَرًا من الإصدار 1.';
+$string['error_v1stalereview'] = 'تغيّرت هجرة النشاط {$a} منذ التحقق منها، أو لم يُتحقق منها قط. تحقق منها مجددًا وراجع النتيجة الجديدة قبل الاعتماد.';
 $string['error_versionnotadraft'] = 'يمكن تحرير النسخ المسودة فقط.';
 $string['error_versionnotfound'] = 'لم تعد نسخة التمرين هذه موجودة.';
 $string['error_versionnotpublishable'] = 'تعذر نشر هذه النسخة: {$a}';
-$string['export_audienceaftersubmission'] = 'يمكن للمتعلمين تنزيل هذا بعد إنهاء محاولة';
+$string['event_v1decommissionapproved'] = 'اعتماد إزالة البيانات القديمة من الإصدار 1';
+$string['event_v1migrationapproved'] = 'اعتماد هجرة الإصدار 1';
+$string['export_audienceafterlastattempt'] = 'يمكن للمتعلمين تنزيله بعد استنفاد كل محاولاتهم';
+$string['export_audienceaftersubmission'] = 'يمكن للمتعلمين تنزيله بعد إنهاء محاولة على الإصدار الحالي';
 $string['export_audiencealways'] = 'يمكن للمتعلمين تنزيل هذا في أي وقت';
 $string['export_audiencestaff'] = 'لهيئة التدريس المخوَّلة فقط — غير متاح للمتعلمين';
 $string['export_docx'] = 'تنزيل بصيغة ‏Word ‏(DOCX)';
@@ -265,6 +324,7 @@ $string['exporttranscript'] = 'تصدير النص';
 $string['filearea_media'] = 'الوسائط';
 $string['filearea_poster'] = 'صورة الغلاف';
 $string['gradingheading'] = 'تقييم الإجابات';
+$string['gradingriskwarning'] = 'إذا حصل المتعلمون على الحل بينما لا تزال محاولات أخرى ممكنة، فيمكنهم رفع درجتهم والحل بين أيديهم، لأن الدرجة هي أفضل محاولة منتهية. في نشاط مُقيَّم حدّد المحاولات وأتِح الحل بعد آخر محاولة مسموح بها فقط؛ أما في التدريب فهذا مقصود.';
 $string['import_badtiming'] = 'تعذرت قراءة سطر التوقيت: {$a}';
 $string['import_emptytranscript'] = 'تم تخطي مقطع بلا نص.';
 $string['import_warnlinetoolong'] = 'تم تخطي الكتلة {$a->block}: تحتوي على سطر يتجاوز {$a->max} حرفاً، وهذا ليس سطر ترجمة مصاحبة.';
@@ -274,6 +334,16 @@ $string['jarothresholdrange'] = 'يجب أن تكون العتبة بين 0 و1.
 $string['language'] = 'لغة المحتوى';
 $string['language_help'] = 'اختر لغة محتوى التمرين. تتحكم في كيفية مقارنة الإجابات، بما في ذلك حالة الأحرف والنقحرة. اختر «عام (غير محدد)» إذا لم ترغب في معالجة خاصة بلغة معينة. تبدأ نسخ المحتوى الجديدة من هذا الإعداد.';
 $string['language_none'] = 'عام (غير محدد)';
+$string['limitname_answers'] = 'الإجابات المقبولة لكل فراغ';
+$string['limitname_characters'] = 'الأحرف';
+$string['limitname_contentchars'] = 'حرفًا من النص في الإصدار كله';
+$string['limitname_cues'] = 'المقاطع';
+$string['limitname_gaps'] = 'الفراغات';
+$string['limitname_gapspercue'] = 'الفراغات لكل مقطع';
+$string['limitname_hints'] = 'التلميحات لكل فراغ';
+$string['limitname_regexanswers'] = 'إجابة بتعبير نمطي في الإصدار كله';
+$string['limitname_totalanswers'] = 'إجابة مقبولة في الإصدار كله';
+$string['limitname_totalhints'] = 'تلميحًا في الإصدار كله';
 $string['media_cuenote'] = 'تبقى الترجمات المصاحبة والفراغات الموجودة كما هي عند تغيير الوسيط. لا تُعدَّل توقيتاتها، لذا راجعها في المحرر بعد ذلك.';
 $string['media_current'] = 'الوسيط الحالي';
 $string['media_heading'] = 'الوسائط';
@@ -289,6 +359,8 @@ $string['media_sourceurl_help'] = 'الصق عنوان فيديو بدل رفع 
 يُشغَّل فيديو المزود في إطاره الخاص، وهو لا يُبلّغ عن وقت التشغيل. لذا يعرض مثل هذا التمرين الترجمات المصاحبة دائماً أسفل الوسيط ولا يتوقف عند حدود الترجمة المصاحبة.
 
 **إلى أين تذهب البيانات.** يربط إطار ‏YouTube أو ‏Vimeo متصفح كل متعلم بتلك الشركة، فتتلقى عنوان ‏IP الخاص به وبيانات جهازه. يسأل التمرين افتراضياً قبل ذلك. وإن كانت مؤسستك تشغّل خادم وسائط خاصاً بها — ‏Opencast أو ‏Panopto أو ‏Kaltura أو ما شابه — فالصق بدلاً من ذلك العنوان المباشر للملف من هناك: يُعامَل كرابط وسائط عادي، ويحافظ على موضع الترجمة المصاحبة وإعداد التوقف اللذين اخترتهما، ولا يشارك فيه أي طرف ثالث.';
+$string['migratev1_acceptfindings'] = 'راجعتُ الاختلافات ({$a}) وأقبلها كاستثناء.';
+$string['migratev1_activityheading'] = 'النشاط {$a}';
 $string['migratev1_approvalheading'] = 'تمت الهجرة، بانتظار المراجعة';
 $string['migratev1_approvebutton'] = 'اعتماد هذه الهجرة';
 $string['migratev1_approved'] = 'تم وسم الإملاء بالفيديو {$a} كمعتمَد.';
@@ -298,25 +370,35 @@ $string['migratev1_colcues'] = 'المقاطع';
 $string['migratev1_colgaps'] = 'الفراغات';
 $string['migratev1_colissues'] = 'المشكلات';
 $string['migratev1_collearners'] = 'المتعلمون';
-$string['migratev1_confirmdecommission'] = 'هذا يحذف نهائياً جداول الإصدار 1 القديمة وعمود elang.options. لا يمكن التراجع. هل تريد المتابعة؟';
+$string['migratev1_confirmdecommission'] = 'اعتماد إزالة جداول الإصدار 1 القديمة و elang.options؟ ستزيلها الترقية التالية لهذه الإضافة نهائيًا؛ وحتى ذلك الحين يمكن سحب الاعتماد. صفوف قديمة لأنشطة لم تعد موجودة، تُزال مع جداولها: {$a}.';
 $string['migratev1_confirmmigrate'] = 'سيؤدي هذا إلى جدولة مهمة خلفية تكتب بيانات الإصدار 2 لكل نشاط مذكور أعلاه. تبقى جداول الإصدار 1 وعمود elang.options دون تغيير. هل تريد المتابعة؟';
-$string['migratev1_decommissionblocked'] = 'ما يزال الحذف محظوراً؛ انظر القائمة أدناه.';
-$string['migratev1_decommissionblockedintro'] = 'الحذف محظور حتى:';
-$string['migratev1_decommissionbutton'] = 'حذف بيانات الإصدار 1 القديمة';
-$string['migratev1_decommissioned'] = 'حُذفت بيانات الإصدار 1 القديمة.';
-$string['migratev1_decommissionheading'] = 'إيقاف بيانات الإصدار 1';
-$string['migratev1_decommissionready'] = 'تمت هجرة كل أنشطة الإصدار 1 واعتمادها. يمكن الآن حذف جداول الإصدار 1 القديمة وعمود elang.options. هذا إجراء لا رجعة فيه.';
+$string['migratev1_decommissionapproved'] = 'تم اعتماد إزالة البيانات القديمة من الإصدار 1. ستُنفَّذ في الترقية التالية لهذه الإضافة.';
+$string['migratev1_decommissionblocked'] = 'إزالة البيانات القديمة من الإصدار 1 ما زالت محظورة؛ انظر القائمة أدناه.';
+$string['migratev1_decommissionblockedintro'] = 'إزالة البيانات القديمة من الإصدار 1 محظورة إلى أن يتحقق ما يلي:';
+$string['migratev1_decommissionbutton'] = 'اعتماد إزالة البيانات القديمة من الإصدار 1';
+$string['migratev1_decommissioned'] = 'أُزيلت البيانات القديمة من الإصدار 1 في {$a}.';
+$string['migratev1_decommissionheading'] = 'إزالة البيانات القديمة من الإصدار 1';
+$string['migratev1_decommissionready'] = 'تمت هجرة كل أنشطة الإصدار 1 واعتمادها. يمكنك اعتماد إزالة جداول الإصدار 1 القديمة و elang.options؛ وستنفّذها الترقية التالية لهذه الإضافة نهائيًا.';
+$string['migratev1_decommissionrevokebutton'] = 'سحب الاعتماد';
+$string['migratev1_decommissionrevoked'] = 'تم سحب اعتماد إزالة البيانات القديمة من الإصدار 1.';
+$string['migratev1_decommissionscheduled'] = 'اعتُمدت الإزالة في {$a}. ستُنفَّذ في الترقية التالية لهذه الإضافة.';
+$string['migratev1_decommissionstale'] = 'اعتُمدت الإزالة في {$a}، لكن مجموعة أنشطة الإصدار 1 تغيّرت منذ ذلك الحين. لن يُنفَّذ الاعتماد؛ اسحبه واعتمد من جديد.';
 $string['migratev1_heading'] = 'هجرة أنشطة الإصدار 1';
+$string['migratev1_legacyleft'] = 'البنى القديمة من الإصدار 1 على هذا الموقع: {$a}';
 $string['migratev1_migratebutton'] = 'هجرة هذه الأنشطة';
 $string['migratev1_noissues'] = 'لا شيء';
 $string['migratev1_nonepending'] = 'لا توجد أنشطة من الإصدار 1 بانتظار الهجرة.';
 $string['migratev1_nonependingapproval'] = 'لا توجد أنشطة مهاجَرة بانتظار المراجعة.';
 $string['migratev1_notablespresent'] = 'لم يُعثر على جداول قديمة من الإصدار 1 في هذا الموقع. لا يوجد ما يُهاجَر.';
+$string['migratev1_notverified'] = 'لم يُتحقق منها بعد.';
 $string['migratev1_parseerrorcount'] = 'المقاطع التي تعذر تحليلها: {$a}';
 $string['migratev1_pendingheading'] = 'لم تُهاجَر بعد';
 $string['migratev1_queued'] = 'تمت جدولة مهمة الهجرة. ستُنفَّذ في دورة cron التالية، أو فوراً عبر admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'تغيّرت الهجرة منذ آخر تحقق منها. تحقق منها مجددًا قبل الاعتماد.';
+$string['migratev1_verified'] = 'تم التحقق من هجرة النشاط {$a}. راجع النتيجة أدناه.';
 $string['migratev1_verifiedclean'] = 'تم التحقق: البيانات المهاجَرة تطابق مصدر الإصدار 1 دون أي اختلاف.';
 $string['migratev1_verifieddiscrepancies'] = 'وجد التحقق اختلافات مقارنةً بمصدر الإصدار 1: {$a}';
+$string['migratev1_verifybutton'] = 'تحقّق';
 $string['migratev1_verifyfailed'] = 'تعذر التحقق من هذا النشاط: {$a}';
 $string['modulename'] = 'إملاء بالفيديو';
 $string['modulename_help'] = 'يتيح نشاط الإملاء بالفيديو للمتعلمين ملء الفراغات في ترجمات مصاحبة موقَّتة زمنياً أثناء مشاهدة فيديو أو الاستماع إليه.
@@ -429,6 +511,7 @@ $string['report_noattempts'] = 'لا توجد محاولات بعد.';
 $string['report_nogaps'] = 'النسخة التي جرت عليها هذه المحاولة لا تحتوي على فراغات.';
 $string['report_nomatchingattempts'] = 'لا توجد محاولة تطابق هذه المرشحات.';
 $string['report_noresponse'] = 'بلا إجابة';
+$string['report_noscope'] = 'لست عضوًا في أي مجموعة يُسمح لك برؤية محاولاتها في هذا النشاط، لذلك لا تُعرض أي محاولات.';
 $string['report_response'] = 'الإجابة';
 $string['report_result'] = 'النتيجة';
 $string['report_result_empty'] = 'فارغة';
@@ -449,17 +532,41 @@ $string['report_user'] = 'الشخص';
 $string['report_view'] = 'عرض';
 $string['reports'] = 'التقارير';
 $string['resetattempts'] = 'حذف كل محاولات المتعلمين وإجاباتهم';
+$string['restore_learnerdataskipped'] = 'سجلات المتعلمين التي لم تُستعَد: {$a->count}. {$a->reason}';
+$string['restore_reason_content'] = 'يخالف المحتوى قواعد المحتوى (الحدود أو الأوقات أو المواضع أو الخصومات أو التعابير النمطية).';
+$string['restore_reason_duplicatekey'] = 'يحتوي المحتوى على مفتاح مقطع أو مفتاح فراغ أو مستوى تلميح مكرر.';
+$string['restore_reason_extradraft'] = 'لا يمكن أن يكون للنشاط إلا مسودة واحدة.';
+$string['restore_reason_foreigngap'] = 'الفراغ المُجاب عنه لا ينتمي إلى نسخة المحاولة.';
+$string['restore_reason_inconsistentattempt'] = 'عدّادات المحاولة لا تطابق نسختها.';
+$string['restore_reason_media'] = 'لا تستوفي الوسائط قواعد الوسائط.';
+$string['restore_reason_notpublishable'] = 'النسخة معلَّمة على أنها منشورة لكن لا يمكن نشرها.';
+$string['restore_reason_regex'] = 'يستخدم المحتوى إجابات بتعابير نمطية لا يُسمح لك باستخدامها في هذا النشاط.';
+$string['restore_reason_structure'] = 'البيانات تالفة.';
+$string['restore_reason_unmappeduser'] = 'المتعلم غير مشمول في الاستعادة.';
+$string['restore_reason_unmappedversion'] = 'لم تُستعَد نسخة التمرين الخاصة بالمحاولة.';
+$string['restore_scalemissing'] = 'المقياس المستخدم لتقدير «{$a}» غير موجود في النسخة الاحتياطية. استُعيد النشاط دون تقدير؛ اختر نوع تقدير في إعداداته.';
+$string['restore_unpublished'] = 'استُعيد النشاط «{$a}» دون نسخة منشورة. سيراه المتعلمون بمجرد نشر نسخة.';
+$string['restore_versionrejected'] = 'لم تُستعَد النسخة {$a->version}. {$a->reason}';
 $string['solutionavailability'] = 'نص الحل للمتعلمين';
 $string['solutionavailability_aftersubmission'] = 'بعد إنهاء المحاولة';
 $string['solutionavailability_always'] = 'في أي وقت';
 $string['solutionavailability_help'] = 'متى يمكن للمتعلمين تنزيل النص الكامل مع إظهار حل كل فراغ.
 
 * أبداً — المعلمون وحدهم يمكنهم تنزيله.
-* بعد إنهاء المحاولة — يمكن للمتعلم تنزيله بعد أن ينهي محاولة في هذا النشاط.
+* بعد إنهاء المحاولة — يمكن للمتعلم تنزيله بعد أن ينهي محاولة على الإصدار الحالي من التمرين؛ انظر أيضًا «إتاحة الحل بعد».
 * في أي وقت — يمكن للمتعلم تنزيله قبل الإجابة أيضاً.
 
 يمكن للمعلمين تنزيله دائماً بصرف النظر عن هذا الإعداد.';
 $string['solutionavailability_never'] = 'أبداً';
+$string['solutionrelease'] = 'إتاحة الحل بعد';
+$string['solutionrelease_final'] = 'آخر محاولة مسموح بها';
+$string['solutionrelease_finished'] = 'أي محاولة منتهية';
+$string['solutionrelease_help'] = 'ينطبق عندما يُسمح للمتعلمين بالحصول على النص الكامل بعد محاولتهم.
+
+* أي محاولة منتهية — بمجرد أن ينهي المتعلم محاولة على الإصدار الحالي. يناسب التدريب: قراءة الحل ثم المحاولة مجددًا أمر مقصود.
+* آخر محاولة مسموح بها — فقط بعد أن يستنفد المتعلم كل المحاولات المسموح بها ولا تكون لديه محاولة جارية، فلا يمكن أن تليها محاولة أخرى. يناسب التقييم؛ ويتطلب عددًا محدودًا من المحاولات.
+
+لا تُتيح محاولة على إصدار سابق من التمرين حلَّ إصدار أحدث أبدًا.';
 $string['subplugintype_elangscript'] = 'معالج النصوص البرمجية';
 $string['subplugintype_elangscript_plural'] = 'معالجات النصوص البرمجية';
 $string['subtitleposition'] = 'عرض الترجمات المصاحبة';
@@ -494,6 +601,7 @@ $string['verify_missingattempt'] = 'المستخدم {$a}: كانت متوقعة
 $string['verify_missingcue'] = 'المقطع {$a}: المقطع المهاجَر مفقود.';
 $string['verify_missinggap'] = 'الفراغ {$a}: الفراغ المهاجَر مفقود.';
 $string['verify_missinghint'] = 'الفراغ {$a}: سمح الإصدار 1 بالمساعدة هنا، لكن لم تُهاجَر أي تلميحة.';
+$string['verify_nosource'] = 'صفوف المصدر من الإصدار 1 لهذا النشاط لم تعد موجودة، لذا لم يمكن مقارنة أي شيء.';
 $string['verify_orphancue'] = 'المقطع {$a}: لم يُعثر على مقطع مقابل في الإصدار 1.';
 $string['verify_orphangap'] = 'الفراغ {$a}: لم يُعثر على فراغ مقابل في الإصدار 1.';
 $string['verify_rangemismatch'] = 'الفراغ {$a}: مدى الأحرف لا يطابق مصدر الإصدار 1.';

@@ -18,6 +18,7 @@ namespace mod_elang;
 
 use database_manager;
 use mod_elang\fixtures\v1_legacy_schema;
+use mod_elang\local\migration\v1_lifecycle;
 use mod_elang\local\migration\v1_migrator;
 use xmldb_field;
 use xmldb_index;
@@ -62,6 +63,7 @@ final class upgrade_test extends \advanced_testcase {
         'subtitleposition', 'cuepausemode',
         'allowtranscriptdownload', 'solutionavailability',
         'migrationapproveduserid', 'migrationapprovedtime',
+        'v1state', 'v1digest', 'v1discrepancies', 'v1approveddigest',
     ];
 
     /**
@@ -127,6 +129,8 @@ final class upgrade_test extends \advanced_testcase {
         $this->assertSame('Test', $elang->name);
         $this->assertEmpty($elang->currentversionid);
         $this->assertTrue($DB->record_exists('elang_cues', ['id_elang' => 1]));
+        // The upgrade recorded its V1 provenance (#36).
+        $this->assertSame(v1_lifecycle::STATE_PENDING, $elang->v1state);
 
         // The one-way content migration runs on the really-upgraded schema.
         $report = (new v1_migrator())->migrate_activity(1);
@@ -134,6 +138,7 @@ final class upgrade_test extends \advanced_testcase {
 
         $elang = $DB->get_record('elang', ['id' => 1], '*', MUST_EXIST);
         $this->assertNotEmpty($elang->currentversionid);
+        $this->assertSame(v1_lifecycle::STATE_MIGRATED, $elang->v1state);
         $version = $DB->get_record('elang_version', ['id' => $elang->currentversionid], '*', MUST_EXIST);
         $this->assertSame('published', $version->status);
 
@@ -164,9 +169,11 @@ final class upgrade_test extends \advanced_testcase {
         }
 
         $elang = new xmldb_table('elang');
-        $index = new xmldb_index('currentversionid', XMLDB_INDEX_NOTUNIQUE, ['currentversionid']);
-        if ($dbman->index_exists($elang, $index)) {
-            $dbman->drop_index($elang, $index);
+        foreach (['currentversionid', 'v1state'] as $indexed) {
+            $index = new xmldb_index($indexed, XMLDB_INDEX_NOTUNIQUE, [$indexed]);
+            if ($dbman->index_exists($elang, $index)) {
+                $dbman->drop_index($elang, $index);
+            }
         }
         foreach (self::V2_ELANG_FIELDS as $fieldname) {
             $field = new xmldb_field($fieldname);

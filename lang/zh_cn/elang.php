@@ -51,6 +51,30 @@ $string['allowtranscriptdownload_help'] = '开启后，参与者可以把隐藏�
 
 默认为关闭。有权限的教学人员始终可以下载文字稿，与此设置无关。';
 $string['allowtranscriptdownload_label'] = '参与者可以下载练习纸';
+$string['attemptlimit'] = '允许的尝试次数';
+$string['attemptlimit_help'] = '每位参与者可以开始的尝试次数。每次开始的尝试都计算在内，包括放弃的尝试。成绩取已完成尝试中的最好成绩。
+
+不限次数适合练习。对于计分的活动，请限制尝试次数，并考虑只在最后一次尝试之后公开答案。';
+$string['attemptlimit_unlimited'] = '不限';
+$string['cli_decommission_aborted'] = '已中止，未记录任何内容。';
+$string['cli_decommission_blocked'] = '删除版本 1 旧数据被阻止：';
+$string['cli_decommission_checkonly'] = '仅检查，未记录任何内容。';
+$string['cli_decommission_confirm'] = '批准删除吗？届时本插件的下一次升级将不可逆地删除版本 1 旧数据。输入 "yes" 继续：';
+$string['cli_decommission_help'] = '删除 mod_elang 的版本 1 旧数据。
+
+此脚本只记录决定。表 elang_cues、elang_users、elang_help、elang_check
+和列 elang.options 由本插件的下一次升级删除，且仅在届时没有任何阻止
+因素时才会删除。
+
+Options:
+  --check    显示剩余内容和阻止删除的因素；不记录任何内容。
+  --approve  如果没有阻止因素，则记录批准。
+  --yes      不询问（与 --approve 一起使用）。
+  --revoke   撤回已记录的批准。
+  -h, --help 本帮助。';
+$string['cli_decommission_left'] = '本站点上的版本 1 旧结构：{$a}';
+$string['cli_decommission_noapproval'] = '没有已记录的批准。';
+$string['cli_decommission_orphans'] = '已不存在的活动的旧数据行（随其表一起删除）：{$a}';
 $string['completiondetail_completionfinishattempt'] = '完成一次尝试';
 $string['completionfinishattempt'] = '参与者必须完成一次尝试';
 $string['cuepausemode'] = '字幕结束时暂停';
@@ -64,6 +88,9 @@ $string['cuepausemode_help'] = '媒体是否在字幕结束处停下。
 前两种都不会在空格已全部填好的字幕处停下：那是已完成的工作，停在那里只会要求一次毫无作用的按键。这也意味着第二遍做练习时，只会在仍有缺漏的地方停下。';
 $string['cuepausemode_nostop'] = '从不停止';
 $string['cuepausemode_stop'] = '在每条未作答的字幕处停止';
+$string['decommission_blocker_pending'] = '尚未迁移的版本 1 活动：{$a->count} 个（ID：{$a->examples}）';
+$string['decommission_blocker_queued'] = '有一个版本 1 迁移任务正在排队或运行。';
+$string['decommission_blocker_unapproved'] = '尚未批准的已迁移活动：{$a->count} 个（ID：{$a->examples}）';
 $string['editcontent'] = '编辑内容';
 $string['editor_addcue'] = '添加片段';
 $string['editor_addgap'] = '用所选文字创建空格';
@@ -78,6 +105,7 @@ $string['editor_autosaved'] = '所有更改已保存。';
 $string['editor_autosaveerror'] = '自动保存失败，请用“保存”重试。';
 $string['editor_captureend'] = '按播放位置设置结束时间';
 $string['editor_capturestart'] = '按播放位置设置开始时间';
+$string['editor_createdraft'] = '新建草稿';
 $string['editor_cueactions'] = '片段操作';
 $string['editor_cuecount'] = '片段：{$a}';
 $string['editor_cuenotsaved'] = '未保存';
@@ -153,6 +181,7 @@ $string['editor_mediaurl'] = '媒体直链';
 $string['editor_nocues'] = '尚无片段。请添加一个，或导入字幕。';
 $string['editor_nocueselected'] = '请从列表中选择要编辑的片段。';
 $string['editor_nocuesmatch'] = '没有与此搜索匹配的片段。';
+$string['editor_nodraftnotice'] = '没有可编辑的草稿。新草稿以已发布版本的副本开始；在草稿发布之前，学习者看到的仍是已发布版本。';
 $string['editor_nogaps'] = '没有空格';
 $string['editor_nomedia'] = '无';
 $string['editor_nomedianotice'] = '请先在“媒体”选项卡中添加视频或音频文件。字幕按媒体计时，因此编辑器需要先有媒体，才能处理片段和空格。';
@@ -215,43 +244,73 @@ $string['elang:manage'] = '创建和编辑练习内容';
 $string['elang:useregex'] = '在接受的答案中使用正则表达式';
 $string['elang:view'] = '查看视频听写';
 $string['elang:viewreports'] = '查看参与者报表';
+$string['error_attemptlimitreached'] = '您已用完本活动允许的全部 {$a} 次尝试。';
 $string['error_attemptnotinprogress'] = '此次尝试已不在进行中。';
+$string['error_contentlimit'] = '内容超出限制（{$a->what}：最多 {$a->limit}）。';
 $string['error_couldnotobtainlock'] = '未能取得此操作的锁，请重试。';
 $string['error_draftrevisionmismatch'] = '此草稿在你载入之后已被更改。请重新载入后再试。';
 $string['error_duplicatecuekey'] = '两个片段共用键“{$a}”；每个片段都需要唯一的键。';
 $string['error_duplicategapkey'] = '同一片段中的两个空格共用键“{$a}”；每个空格都需要唯一的键。';
 $string['error_duplicatehintlevel'] = '某个空格在第 {$a} 级有两条提示；每一级必须唯一。';
+$string['error_foreigndraftarea'] = '该上传区域不属于你。请重新上传文件。';
 $string['error_gapnotinattemptversion'] = '此空格不属于本次尝试所对应的练习版本。';
 $string['error_importnocues'] = '无法从此内容中读出任何字幕。WebVTT 或 SubRip 文件在每条字幕上方都有一行时间，例如 00:00:01.000 --> 00:00:04.000。';
 $string['error_importnotutf8'] = '此文件不是有效的 UTF-8。很可能是用较旧的编码保存的——请用文本编辑器打开并另存为 UTF-8。';
 $string['error_importtoolarge'] = '该文件为 {$a->size}；导入最多接受 {$a->max}。一节课录像的字幕文件要小得多，因此这多半不是字幕文件。';
 $string['error_importtoomanycues'] = '该文件包含 {$a->count} 条字幕；导入最多接受 {$a->max} 条。';
+$string['error_invalidattemptlimit'] = '请从提供的尝试次数中选择一个。';
 $string['error_invalidcuepausemode'] = '请在给出的选项中选择字幕结束时的暂停方式。';
+$string['error_invalidcuetime'] = '片段时间必须是 0 到 24 小时之间的整数毫秒。';
 $string['error_invalidgradingalgorithm'] = '评分算法“{$a}”既不是 exact 也不是 wordrecognized。';
+$string['error_invalidhintlevel'] = '提示级别必须是 1 到 {$a} 之间的整数。';
 $string['error_invalidhinttype'] = '提示类型“{$a}”不属于允许的类型。';
 $string['error_invalidisregex'] = '变体的正则表达式标记必须为 0 或 1。';
+$string['error_invalidlinkurl'] = '空格链接必须是以 http:// 或 https:// 开头的完整地址。';
+$string['error_invalidmaxlength'] = '空格的最大答案长度必须在 0 到 {$a} 个字符之间。';
+$string['error_invalidmediaduration'] = '媒体时长必须在 0 到 86400 秒之间。';
+$string['error_invalidmediafile'] = '上传的文件不是本活动能够播放的音频或视频文件。';
 $string['error_invalidmediakind'] = '所选媒体类型不是 file、url 或 provider。';
+$string['error_invalidmediamime'] = '媒体类型必须是音频或视频类型，例如 video/mp4。';
 $string['error_invalidpenalty'] = '提示扣分必须在 0 和 1 之间。';
+$string['error_invalidposterfile'] = '海报必须是 JPEG、PNG、GIF 或 WebP 图像。';
 $string['error_invalidproviderref'] = '“{$a}”不是此提供方可识别的视频 ID 或链接。';
 $string['error_invalidregexpattern'] = '“{$a}”不是有效的正则表达式。';
 $string['error_invalidsolutionavailability'] = '请在给出的选项中选择参与者何时可以看到带答案的文字稿。';
+$string['error_invalidsolutionrelease'] = '请从提供的公开选项中选择一个。';
 $string['error_invalidsourceurl'] = '请输入以 http:// 或 https:// 开头的完整地址，或 YouTube、Vimeo 链接。';
 $string['error_invalidsubtitleposition'] = '请在给出的选项中选择字幕的显示位置。';
+$string['error_invalidtext'] = '内容包含空键或不是有效 UTF-8 的文本。';
 $string['error_invalidv1cuejson'] = '无法处理版本 1 的此片段。';
+$string['error_mediacombination'] = '已保存的媒体混用了不同媒体类型的设置。';
+$string['error_mediafiletoolarge'] = '文件超过了允许的大小 {$a}。';
 $string['error_negativegapoffset'] = '空格的位置和长度不能为负数。';
 $string['error_noaccesstoattempt'] = '你无权访问此次尝试。';
 $string['error_nomorehints'] = '此空格没有更多提示了。';
 $string['error_nopublishedversion'] = '此练习尚无已发布的内容。';
+$string['error_postrequired'] = '此操作只能通过页面上相应的按钮执行。';
+$string['error_regextoocostly'] = '检查正则表达式 \'{$a}\' 可能耗时过长。请简化它，例如避免 (a+)+ 这样的嵌套重复。';
 $string['error_responsetoolong'] = '你的答案太长了。此空格最多 {$a} 个字符。';
 $string['error_solutionnotavailable'] = '在此活动中，你无法查看带答案的文字稿。';
+$string['error_solutionreleasenolimit'] = '只有在尝试次数受限时，答案才能等到最后一次尝试之后公开。';
 $string['error_staleattemptstate'] = '你看到的这次尝试已不是最新状态。请重新载入当前状态后再试。';
+$string['error_toomanymediafiles'] = '一个版本只能包含一个媒体文件和一张海报图像。';
 $string['error_transcriptnotavailable'] = '此活动没有可下载的文字稿。';
 $string['error_unknowngaprule'] = '未知的空格规则类型“{$a}”。';
 $string['error_unknownmediaprovider'] = '“{$a}”不属于受支持的媒体提供方。';
+$string['error_v1alreadyapproved'] = '活动 {$a} 的迁移已经批准。';
+$string['error_v1decommissionblocked'] = '删除版本 1 旧数据被阻止：{$a}';
+$string['error_v1findingsnotaccepted'] = '验证发现了 {$a} 处差异。只有在明确将其作为例外接受后才能批准。';
+$string['error_v1lifecyclebusy'] = '版本 1 迁移的另一个步骤正在运行。请稍后再试。';
+$string['error_v1nolegacydata'] = '本站点已没有版本 1 的旧数据。';
+$string['error_v1notmigrated'] = '活动 {$a} 不是已迁移的版本 1 活动。';
+$string['error_v1stalereview'] = '活动 {$a} 的迁移在验证后已更改，或从未验证过。请重新验证，并在批准前查看新结果。';
 $string['error_versionnotadraft'] = '只有处于草稿状态的版本才能编辑。';
 $string['error_versionnotfound'] = '此练习版本已不存在。';
 $string['error_versionnotpublishable'] = '此版本无法发布：{$a}';
-$string['export_audienceaftersubmission'] = '参与者完成一次尝试后可以下载';
+$string['event_v1decommissionapproved'] = '删除版本 1 旧数据已批准';
+$string['event_v1migrationapproved'] = '版本 1 迁移已批准';
+$string['export_audienceafterlastattempt'] = '参与者用完所有尝试后即可下载';
+$string['export_audienceaftersubmission'] = '参与者在当前版本上完成一次尝试后即可下载';
 $string['export_audiencealways'] = '参与者随时可以下载';
 $string['export_audiencestaff'] = '仅限有权限的教学人员，不向参与者提供';
 $string['export_docx'] = '下载为 Word（DOCX）';
@@ -272,6 +331,7 @@ $string['exporttranscript'] = '导出文字稿';
 $string['filearea_media'] = '媒体';
 $string['filearea_poster'] = '封面图';
 $string['gradingheading'] = '答案评分';
+$string['gradingriskwarning'] = '如果参与者在仍有尝试机会时就能获得答案，由于成绩取已完成尝试中的最好成绩，他们可以借助手头的答案提高成绩。对于计分的活动，请限制尝试次数，并只在最后一次允许的尝试之后公开答案；对于练习，这是预期用法。';
 $string['import_badtiming'] = '无法读取时间行：{$a}';
 $string['import_emptytranscript'] = '已跳过一个没有文字的片段。';
 $string['import_warnlinetoolong'] = '已跳过第 {$a->block} 块：其中有一行超过 {$a->max} 个字符，这不是字幕行。';
@@ -281,6 +341,16 @@ $string['jarothresholdrange'] = '阈值必须在 0 和 1 之间。';
 $string['language'] = '内容语言';
 $string['language_help'] = '选择练习内容的语言。它决定答案如何比对，包括大小写处理和音译。若不需要按语言处理，请选择“通用（未指定）”。新的内容版本以此设置为起点。';
 $string['language_none'] = '通用（未指定）';
+$string['limitname_answers'] = '每个空格的可接受答案';
+$string['limitname_characters'] = '字符';
+$string['limitname_contentchars'] = '整个版本中的文本字符';
+$string['limitname_cues'] = '片段';
+$string['limitname_gaps'] = '空格';
+$string['limitname_gapspercue'] = '每个片段的空格';
+$string['limitname_hints'] = '每个空格的提示';
+$string['limitname_regexanswers'] = '整个版本中的正则表达式答案';
+$string['limitname_totalanswers'] = '整个版本中的可接受答案';
+$string['limitname_totalhints'] = '整个版本中的提示';
 $string['media_cuenote'] = '更换媒体时，已有的字幕和空格会保留。它们的时间不会自动调整，请随后在编辑器中检查。';
 $string['media_current'] = '当前媒体';
 $string['media_heading'] = '媒体';
@@ -296,6 +366,8 @@ $string['media_sourceurl_help'] = '粘贴视频地址，而不是上传文件—
 提供方的视频在提供方自己的框架内播放，而该框架不会报告播放时间。因此这类练习始终把字幕显示在媒体下方，且不会在字幕结束处停下。
 
 **数据流向何处。** YouTube 或 Vimeo 的框架会把每位参与者的浏览器连到该公司，该公司由此获得参与者的 IP 地址和设备信息。默认情况下，练习会先征求同意。如果你所在机构自建媒体服务器（Opencast、Panopto、Kaltura 或类似系统），请改为粘贴其中文件的直接地址：它会被当作普通媒体网址处理，保留你选择的字幕位置和暂停设置，且不涉及第三方。';
+$string['migratev1_acceptfindings'] = '我已查看这 {$a} 处差异，并将其作为例外接受。';
+$string['migratev1_activityheading'] = '活动 {$a}';
 $string['migratev1_approvalheading'] = '已迁移，待核查';
 $string['migratev1_approvebutton'] = '批准此次迁移';
 $string['migratev1_approved'] = '视频听写 {$a} 已标记为已批准。';
@@ -305,25 +377,35 @@ $string['migratev1_colcues'] = '片段';
 $string['migratev1_colgaps'] = '空格';
 $string['migratev1_colissues'] = '问题';
 $string['migratev1_collearners'] = '参与者';
-$string['migratev1_confirmdecommission'] = '此操作将不可撤销地删除版本 1 的旧数据表和 elang.options 列。无法撤销。是否继续？';
+$string['migratev1_confirmdecommission'] = '批准删除版本 1 旧表和 elang.options 吗？本插件的下一次升级将不可逆地删除它们；在此之前可以撤回批准。随其表一起删除的、已不存在的活动的旧数据行：{$a}。';
 $string['migratev1_confirmmigrate'] = '此操作会排入一个后台任务，为上面列出的每个活动写入版本 2 的数据。版本 1 的数据表和 elang.options 保持不变。是否继续？';
-$string['migratev1_decommissionblocked'] = '删除仍被阻止，请查看下面的列表。';
-$string['migratev1_decommissionblockedintro'] = '在满足以下条件之前，删除被阻止：';
-$string['migratev1_decommissionbutton'] = '删除版本 1 的旧数据';
-$string['migratev1_decommissioned'] = '版本 1 的旧数据已删除。';
-$string['migratev1_decommissionheading'] = '停用版本 1 的数据';
-$string['migratev1_decommissionready'] = '版本 1 的所有活动都已迁移并获批准。现在可以删除旧数据表和 elang.options。此操作无法撤销。';
+$string['migratev1_decommissionapproved'] = '已批准删除版本 1 旧数据。将由本插件的下一次升级执行。';
+$string['migratev1_decommissionblocked'] = '删除版本 1 旧数据仍被阻止；请参阅下方列表。';
+$string['migratev1_decommissionblockedintro'] = '在满足以下条件之前，删除版本 1 旧数据被阻止：';
+$string['migratev1_decommissionbutton'] = '批准删除版本 1 旧数据';
+$string['migratev1_decommissioned'] = '版本 1 旧数据已于 {$a} 删除。';
+$string['migratev1_decommissionheading'] = '删除版本 1 旧数据';
+$string['migratev1_decommissionready'] = '所有版本 1 活动均已迁移并批准。您可以批准删除版本 1 旧表和 elang.options；本插件的下一次升级将不可逆地执行删除。';
+$string['migratev1_decommissionrevokebutton'] = '撤回批准';
+$string['migratev1_decommissionrevoked'] = '删除版本 1 旧数据的批准已撤回。';
+$string['migratev1_decommissionscheduled'] = '已于 {$a} 批准删除。将由本插件的下一次升级执行。';
+$string['migratev1_decommissionstale'] = '已于 {$a} 批准删除，但此后版本 1 活动的集合发生了变化。该批准不会执行；请撤回后重新批准。';
 $string['migratev1_heading'] = '迁移版本 1 的活动';
+$string['migratev1_legacyleft'] = '本站点上的版本 1 旧结构：{$a}';
 $string['migratev1_migratebutton'] = '迁移这些活动';
 $string['migratev1_noissues'] = '无';
 $string['migratev1_nonepending'] = '没有等待迁移的版本 1 活动。';
 $string['migratev1_nonependingapproval'] = '没有等待核查的已迁移活动。';
 $string['migratev1_notablespresent'] = '在本站点未找到版本 1 的旧数据表，没有需要迁移的内容。';
+$string['migratev1_notverified'] = '尚未验证。';
 $string['migratev1_parseerrorcount'] = '无法处理的片段：{$a}';
 $string['migratev1_pendingheading'] = '尚未迁移';
 $string['migratev1_queued'] = '迁移任务已排入队列。它会在下一次 cron 运行时执行，或通过 admin/cli/adhoc_task.php --execute 立即执行。';
+$string['migratev1_reviewstale'] = '迁移在上次验证后已更改。请在批准前重新验证。';
+$string['migratev1_verified'] = '活动 {$a} 的迁移已验证。请查看下方结果。';
 $string['migratev1_verifiedclean'] = '已核查：迁移后的数据与版本 1 的原始数据完全一致，没有差异。';
 $string['migratev1_verifieddiscrepancies'] = '核查发现与版本 1 原始数据存在差异：{$a}';
+$string['migratev1_verifybutton'] = '验证';
 $string['migratev1_verifyfailed'] = '无法核查此活动：{$a}';
 $string['modulename'] = '视频听写';
 $string['modulename_help'] = '视频听写活动让参与者一边观看或收听视频，一边填写带时间码字幕中的空格。
@@ -436,6 +518,7 @@ $string['report_noattempts'] = '还没有尝试。';
 $string['report_nogaps'] = '本次尝试所用的版本没有空格。';
 $string['report_nomatchingattempts'] = '没有符合这些筛选条件的尝试。';
 $string['report_noresponse'] = '未作答';
+$string['report_noscope'] = '你不属于此活动中任何你有权查看其尝试的小组，因此不显示任何尝试。';
 $string['report_response'] = '答案';
 $string['report_result'] = '结果';
 $string['report_result_empty'] = '留空';
@@ -456,17 +539,41 @@ $string['report_user'] = '参与者';
 $string['report_view'] = '查看';
 $string['reports'] = '报表';
 $string['resetattempts'] = '删除所有参与者的尝试和答案';
+$string['restore_learnerdataskipped'] = '未恢复的学习者记录：{$a->count}。{$a->reason}';
+$string['restore_reason_content'] = '内容违反了内容规则（限制、时间、位置、扣分或正则表达式）。';
+$string['restore_reason_duplicatekey'] = '内容包含重复的片段键、空格键或提示级别。';
+$string['restore_reason_extradraft'] = '一个活动只能有一个草稿。';
+$string['restore_reason_foreigngap'] = '所作答的空格不属于该次尝试的版本。';
+$string['restore_reason_inconsistentattempt'] = '该次尝试的计数与其版本不符。';
+$string['restore_reason_media'] = '媒体不符合媒体规则。';
+$string['restore_reason_notpublishable'] = '该版本被标记为已发布，但无法发布。';
+$string['restore_reason_regex'] = '内容使用了正则表达式答案，而您无权在本活动中使用正则表达式。';
+$string['restore_reason_structure'] = '数据格式有误。';
+$string['restore_reason_unmappeduser'] = '该学习者不在恢复范围内。';
+$string['restore_reason_unmappedversion'] = '该次尝试所属的练习版本未被恢复。';
+$string['restore_scalemissing'] = '用于评分“{$a}”的等级量表不在备份中。活动已在无评分的情况下恢复；请在其设置中选择评分类型。';
+$string['restore_unpublished'] = '活动“{$a}”已在没有已发布版本的情况下恢复。一旦有版本发布，学习者即可看到它。';
+$string['restore_versionrejected'] = '版本 {$a->version} 未被恢复。{$a->reason}';
 $string['solutionavailability'] = '面向参与者的带答案文字稿';
 $string['solutionavailability_aftersubmission'] = '结束本次尝试之后';
 $string['solutionavailability_always'] = '随时';
 $string['solutionavailability_help'] = '参与者何时可以下载显示每个空格答案的完整文字稿。
 
 * 从不 —— 只有教师可以下载。
-* 结束本次尝试之后 —— 参与者在此活动中完成一次尝试后即可下载。
+* 结束本次尝试之后 —— 参与者在练习的当前版本上完成一次尝试后即可下载；另请参阅“公开答案的时机”。
 * 随时 —— 参与者在作答之前也可以下载。
 
 有权限的教学人员始终可以下载，与此设置无关。';
 $string['solutionavailability_never'] = '从不';
+$string['solutionrelease'] = '公开答案的时机';
+$string['solutionrelease_final'] = '最后一次允许的尝试之后';
+$string['solutionrelease_finished'] = '任一已完成的尝试之后';
+$string['solutionrelease_help'] = '适用于参与者在尝试之后可以获得完整文本的情况。
+
+* 任一已完成的尝试之后 — 参与者在当前版本上完成一次尝试后立即公开。适合练习：阅读答案后再次尝试是预期用法。
+* 最后一次允许的尝试之后 — 仅当参与者已用完所有允许的尝试且没有进行中的尝试时公开，因此之后不会再有尝试。适合计分；需要限制尝试次数。
+
+在练习的旧版本上进行的尝试绝不会公开较新版本的答案。';
 $string['subplugintype_elangscript'] = '文字系统处理器';
 $string['subplugintype_elangscript_plural'] = '文字系统处理器';
 $string['subtitleposition'] = '字幕显示方式';
@@ -501,6 +608,7 @@ $string['verify_missingattempt'] = '用户 {$a}：预期有已迁移的尝试，
 $string['verify_missingcue'] = '片段 {$a}：缺少已迁移的片段。';
 $string['verify_missinggap'] = '空格 {$a}：缺少已迁移的空格。';
 $string['verify_missinghint'] = '空格 {$a}：版本 1 在此允许提示，但没有迁移任何提示。';
+$string['verify_nosource'] = '此活动的版本 1 源数据行已不存在，因此无法进行比较。';
 $string['verify_orphancue'] = '片段 {$a}：未找到对应的版本 1 片段。';
 $string['verify_orphangap'] = '空格 {$a}：未找到对应的版本 1 空格。';
 $string['verify_rangemismatch'] = '空格 {$a}：字符范围与版本 1 的原始数据不一致。';

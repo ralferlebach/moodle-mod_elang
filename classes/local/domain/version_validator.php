@@ -25,10 +25,10 @@ use mod_elang\local\grading\answer_evaluator;
  * would break the player or grading — a gap pointing outside its transcript,
  * an empty solution, hint levels the reveal API could never step through — is
  * rejected with a list of problems rather than silently shipped. It is a
- * read-only inspection: it never changes any content. V1 migration deliberately
- * does not run it (imperfect legacy data is migrated as-is and reported through
- * v1_verifier instead), which is why version_manager::publish() only validates
- * when asked to.
+ * read-only inspection: it never changes any content. Every publish runs it —
+ * the authoring web service, the version-1 migration and test fixtures alike
+ * (version_manager::publish() has no way around it) — together with the
+ * storable invariants of content_validator and the media_policy.
  *
  * @package    mod_elang
  * @copyright  2026 Ralf Erlebach

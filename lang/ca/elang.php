@@ -49,6 +49,30 @@ $string['allowtranscriptdownload_help'] = 'Quan està activat, els participants 
 
 Per defecte està desactivat. El personal docent amb permís pot baixar la transcripció sempre, sigui quin sigui aquest paràmetre.';
 $string['allowtranscriptdownload_label'] = 'Els participants poden baixar el full de treball';
+$string['attemptlimit'] = 'Intents permesos';
+$string['attemptlimit_help'] = 'Quants intents pot començar cada participant. Compta cada intent començat, també un d\'abandonat. La qualificació és el millor intent acabat.
+
+Il·limitat és adequat per practicar. En una activitat qualificada, limiteu els intents i considereu alliberar la solució només després de l\'últim.';
+$string['attemptlimit_unlimited'] = 'Il·limitat';
+$string['cli_decommission_aborted'] = 'Cancel·lat, no s\'ha registrat res.';
+$string['cli_decommission_blocked'] = 'L\'eliminació de les dades antigues de la versió 1 està bloquejada:';
+$string['cli_decommission_checkonly'] = 'Només comprovació, no s\'ha registrat res.';
+$string['cli_decommission_confirm'] = 'Voleu aprovar l\'eliminació? La propera actualització d\'aquest connector eliminarà aleshores les dades antigues de la versió 1 de manera irreversible. Escriviu "yes" per continuar:';
+$string['cli_decommission_help'] = 'Elimina les dades antigues de la versió 1 de mod_elang.
+
+Aquest script només registra la decisió. Les taules elang_cues, elang_users,
+elang_help, elang_check i la columna elang.options les elimina la propera
+actualització d\'aquest connector, i només si aleshores res no ho bloqueja.
+
+Options:
+  --check    Mostra què queda i què bloqueja l\'eliminació; no registra res.
+  --approve  Registra l\'aprovació si res no ho bloqueja.
+  --yes      No ho preguntis (amb --approve).
+  --revoke   Retira una aprovació registrada.
+  -h, --help Aquesta ajuda.';
+$string['cli_decommission_left'] = 'Estructures antigues de la versió 1 en aquest lloc: {$a}';
+$string['cli_decommission_noapproval'] = 'No hi havia cap aprovació registrada.';
+$string['cli_decommission_orphans'] = 'Files antigues d\'activitats que ja no existeixen (s\'eliminen amb les seves taules): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Acabar un intent';
 $string['completionfinishattempt'] = 'El participant ha d\'acabar un intent';
 $string['cuepausemode'] = 'Pausa al final del subtítol';
@@ -62,6 +86,9 @@ $string['cuepausemode_help'] = 'Si el mitjà s\'atura al final d\'un subtítol.
 Cap dels dos primers no s\'atura en un subtítol amb tots els buits omplerts: això és feina acabada, i aturar-s\'hi demanaria una pulsació de tecla sense cap efecte. Això vol dir també que una segona passada per l\'exercici només s\'atura on encara falta alguna cosa.';
 $string['cuepausemode_nostop'] = 'No aturar mai';
 $string['cuepausemode_stop'] = 'Aturar-se a cada subtítol sense resposta';
+$string['decommission_blocker_pending'] = '{$a->count} activitat/s de la versió 1 encara no migrada/es (identificadors: {$a->examples})';
+$string['decommission_blocker_queued'] = 'Hi ha una tasca de migració de la versió 1 a la cua o en execució.';
+$string['decommission_blocker_unapproved'] = '{$a->count} activitat/s migrada/es encara no aprovada/es (identificadors: {$a->examples})';
 $string['editcontent'] = 'Edita el contingut';
 $string['editor_addcue'] = 'Afegeix un segment';
 $string['editor_addgap'] = 'Crea un buit a partir de la selecció';
@@ -76,6 +103,7 @@ $string['editor_autosaved'] = 'S\'han desat tots els canvis.';
 $string['editor_autosaveerror'] = 'El desament automàtic ha fallat: fes servir «Desa» per tornar-ho a provar.';
 $string['editor_captureend'] = 'Fixa el final des de la reproducció';
 $string['editor_capturestart'] = 'Fixa l\'inici des de la reproducció';
+$string['editor_createdraft'] = 'Crea un esborrany nou';
 $string['editor_cueactions'] = 'Accions del segment';
 $string['editor_cuecount'] = 'Segments: {$a}';
 $string['editor_cuenotsaved'] = 'Sense desar';
@@ -151,6 +179,7 @@ $string['editor_mediaurl'] = 'Adreça directa del mitjà';
 $string['editor_nocues'] = 'Encara no hi ha segments. Afegeix-ne un o importa subtítols.';
 $string['editor_nocueselected'] = 'Tria un segment de la llista per editar-lo.';
 $string['editor_nocuesmatch'] = 'Cap segment no coincideix amb aquesta cerca.';
+$string['editor_nodraftnotice'] = 'No hi ha cap esborrany per editar. Un esborrany nou comença com a còpia de la versió publicada; l\'alumnat continua veient la versió publicada fins que es publica l\'esborrany.';
 $string['editor_nogaps'] = 'Sense buits';
 $string['editor_nomedia'] = 'cap';
 $string['editor_nomedianotice'] = 'Afegeix primer el fitxer de vídeo o d\'àudio a la pestanya Mitjans. Els subtítols se sincronitzen amb el mitjà, de manera que l\'editor el necessita abans no puguis treballar amb segments i buits.';
@@ -213,43 +242,73 @@ $string['elang:manage'] = 'Crear i editar el contingut dels exercicis';
 $string['elang:useregex'] = 'Fer servir expressions regulars a les respostes acceptades';
 $string['elang:view'] = 'Veure un dictat en vídeo';
 $string['elang:viewreports'] = 'Veure els informes dels participants';
+$string['error_attemptlimitreached'] = 'Heu esgotat els {$a} intents permesos en aquesta activitat.';
 $string['error_attemptnotinprogress'] = 'Aquest intent ja no està en curs.';
+$string['error_contentlimit'] = 'El contingut supera un límit ({$a->what}: com a màxim {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'No s\'ha pogut obtenir un bloqueig per a aquesta operació. Torna-ho a provar.';
 $string['error_draftrevisionmismatch'] = 'Aquest esborrany ha canviat des que el vas carregar. Torna\'l a carregar i prova-ho de nou.';
 $string['error_duplicatecuekey'] = 'Dos segments comparteixen la clau «{$a}»; cada segment necessita una clau única.';
 $string['error_duplicategapkey'] = 'Dos buits del mateix segment comparteixen la clau «{$a}»; cada buit necessita una clau única.';
 $string['error_duplicatehintlevel'] = 'Un buit té dues pistes al nivell {$a}; cada nivell ha de ser únic.';
+$string['error_foreigndraftarea'] = 'L\'àrea de pujada no és vostra. Torneu a pujar el fitxer.';
 $string['error_gapnotinattemptversion'] = 'Aquest buit no pertany a la versió de l\'exercici d\'aquest intent.';
 $string['error_importnocues'] = 'No s\'ha pogut llegir cap subtítol d\'aquest contingut. Un fitxer WebVTT o SubRip té una línia de temps com ara 00:00:01.000 --> 00:00:04.000 damunt de cada subtítol.';
 $string['error_importnotutf8'] = 'Aquest fitxer no és UTF-8 vàlid. Probablement es va desar amb una codificació antiga: obre\'l en un editor de text i desa\'l de nou com a UTF-8.';
 $string['error_importtoolarge'] = 'Aquest fitxer ocupa {$a->size}; la importació accepta com a màxim {$a->max}. Un fitxer de subtítols de l\'enregistrament d\'una classe és molt més petit, de manera que és poc probable que ho sigui.';
 $string['error_importtoomanycues'] = 'Aquest fitxer conté {$a->count} subtítols; la importació n\'accepta com a màxim {$a->max}.';
+$string['error_invalidattemptlimit'] = 'Trieu un dels nombres d\'intents oferts.';
 $string['error_invalidcuepausemode'] = 'Tria una de les opcions ofertes per a la pausa al final del subtítol.';
+$string['error_invalidcuetime'] = 'Els temps dels segments han de ser mil·lisegons enters entre 0 i 24 hores.';
 $string['error_invalidgradingalgorithm'] = 'L\'algorisme d\'avaluació «{$a}» no és ni exact ni wordrecognized.';
+$string['error_invalidhintlevel'] = 'Els nivells de pista han de ser nombres enters de l\'1 al {$a}.';
 $string['error_invalidhinttype'] = 'El tipus de pista «{$a}» no és cap dels tipus permesos.';
 $string['error_invalidisregex'] = 'El marcador d\'expressió regular d\'una variant ha de ser 0 o 1.';
+$string['error_invalidlinkurl'] = 'L\'enllaç d\'un buit ha de ser una adreça completa que comenci per http:// o https://.';
+$string['error_invalidmaxlength'] = 'La llargada màxima de resposta d\'un buit ha d\'estar entre 0 i {$a} caràcters.';
+$string['error_invalidmediaduration'] = 'La durada del mitjà ha d\'estar entre 0 i 86400 segons.';
+$string['error_invalidmediafile'] = 'El fitxer pujat no és un fitxer d\'àudio o de vídeo que aquesta activitat pugui reproduir.';
 $string['error_invalidmediakind'] = 'El tipus de mitjà triat no és file, url ni provider.';
+$string['error_invalidmediamime'] = 'El tipus de mitjà ha de ser un tipus d\'àudio o de vídeo, com ara video/mp4.';
 $string['error_invalidpenalty'] = 'La penalització d\'una pista ha d\'estar entre 0 i 1.';
+$string['error_invalidposterfile'] = 'El cartell ha de ser una imatge JPEG, PNG, GIF o WebP.';
 $string['error_invalidproviderref'] = '«{$a}» no és cap identificador ni enllaç de vídeo reconegut per a aquest proveïdor.';
 $string['error_invalidregexpattern'] = '«{$a}» no és una expressió regular vàlida.';
 $string['error_invalidsolutionavailability'] = 'Tria una de les opcions ofertes per determinar quan poden veure els participants la transcripció amb les solucions.';
+$string['error_invalidsolutionrelease'] = 'Trieu una de les opcions d\'alliberament ofertes.';
 $string['error_invalidsourceurl'] = 'Introdueix una adreça completa que comenci per http:// o https://, o bé un enllaç de YouTube o Vimeo.';
 $string['error_invalidsubtitleposition'] = 'Tria una de les opcions ofertes per a la ubicació dels subtítols.';
+$string['error_invalidtext'] = 'El contingut conté una clau buida o un text que no és UTF-8 vàlid.';
 $string['error_invalidv1cuejson'] = 'No s\'ha pogut processar aquest segment de la versió 1.';
+$string['error_mediacombination'] = 'El mitjà desat barreja paràmetres de tipus de mitjà diferents.';
+$string['error_mediafiletoolarge'] = 'El fitxer supera la mida permesa de {$a}.';
 $string['error_negativegapoffset'] = 'La posició i la longitud d\'un buit no poden ser negatives.';
 $string['error_noaccesstoattempt'] = 'No tens accés a aquest intent.';
 $string['error_nomorehints'] = 'No hi ha més pistes per a aquest buit.';
 $string['error_nopublishedversion'] = 'Aquest exercici encara no té contingut publicat.';
+$string['error_postrequired'] = 'Aquesta acció només es pot fer amb el seu botó de la pàgina.';
+$string['error_regextoocostly'] = 'Comprovar l\'expressió regular \'{$a}\' podria trigar massa. Simplifica-la, per exemple evitant repeticions imbricades com (a+)+.';
 $string['error_responsetoolong'] = 'La teva resposta és massa llarga. El màxim per a aquest buit és de {$a} caràcters.';
 $string['error_solutionnotavailable'] = 'La transcripció amb les solucions no està disponible per a tu en aquesta activitat.';
+$string['error_solutionreleasenolimit'] = 'La solució només pot esperar l\'últim intent si el nombre d\'intents és limitat.';
 $string['error_staleattemptstate'] = 'La teva vista d\'aquest intent no està actualitzada. Torna a carregar l\'estat actual i prova-ho de nou.';
+$string['error_toomanymediafiles'] = 'Una versió només pot contenir un fitxer multimèdia i una imatge de cartell.';
 $string['error_transcriptnotavailable'] = 'En aquesta activitat no hi ha cap transcripció per baixar.';
 $string['error_unknowngaprule'] = 'Tipus de regla de buits desconegut «{$a}».';
 $string['error_unknownmediaprovider'] = '«{$a}» no és cap dels proveïdors de mitjans admesos.';
+$string['error_v1alreadyapproved'] = 'La migració de l\'activitat {$a} ja s\'ha aprovat.';
+$string['error_v1decommissionblocked'] = 'L\'eliminació de les dades antigues de la versió 1 està bloquejada: {$a}';
+$string['error_v1findingsnotaccepted'] = 'La verificació ha trobat {$a} diferència/es. Aproveu-la només després d\'acceptar-les explícitament com a excepció.';
+$string['error_v1lifecyclebusy'] = 'Ara mateix s\'està executant un altre pas de la migració de la versió 1. Torneu-ho a provar d\'aquí a un moment.';
+$string['error_v1nolegacydata'] = 'En aquest lloc ja no queden dades antigues de la versió 1.';
+$string['error_v1notmigrated'] = 'L\'activitat {$a} no és una activitat migrada de la versió 1.';
+$string['error_v1stalereview'] = 'La migració de l\'activitat {$a} ha canviat des que es va verificar, o no s\'ha verificat mai. Torneu-la a verificar i reviseu el resultat nou abans d\'aprovar-la.';
 $string['error_versionnotadraft'] = 'Només es pot editar una versió en estat d\'esborrany.';
 $string['error_versionnotfound'] = 'Aquesta versió de l\'exercici ja no existeix.';
 $string['error_versionnotpublishable'] = 'Aquesta versió no es pot publicar: {$a}';
-$string['export_audienceaftersubmission'] = 'Els participants la poden baixar un cop hagin acabat un intent';
+$string['event_v1decommissionapproved'] = 'Eliminació de les dades antigues de la versió 1 aprovada';
+$string['event_v1migrationapproved'] = 'Migració de la versió 1 aprovada';
+$string['export_audienceafterlastattempt'] = 'Els participants la poden baixar un cop hagin esgotat tots els seus intents';
+$string['export_audienceaftersubmission'] = 'Els participants la poden baixar un cop hagin acabat un intent de la versió actual';
 $string['export_audiencealways'] = 'Els participants la poden baixar en qualsevol moment';
 $string['export_audiencestaff'] = 'Només personal docent amb permís: no s\'ofereix als participants';
 $string['export_docx'] = 'Baixa com a Word (DOCX)';
@@ -270,6 +329,7 @@ $string['exporttranscript'] = 'Exporta la transcripció';
 $string['filearea_media'] = 'Mitjans';
 $string['filearea_poster'] = 'Imatge de portada';
 $string['gradingheading'] = 'Avaluació de les respostes';
+$string['gradingriskwarning'] = 'Si els participants poden obtenir la solució mentre encara queden intents, poden millorar la qualificació amb la solució a la mà, perquè la qualificació és el millor intent acabat. En una activitat qualificada, limiteu els intents i allibereu la solució només després de l\'últim intent permès; per practicar, això és intencionat.';
 $string['import_badtiming'] = 'No s\'ha pogut llegir la línia de temps: {$a}';
 $string['import_emptytranscript'] = 'S\'ha omès un segment sense text.';
 $string['import_warnlinetoolong'] = 'S\'ha omès el bloc {$a->block}: conté una línia de més de {$a->max} caràcters, cosa que no és una línia de subtítol.';
@@ -279,6 +339,16 @@ $string['jarothresholdrange'] = 'El llindar ha d\'estar entre 0 i 1.';
 $string['language'] = 'Llengua del contingut';
 $string['language_help'] = 'Tria la llengua del contingut de l\'exercici. Determina com es comparen les respostes, incloent-hi les majúscules i la transliteració. Tria «Genèrica (sense especificar)» si no s\'ha d\'aplicar cap tractament propi d\'una llengua. Les noves versions de contingut parteixen d\'aquest paràmetre.';
 $string['language_none'] = 'Genèrica (sense especificar)';
+$string['limitname_answers'] = 'respostes acceptades per buit';
+$string['limitname_characters'] = 'caràcters';
+$string['limitname_contentchars'] = 'caràcters de text a tota la versió';
+$string['limitname_cues'] = 'segments';
+$string['limitname_gaps'] = 'buits';
+$string['limitname_gapspercue'] = 'buits per segment';
+$string['limitname_hints'] = 'pistes per buit';
+$string['limitname_regexanswers'] = 'respostes amb expressió regular a tota la versió';
+$string['limitname_totalanswers'] = 'respostes acceptades a tota la versió';
+$string['limitname_totalhints'] = 'pistes a tota la versió';
 $string['media_cuenote'] = 'Els subtítols i els buits existents es mantenen quan canvies de mitjà. Els seus temps no s\'ajusten, de manera que revisa\'ls després a l\'editor.';
 $string['media_current'] = 'Mitjà actual';
 $string['media_heading'] = 'Mitjans';
@@ -294,6 +364,8 @@ Una adreça introduïda aquí substitueix el fitxer pujat. Deixa-la buida per fe
 El vídeo d\'un proveïdor es reprodueix dins del marc del mateix proveïdor, que no informa del temps de reproducció. Un exercici així mostra sempre els subtítols sota el mitjà i no s\'atura mai al final d\'un subtítol.
 
 **On van les dades.** Un marc de YouTube o Vimeo connecta el navegador de cada participant amb aquella empresa, que rep així la seva adreça IP i les dades del dispositiu. Per defecte, l\'exercici ho demana abans. Si la teva institució té un servidor multimèdia propi —Opencast, Panopto, Kaltura o semblant—, enganxa-hi l\'adreça directa del fitxer: es tracta com una adreça de mitjà normal, conserva la posició dels subtítols i el paràmetre de pausa que hagis triat, i no hi intervé cap tercer.';
+$string['migratev1_acceptfindings'] = 'He revisat les {$a} diferència/es i les accepto com a excepció.';
+$string['migratev1_activityheading'] = 'Activitat {$a}';
 $string['migratev1_approvalheading'] = 'Migrades, pendents de revisió';
 $string['migratev1_approvebutton'] = 'Aprova aquesta migració';
 $string['migratev1_approved'] = 'El dictat en vídeo {$a} s\'ha marcat com a aprovat.';
@@ -303,25 +375,35 @@ $string['migratev1_colcues'] = 'Segments';
 $string['migratev1_colgaps'] = 'Buits';
 $string['migratev1_colissues'] = 'Problemes';
 $string['migratev1_collearners'] = 'Participants';
-$string['migratev1_confirmdecommission'] = 'Aquesta operació suprimeix DE MANERA IRREVERSIBLE les taules antigues de la versió 1 i la columna elang.options. No es pot desfer. Vols continuar?';
+$string['migratev1_confirmdecommission'] = 'Voleu aprovar l\'eliminació de les taules antigues de la versió 1 i d\'elang.options? La propera actualització d\'aquest connector les eliminarà de manera irreversible; fins aleshores l\'aprovació es pot retirar. Files antigues d\'activitats que ja no existeixen, eliminades amb les seves taules: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Aquesta operació posa a la cua una tasca en segon pla que escriu les dades de la versió 2 per a cada activitat de la llista anterior. Les taules de la versió 1 i elang.options queden intactes. Vols continuar?';
-$string['migratev1_decommissionblocked'] = 'La supressió encara està bloquejada; mira la llista de sota.';
-$string['migratev1_decommissionblockedintro'] = 'La supressió està bloquejada fins que:';
-$string['migratev1_decommissionbutton'] = 'Suprimeix les dades antigues de la versió 1';
-$string['migratev1_decommissioned'] = 'S\'han suprimit les dades antigues de la versió 1.';
-$string['migratev1_decommissionheading'] = 'Retirada de les dades de la versió 1';
-$string['migratev1_decommissionready'] = 'Totes les activitats de la versió 1 s\'han migrat i aprovat. Ara es poden suprimir les taules antigues i elang.options. Aquesta operació és irreversible.';
+$string['migratev1_decommissionapproved'] = 'S\'ha aprovat l\'eliminació de les dades antigues de la versió 1. La durà a terme la propera actualització d\'aquest connector.';
+$string['migratev1_decommissionblocked'] = 'L\'eliminació de les dades antigues de la versió 1 encara està bloquejada; vegeu la llista següent.';
+$string['migratev1_decommissionblockedintro'] = 'L\'eliminació de les dades antigues de la versió 1 està bloquejada fins que:';
+$string['migratev1_decommissionbutton'] = 'Aprova l\'eliminació de les dades antigues de la versió 1';
+$string['migratev1_decommissioned'] = 'Les dades antigues de la versió 1 es van eliminar el {$a}.';
+$string['migratev1_decommissionheading'] = 'Elimina les dades antigues de la versió 1';
+$string['migratev1_decommissionready'] = 'Totes les activitats de la versió 1 s\'han migrat i aprovat. Podeu aprovar l\'eliminació de les taules antigues de la versió 1 i d\'elang.options; la propera actualització d\'aquest connector la durà a terme de manera irreversible.';
+$string['migratev1_decommissionrevokebutton'] = 'Retira l\'aprovació';
+$string['migratev1_decommissionrevoked'] = 'S\'ha retirat l\'aprovació per eliminar les dades antigues de la versió 1.';
+$string['migratev1_decommissionscheduled'] = 'Eliminació aprovada el {$a}. La durà a terme la propera actualització d\'aquest connector.';
+$string['migratev1_decommissionstale'] = 'Eliminació aprovada el {$a}, però el conjunt d\'activitats de la versió 1 ha canviat des d\'aleshores. L\'aprovació no es durà a terme; retireu-la i torneu a aprovar.';
 $string['migratev1_heading'] = 'Migra les activitats de la versió 1';
+$string['migratev1_legacyleft'] = 'Estructures antigues de la versió 1 en aquest lloc: {$a}';
 $string['migratev1_migratebutton'] = 'Migra aquestes activitats';
 $string['migratev1_noissues'] = 'Cap';
 $string['migratev1_nonepending'] = 'No hi ha activitats de la versió 1 pendents de migrar.';
 $string['migratev1_nonependingapproval'] = 'No hi ha activitats migrades pendents de revisió.';
 $string['migratev1_notablespresent'] = 'En aquest lloc no s\'han trobat taules antigues de la versió 1. No hi ha res a migrar.';
+$string['migratev1_notverified'] = 'Encara no s\'ha verificat.';
 $string['migratev1_parseerrorcount'] = 'Segments que no s\'han pogut processar: {$a}';
 $string['migratev1_pendingheading'] = 'Encara sense migrar';
 $string['migratev1_queued'] = 'La tasca de migració s\'ha posat a la cua. S\'executarà en la propera passada del cron, o de seguida amb admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'La migració ha canviat des de l\'última verificació. Torneu-la a verificar abans d\'aprovar-la.';
+$string['migratev1_verified'] = 'La migració de l\'activitat {$a} s\'ha verificat. Reviseu el resultat a continuació.';
 $string['migratev1_verifiedclean'] = 'Verificat: les dades migrades coincideixen amb l\'origen de la versió 1 sense discrepàncies.';
 $string['migratev1_verifieddiscrepancies'] = 'La verificació ha trobat discrepàncies respecte a l\'origen de la versió 1: {$a}';
+$string['migratev1_verifybutton'] = 'Verifica';
 $string['migratev1_verifyfailed'] = 'No s\'ha pogut verificar aquesta activitat: {$a}';
 $string['modulename'] = 'Dictat en vídeo';
 $string['modulename_help'] = 'L\'activitat dictat en vídeo permet als participants omplir buits en subtítols sincronitzats mentre miren o escolten un vídeo.
@@ -434,6 +516,7 @@ $string['report_noattempts'] = 'Encara no hi ha intents.';
 $string['report_nogaps'] = 'La versió sobre la qual s\'ha fet aquest intent no té buits.';
 $string['report_nomatchingattempts'] = 'Cap intent no coincideix amb aquests filtres.';
 $string['report_noresponse'] = 'Sense resposta';
+$string['report_noscope'] = 'No ets membre de cap grup els intents del qual puguis veure en aquesta activitat, per tant no es mostra cap intent.';
 $string['report_response'] = 'Resposta';
 $string['report_result'] = 'Resultat';
 $string['report_result_empty'] = 'Buida';
@@ -454,17 +537,41 @@ $string['report_user'] = 'Participant';
 $string['report_view'] = 'Mostra';
 $string['reports'] = 'Informes';
 $string['resetattempts'] = 'Suprimeix tots els intents i respostes dels participants';
+$string['restore_learnerdataskipped'] = 'Registres de l\'alumnat no restaurats: {$a->count}. {$a->reason}';
+$string['restore_reason_content'] = 'El contingut incompleix les regles de contingut (límits, temps, posicions, penalitzacions o expressions regulars).';
+$string['restore_reason_duplicatekey'] = 'El contingut conté una clau de segment, una clau de buit o un nivell de pista duplicats.';
+$string['restore_reason_extradraft'] = 'Una activitat només pot tenir un esborrany.';
+$string['restore_reason_foreigngap'] = 'El buit respost no pertany a la versió de l\'intent.';
+$string['restore_reason_inconsistentattempt'] = 'Els comptadors de l\'intent no coincideixen amb la seva versió.';
+$string['restore_reason_media'] = 'El mitjà no compleix les regles de mitjans.';
+$string['restore_reason_notpublishable'] = 'La versió està marcada com a publicada, però no es pot publicar.';
+$string['restore_reason_regex'] = 'El contingut fa servir respostes amb expressions regulars, que no tens permís per utilitzar en aquesta activitat.';
+$string['restore_reason_structure'] = 'Les dades estan mal formades.';
+$string['restore_reason_unmappeduser'] = 'L\'alumne no està inclòs en la restauració.';
+$string['restore_reason_unmappedversion'] = 'La versió de l\'exercici de l\'intent no s\'ha restaurat.';
+$string['restore_scalemissing'] = 'L\'escala usada per qualificar «{$a}» no és a la còpia de seguretat. L\'activitat s\'ha restaurat sense qualificació; tria un tipus de qualificació a la seva configuració.';
+$string['restore_unpublished'] = 'L\'activitat «{$a}» s\'ha restaurat sense cap versió publicada. L\'alumnat la veurà tan bon punt es publiqui una versió.';
+$string['restore_versionrejected'] = 'La versió {$a->version} no s\'ha restaurat. {$a->reason}';
 $string['solutionavailability'] = 'Transcripció amb les solucions per als participants';
 $string['solutionavailability_aftersubmission'] = 'Un cop acabat l\'intent';
 $string['solutionavailability_always'] = 'En qualsevol moment';
 $string['solutionavailability_help'] = 'Quan poden baixar els participants la transcripció completa amb la solució de cada buit visible.
 
 * Mai — només els docents la poden baixar.
-* Un cop acabat l\'intent — un participant la pot baixar quan hagi acabat un intent en aquesta activitat.
+* Un cop acabat l\'intent — un participant la pot baixar quan hagi acabat un intent de la versió actual de l\'exercici; vegeu també «Allibera la solució després de».
 * En qualsevol moment — un participant la pot baixar fins i tot abans de respondre.
 
 El personal docent amb permís la pot baixar sempre, sigui quin sigui aquest paràmetre.';
 $string['solutionavailability_never'] = 'Mai';
+$string['solutionrelease'] = 'Allibera la solució després de';
+$string['solutionrelease_final'] = 'L\'últim intent permès';
+$string['solutionrelease_finished'] = 'Qualsevol intent acabat';
+$string['solutionrelease_help'] = 'S\'aplica quan els participants poden tenir la transcripció completa després del seu intent.
+
+* Qualsevol intent acabat — tan bon punt un participant ha acabat un intent de la versió actual. Adequat per practicar: llegir la solució i tornar-ho a provar és intencionat.
+* L\'últim intent permès — només quan un participant ha esgotat tots els intents permesos i no en té cap en curs, de manera que no en pot seguir cap més. Adequat per qualificar; cal un nombre limitat d\'intents.
+
+Un intent d\'una versió anterior de l\'exercici mai no allibera la solució d\'una de més nova.';
 $string['subplugintype_elangscript'] = 'Gestor d\'escriptura';
 $string['subplugintype_elangscript_plural'] = 'Gestors d\'escriptura';
 $string['subtitleposition'] = 'Visualització dels subtítols';
@@ -499,6 +606,7 @@ $string['verify_missingattempt'] = 'Usuari {$a}: s\'esperava un intent migrat, n
 $string['verify_missingcue'] = 'Segment {$a}: falta el segment migrat.';
 $string['verify_missinggap'] = 'Buit {$a}: falta el buit migrat.';
 $string['verify_missinghint'] = 'Buit {$a}: la versió 1 permetia ajuda aquí, però no s\'ha migrat cap pista.';
+$string['verify_nosource'] = 'Les files d\'origen de la versió 1 d\'aquesta activitat ja no hi són, de manera que no s\'ha pogut comparar res.';
 $string['verify_orphancue'] = 'Segment {$a}: no s\'ha trobat cap segment corresponent de la versió 1.';
 $string['verify_orphangap'] = 'Buit {$a}: no s\'ha trobat cap buit corresponent de la versió 1.';
 $string['verify_rangemismatch'] = 'Buit {$a}: l\'interval de caràcters no coincideix amb l\'origen de la versió 1.';

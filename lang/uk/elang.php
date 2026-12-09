@@ -50,6 +50,30 @@ $string['allowtranscriptdownload_help'] = 'Коли увімкнено, учас
 
 Типово вимкнено. Викладачі з відповідним правом можуть завантажити розшифровку завжди, незалежно від цього налаштування.';
 $string['allowtranscriptdownload_label'] = 'Учасники можуть завантажити робочий аркуш';
+$string['attemptlimit'] = 'Дозволені спроби';
+$string['attemptlimit_help'] = 'Скільки спроб може розпочати кожен учасник. Зараховується кожна розпочата спроба, також покинута. Оцінка — найкраща завершена спроба.
+
+Необмежено підходить для вправляння. Для оцінюваної діяльності обмежте спроби й розгляньте відкриття розв’язку лише після останньої.';
+$string['attemptlimit_unlimited'] = 'Необмежено';
+$string['cli_decommission_aborted'] = 'Перервано, нічого не записано.';
+$string['cli_decommission_blocked'] = 'Видалення старих даних версії 1 заблоковано:';
+$string['cli_decommission_checkonly'] = 'Лише перевірка, нічого не записано.';
+$string['cli_decommission_confirm'] = 'Схвалити видалення? Тоді наступне оновлення цього плагіна безповоротно видалить старі дані версії 1. Введіть «yes», щоб продовжити:';
+$string['cli_decommission_help'] = 'Видалити старі дані версії 1 модуля mod_elang.
+
+Цей скрипт лише записує рішення. Таблиці elang_cues, elang_users,
+elang_help, elang_check і стовпець elang.options видаляє наступне оновлення
+цього плагіна, і лише якщо тоді ніщо цьому не заважає.
+
+Options:
+  --check    Показати, що залишилося і що блокує видалення; нічого не записувати.
+  --approve  Записати схвалення, якщо ніщо не блокує.
+  --yes      Не питати (з --approve).
+  --revoke   Відкликати записане схвалення.
+  -h, --help Ця довідка.';
+$string['cli_decommission_left'] = 'Старі структури версії 1 на цьому сайті: {$a}';
+$string['cli_decommission_noapproval'] = 'Записаного схвалення не було.';
+$string['cli_decommission_orphans'] = 'Старі рядки діяльностей, яких більше не існує (видаляються разом зі своїми таблицями): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Завершити спробу';
 $string['completionfinishattempt'] = 'Учасник має завершити спробу';
 $string['cuepausemode'] = 'Пауза наприкінці субтитру';
@@ -63,6 +87,9 @@ $string['cuepausemode_help'] = 'Чи зупиняється медіафайл �
 Жоден із перших двох режимів не зупиняється на субтитрі, усі пропуски якого заповнено: це вже зроблена робота, і зупинка там вимагала б натискання клавіші без жодного наслідку. Це також означає, що другий прохід вправою зупиняється лише там, де чогось іще бракує.';
 $string['cuepausemode_nostop'] = 'Ніколи не зупинятися';
 $string['cuepausemode_stop'] = 'Зупинятися на кожному субтитрі без відповіді';
+$string['decommission_blocker_pending'] = 'Ще не перенесені діяльності версії 1: {$a->count} (ідентифікатори: {$a->examples})';
+$string['decommission_blocker_queued'] = 'Завдання перенесення версії 1 стоїть у черзі або виконується.';
+$string['decommission_blocker_unapproved'] = 'Ще не схвалені перенесені діяльності: {$a->count} (ідентифікатори: {$a->examples})';
 $string['editcontent'] = 'Редагувати вміст';
 $string['editor_addcue'] = 'Додати сегмент';
 $string['editor_addgap'] = 'Створити пропуск із виділеного';
@@ -77,6 +104,7 @@ $string['editor_autosaved'] = 'Усі зміни збережено.';
 $string['editor_autosaveerror'] = 'Автоматичне збереження не вдалося — скористайтеся кнопкою «Зберегти».';
 $string['editor_captureend'] = 'Задати кінець із відтворення';
 $string['editor_capturestart'] = 'Задати початок із відтворення';
+$string['editor_createdraft'] = 'Створити нову чернетку';
 $string['editor_cueactions'] = 'Дії із сегментом';
 $string['editor_cuecount'] = 'Сегменти: {$a}';
 $string['editor_cuenotsaved'] = 'Не збережено';
@@ -152,6 +180,7 @@ $string['editor_mediaurl'] = 'Пряма адреса медіафайлу';
 $string['editor_nocues'] = 'Сегментів ще немає. Додайте сегмент або імпортуйте субтитри.';
 $string['editor_nocueselected'] = 'Виберіть сегмент зі списку, щоб його відредагувати.';
 $string['editor_nocuesmatch'] = 'Жоден сегмент не відповідає цьому пошуку.';
+$string['editor_nodraftnotice'] = 'Немає чернетки для редагування. Нова чернетка починається як копія опублікованої версії; ті, хто навчається, бачать опубліковану версію, доки чернетку не буде опубліковано.';
 $string['editor_nogaps'] = 'Немає пропусків';
 $string['editor_nomedia'] = 'немає';
 $string['editor_nomedianotice'] = 'Спершу додайте відео- чи аудіофайл на вкладці «Медіа». Субтитри синхронізуються з медіафайлом, тож редактору він потрібен, перш ніж працювати із сегментами та пропусками.';
@@ -214,43 +243,73 @@ $string['elang:manage'] = 'Створювати й редагувати вміс
 $string['elang:useregex'] = 'Використовувати регулярні вирази у прийнятних відповідях';
 $string['elang:view'] = 'Переглядати відеодиктант';
 $string['elang:viewreports'] = 'Переглядати звіти учасників';
+$string['error_attemptlimitreached'] = 'Ви використали всі {$a} дозволені спроби цієї діяльності.';
 $string['error_attemptnotinprogress'] = 'Ця спроба вже не триває.';
+$string['error_contentlimit'] = 'Вміст перевищує обмеження ({$a->what}: щонайбільше {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'Не вдалося отримати блокування для цієї дії. Спробуйте ще раз.';
 $string['error_draftrevisionmismatch'] = 'Ця чернетка змінилася відтоді, як ви її завантажили. Перезавантажте її й спробуйте ще раз.';
 $string['error_duplicatecuekey'] = 'Два сегменти мають спільний ключ «{$a}»; кожному сегменту потрібен унікальний ключ.';
 $string['error_duplicategapkey'] = 'Два пропуски в одному сегменті мають спільний ключ «{$a}»; кожному пропуску потрібен унікальний ключ.';
 $string['error_duplicatehintlevel'] = 'Пропуск має дві підказки на рівні {$a}; кожен рівень має бути унікальним.';
+$string['error_foreigndraftarea'] = 'Область завантаження вам не належить. Завантажте файл ще раз.';
 $string['error_gapnotinattemptversion'] = 'Цей пропуск не належить до версії вправи цієї спроби.';
 $string['error_importnocues'] = 'З цього вмісту не вдалося прочитати жодного субтитру. У файлі WebVTT або SubRip над кожним субтитром є рядок часу, наприклад 00:00:01.000 --> 00:00:04.000.';
 $string['error_importnotutf8'] = 'Цей файл не є коректним UTF-8. Найімовірніше, його збережено в давнішому кодуванні — відкрийте його в текстовому редакторі й збережіть знову як UTF-8.';
 $string['error_importtoolarge'] = 'Цей файл має {$a->size}; імпорт приймає щонайбільше {$a->max}. Файл субтитрів до запису заняття значно менший, тож це навряд чи він.';
 $string['error_importtoomanycues'] = 'Цей файл містить субтитрів: {$a->count}; імпорт приймає щонайбільше {$a->max}.';
+$string['error_invalidattemptlimit'] = 'Виберіть одну із запропонованих кількостей спроб.';
 $string['error_invalidcuepausemode'] = 'Виберіть один із запропонованих варіантів паузи наприкінці субтитру.';
+$string['error_invalidcuetime'] = 'Часи сегментів мають бути цілими мілісекундами від 0 до 24 годин.';
 $string['error_invalidgradingalgorithm'] = 'Алгоритм оцінювання «{$a}» не є ані exact, ані wordrecognized.';
+$string['error_invalidhintlevel'] = 'Рівні підказок мають бути цілими числами від 1 до {$a}.';
 $string['error_invalidhinttype'] = 'Тип підказки «{$a}» не належить до дозволених типів.';
 $string['error_invalidisregex'] = 'Позначка регулярного виразу для варіанта має бути 0 або 1.';
+$string['error_invalidlinkurl'] = 'Посилання пропуску має бути повною адресою, що починається з http:// або https://.';
+$string['error_invalidmaxlength'] = 'Найбільша довжина відповіді для пропуску має бути від 0 до {$a} символів.';
+$string['error_invalidmediaduration'] = 'Тривалість медіа має бути від 0 до 86400 секунд.';
+$string['error_invalidmediafile'] = 'Завантажений файл не є аудіо- чи відеофайлом, який може відтворити ця діяльність.';
 $string['error_invalidmediakind'] = 'Вибраний тип медіафайлу не є ані file, ані url, ані provider.';
+$string['error_invalidmediamime'] = 'Тип медіа має бути аудіо- або відеотипом, наприклад video/mp4.';
 $string['error_invalidpenalty'] = 'Зниження балу за підказку має бути від 0 до 1.';
+$string['error_invalidposterfile'] = 'Постер має бути зображенням JPEG, PNG, GIF або WebP.';
 $string['error_invalidproviderref'] = '«{$a}» не є розпізнаним ідентифікатором чи посиланням на відео для цього постачальника.';
 $string['error_invalidregexpattern'] = '«{$a}» не є коректним регулярним виразом.';
 $string['error_invalidsolutionavailability'] = 'Виберіть один із запропонованих варіантів того, коли учасники можуть бачити розшифровку з відповідями.';
+$string['error_invalidsolutionrelease'] = 'Виберіть один із запропонованих варіантів відкриття.';
 $string['error_invalidsourceurl'] = 'Введіть повну адресу, що починається з http:// або https://, чи посилання на YouTube або Vimeo.';
 $string['error_invalidsubtitleposition'] = 'Виберіть один із запропонованих варіантів розташування субтитрів.';
+$string['error_invalidtext'] = 'Вміст містить порожній ключ або текст, що не є коректним UTF-8.';
 $string['error_invalidv1cuejson'] = 'Цей сегмент із версії 1 не вдалося опрацювати.';
+$string['error_mediacombination'] = 'Збережене медіа змішує налаштування різних видів медіа.';
+$string['error_mediafiletoolarge'] = 'Файл більший за дозволені {$a}.';
 $string['error_negativegapoffset'] = 'Розташування та довжина пропуску не можуть бути від’ємними.';
 $string['error_noaccesstoattempt'] = 'Ви не маєте доступу до цієї спроби.';
 $string['error_nomorehints'] = 'Для цього пропуску більше підказок немає.';
 $string['error_nopublishedversion'] = 'Ця вправа ще не має опублікованого вмісту.';
+$string['error_postrequired'] = 'Цю дію можна виконати лише її кнопкою на сторінці.';
+$string['error_regextoocostly'] = 'Перевірка регулярного виразу \'{$a}\' може тривати надто довго. Спростіть його, наприклад уникаючи вкладених повторень на кшталт (a+)+.';
 $string['error_responsetoolong'] = 'Ваша відповідь задовга. Для цього пропуску максимум — {$a} символів.';
 $string['error_solutionnotavailable'] = 'Розшифровка з відповідями недоступна вам у цій діяльності.';
+$string['error_solutionreleasenolimit'] = 'Розв’язок може чекати на останню спробу лише тоді, коли кількість спроб обмежена.';
 $string['error_staleattemptstate'] = 'Ваш вигляд цієї спроби застарів. Перезавантажте поточний стан і спробуйте ще раз.';
+$string['error_toomanymediafiles'] = 'Версія може містити лише один медіафайл і одне зображення постера.';
 $string['error_transcriptnotavailable'] = 'У цій діяльності немає розшифровки для завантаження.';
 $string['error_unknowngaprule'] = 'Невідомий тип правила пропусків «{$a}».';
 $string['error_unknownmediaprovider'] = '«{$a}» не належить до підтримуваних постачальників медіа.';
+$string['error_v1alreadyapproved'] = 'Перенесення діяльності {$a} вже схвалено.';
+$string['error_v1decommissionblocked'] = 'Видалення старих даних версії 1 заблоковано: {$a}';
+$string['error_v1findingsnotaccepted'] = 'Перевірка виявила розбіжності: {$a}. Схвалюйте лише після того, як явно приймете їх як виняток.';
+$string['error_v1lifecyclebusy'] = 'Зараз виконується інший крок перенесення версії 1. Спробуйте ще раз за мить.';
+$string['error_v1nolegacydata'] = 'На цьому сайті більше не залишилося старих даних версії 1.';
+$string['error_v1notmigrated'] = 'Діяльність {$a} не є перенесеною діяльністю версії 1.';
+$string['error_v1stalereview'] = 'Перенесення діяльності {$a} змінилося після перевірки, або його ніколи не перевіряли. Перевірте його ще раз і перегляньте новий результат перед схваленням.';
 $string['error_versionnotadraft'] = 'Редагувати можна лише версію у стані чернетки.';
 $string['error_versionnotfound'] = 'Цієї версії вправи вже не існує.';
 $string['error_versionnotpublishable'] = 'Цю версію не можна опублікувати: {$a}';
-$string['export_audienceaftersubmission'] = 'Учасники можуть завантажити це після завершення спроби';
+$string['event_v1decommissionapproved'] = 'Видалення старих даних версії 1 схвалено';
+$string['event_v1migrationapproved'] = 'Перенесення версії 1 схвалено';
+$string['export_audienceafterlastattempt'] = 'Учасники можуть завантажити його, використавши всі свої спроби';
+$string['export_audienceaftersubmission'] = 'Учасники можуть завантажити його після завершення спроби поточної версії';
 $string['export_audiencealways'] = 'Учасники можуть завантажити це будь-коли';
 $string['export_audiencestaff'] = 'Лише викладачі з відповідним правом — учасникам не пропонується';
 $string['export_docx'] = 'Завантажити як Word (DOCX)';
@@ -271,6 +330,7 @@ $string['exporttranscript'] = 'Експортувати розшифровку';
 $string['filearea_media'] = 'Медіа';
 $string['filearea_poster'] = 'Зображення обкладинки';
 $string['gradingheading'] = 'Оцінювання відповідей';
+$string['gradingriskwarning'] = 'Якщо учасники можуть отримати розв’язок, поки ще лишаються спроби, вони можуть підвищити оцінку, маючи розв’язок під рукою, бо оцінка — найкраща завершена спроба. Для оцінюваної діяльності обмежте спроби й відкривайте розв’язок лише після останньої дозволеної спроби; для вправляння це задум.';
 $string['import_badtiming'] = 'Не вдалося прочитати рядок часу: {$a}';
 $string['import_emptytranscript'] = 'Сегмент без тексту пропущено.';
 $string['import_warnlinetoolong'] = 'Блок {$a->block} пропущено: у ньому є рядок, довший за {$a->max} символів, а це не рядок субтитру.';
@@ -280,6 +340,16 @@ $string['jarothresholdrange'] = 'Поріг має бути від 0 до 1.';
 $string['language'] = 'Мова вмісту';
 $string['language_help'] = 'Виберіть мову вмісту вправи. Вона визначає, як порівнюються відповіді, зокрема обробку великих і малих літер та транслітерацію. Виберіть «Загальна (не вказано)», якщо обробка, властива мові, не потрібна. Нові версії вмісту беруть це налаштування за початкове.';
 $string['language_none'] = 'Загальна (не вказано)';
+$string['limitname_answers'] = 'прийнятні відповіді на пропуск';
+$string['limitname_characters'] = 'символи';
+$string['limitname_contentchars'] = 'символів тексту в усій версії';
+$string['limitname_cues'] = 'сегменти';
+$string['limitname_gaps'] = 'пропуски';
+$string['limitname_gapspercue'] = 'пропуски на сегмент';
+$string['limitname_hints'] = 'підказки на пропуск';
+$string['limitname_regexanswers'] = 'відповідей із регулярним виразом в усій версії';
+$string['limitname_totalanswers'] = 'прийнятих відповідей в усій версії';
+$string['limitname_totalhints'] = 'підказок в усій версії';
 $string['media_cuenote'] = 'Наявні субтитри та пропуски зберігаються, коли ви змінюєте медіафайл. Їхній час не підлаштовується, тож перевірте їх потім у редакторі.';
 $string['media_current'] = 'Поточний медіафайл';
 $string['media_heading'] = 'Медіа';
@@ -295,6 +365,8 @@ $string['media_sourceurl_help'] = 'Вставте адресу відео зам
 Відео постачальника відтворюється у власному кадрі постачальника, який не повідомляє час відтворення. Така вправа завжди показує субтитри під медіафайлом і ніколи не зупиняється наприкінці субтитру.
 
 **Куди йдуть дані.** Кадр YouTube або Vimeo з’єднує браузер кожного учасника з цією компанією, і вона отримує IP-адресу та відомості про пристрій. Типово вправа запитує згоди перед цим. Якщо ваш заклад має власний медіасервер — Opencast, Panopto, Kaltura чи подібний — вставте натомість пряму адресу файлу звідти: вона обробляється як звичайна адреса медіа, зберігає вибране розташування субтитрів і налаштування паузи, і жодна третя сторона не залучається.';
+$string['migratev1_acceptfindings'] = 'Я переглянув(ла) розбіжності ({$a}) і приймаю їх як виняток.';
+$string['migratev1_activityheading'] = 'Діяльність {$a}';
 $string['migratev1_approvalheading'] = 'Перенесено, очікує перевірки';
 $string['migratev1_approvebutton'] = 'Схвалити це перенесення';
 $string['migratev1_approved'] = 'Відеодиктант {$a} позначено як схвалений.';
@@ -304,25 +376,35 @@ $string['migratev1_colcues'] = 'Сегменти';
 $string['migratev1_colgaps'] = 'Пропуски';
 $string['migratev1_colissues'] = 'Проблеми';
 $string['migratev1_collearners'] = 'Учасники';
-$string['migratev1_confirmdecommission'] = 'Ця дія НЕЗВОРОТНО вилучає давні таблиці версії 1 та стовпець elang.options. Скасувати неможливо. Продовжити?';
+$string['migratev1_confirmdecommission'] = 'Схвалити видалення старих таблиць версії 1 і elang.options? Наступне оновлення цього плагіна безповоротно їх видалить; до того часу схвалення можна відкликати. Старі рядки діяльностей, яких більше не існує, що видаляються разом зі своїми таблицями: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Ця дія ставить у чергу фонове завдання, яке запише дані версії 2 для кожної діяльності вище. Таблиці версії 1 та elang.options залишаються недоторканими. Продовжити?';
-$string['migratev1_decommissionblocked'] = 'Вилучення все ще заблоковано; див. список нижче.';
-$string['migratev1_decommissionblockedintro'] = 'Вилучення заблоковано, доки:';
-$string['migratev1_decommissionbutton'] = 'Вилучити давні дані версії 1';
-$string['migratev1_decommissioned'] = 'Давні дані версії 1 вилучено.';
-$string['migratev1_decommissionheading'] = 'Виведення даних версії 1 з ужитку';
-$string['migratev1_decommissionready'] = 'Усі діяльності версії 1 перенесено та схвалено. Давні таблиці та elang.options тепер можна вилучити. Цю дію не можна скасувати.';
+$string['migratev1_decommissionapproved'] = 'Видалення старих даних версії 1 схвалено. Його виконає наступне оновлення цього плагіна.';
+$string['migratev1_decommissionblocked'] = 'Видалення старих даних версії 1 досі заблоковано; див. список нижче.';
+$string['migratev1_decommissionblockedintro'] = 'Видалення старих даних версії 1 заблоковано, доки:';
+$string['migratev1_decommissionbutton'] = 'Схвалити видалення старих даних версії 1';
+$string['migratev1_decommissioned'] = 'Старі дані версії 1 видалено {$a}.';
+$string['migratev1_decommissionheading'] = 'Видалити старі дані версії 1';
+$string['migratev1_decommissionready'] = 'Усі діяльності версії 1 перенесено і схвалено. Ви можете схвалити видалення старих таблиць версії 1 і elang.options; наступне оновлення цього плагіна безповоротно його виконає.';
+$string['migratev1_decommissionrevokebutton'] = 'Відкликати схвалення';
+$string['migratev1_decommissionrevoked'] = 'Схвалення видалення старих даних версії 1 відкликано.';
+$string['migratev1_decommissionscheduled'] = 'Видалення схвалено {$a}. Його виконає наступне оновлення цього плагіна.';
+$string['migratev1_decommissionstale'] = 'Видалення схвалено {$a}, але відтоді набір діяльностей версії 1 змінився. Схвалення не буде виконано; відкличте його і схваліть знову.';
 $string['migratev1_heading'] = 'Перенести діяльності версії 1';
+$string['migratev1_legacyleft'] = 'Старі структури версії 1 на цьому сайті: {$a}';
 $string['migratev1_migratebutton'] = 'Перенести ці діяльності';
 $string['migratev1_noissues'] = 'Немає';
 $string['migratev1_nonepending'] = 'Немає діяльностей версії 1, що очікують перенесення.';
 $string['migratev1_nonependingapproval'] = 'Немає перенесених діяльностей, що очікують перевірки.';
 $string['migratev1_notablespresent'] = 'На цьому сайті не знайдено давніх таблиць версії 1. Переносити нічого.';
+$string['migratev1_notverified'] = 'Ще не перевірено.';
 $string['migratev1_parseerrorcount'] = 'Сегменти, які не вдалося опрацювати: {$a}';
 $string['migratev1_pendingheading'] = 'Ще не перенесено';
 $string['migratev1_queued'] = 'Завдання перенесення поставлено в чергу. Воно виконається під час наступного запуску cron або одразу через admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'Перенесення змінилося після останньої перевірки. Перевірте його ще раз перед схваленням.';
+$string['migratev1_verified'] = 'Перенесення діяльності {$a} перевірено. Перегляньте результат нижче.';
 $string['migratev1_verifiedclean'] = 'Перевірено: перенесені дані збігаються з джерелом версії 1 без розбіжностей.';
 $string['migratev1_verifieddiscrepancies'] = 'Перевірка виявила розбіжності з джерелом версії 1: {$a}';
+$string['migratev1_verifybutton'] = 'Перевірити';
 $string['migratev1_verifyfailed'] = 'Не вдалося перевірити цю діяльність: {$a}';
 $string['modulename'] = 'Відеодиктант';
 $string['modulename_help'] = 'Діяльність «Відеодиктант» дає учасникам змогу заповнювати пропуски в субтитрах із часовими позначками, дивлячись або слухаючи відео.
@@ -435,6 +517,7 @@ $string['report_noattempts'] = 'Спроб поки немає.';
 $string['report_nogaps'] = 'Версія, у якій виконано цю спробу, не має пропусків.';
 $string['report_nomatchingattempts'] = 'Жодна спроба не відповідає цим фільтрам.';
 $string['report_noresponse'] = 'Без відповіді';
+$string['report_noscope'] = 'У цій діяльності ви не є учасником жодної групи, спроби якої можете бачити, тому спроби не показано.';
 $string['report_response'] = 'Відповідь';
 $string['report_result'] = 'Результат';
 $string['report_result_empty'] = 'Порожньо';
@@ -455,17 +538,41 @@ $string['report_user'] = 'Учасник';
 $string['report_view'] = 'Переглянути';
 $string['reports'] = 'Звіти';
 $string['resetattempts'] = 'Вилучити всі спроби та відповіді учасників';
+$string['restore_learnerdataskipped'] = 'Невідновлені записи тих, хто навчається: {$a->count}. {$a->reason}';
+$string['restore_reason_content'] = 'Вміст порушує правила вмісту (обмеження, часи, позиції, зниження балів або регулярні вирази).';
+$string['restore_reason_duplicatekey'] = 'Вміст містить повторюваний ключ сегмента, ключ пропуску або рівень підказки.';
+$string['restore_reason_extradraft'] = 'Діяльність може мати лише одну чернетку.';
+$string['restore_reason_foreigngap'] = 'Пропуск, на який відповіли, не належить до версії спроби.';
+$string['restore_reason_inconsistentattempt'] = 'Лічильники спроби не відповідають її версії.';
+$string['restore_reason_media'] = 'Медіа не відповідає правилам для медіа.';
+$string['restore_reason_notpublishable'] = 'Версію позначено як опубліковану, але її не можна опублікувати.';
+$string['restore_reason_regex'] = 'Вміст використовує відповіді з регулярними виразами, які вам не дозволено використовувати в цій діяльності.';
+$string['restore_reason_structure'] = 'Дані пошкоджені.';
+$string['restore_reason_unmappeduser'] = 'Особа, яка навчається, не входить до відновлення.';
+$string['restore_reason_unmappedversion'] = 'Версію вправи, до якої належить спроба, не відновлено.';
+$string['restore_scalemissing'] = 'Шкали, за якою оцінюється «{$a}», немає в резервній копії. Діяльність відновлено без оцінювання; виберіть тип оцінки в її налаштуваннях.';
+$string['restore_unpublished'] = 'Діяльність «{$a}» відновлено без опублікованої версії. Ті, хто навчається, побачать її, щойно буде опубліковано версію.';
+$string['restore_versionrejected'] = 'Версію {$a->version} не відновлено. {$a->reason}';
 $string['solutionavailability'] = 'Розшифровка з відповідями для учасників';
 $string['solutionavailability_aftersubmission'] = 'Після завершення спроби';
 $string['solutionavailability_always'] = 'Будь-коли';
 $string['solutionavailability_help'] = 'Коли учасники можуть завантажити повну розшифровку з показаною відповіддю для кожного пропуску.
 
 * Ніколи — завантажити можуть лише викладачі.
-* Після завершення спроби — учасник може завантажити її, щойно завершить спробу в цій діяльності.
+* Після завершення спроби — учасник може завантажити її, щойно завершить спробу поточної версії вправи; див. також «Відкрити розв’язок після».
 * Будь-коли — учасник може завантажити її навіть до того, як відповідатиме.
 
 Викладачі з відповідним правом можуть завантажити її завжди, незалежно від цього налаштування.';
 $string['solutionavailability_never'] = 'Ніколи';
+$string['solutionrelease'] = 'Відкрити розв’язок після';
+$string['solutionrelease_final'] = 'Останньої дозволеної спроби';
+$string['solutionrelease_finished'] = 'Будь-якої завершеної спроби';
+$string['solutionrelease_help'] = 'Діє, коли учасники можуть отримати повний транскрипт після своєї спроби.
+
+* Будь-якої завершеної спроби — щойно учасник завершить спробу поточної версії. Підходить для вправляння: прочитати розв’язок і спробувати знову — це задум.
+* Останньої дозволеної спроби — лише коли учасник використав усі дозволені спроби й жодна не триває, тож наступна вже не можлива. Підходить для оцінювання; потребує обмеженої кількості спроб.
+
+Спроба попередньої версії вправи ніколи не відкриває розв’язок новішої.';
 $string['subplugintype_elangscript'] = 'Обробник писемності';
 $string['subplugintype_elangscript_plural'] = 'Обробники писемності';
 $string['subtitleposition'] = 'Показ субтитрів';
@@ -500,6 +607,7 @@ $string['verify_missingattempt'] = 'Користувач {$a}: очікувал�
 $string['verify_missingcue'] = 'Сегмент {$a}: перенесеного сегмента бракує.';
 $string['verify_missinggap'] = 'Пропуск {$a}: перенесеного пропуску бракує.';
 $string['verify_missinghint'] = 'Пропуск {$a}: версія 1 дозволяла тут підказку, але жодної не перенесено.';
+$string['verify_nosource'] = 'Вихідних рядків версії 1 цієї діяльності більше немає, тож нічого не вдалося порівняти.';
 $string['verify_orphancue'] = 'Сегмент {$a}: відповідного сегмента з версії 1 не знайдено.';
 $string['verify_orphangap'] = 'Пропуск {$a}: відповідного пропуску з версії 1 не знайдено.';
 $string['verify_rangemismatch'] = 'Пропуск {$a}: діапазон символів не збігається з джерелом версії 1.';

@@ -9,35 +9,50 @@ zählt: er verlangt ausdrücklich, dass jeder blockierende Job erfolgreich war,
 und listet bei einem Fehlschlag auf, welcher es war. Ein grünes Häkchen an
 einem einzelnen Job bedeutet für sich genommen nichts.
 
+## Gemeinsamer Gate-Kern (`.github/workflows/gate-core.yml`)
+
+Beide Pipelines rufen denselben wiederverwendbaren Workflow auf (#50), damit
+die statischen Gates nicht mehr auseinanderlaufen können. Alles darin ist
+blockierend, nichts `continue-on-error`:
+
+| Prüfung | Läufe | Was sie prüft |
+|---|---|---|
+| PHP Lint | PHP 8.2 und 8.4 | Syntax |
+| PHPCS | PHP 8.2 und 8.4 | Moodle-Standard, `--max-warnings 0` |
+| PHPMD | PHP 8.2 und 8.4 | Regelsatz von moodle-plugin-ci, **blockierend** gegen die geprüfte Baseline `.phpmd-baseline.xml` (`.github/scripts/phpmd.sh`). `moodle-plugin-ci phpmd` selbst endet immer mit 0 und kann deshalb nur informieren; die Baseline enthält die bewerteten und akzeptierten Altbefunde — überwiegend Komplexitätsmaße großer, gut getesteter Methoden (Upgrade-Schritte, Migration, Wiederherstellung) und von Moodle vorgegebene, ungenutzte Parameter in API-Signaturen. Jeder **neue** Befund lässt den Lauf scheitern. |
+| PHP-8.1-Kompatibilität | PHP 8.4 | PHPCompatibility `testVersion 8.1-`, fail closed. Statischer Nachweis, **kein** Laufzeittest unter 8.1 (#31). |
+| Stale files | 1 | keine Datei aus `db/removed_files.txt` vorhanden (`.github/scripts/check-stale-files.sh`) |
+| Release-Gate-Fixtures | PHP 8.4 | `.github/scripts/test-release-gate.sh`: das Gate des Release-Workflows (`release-gate.sh`) muss bei grünen Pflicht-Workflows bestehen (auch wenn der eigene Lauf noch läuft) und bei fehlendem, fehlgeschlagenem, laufendem, übersprungenem, neutralem oder durch einen neueren roten Lauf überholtem Pflicht-Workflow ablehnen |
+| Lasttest-Eingabe-Fixtures | PHP 8.4 | `.github/scripts/test-load-site.sh`: `load-site.sh` muss jede Dispatch-Eingabe der Lasttest-Workflows vor Gebrauch prüfen — Shell-Syntax, unbekannte Werte, Zahlen außerhalb des Bereichs, Nicht-http(s)-URLs und ein fehlendes Token-Secret werden abgelehnt, die vereinbarten Szenarien angenommen |
+| Negativ-Fixture | PHP 8.4 | Kopie des Plugins mit je einem absichtlichen Fehler pro Gate (Syntaxfehler, fehlender Dateikopf, ungenutzte Variable, `readonly class`, wiederbelebte entfernte Datei). Jedes Gate **muss** daran scheitern, und zwar mit Exit 1 oder 2 und dem gepflanzten Befund in seiner Ausgabe; 126/127 (Werkzeug lief nicht) oder ein Fehler ohne den Befund zählen nicht als Ablehnung. Vorher muss jedes Werkzeug das unveränderte Plugin akzeptieren (Positivkontrolle). Die Skripte unter `.github/scripts/` werden immer über `bash` aufgerufen, damit ein verlorener Dateimodus (ZIP-Overlay) sie nicht lahmlegt. |
+
 ## Blockierend — Entwicklungszweige (`.github/workflows/moodle-ci.yml`)
 
 | Job | Läufe | Was er prüft |
 |---|---|---|
-| `lint-php` | 2 (PHP 8.1, 8.4) | `phplint`, `phpcs --max-warnings 0` gegen den Moodle-Standard, `phpmd` (nicht blockierend) |
+| `lint-php` | 2 (PHP 8.2, 8.4) | der Gate-Kern oben (inkl. Stale files und Negativ-Fixture) |
 | `lint-js` | 1 | Grunt (ESLint, Stylelint, Rollup), `gherkinlint`, `phpdoc`, `mustache`, `validate`, `savepoints`, sowie `tsc`, Jest und die Reproduzierbarkeit des React-Bundles |
-| `phpunit` | 6 | Moodle 4.5 / 5.0 / 5.1 / 5.2 × PHP 8.1–8.4 × PostgreSQL und MariaDB |
-| `behat` | 3 | Moodle 4.5, 5.1 und 5.2, Chrome über Selenium |
-| `stale-files` | 1 | keine Datei aus `db/removed_files.txt` ist noch vorhanden |
-
-`CI complete` fordert alle fünf.
+| `phpunit` | 8 | Moodle 4.5 / 5.0 / 5.1 / 5.2 / 5.3 × PHP 8.2–8.4 × PostgreSQL und MariaDB (5.3: PostgreSQL 17 / MariaDB 11.4); die Zelle 5.3 / PHP 8.3 / PostgreSQL misst Coverage |
+| `behat` | 4 | Moodle 4.5, 5.1, 5.2 und 5.3, Chrome über Selenium; die 5.3-Zelle misst serverseitige Coverage. 5.0 bewusst nicht: zwischen 4.5 und 5.1 liegt keine Oberflächenänderung, die PHPUnit nicht schon abdeckt |
+`CI complete` fordert alle vier.
 
 ## Blockierend — `main` (`.github/workflows/moodle-release.yml`)
 
 | Job | Läufe | Was er prüft |
 |---|---|---|
-| `ci` | 6 | dieselbe Matrix, aber Lint, PHPUnit **und** Behat je Kombination in einem Job |
-| `stale-files` | 1 | wie oben |
+| `gate-core` | 2 (PHP 8.2, 8.4) | der Gate-Kern oben |
+| `ci` | 8 | dieselbe Matrix; je Kombination die Prüfungen, die einen installierten Moodle-Baum brauchen (PHPDoc, Validate, Savepoints, Mustache, Grunt, tsc, Jest, Bundle), dazu PHPUnit **und** Behat (auch 5.0); die Zelle 5.3 / PHP 8.3 / PostgreSQL misst Coverage |
 
 ## Ausdrücklich **nicht** blockierend
 
 | Prüfung | Warum |
 |---|---|
 | `phpunit-experimental`, `behat-experimental` (Moodle `main`) | Frühwarnung für die nächste Moodle-Version. Ein Bruch dort ist meist eine Änderung im Kern, kein Fehler hier; `continue-on-error` ist gesetzt. |
-| `phpmd` | Meldet Stilhinweise, keine Fehler. |
-| **Playwright** (`playwright.yml`) | Braucht eine installierte, geseedete Site. Läuft manuell und montags 03:00, nicht bei jedem Push. |
+| `phpcpd` | Meldet Duplikate, informativ. |
+| **Playwright** (`playwright.yml`) | Moodle 4.5 und 5.3, Chromium und Firefox, inklusive Axe. Läuft bei jedem Push und PR auf `main` und `development` und manuell; eigener Workflow, deshalb nicht in `CI complete`. Vor einer Freigabe **verpflichtend** grün. |
 | **k6** (`load-k6.yml`) | Lastmessung, nur manuell. Ein Schwellwert im PR-Gate erzeugt auf geteilten Runnern Fehlalarme statt Erkenntnis. Szenarien und Schwellen: `docs/dev/load-testing.md`. |
-| **Release-Artefakt** (`release-artefact.yml`) | Baut das ZIP aus einem Tag, prüft Tag gegen `$plugin->release`, Bundle-Reproduzierbarkeit und entfernte Dateien, und hängt Archiv samt SHA-256 an das GitHub-Release. Läuft bei `v2.*`-Tags. |
-| **Migration 1.3.5 → 2.0** (`migration-v1.yml`) | Installiert das Plugin von 2018, füllt es, aktualisiert auf diesen Stand und prüft Aktivität, Medium, Cues, Lücken, Einstellungen und Nutzerdaten (32 Prüfungen). Manuell und montags 04:00. Vor einer Freigabe **verpflichtend**. |
+| **Release-Artefakt** (`release-artefact.yml`) | Baut das ZIP, prüft Tag gegen `$plugin->release`, Bundle-Reproduzierbarkeit und entfernte Dateien, **installiert das ZIP** in ein frisches Moodle 4.5 **und** 5.3, legt eine Aktivität mit veröffentlichtem Inhalt an, **sichert den Kurs und stellt ihn wieder her** (beide Aktivitäten müssen danach ihre eigene veröffentlichte Version haben), führt die Migration 1.3.5 → 2.x mit dem ZIP durch und hängt Archiv samt SHA-256 an das GitHub-Release. Bei einem Tag veröffentlicht es nur, wenn auf genau diesem Commit die geforderten Workflows `Moodle Plugin Release CI`, `Playwright` und `Migration 1.3.5 → 2.0` abgeschlossen und grün sind (#51) — der eigene Workflow ist nicht Teil der Liste, das Gate wartet also nicht mehr auf sich selbst. |
+| **Migration 1.3.5 → 2.0** (`migration-v1.yml`) | Installiert das Plugin von 2018, füllt es, aktualisiert auf diesen Stand und prüft Aktivität, Medium, Cues, Lücken, Einstellungen und Nutzerdaten (32 Prüfungen). Bei jedem Push und PR auf `main` und `development` und manuell, Moodle 4.5 / PHP 8.2. Vor einer Freigabe **verpflichtend**. |
 
 Zur Fehlerstrenge in diesem Lauf: Die **Version-1-Phase** (Installation und
 Befüllung) läuft mit `error_reporting=8191`, also ohne Deprecation-Meldungen.
@@ -68,8 +83,8 @@ Ein „CI grün" ersetzt keinen davon.
 
 ## Fresh Install, Upgrade, Backup/Restore
 
-Alle drei sind Teil der blockierenden Läufe, aber nicht als eigene Jobs
-sichtbar:
+Alle drei sind Teil der blockierenden Läufe; mit dem tatsächlichen ZIP
+zusätzlich im Release-Artefakt-Workflow (4.5 und 5.3):
 
 - **Fresh Install** führt `moodle-plugin-ci install` in jedem PHPUnit- und
   Behat-Job durch — 7 Läufe je Push, über beide Datenbanken.
@@ -82,7 +97,11 @@ sichtbar:
   schließt genau diese Lücke: dort stammt das Schema aus V1s eigener
   `db/install.xml`, installiert von Moodles eigenem Installer. Wenn beide
   auseinanderlaufen, zeigt es sich dort — und nur dort.
-- **Backup/Restore** deckt `tests/backup/restore_test.php` ab.
+- **Backup/Restore** decken `tests/backup/restore_test.php`,
+  `restore_integrity_test.php` (manipulierte Sicherungen, Zeiger, Inhalte,
+  Lernendendaten) und `restore_scale_test.php` (Skalen) in **jeder**
+  PHPUnit-Zelle ab — also auf 4.5 bis 5.3, PostgreSQL und MariaDB. Siehe
+  `docs/dev/restore.md`.
 
 Der geprüfte Pfad ist der einzige, den es gibt: **Version 1 → 2.0**. Keine
 2.0-Beta wurde je veröffentlicht, es existieren also außerhalb von

@@ -54,6 +54,30 @@ $string['allowtranscriptdownload_help'] = '켜면 참여자가 모든 빈칸을 
 
 기본값은 꺼짐입니다. 권한이 있는 교수진은 이 설정과 관계없이 언제나 대본을 내려받을 수 있습니다.';
 $string['allowtranscriptdownload_label'] = '참여자가 학습지를 내려받을 수 있습니다';
+$string['attemptlimit'] = '허용된 시도 횟수';
+$string['attemptlimit_help'] = '각 참여자가 시작할 수 있는 시도 횟수입니다. 시작한 모든 시도가 포함되며, 중단한 시도도 포함됩니다. 점수는 완료한 시도 중 가장 좋은 것입니다.
+
+무제한은 연습에 적합합니다. 성적을 매기는 활동에서는 시도 횟수를 제한하고 정답을 마지막 시도 뒤에만 공개하는 것을 고려하세요.';
+$string['attemptlimit_unlimited'] = '무제한';
+$string['cli_decommission_aborted'] = '중단했으며 아무것도 기록하지 않았습니다.';
+$string['cli_decommission_blocked'] = '버전 1 이전 데이터의 제거가 차단되었습니다:';
+$string['cli_decommission_checkonly'] = '확인만 했으며 아무것도 기록하지 않았습니다.';
+$string['cli_decommission_confirm'] = '제거를 승인하시겠습니까? 그러면 이 플러그인의 다음 업그레이드가 버전 1 이전 데이터를 되돌릴 수 없게 제거합니다. 계속하려면 "yes"를 입력하세요:';
+$string['cli_decommission_help'] = 'mod_elang의 버전 1 이전 데이터를 제거합니다.
+
+이 스크립트는 결정만 기록합니다. 테이블 elang_cues, elang_users,
+elang_help, elang_check와 열 elang.options는 이 플러그인의 다음
+업그레이드가 제거하며, 그때 아무것도 차단하지 않을 때만 제거합니다.
+
+Options:
+  --check    남은 것과 제거를 차단하는 것을 보여 줍니다. 아무것도 기록하지 않습니다.
+  --approve  아무것도 차단하지 않으면 승인을 기록합니다.
+  --yes      묻지 않습니다(--approve와 함께).
+  --revoke   기록된 승인을 철회합니다.
+  -h, --help 이 도움말.';
+$string['cli_decommission_left'] = '이 사이트의 버전 1 이전 구조: {$a}';
+$string['cli_decommission_noapproval'] = '기록된 승인이 없었습니다.';
+$string['cli_decommission_orphans'] = '더 이상 존재하지 않는 활동의 이전 행(테이블과 함께 제거됨): {$a}';
 $string['completiondetail_completionfinishattempt'] = '시도 완료하기';
 $string['completionfinishattempt'] = '참여자는 시도를 완료해야 합니다';
 $string['cuepausemode'] = '자막이 끝날 때 일시정지';
@@ -67,6 +91,9 @@ $string['cuepausemode_help'] = '자막이 끝날 때 미디어를 멈출지 정�
 앞의 두 가지 모두 빈칸이 모두 채워진 자막에서는 멈추지 않습니다. 이미 끝난 작업이며, 거기에서 멈추면 아무 효과 없는 키 입력을 요구하게 되기 때문입니다. 따라서 연습 문제를 두 번째로 훑을 때는 아직 빠진 곳에서만 멈춥니다.';
 $string['cuepausemode_nostop'] = '멈추지 않음';
 $string['cuepausemode_stop'] = '답하지 않은 자막마다 멈춤';
+$string['decommission_blocker_pending'] = '아직 이전되지 않은 버전 1 활동: {$a->count}개 (ID: {$a->examples})';
+$string['decommission_blocker_queued'] = '버전 1 이전 작업이 대기 중이거나 실행 중입니다.';
+$string['decommission_blocker_unapproved'] = '아직 승인되지 않은 이전된 활동: {$a->count}개 (ID: {$a->examples})';
 $string['editcontent'] = '콘텐츠 편집';
 $string['editor_addcue'] = '세그먼트 추가';
 $string['editor_addgap'] = '선택 영역으로 빈칸 만들기';
@@ -81,6 +108,7 @@ $string['editor_autosaved'] = '모든 변경 사항이 저장되었습니다.';
 $string['editor_autosaveerror'] = '자동 저장에 실패했습니다. 저장 단추로 다시 시도하세요.';
 $string['editor_captureend'] = '재생 위치에서 종료 시각 설정';
 $string['editor_capturestart'] = '재생 위치에서 시작 시각 설정';
+$string['editor_createdraft'] = '새 초안 만들기';
 $string['editor_cueactions'] = '세그먼트 작업';
 $string['editor_cuecount'] = '세그먼트: {$a}';
 $string['editor_cuenotsaved'] = '저장되지 않음';
@@ -156,6 +184,7 @@ $string['editor_mediaurl'] = '미디어 직접 URL';
 $string['editor_nocues'] = '아직 세그먼트가 없습니다. 하나 추가하거나 자막을 가져오세요.';
 $string['editor_nocueselected'] = '편집할 세그먼트를 목록에서 선택하세요.';
 $string['editor_nocuesmatch'] = '이 검색에 맞는 세그먼트가 없습니다.';
+$string['editor_nodraftnotice'] = '편집할 초안이 없습니다. 새 초안은 게시된 버전의 사본으로 시작하며, 초안이 게시될 때까지 학습자에게는 게시된 버전이 계속 보입니다.';
 $string['editor_nogaps'] = '빈칸 없음';
 $string['editor_nomedia'] = '없음';
 $string['editor_nomedianotice'] = '먼저 미디어 탭에서 동영상이나 음성 파일을 추가하세요. 자막은 미디어에 맞춰 시각이 정해지므로, 세그먼트와 빈칸 작업을 하려면 편집기에 미디어가 필요합니다.';
@@ -218,43 +247,73 @@ $string['elang:manage'] = '연습 문제 콘텐츠 만들기 및 편집';
 $string['elang:useregex'] = '허용되는 답안에 정규 표현식 사용';
 $string['elang:view'] = '비디오 받아쓰기 보기';
 $string['elang:viewreports'] = '참여자 보고서 보기';
+$string['error_attemptlimitreached'] = '이 활동에서 허용된 {$a}번의 시도를 모두 사용했습니다.';
 $string['error_attemptnotinprogress'] = '이 시도는 더 이상 진행 중이 아닙니다.';
+$string['error_contentlimit'] = '콘텐츠가 한도를 넘습니다 ({$a->what}: 최대 {$a->limit}).';
 $string['error_couldnotobtainlock'] = '이 작업의 잠금을 얻지 못했습니다. 다시 시도하세요.';
 $string['error_draftrevisionmismatch'] = '이 초안은 불러온 뒤에 바뀌었습니다. 다시 불러온 뒤 시도하세요.';
 $string['error_duplicatecuekey'] = '두 세그먼트가 “{$a}” 키를 함께 씁니다. 세그먼트마다 고유한 키가 필요합니다.';
 $string['error_duplicategapkey'] = '같은 세그먼트의 두 빈칸이 “{$a}” 키를 함께 씁니다. 빈칸마다 고유한 키가 필요합니다.';
 $string['error_duplicatehintlevel'] = '한 빈칸의 {$a}단계에 힌트가 두 개 있습니다. 각 단계는 고유해야 합니다.';
+$string['error_foreigndraftarea'] = '업로드 영역이 사용자의 것이 아닙니다. 파일을 다시 업로드하세요.';
 $string['error_gapnotinattemptversion'] = '이 빈칸은 이 시도의 연습 문제 버전에 속하지 않습니다.';
 $string['error_importnocues'] = '이 내용에서 자막을 읽지 못했습니다. WebVTT 또는 SubRip 파일에는 자막마다 00:00:01.000 --> 00:00:04.000 같은 시각 줄이 있습니다.';
 $string['error_importnotutf8'] = '이 파일은 올바른 UTF-8이 아닙니다. 예전 인코딩으로 저장되었을 가능성이 큽니다. 텍스트 편집기로 열어 UTF-8로 다시 저장하세요.';
 $string['error_importtoolarge'] = '이 파일은 {$a->size}입니다. 가져오기는 최대 {$a->max}까지 받습니다. 수업 녹화의 자막 파일은 이보다 훨씬 작으므로 자막 파일이 아닐 가능성이 큽니다.';
 $string['error_importtoomanycues'] = '이 파일에는 자막이 {$a->count}개 들어 있습니다. 가져오기는 최대 {$a->max}개까지 받습니다.';
+$string['error_invalidattemptlimit'] = '제시된 시도 횟수 중 하나를 선택하세요.';
 $string['error_invalidcuepausemode'] = '자막이 끝날 때의 일시정지에 대해 제시된 선택지 중 하나를 고르세요.';
+$string['error_invalidcuetime'] = '세그먼트 시간은 0부터 24시간 사이의 정수 밀리초여야 합니다.';
 $string['error_invalidgradingalgorithm'] = '평가 알고리즘 “{$a}”은(는) exact도 wordrecognized도 아닙니다.';
+$string['error_invalidhintlevel'] = '힌트 수준은 1부터 {$a}까지의 정수여야 합니다.';
 $string['error_invalidhinttype'] = '힌트 유형 “{$a}”은(는) 허용된 유형이 아닙니다.';
 $string['error_invalidisregex'] = '이형의 정규 표현식 표시는 0 또는 1이어야 합니다.';
+$string['error_invalidlinkurl'] = '빈칸 링크는 http:// 또는 https://로 시작하는 전체 주소여야 합니다.';
+$string['error_invalidmaxlength'] = '빈칸의 최대 답 길이는 0에서 {$a}자 사이여야 합니다.';
+$string['error_invalidmediaduration'] = '미디어 길이는 0에서 86400초 사이여야 합니다.';
+$string['error_invalidmediafile'] = '업로드한 파일은 이 활동에서 재생할 수 있는 오디오 또는 동영상 파일이 아닙니다.';
 $string['error_invalidmediakind'] = '선택한 미디어 유형이 file, url, provider 중 어느 것도 아닙니다.';
+$string['error_invalidmediamime'] = '미디어 유형은 video/mp4와 같은 오디오 또는 동영상 유형이어야 합니다.';
 $string['error_invalidpenalty'] = '힌트 감점은 0과 1 사이여야 합니다.';
+$string['error_invalidposterfile'] = '포스터는 JPEG, PNG, GIF 또는 WebP 이미지여야 합니다.';
 $string['error_invalidproviderref'] = '“{$a}”은(는) 이 제공자에서 인식되는 동영상 ID나 링크가 아닙니다.';
 $string['error_invalidregexpattern'] = '“{$a}”은(는) 올바른 정규 표현식이 아닙니다.';
 $string['error_invalidsolutionavailability'] = '참여자가 정답이 포함된 대본을 볼 수 있는 시점에 대해 제시된 선택지 중 하나를 고르세요.';
+$string['error_invalidsolutionrelease'] = '제시된 공개 옵션 중 하나를 선택하세요.';
 $string['error_invalidsourceurl'] = 'http:// 또는 https://로 시작하는 전체 주소나 YouTube 또는 Vimeo 링크를 입력하세요.';
 $string['error_invalidsubtitleposition'] = '자막을 표시할 위치에 대해 제시된 선택지 중 하나를 고르세요.';
+$string['error_invalidtext'] = '콘텐츠에 빈 키나 올바른 UTF-8이 아닌 텍스트가 있습니다.';
 $string['error_invalidv1cuejson'] = '버전 1의 이 세그먼트를 처리하지 못했습니다.';
+$string['error_mediacombination'] = '저장된 미디어에 서로 다른 미디어 종류의 설정이 섞여 있습니다.';
+$string['error_mediafiletoolarge'] = '파일이 허용된 크기 {$a}보다 큽니다.';
 $string['error_negativegapoffset'] = '빈칸의 위치와 길이는 음수일 수 없습니다.';
 $string['error_noaccesstoattempt'] = '이 시도에 접근할 권한이 없습니다.';
 $string['error_nomorehints'] = '이 빈칸에 더 이상의 힌트가 없습니다.';
 $string['error_nopublishedversion'] = '이 연습 문제에는 아직 게시된 콘텐츠가 없습니다.';
+$string['error_postrequired'] = '이 작업은 페이지의 해당 버튼으로만 수행할 수 있습니다.';
+$string['error_regextoocostly'] = '정규 표현식 \'{$a}\'을(를) 확인하는 데 너무 오래 걸릴 수 있습니다. (a+)+ 같은 중첩 반복을 피하는 등으로 단순하게 만드세요.';
 $string['error_responsetoolong'] = '답안이 너무 깁니다. 이 빈칸의 최대 길이는 {$a}자입니다.';
 $string['error_solutionnotavailable'] = '이 활동에서는 정답이 포함된 대본을 볼 수 없습니다.';
+$string['error_solutionreleasenolimit'] = '시도 횟수가 제한된 경우에만 정답 공개를 마지막 시도까지 미룰 수 있습니다.';
 $string['error_staleattemptstate'] = '이 시도에 대한 화면이 최신이 아닙니다. 현재 상태를 다시 불러온 뒤 시도하세요.';
+$string['error_toomanymediafiles'] = '한 버전에는 미디어 파일 하나와 포스터 이미지 하나만 넣을 수 있습니다.';
 $string['error_transcriptnotavailable'] = '이 활동에는 내려받을 수 있는 대본이 없습니다.';
 $string['error_unknowngaprule'] = '알 수 없는 빈칸 규칙 유형 “{$a}”.';
 $string['error_unknownmediaprovider'] = '“{$a}”은(는) 지원되는 미디어 제공자가 아닙니다.';
+$string['error_v1alreadyapproved'] = '활동 {$a}의 이전은 이미 승인되었습니다.';
+$string['error_v1decommissionblocked'] = '버전 1 이전 데이터의 제거가 차단되었습니다: {$a}';
+$string['error_v1findingsnotaccepted'] = '검증에서 차이 {$a}개를 찾았습니다. 이를 예외로 명시적으로 수락한 뒤에만 승인하세요.';
+$string['error_v1lifecyclebusy'] = '버전 1 이전의 다른 단계가 지금 실행 중입니다. 잠시 후 다시 시도하세요.';
+$string['error_v1nolegacydata'] = '이 사이트에는 더 이상 버전 1의 이전 데이터가 남아 있지 않습니다.';
+$string['error_v1notmigrated'] = '활동 {$a}은(는) 이전된 버전 1 활동이 아닙니다.';
+$string['error_v1stalereview'] = '활동 {$a}의 이전이 검증 이후 변경되었거나 한 번도 검증되지 않았습니다. 다시 검증하고 승인하기 전에 새 결과를 검토하세요.';
 $string['error_versionnotadraft'] = '초안 상태인 버전만 편집할 수 있습니다.';
 $string['error_versionnotfound'] = '이 연습 문제 버전은 더 이상 존재하지 않습니다.';
 $string['error_versionnotpublishable'] = '이 버전은 게시할 수 없습니다: {$a}';
-$string['export_audienceaftersubmission'] = '참여자는 시도를 완료한 뒤 내려받을 수 있습니다';
+$string['event_v1decommissionapproved'] = '버전 1 이전 데이터 제거 승인됨';
+$string['event_v1migrationapproved'] = '버전 1 이전 승인됨';
+$string['export_audienceafterlastattempt'] = '참여자는 모든 시도를 사용한 뒤 내려받을 수 있습니다';
+$string['export_audienceaftersubmission'] = '참여자는 현재 버전에서 시도를 완료한 뒤 내려받을 수 있습니다';
 $string['export_audiencealways'] = '참여자는 언제든지 내려받을 수 있습니다';
 $string['export_audiencestaff'] = '권한이 있는 교수진만 가능하며 참여자에게는 제공되지 않습니다';
 $string['export_docx'] = 'Word 형식 (DOCX)으로 내려받기';
@@ -275,6 +334,7 @@ $string['exporttranscript'] = '대본 내보내기';
 $string['filearea_media'] = '미디어';
 $string['filearea_poster'] = '대표 이미지';
 $string['gradingheading'] = '답안 평가';
+$string['gradingriskwarning'] = '시도가 아직 남아 있는 동안 참여자가 정답을 받을 수 있으면, 점수는 완료한 시도 중 가장 좋은 것이므로 정답을 보면서 점수를 올릴 수 있습니다. 성적을 매기는 활동에서는 시도 횟수를 제한하고 정답을 마지막 허용 시도 뒤에만 공개하세요. 연습에서는 이것이 의도된 것입니다.';
 $string['import_badtiming'] = '시각 줄을 읽지 못했습니다: {$a}';
 $string['import_emptytranscript'] = '텍스트가 없는 세그먼트를 건너뛰었습니다.';
 $string['import_warnlinetoolong'] = '블록 {$a->block}을(를) 건너뛰었습니다: {$a->max}자를 넘는 줄이 있어 자막 줄이 아닙니다.';
@@ -284,6 +344,16 @@ $string['jarothresholdrange'] = '기준값은 0과 1 사이여야 합니다.';
 $string['language'] = '콘텐츠 언어';
 $string['language_help'] = '연습 문제 콘텐츠의 언어를 고르세요. 대소문자 처리와 음역을 포함해 답안 비교 방식을 정합니다. 언어별 처리를 쓰지 않으려면 “일반 (지정 안 함)”을 고르세요. 새 콘텐츠 버전은 이 설정에서 시작합니다.';
 $string['language_none'] = '일반 (지정 안 함)';
+$string['limitname_answers'] = '빈칸당 허용 답';
+$string['limitname_characters'] = '문자';
+$string['limitname_contentchars'] = '버전 전체의 텍스트 문자 수';
+$string['limitname_cues'] = '세그먼트';
+$string['limitname_gaps'] = '빈칸';
+$string['limitname_gapspercue'] = '세그먼트당 빈칸';
+$string['limitname_hints'] = '빈칸당 힌트';
+$string['limitname_regexanswers'] = '버전 전체의 정규 표현식 답안 수';
+$string['limitname_totalanswers'] = '버전 전체의 허용 답안 수';
+$string['limitname_totalhints'] = '버전 전체의 힌트 수';
 $string['media_cuenote'] = '미디어를 바꿔도 기존 자막과 빈칸은 그대로 유지됩니다. 시각은 자동으로 맞추어지지 않으므로 나중에 편집기에서 확인하세요.';
 $string['media_current'] = '현재 미디어';
 $string['media_heading'] = '미디어';
@@ -299,6 +369,8 @@ $string['media_sourceurl_help'] = '파일을 올리는 대신 동영상 주소�
 제공자 동영상은 제공자 자신의 프레임에서 재생되며, 그 프레임은 재생 위치를 알려 주지 않습니다. 그래서 이런 연습 문제는 자막을 항상 미디어 아래에 표시하고 자막 끝에서 멈추지 않습니다.
 
 **데이터가 어디로 가는지.** YouTube나 Vimeo 프레임은 참여자 한 사람 한 사람의 브라우저를 그 회사에 연결하며, 회사는 참여자의 IP 주소와 기기 정보를 받습니다. 기본값에서는 연습 문제가 그에 앞서 동의를 구합니다. 소속 기관이 자체 미디어 서버 (Opencast, Panopto, Kaltura 등)를 운영한다면 거기에서 파일의 직접 주소를 붙여넣으세요. 일반 미디어 URL로 처리되어 선택한 자막 위치와 일시정지 설정이 유지되며 제삼자가 개입하지 않습니다.';
+$string['migratev1_acceptfindings'] = '차이 {$a}개를 검토했으며 예외로 수락합니다.';
+$string['migratev1_activityheading'] = '활동 {$a}';
 $string['migratev1_approvalheading'] = '이전됨, 확인 대기';
 $string['migratev1_approvebutton'] = '이 이전을 승인';
 $string['migratev1_approved'] = '비디오 받아쓰기 {$a}을(를) 승인됨으로 표시했습니다.';
@@ -308,25 +380,35 @@ $string['migratev1_colcues'] = '세그먼트';
 $string['migratev1_colgaps'] = '빈칸';
 $string['migratev1_colissues'] = '문제';
 $string['migratev1_collearners'] = '참여자';
-$string['migratev1_confirmdecommission'] = '이 작업은 버전 1의 예전 테이블과 elang.options 열을 되돌릴 수 없게 삭제합니다. 취소할 수 없습니다. 계속하시겠습니까?';
+$string['migratev1_confirmdecommission'] = '버전 1 이전 테이블과 elang.options의 제거를 승인하시겠습니까? 이 플러그인의 다음 업그레이드가 이를 되돌릴 수 없게 제거합니다. 그때까지는 승인을 철회할 수 있습니다. 테이블과 함께 제거되는, 더 이상 존재하지 않는 활동의 이전 행: {$a}.';
 $string['migratev1_confirmmigrate'] = '이 작업은 위에 나열된 각 활동에 대해 버전 2 데이터를 쓰는 백그라운드 작업을 대기열에 넣습니다. 버전 1의 테이블과 elang.options는 그대로 유지됩니다. 계속하시겠습니까?';
-$string['migratev1_decommissionblocked'] = '삭제가 아직 막혀 있습니다. 아래 목록을 확인하세요.';
-$string['migratev1_decommissionblockedintro'] = '삭제는 다음 조건이 충족될 때까지 막혀 있습니다:';
-$string['migratev1_decommissionbutton'] = '버전 1의 예전 데이터 삭제';
-$string['migratev1_decommissioned'] = '버전 1의 예전 데이터를 삭제했습니다.';
-$string['migratev1_decommissionheading'] = '버전 1 데이터 폐기';
-$string['migratev1_decommissionready'] = '버전 1의 모든 활동이 이전되고 승인되었습니다. 예전 테이블과 elang.options를 이제 삭제할 수 있습니다. 이 작업은 되돌릴 수 없습니다.';
+$string['migratev1_decommissionapproved'] = '버전 1 이전 데이터의 제거가 승인되었습니다. 이 플러그인의 다음 업그레이드에서 실행됩니다.';
+$string['migratev1_decommissionblocked'] = '버전 1 이전 데이터의 제거가 아직 차단되어 있습니다. 아래 목록을 참조하세요.';
+$string['migratev1_decommissionblockedintro'] = '다음 조건이 충족될 때까지 버전 1 이전 데이터의 제거가 차단됩니다:';
+$string['migratev1_decommissionbutton'] = '버전 1 이전 데이터 제거 승인';
+$string['migratev1_decommissioned'] = '버전 1 이전 데이터가 {$a}에 제거되었습니다.';
+$string['migratev1_decommissionheading'] = '버전 1 이전 데이터 제거';
+$string['migratev1_decommissionready'] = '모든 버전 1 활동이 이전되고 승인되었습니다. 버전 1 이전 테이블과 elang.options의 제거를 승인할 수 있으며, 이 플러그인의 다음 업그레이드가 이를 되돌릴 수 없게 실행합니다.';
+$string['migratev1_decommissionrevokebutton'] = '승인 철회';
+$string['migratev1_decommissionrevoked'] = '버전 1 이전 데이터 제거에 대한 승인이 철회되었습니다.';
+$string['migratev1_decommissionscheduled'] = '{$a}에 제거가 승인되었습니다. 이 플러그인의 다음 업그레이드에서 실행됩니다.';
+$string['migratev1_decommissionstale'] = '{$a}에 제거가 승인되었지만 그 뒤 버전 1 활동의 집합이 바뀌었습니다. 이 승인은 실행되지 않습니다. 철회한 뒤 다시 승인하세요.';
 $string['migratev1_heading'] = '버전 1 활동 이전';
+$string['migratev1_legacyleft'] = '이 사이트의 버전 1 이전 구조: {$a}';
 $string['migratev1_migratebutton'] = '이 활동들을 이전';
 $string['migratev1_noissues'] = '없음';
 $string['migratev1_nonepending'] = '이전을 기다리는 버전 1 활동이 없습니다.';
 $string['migratev1_nonependingapproval'] = '확인을 기다리는 이전된 활동이 없습니다.';
 $string['migratev1_notablespresent'] = '이 사이트에서 버전 1의 예전 테이블을 찾지 못했습니다. 이전할 것이 없습니다.';
+$string['migratev1_notverified'] = '아직 검증되지 않았습니다.';
 $string['migratev1_parseerrorcount'] = '처리하지 못한 세그먼트: {$a}';
 $string['migratev1_pendingheading'] = '아직 이전되지 않음';
 $string['migratev1_queued'] = '이전 작업을 대기열에 넣었습니다. 다음 cron 실행 때 또는 admin/cli/adhoc_task.php --execute로 바로 실행됩니다.';
+$string['migratev1_reviewstale'] = '마지막 검증 이후 이전이 변경되었습니다. 승인하기 전에 다시 검증하세요.';
+$string['migratev1_verified'] = '활동 {$a}의 이전을 검증했습니다. 아래 결과를 검토하세요.';
 $string['migratev1_verifiedclean'] = '확인 완료: 이전된 데이터가 버전 1 원본과 차이 없이 일치합니다.';
 $string['migratev1_verifieddiscrepancies'] = '확인 결과 버전 1 원본과 차이가 있습니다: {$a}';
+$string['migratev1_verifybutton'] = '검증';
 $string['migratev1_verifyfailed'] = '이 활동을 확인하지 못했습니다: {$a}';
 $string['modulename'] = '비디오 받아쓰기';
 $string['modulename_help'] = '비디오 받아쓰기 활동에서는 참여자가 동영상을 보거나 들으면서 시각이 매겨진 자막의 빈칸을 채웁니다.
@@ -439,6 +521,7 @@ $string['report_noattempts'] = '아직 시도가 없습니다.';
 $string['report_nogaps'] = '이 시도가 수행된 버전에는 빈칸이 없습니다.';
 $string['report_nomatchingattempts'] = '이 필터에 맞는 시도가 없습니다.';
 $string['report_noresponse'] = '답하지 않음';
+$string['report_noscope'] = '이 활동에서 시도를 볼 수 있는 그룹의 구성원이 아니므로 시도가 표시되지 않습니다.';
 $string['report_response'] = '답안';
 $string['report_result'] = '결과';
 $string['report_result_empty'] = '빈칸';
@@ -459,17 +542,41 @@ $string['report_user'] = '참여자';
 $string['report_view'] = '보기';
 $string['reports'] = '보고서';
 $string['resetattempts'] = '모든 참여자의 시도와 답안 삭제';
+$string['restore_learnerdataskipped'] = '복원되지 않은 학습자 기록: {$a->count}. {$a->reason}';
+$string['restore_reason_content'] = '콘텐츠가 콘텐츠 규칙(한도, 시간, 위치, 감점 또는 정규 표현식)을 어깁니다.';
+$string['restore_reason_duplicatekey'] = '콘텐츠에 중복된 세그먼트 키, 빈칸 키 또는 힌트 수준이 있습니다.';
+$string['restore_reason_extradraft'] = '활동에는 초안이 하나만 있을 수 있습니다.';
+$string['restore_reason_foreigngap'] = '답한 빈칸이 시도의 버전에 속하지 않습니다.';
+$string['restore_reason_inconsistentattempt'] = '시도의 카운터가 해당 버전과 맞지 않습니다.';
+$string['restore_reason_media'] = '미디어가 미디어 규칙을 충족하지 않습니다.';
+$string['restore_reason_notpublishable'] = '버전이 게시됨으로 표시되어 있지만 게시할 수 없습니다.';
+$string['restore_reason_regex'] = '콘텐츠가 정규 표현식 답을 사용하지만, 이 활동에서는 정규 표현식을 사용할 권한이 없습니다.';
+$string['restore_reason_structure'] = '데이터 형식이 잘못되었습니다.';
+$string['restore_reason_unmappeduser'] = '학습자가 복원에 포함되어 있지 않습니다.';
+$string['restore_reason_unmappedversion'] = '시도의 연습 버전이 복원되지 않았습니다.';
+$string['restore_scalemissing'] = '“{$a}” 채점에 쓰는 척도가 백업에 없습니다. 활동은 채점 없이 복원되었습니다. 설정에서 성적 유형을 선택하세요.';
+$string['restore_unpublished'] = '활동 “{$a}”이(가) 게시된 버전 없이 복원되었습니다. 버전이 게시되면 학습자에게 보입니다.';
+$string['restore_versionrejected'] = '버전 {$a->version}이(가) 복원되지 않았습니다. {$a->reason}';
 $string['solutionavailability'] = '참여자를 위한 정답 포함 대본';
 $string['solutionavailability_aftersubmission'] = '시도를 완료한 뒤';
 $string['solutionavailability_always'] = '언제든지';
 $string['solutionavailability_help'] = '참여자가 모든 빈칸의 정답이 보이는 전체 대본을 내려받을 수 있는 시점입니다.
 
 * 제공하지 않음 — 교수자만 내려받을 수 있습니다.
-* 시도를 완료한 뒤 — 참여자는 이 활동에서 시도를 완료한 뒤 내려받을 수 있습니다.
+* 시도를 완료한 뒤 — 참여자는 연습의 현재 버전에서 시도를 완료한 뒤 내려받을 수 있습니다. "정답 공개 시점"도 참조하세요.
 * 언제든지 — 참여자는 답하기 전에도 내려받을 수 있습니다.
 
 권한이 있는 교수진은 이 설정과 관계없이 언제나 내려받을 수 있습니다.';
 $string['solutionavailability_never'] = '제공하지 않음';
+$string['solutionrelease'] = '정답 공개 시점';
+$string['solutionrelease_final'] = '마지막 허용 시도 뒤';
+$string['solutionrelease_finished'] = '완료한 시도가 있을 때';
+$string['solutionrelease_help'] = '참여자가 시도 후 전체 대본을 받을 수 있을 때 적용됩니다.
+
+* 완료한 시도가 있을 때 — 참여자가 현재 버전에서 시도를 완료하는 즉시. 연습에 적합합니다: 정답을 읽고 다시 시도하는 것이 의도된 것입니다.
+* 마지막 허용 시도 뒤 — 참여자가 허용된 시도를 모두 사용했고 진행 중인 시도도 없을 때만. 따라서 더 이상 시도가 이어질 수 없습니다. 성적 평가에 적합하며 시도 횟수 제한이 필요합니다.
+
+연습의 이전 버전에서 한 시도는 최신 버전의 정답을 절대 공개하지 않습니다.';
 $string['subplugintype_elangscript'] = '문자 체계 처리기';
 $string['subplugintype_elangscript_plural'] = '문자 체계 처리기';
 $string['subtitleposition'] = '자막 표시';
@@ -504,6 +611,7 @@ $string['verify_missingattempt'] = '사용자 {$a}: 이전된 시도가 예상�
 $string['verify_missingcue'] = '세그먼트 {$a}: 이전된 세그먼트가 없습니다.';
 $string['verify_missinggap'] = '빈칸 {$a}: 이전된 빈칸이 없습니다.';
 $string['verify_missinghint'] = '빈칸 {$a}: 버전 1에서는 여기에 도움말이 허용되었으나 힌트가 이전되지 않았습니다.';
+$string['verify_nosource'] = '이 활동의 버전 1 원본 행이 더 이상 없어서 아무것도 비교할 수 없었습니다.';
 $string['verify_orphancue'] = '세그먼트 {$a}: 대응하는 버전 1 세그먼트를 찾지 못했습니다.';
 $string['verify_orphangap'] = '빈칸 {$a}: 대응하는 버전 1 빈칸을 찾지 못했습니다.';
 $string['verify_rangemismatch'] = '빈칸 {$a}: 문자 범위가 버전 1 원본과 일치하지 않습니다.';

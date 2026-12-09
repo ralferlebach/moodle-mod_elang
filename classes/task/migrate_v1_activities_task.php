@@ -65,11 +65,12 @@ class migrate_v1_activities_task extends \core\task\adhoc_task {
      * is re-queried at the start of every execute(), never assumed stale.
      *
      * @param int $blocksize Activities to process per execute() call
+     * @param int $afterid Continue after this activity id; 0 starts from the beginning
      * @return void No return value.
      */
-    public static function queue(int $blocksize = self::DEFAULT_BLOCK_SIZE): void {
+    public static function queue(int $blocksize = self::DEFAULT_BLOCK_SIZE, int $afterid = 0): void {
         $task = new self();
-        $task->set_custom_data((object) ['blocksize' => $blocksize]);
+        $task->set_custom_data((object) ['blocksize' => $blocksize, 'afterid' => $afterid]);
         \core\task\manager::queue_adhoc_task($task);
     }
 
@@ -99,7 +100,8 @@ class migrate_v1_activities_task extends \core\task\adhoc_task {
             return;
         }
 
-        $block = v1_detector::pending_activity_ids($blocksize);
+        $afterid = (int) ($this->get_custom_data()?->afterid ?? 0);
+        $block = v1_detector::pending_activity_ids($blocksize, $afterid);
         if (empty($block)) {
             mtrace('mod_elang: no pending V1 activities, nothing to do.');
 
@@ -133,9 +135,15 @@ class migrate_v1_activities_task extends \core\task\adhoc_task {
 
         mtrace("mod_elang: block complete, {$succeeded} succeeded, {$failed} failed.");
 
-        if ($totalpending > count($block)) {
+        // The next block continues after this one. An activity that failed —
+        // for instance because its legacy content does not pass the content
+        // rules — stays unmigrated with the reason above in the task log, and
+        // is not retried in an endless loop; a new run from the admin page
+        // starts from the beginning again.
+        $lastid = (int) max($block);
+        if (!empty(v1_detector::pending_activity_ids(1, $lastid))) {
             mtrace('mod_elang: more pending activities remain, queueing another block.');
-            self::queue($blocksize);
+            self::queue($blocksize, $lastid);
         }
     }
 }

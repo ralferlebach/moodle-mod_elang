@@ -1,0 +1,236 @@
+##############################################################################
+# Gate core — the static checks both pipelines share (#50).
+#
+# Called by moodle-ci.yml (development branches) and moodle-release.yml
+# (main). One definition, so the two can no longer drift apart. Every check is
+# blocking; nothing here is continue-on-error.
+#
+#  - static:   PHP lint, Moodle coding standard (phpcs, no warnings), PHP Mess
+#              Detector against the reviewed baseline, and — when asked — the
+#              static PHP 8.1 compatibility check (PHPCompatibility).
+#  - stale:    files removed in earlier releases must not still be present.
+#  - negative: a copy of the plugin with one deliberate defect per gate. Each
+#              gate must FAIL on it; a gate that passes there would pass broken
+#              code too, and this job fails.
+##############################################################################
+
+name: Gate core
+
+on:
+  workflow_call:
+    inputs:
+      php:
+        description: PHP version for the static checks
+        type: string
+        required: true
+      phpcompat:
+        description: Also run the static PHP 8.1 compatibility check and the negative fixture
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  MOODLE_CI: '^4'
+  COMPOSER_NO_INTERACTION: 1
+  PHPCOMPAT: 'phpcompatibility/php-compatibility:10.0.0-alpha2'
+
+jobs:
+  static:
+    name: "Static gates – PHP ${{ inputs.php }}"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: plugin
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ inputs.php }}
+          ini-values: max_input_vars=5000
+          coverage: none
+
+      - name: Prepare log directory
+        run: mkdir -p ci-logs
+
+      - name: Cache Composer downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ runner.os }}-${{ github.sha }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Install moodle-plugin-ci
+        run: |
+          set -euo pipefail
+          composer create-project -n --no-dev moodlehq/moodle-plugin-ci ci "$MOODLE_CI"
+          echo "$GITHUB_WORKSPACE/ci/bin"        >> "$GITHUB_PATH"
+          echo "$GITHUB_WORKSPACE/ci/vendor/bin" >> "$GITHUB_PATH"
+
+      # Every check runs even when an earlier one failed and keeps its full
+      # output, so one run reports every problem. pipefail keeps tee from
+      # masking an exit code.
+      - name: PHP Lint
+        if: ${{ always() }}
+        run: set -o pipefail; moodle-plugin-ci phplint plugin 2>&1 | tee ci-logs/phplint.log
+
+      - name: PHP CodeSniffer (Moodle coding standard)
+        if: ${{ always() }}
+        run: set -o pipefail; moodle-plugin-ci phpcs plugin --max-warnings 0 2>&1 | tee ci-logs/phpcs.log
+
+      - name: PHP Mess Detector (blocking, reviewed baseline)
+        if: ${{ always() }}
+        run: |
+          set -o pipefail
+          bash plugin/.github/scripts/phpmd.sh plugin "$GITHUB_WORKSPACE/ci/res/config/phpmd.xml" 2>&1 | tee ci-logs/phpmd.log
+
+      # PHP 8.1 is not executed in CI (#31), but Moodle 4.5 runs on it and the
+      # plugin keeps that floor. PHPCompatibility flags syntax or built-ins 8.1
+      # lacks. Static evidence only — not a runtime test.
+      - name: PHP 8.1 compatibility (static, PHPCompatibility)
+        if: ${{ always() && inputs.phpcompat }}
+        run: |
+          # Fail closed: a tool that did not install is a failed check.
+          set -euo pipefail
+          tool="$RUNNER_TEMP/phpcompat"
+          mkdir -p "$tool"
+          # Composer refuses, non-interactively, to install a package that
+          # brings a plugin it has not been told about. The installer plugin
+          # would only register the standard, which the next line does
+          # explicitly, so it is declined rather than allowed to run code.
+          echo '{}' > "$tool/composer.json"
+          composer config --working-dir="$tool" --no-plugins \
+            allow-plugins.dealerdirect/phpcodesniffer-composer-installer false
+          composer require --quiet --no-interaction --working-dir="$tool" "$PHPCOMPAT"
+          "$tool/vendor/bin/phpcs" --config-set installed_paths \
+            "$tool/vendor/phpcompatibility/php-compatibility,$tool/vendor/phpcsstandards/phpcsutils"
+          # Captured first: grep -q stops reading at the first match, and under
+          # pipefail the writer's SIGPIPE would turn a hit into a failure.
+          standards=$("$tool/vendor/bin/phpcs" -i)
+          if ! grep -q PHPCompatibility <<< "$standards"; then
+            echo "::error::The PHPCompatibility standard is not installed."
+            exit 1
+          fi
+          "$tool/vendor/bin/phpcs" --standard=PHPCompatibility --runtime-set testVersion 8.1- \
+            --extensions=php --ignore='*/node_modules/*,*/vendor/*' \
+            plugin 2>&1 | tee ci-logs/phpcompat.log
+
+      # The negative fixture: one defect per gate in a copy of the plugin. Each
+      # gate has to fail on it. If one passes, the gate is not protecting
+      # anything and this step fails.
+      - name: Negative fixture — every gate must reject a broken copy
+        if: ${{ always() && inputs.phpcompat }}
+        run: |
+          set -uo pipefail
+          neg="$RUNNER_TEMP/negative/elang"
+          rm -rf "$RUNNER_TEMP/negative"
+          mkdir -p "$neg"
+          cp -a plugin/. "$neg"
+          # phplint: a syntax error.
+          printf '<?php\nfunction broken( {\n' > "$neg/negative_syntax.php"
+          # phpcs, PHPMD, PHPCompatibility: no licence header or docblocks, an
+          # unused variable, and a PHP 8.2 readonly class.
+          write_negative_class() {
+            cat > "$neg/classes/negative_fixture.php" <<'PHP'
+          <?php
+          namespace mod_elang;
+          readonly class negative_fixture {
+          public function f(): void { $neverused = 1; }
+          }
+          PHP
+          }
+          write_negative_class
+          # Stale files: resurrect one removed file.
+          first=$(grep -v '^\s*\(#\|$\)' "$neg/db/removed_files.txt" | head -1)
+          mkdir -p "$neg/$(dirname "$first")" && touch "$neg/$first"
+
+          # A rejection only counts when the tool ran and reported the planted
+          # defect: exit 1 or 2 (126/127 mean the tool never ran, other codes a
+          # crash), and the defect itself in its output. Each tool also gets the
+          # unmodified plugin first, which it must accept — a tool that rejects
+          # everything proves nothing either (#50).
+          expect_failure() {
+            local name="$1" pattern="$2"; shift 2
+            local out="ci-logs/negative-$name.log" code=0
+            "$@" > "$out" 2>&1 || code=$?
+            if [ "$code" -eq 0 ]; then
+              echo "::error::$name accepted the broken fixture."
+              return 1
+            fi
+            if [ "$code" -ne 1 ] && [ "$code" -ne 2 ]; then
+              echo "::error::$name did not run properly (exit $code) — that is no rejection."
+              tail -n 5 "$out"
+              return 1
+            fi
+            if ! grep -qE "$pattern" "$out"; then
+              echo "::error::$name failed (exit $code) without reporting the planted defect /$pattern/."
+              tail -n 5 "$out"
+              return 1
+            fi
+            echo "$name rejected the broken fixture for the planted defect (exit $code), as it must."
+          }
+          expect_success() {
+            local name="$1"; shift
+            if ! "$@" > "ci-logs/control-$name.log" 2>&1; then
+              echo "::error::$name rejects the unmodified plugin; its rejection of the fixture proves nothing."
+              tail -n 5 "ci-logs/control-$name.log"
+              return 1
+            fi
+            echo "$name accepts the unmodified plugin (control)."
+          }
+          tool="$RUNNER_TEMP/phpcompat"
+          phpmdconf="$GITHUB_WORKSPACE/ci/res/config/phpmd.xml"
+          phpcompat=("$tool/vendor/bin/phpcs" --standard=PHPCompatibility --runtime-set testVersion 8.1-
+            --extensions=php --ignore='*/node_modules/*,*/vendor/*')
+          rc=0
+          expect_success phplint moodle-plugin-ci phplint plugin || rc=1
+          expect_success phpcs moodle-plugin-ci phpcs plugin --max-warnings 0 || rc=1
+          expect_success phpmd bash plugin/.github/scripts/phpmd.sh plugin "$phpmdconf" || rc=1
+          expect_success phpcompat "${phpcompat[@]}" plugin || rc=1
+          expect_success stale-files bash plugin/.github/scripts/check-stale-files.sh plugin || rc=1
+
+          rm "$neg/classes/negative_fixture.php"
+          expect_failure phplint 'negative_syntax\.php' moodle-plugin-ci phplint "$neg" || rc=1
+          rm "$neg/negative_syntax.php"
+          write_negative_class
+          expect_failure phpcs 'negative_fixture\.php' moodle-plugin-ci phpcs "$neg" --max-warnings 0 || rc=1
+          expect_failure phpmd 'negative_fixture\.php.*(neverused|UnusedLocalVariable)|(neverused|UnusedLocalVariable).*negative_fixture' \
+            bash plugin/.github/scripts/phpmd.sh "$neg" "$phpmdconf" || rc=1
+          expect_failure phpcompat '[Rr]eadonly class' "${phpcompat[@]}" "$neg" || rc=1
+          expect_failure stale-files "$(printf '%s' "$first" | sed 's/[.[\*^$/]/\\&/g')" \
+            bash plugin/.github/scripts/check-stale-files.sh "$neg" || rc=1
+          exit $rc
+
+      # The release gate decides whether a tagged commit may be published
+      # (#51). Its fixtures — one passing, and one per way of failing: missing,
+      # failed, pending, skipped, neutral, stale re-run, only its own run —
+      # run here so a change that weakens it fails before any release.
+      - name: Release gate fixtures
+        if: ${{ always() && inputs.phpcompat }}
+        run: bash plugin/.github/scripts/test-release-gate.sh 2>&1 | tee ci-logs/release-gate-fixtures.log
+
+      # The load workflows take their dispatch inputs through load-site.sh,
+      # which validates every one before use (#51, BR-01.01/BR-01.04). Its
+      # fixtures prove the refusals: shell syntax, unknown values, numbers out
+      # of range, non-http URLs, a missing token secret.
+      - name: Load workflow input fixtures
+        if: ${{ always() && inputs.phpcompat }}
+        run: bash plugin/.github/scripts/test-load-site.sh 2>&1 | tee ci-logs/load-site-fixtures.log
+
+      - name: Upload diagnostics
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostics-gate-core-${{ inputs.php }}
+          path: ci-logs
+          retention-days: 7
+          if-no-files-found: ignore
+
+  stale:
+    name: Stale files
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Files removed in earlier releases must not still be present
+        run: bash .github/scripts/check-stale-files.sh .

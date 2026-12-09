@@ -57,9 +57,9 @@ class publish_version extends external_api {
 
         self::require_manage_version($versionid);
 
-        // Publish with validation on: an incoherent draft is refused with the
+        // Publishing always validates: an incoherent draft is refused with the
         // collected problems rather than shipped to learners.
-        $published = self::get_version_manager()->publish($versionid, (int) $USER->id, true);
+        $published = self::get_version_manager()->publish($versionid, (int) $USER->id);
 
         return [
             'versionid' => (int) $published->id,

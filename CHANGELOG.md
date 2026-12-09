@@ -11,6 +11,325 @@ in the historical `ChangeLog` file of the 1.x repository and is not continued he
 
 ## [Unreleased]
 
+## [2.1.0] — 2026-12-08 (2026120803)
+
+### Assessment integrity — the solution belongs to one version; graded use can wait for the last attempt (#39)
+`aftersubmission` used to open the solution after a finished attempt at any
+version of the activity, so an attempt at an old version released the
+solution of a new one. Learners now get only the solution of the published
+version, and only after a finished attempt at exactly that version
+(`attempt_policy::solution_released()`); `transcript.php` decides for the
+version it exports, in every format. Two new settings separate practice from
+graded use: **Attempts allowed** (`attemptlimit`, unlimited by default,
+enforced by `start_attempt()` under the learner lock) and **Release the
+solution after** (`solutionrelease`: any finished attempt, or the last allowed
+attempt — then no attempt can follow the release). Teachers see a warning
+when a graded activity hands out the solution while further attempts remain.
+Existing activities keep unlimited attempts and release after a finished
+attempt; no grade is recomputed. `docs/dev/solution-policy.md`.
+
+### Language
+13 new and 2 changed strings, in all 26 full language packs.
+
+## [2.1.0] — 2026-12-08 (2026120802)
+
+### Migration/Privacy — version 1 provenance and sign-off no longer depend on a person (#36)
+Whether an activity comes from version 1 is now stored (`elang.v1state`:
+`pending`, `nocontent`, `migrated`, `verified`, `approved`; `NULL` for every
+native version 2 activity) instead of being guessed from `currentversionid` and
+the approver id. Lists, counts, the status, the sign-off, the verifier and the
+removal blockers all read the same states (`v1_lifecycle`), so they cannot
+disagree; native version 2 activities are never listed, verified or approved,
+published or not. A sign-off refers to exactly what was reviewed: verifying
+stores a SHA-256 digest of the migrated version, the version 1 source rows and
+the number of differences, and approving needs that digest, recomputed in the
+same transaction — a stale or never reviewed state is refused. Differences can
+still be approved, but only as an explicit exception, and their number is kept.
+State, digest, approver and time are written in one transaction and logged as
+`v1_migration_approved`. Who approved is now only who: `NULL` nobody, `0` a
+person no longer known after a privacy deletion, `> 0` that person; the
+decision itself survives the deletion. Restoring a backup is a copy, not a
+local migration: it carries no version 1 provenance and no approver. The
+upgrade takes over an earlier sign-off only where the legacy source is still
+there, a fresh verification is clean and the approver still exists; everything
+else has to be approved again.
+
+### Data safety — the version 1 legacy data is removed by the upgrade only (#37)
+The administration page and `cli/decommission_v1.php` no longer drop anything.
+They record an explicit, withdrawable approval (who, when, for exactly which
+approved set; event `v1_decommission_approved`), possible only while nothing
+blocks it: no pending or unapproved version 1 activity and no queued or running
+migration task. Every plugin upgrade then calls
+`v1_decommissioner::run_from_upgrade()`, so an approval given after a site's
+last upgrade is carried out by its next one and a site without approval keeps
+its data. Under the lock that migration and sign-off share, it checks the
+blockers again and compares the approved set with the current one immediately
+before the first DDL statement, then removes `elang_check`, `elang_help`,
+`elang_users`, `elang_cues` and `elang.options`, each only if still there. A run
+interrupted after any step finishes with the next upgrade and ends on the schema
+`install.xml` declares. The four legacy tables and the column are each detected
+on their own. `cli/decommission_v1.php` now has `--check`, `--approve [--yes]`
+and `--revoke`; `docs/dev/v1-legacy-exit.md` describes the lifecycle, backup
+and recovery. `v1_lifecycle_lock_test` proves the shared lock with a real
+second process and, like `attempt_lock_test`, is not part of the release
+archive.
+
+### Security — approval and removal requests are regression-tested (#40)
+Verifying, approving a migration, approving and withdrawing the removal of the
+legacy data: GET and HEAD change nothing, a POST without or with a wrong
+`sesskey` or with a digest other than the reviewed one is refused, teachers are
+refused, native version 2 activities are refused, and the page's own buttons
+work (`write_entry_points.feature`).
+
+### Tests — the load-test seed works again, the load workflows are hardened (#52)
+`tests/load/seed_large.php` publishes a valid MP4 padded to its size instead of
+zero bytes, which the media policy (#44) rightly refused, and fails loudly. The
+k6 and JMeter workflows share `.github/scripts/load-site.sh`, take their inputs
+only through validated environment variables, run with read-only permissions,
+and take a token for an external site from a secret instead of a dispatch input.
+A preflight checks that the medium is served, also as a range request, before
+any measurement.
+
+### Language
+40 new or changed strings, in all 26 full language packs.
+
+## [2.1.0] — 2026-12-08 (2026120801)
+
+### Security — one validator for every way content is written (#33, #38, #45)
+Content reached the database through the editor's full and partial saves, both
+web services, publishing, the version-1 migration and backup restore, and each
+path checked what it happened to know about — restore checked nothing. Now all
+of them use `content_validator`: identity keys, cue times, gap offsets, enums,
+hint levels, penalties, UTF-8, regular expressions and their evaluation cost,
+and documented size limits (`docs/dev/content-limits.md`). Numbers are read
+strictly: `1.5`, `1e3`, `NaN` or `INF` are refused, not rounded. `publish()` has
+no validation switch any more; every caller — authoring, V1 migration, tests —
+gets the storable, publishable and media checks, and a refused publish leaves
+the activity on the version it had. Regular expressions run with a PCRE budget
+that is set for the one call and restored afterwards; patterns such as `(a+)+`
+are refused when saved. Grading skips the quadratic Jaro comparison when a
+linear upper bound shows it cannot reach the threshold.
+
+### Security — restore fails closed (#33, #34, #35)
+The current-version pointer is written empty and set only to a version this
+restore created for this activity; `get_published()` also refuses any pointer
+that is not a published version of the same activity. Every restored version
+passes the storable and media checks, regex answers need
+`mod/elang:useregex` of the restoring person in the target, and the current
+version has to be publishable. A version that fails is removed with its files
+and attempts, and the restore log says which and why, in the user's language;
+nothing is converted or regraded. Attempts need a mapped learner and a version
+of this activity; responses need a gap of their attempt's version. The
+learner services and the report also refuse to read an attempt whose version
+belongs to another activity, so a row damaged outside the plugin shows
+nothing rather than someone else's content. Content hashes are recomputed. A scale grade is now annotated and remapped onto the
+destination's copy; a scale missing from the backup leaves the activity
+ungraded, with a warning (`docs/dev/restore.md`).
+
+### Security — media policy on every channel (#44)
+`media_policy` decides what a version's medium may be: absolute http(s) URLs
+with a host, providers from the allowlist with normalised references, file
+types read from the bytes (an HTML page renamed to `.mp4` or an SVG poster is
+refused), one file per area within the upload limit, and only the person's own
+draft areas. Publishing and restore refuse mixed states. `pluginfile.php`
+serves only audio, video and raster images from these areas
+(`docs/dev/media-policy.md`). A Playwright test proves that no request reaches
+a video provider before consent, with every provider host answered locally.
+
+### Security — GET never changes anything (#40)
+Opening the editor or the media page no longer creates a draft: the editor
+offers a *Create a new draft* button, the media form creates it when saved.
+Deleting an attempt and every action of the V1 migration page accept only a
+POST with the session key in the body; confirmation buttons post, no link
+carries a session key. Inventory and tests: `docs/dev/write-entry-points.md`.
+
+### Fixed — attempt lifecycle under one lock (#42)
+Start and re-pin, answer, hint, finish and delete now take one lock per learner
+and activity, so a re-pin can no longer interleave with an answer. Gradebook
+and completion are updated inside that lock after the commit; a failed update
+is completed by finishing again. A different answer sent with a stale try
+counter is refused instead of being given another answer's result
+(`docs/dev/concurrency.md`). Proved with a real second process.
+
+### Fixed — V1 migration rolls back a refused activity
+A version-1 activity whose content fails the rules used to leave its
+transaction open, which would have swallowed every activity the task migrated
+after it. It now rolls back cleanly and stays unmigrated with the reason in the
+task log; the task moves on instead of retrying it forever.
+
+### CI — one gate core, PHPMD blocking, honest release gate (#50, #51)
+Both pipelines call `.github/workflows/gate-core.yml`: PHP lint, phpcs without
+warnings, PHPMD against a reviewed baseline (blocking for every new finding),
+the static PHP 8.1 check, the stale-files check, and a negative fixture that
+each gate must reject. The release artefact is installed, used, backed up and
+restored on Moodle 4.5 and 5.3. The release gate checks an explicit list of
+required workflows on the tagged commit and no longer waits for itself.
+`docs/dev/support-matrix.md` aligns Moodle's requirements with what the plugin
+declares and what CI runs. The Playwright accessibility checks leave Moodle's
+own course index drawer out of scope (a core Firefox finding once the course
+lists more activities); everything the plugin renders is still checked.
+
+### Security — re-audit follow-up (#34, #44, #45)
+Restore now checks that an attempt's counters and scores follow exactly from
+the answers restored with it — answered, exact, correct and hinted gaps, every
+answer's score and the attempt's score, with the hint penalties of the restored
+version (`restored_attempts`). Nothing is regraded; an attempt whose totals do
+not match is left out with `restore_reason_inconsistentattempt`. Responses with
+impossible values (negative tries, unknown result, "accepted" without a match)
+are refused. Versions have cumulative limits — answer variants, hints, regular
+expressions and characters per version — that every save, publish and restore
+enforces; restore charges them while it reads, so an oversized version is
+rejected before the rest of it is inserted. Media: a draft area of another user
+is refused by name, `pluginfile.php` checks the stored bytes as well as the
+recorded type and sends `X-Content-Type-Options: nosniff`, and publishing
+applies the course's upload limit.
+
+### Fixed — gradebook and completion are repaired automatically (#42)
+After a finish or a delete the learner's grade and completion are recomputed
+from the attempts that exist (`learner_projection`), inside the learner lock.
+If that fails, an ad-hoc task (`reconcile_learner_task`) repeats it. Every
+pair of start, re-pin, answer, hint, finish and delete is run in two real
+processes in both orders (`attempt_interleaving_test`).
+
+### CI — gates that cannot pass by accident (#50, #51)
+Workflow scripts are run with `bash`, so lost file modes cannot turn a gate
+into exit 126. The negative fixture first proves each gate passes on the
+unmodified plugin, then accepts only exit 1 or 2 with the expected finding. The
+release workflow resolves the requested ref to one commit (`resolve-release-ref.sh`)
+and builds, gates and labels exactly that commit; the release names the Moodle
+range from `$plugin->supported`. Playwright, load and migration tests, and the
+child-process helpers of the two multi-process PHPUnit tests together with
+those tests, are no longer part of the release ZIP; CI runs them from the
+checkout. Behat also runs on Moodle 5.0.
+
+### Language
+43 new strings, in all 26 full language packs.
+
+## [2.1.0] — 2026-12-08 (2026120800)
+
+### Security — detail and delete use the report's own scope (#32 AK2)
+Opening or deleting an attempt by its id used a group check of its own, next
+to the scope the list, count, totals, person filter and export apply. It gave
+the same answers, but two rules can drift apart. `require_attempt_access()` now
+asks the shared query builder whether the attempt lies inside
+`report_scope::authorised_for_activity()` — the union of everything the group
+menu could ever show this person. A teacher in two groups still opens attempts
+from both, whichever group the menu shows; nobody opens one from a group they
+may not see. A new test opens every attempt by id for separate, visible and no
+groups and for four kinds of teacher, and requires exactly the set the list can
+show. The Behat export scenarios now open the XLSX and ODS files and read their
+cells, not only CSV and JSON.
+
+### Fixed — flaky cue-list scroll test on Firefox / Moodle 5.3 (#57)
+The test measured the list as soon as it was visible, before its rows were in
+it, and compared an empty 64 px region with itself. Holding the editor's web
+service back for four seconds reproduces exactly that (64 against 64); the
+product was never at fault (480 px region, `overflow-y: auto`, 46 000 px of
+rows). The test now waits for all 400 rows, polls until the region overflows,
+checks it stays within its 30rem maximum, scrolls it to the last cue and
+confirms the page itself did not move.
+
+### Changed — PHP 8.1 is no longer executed in CI (#31)
+Every matrix cell that ran PHP 8.1 now runs 8.2 (PHPUnit and release CI on
+Moodle 4.5, PHP lint, the 1.3.5 migration). Moodle 4.5 still runs on PHP 8.1
+and the plugin keeps supporting it: a static PHPCompatibility check
+(`testVersion 8.1-`, pinned 10.0.0-alpha2) now fails the build on anything
+8.1 lacks.
+
+### Removed — `tools/fix_phpdoc.php` (#41)
+A developer script that rewrote files and had no CLI guard; in a git
+deployment it sat under the web root. Nothing referenced it except a make
+target, removed with it; PHPDoc is checked by moodle-plugin-ci phpdoc and
+phpcs. `tools/mustache_check.php` now refuses to run outside the CLI. Listed in
+`db/removed_files.txt`, so CI fails should it reappear.
+
+### Changed — coverage scope is the whole production tree (#49)
+`tests/coverage.php` widens PHPUnit's coverage scope from Moodle's default
+(classes/, lib.php …) to every production PHP file: entry-point pages,
+backup/restore, db/, cli/. Files no test loads now count as 0 % instead of
+being left out, so the server-side Behat/Playwright reports merge onto a
+complete denominator. `tests/coverage_scope_test.php` fails when a new
+production file is not in scope. `tests/coverage/merge.php` now stops on an
+unreadable request file instead of skipping it.
+
+### Documentation — external interface reference (#56)
+`docs/dev/external-interfaces.md`, linked from the README.
+
+## [2.1.0] — 2026-12-07 (2026120701)
+
+### Added — Moodle 5.3 LTS support
+`$plugin->supported` is now `[405, 503]`. Moodle 5.3 is an ordinary blocking
+entry in both CI workflows (PHPUnit on PostgreSQL 17 / PHP 8.3 and on MariaDB
+11.4 / PHP 8.4, Behat on MariaDB 11.4) and in the Playwright workflow, which now
+runs on 4.5 and 5.3. 5.3 refuses to install on PostgreSQL 16 or MariaDB 10.11,
+so the database images come from the matrix; the 4.5–5.2 cells keep the versions
+they were proven on. Playwright follows 5.3's `public/` layout for the plugin
+path and the web root. The experimental jobs stay on Moodle `main`, now the
+release after 5.3.
+
+Verified locally on Moodle 5.3.2 (PHP 8.3, PostgreSQL 17): the full PHPUnit
+suite passes. Two things 5.3 deprecates were in the plugin's tests, not its
+code, and now use the current API where it exists:
+`course_delete_module()` → `core_courseformat\formatactions::cm()->delete()`
+(privacy test), `user_create_user()` → `\core\user::create_user()` (Playwright
+seed). PHPUnit 11 on 5.3 warns that doc-comment metadata (`@covers`) ends with
+PHPUnit 12; that is not an error today and stays as it is while Moodle 4.5
+(PHPUnit 9, no attributes) is supported.
+
+### Changed — Coveralls is fed by the existing test runs
+The first Coveralls workflow ran PHPUnit a second time just to measure it. It
+now runs no tests at all. Coverage is measured during the runs that happen
+anyway, in one canonical configuration each (Moodle 5.3), and kept as
+artefacts: PHPUnit (Clover), Jest (LCOV), and — new — the Behat and Playwright
+browser runs on the server side, recorded per request with pcov by
+`tests/coverage/prepend.php` and merged by `tests/coverage/merge.php`.
+`.github/workflows/coverage.yml` waits until every test workflow for a commit
+has finished successfully, downloads those reports and sends them to Coveralls
+as one build for that commit. It never runs for pull requests, publishes
+nothing when a test run failed, and sends one build per commit even when two
+workflows finish together. `tests/coverage/` is excluded from release archives.
+
+Jest now measures all of `js/src`, including modules no test imports, so the
+figure cannot rise by leaving files out.
+
+### Security — report scope fails closed (ELA-01, MDL Shield finding 1)
+In separate-groups mode, a teacher without `moodle/site:accessallgroups` who
+belonged to no group of the activity saw **every** group's attempts — in the
+table, the totals, the person filter and all four export formats. Core reports
+that situation as group id 0; the report used 0 to mean "no restriction". One
+number carried two opposite meanings.
+
+The report now asks a `report_scope` instead of a number. A scope has three
+named states — nobody, everyone, or a list of groups — and is decided once per
+request on the server from the course module and the caller's capabilities:
+
+- no group mode: everyone;
+- visible groups, or access to all groups: the selected group, or everyone for
+  "All participants";
+- separate groups without access to all groups: the selected group if it is
+  one of the caller's, otherwise nobody — never everyone.
+
+A group id from the URL or the session is checked against the groups core
+allows for this caller and this grouping; a foreign group gives nobody, not
+that group. All five report queries (list, count, aggregate, person filter,
+export) take the scope as a required argument with no default, and apply it in
+one shared query builder; a learner in several of the listed groups is still
+one row per attempt. With no scope the overview shows a message instead of a
+table, and an export request returns to that message instead of sending a file.
+New string `report_noscope` in all 26 full language packs (Sorbian wording
+pending native review like the other Sorbian strings).
+
+Also fixed in passing: an export row for a learner whose user account had been
+deleted showed an empty name instead of the user id — the check looked at the
+attempt id, which is always set.
+
+Tests: `tests/local/report/report_scope_test.php` (11 tests, every surface asked
+the same question and required to agree; reverting the fix fails 2 of them);
+`tests/behat/report_groups.feature` (16 scenarios without JavaScript, reading
+the exported bytes, editing the URL by hand; on the previous code 6 fail).
+
+README shows the Coveralls badge next to the MDL Shield badge.
+
 ### Fixed — the downloadable artefact was a ZIP inside a ZIP
 The plugin directory rejected an upload with "Zip archive should contain one
 directory". The package was right; what was uploaded was not. GitHub wraps every

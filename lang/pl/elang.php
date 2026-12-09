@@ -54,6 +54,30 @@ $string['allowtranscriptdownload_help'] = 'Gdy ta opcja jest włączona, uczestn
 
 Domyślnie jest wyłączona. Uprawniona kadra dydaktyczna może pobrać transkrypcję zawsze, niezależnie od tego ustawienia.';
 $string['allowtranscriptdownload_label'] = 'Uczestnicy mogą pobrać kartę pracy';
+$string['attemptlimit'] = 'Dozwolone podejścia';
+$string['attemptlimit_help'] = 'Ile podejść może rozpocząć każdy uczestnik. Liczy się każde rozpoczęte podejście, także porzucone. Ocena to najlepsze zakończone podejście.
+
+Bez limitu sprawdza się przy ćwiczeniach. W ocenianej aktywności ogranicz podejścia i rozważ udostępnienie rozwiązania dopiero po ostatnim.';
+$string['attemptlimit_unlimited'] = 'Bez limitu';
+$string['cli_decommission_aborted'] = 'Przerwano, nic nie zapisano.';
+$string['cli_decommission_blocked'] = 'Usunięcie starych danych wersji 1 jest zablokowane:';
+$string['cli_decommission_checkonly'] = 'Tylko sprawdzenie, nic nie zapisano.';
+$string['cli_decommission_confirm'] = 'Zatwierdzić usunięcie? Następna aktualizacja tej wtyczki nieodwracalnie usunie wtedy stare dane wersji 1. Wpisz „yes", aby kontynuować:';
+$string['cli_decommission_help'] = 'Usuń stare dane wersji 1 modułu mod_elang.
+
+Ten skrypt tylko zapisuje decyzję. Tabele elang_cues, elang_users,
+elang_help, elang_check i kolumnę elang.options usuwa następna aktualizacja
+tej wtyczki, i to tylko wtedy, gdy nic jej wówczas nie blokuje.
+
+Options:
+  --check    Pokaż, co zostało i co blokuje usunięcie; nic nie zapisuj.
+  --approve  Zapisz zatwierdzenie, jeśli nic nie blokuje.
+  --yes      Nie pytaj (z --approve).
+  --revoke   Wycofaj zapisane zatwierdzenie.
+  -h, --help Ta pomoc.';
+$string['cli_decommission_left'] = 'Stare struktury wersji 1 na tej witrynie: {$a}';
+$string['cli_decommission_noapproval'] = 'Nie było zapisanego zatwierdzenia.';
+$string['cli_decommission_orphans'] = 'Stare wiersze działań, które już nie istnieją (usuwane razem z ich tabelami): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Zakończenie podejścia';
 $string['completionfinishattempt'] = 'Uczestnik musi zakończyć podejście';
 $string['cuepausemode'] = 'Pauza na końcu napisu';
@@ -67,6 +91,9 @@ $string['cuepausemode_help'] = 'Czy medium zatrzymuje się na końcu napisu.
 Żaden z dwóch pierwszych trybów nie zatrzymuje się na napisie, w którym wszystkie luki są uzupełnione: to praca skończona, a zatrzymanie się tam wymagałoby naciśnięcia klawisza bez żadnego skutku. Oznacza to również, że drugie przejście przez ćwiczenie zatrzymuje się tylko tam, gdzie czegoś jeszcze brakuje.';
 $string['cuepausemode_nostop'] = 'Nigdy nie zatrzymuj';
 $string['cuepausemode_stop'] = 'Zatrzymaj przy każdym napisie bez odpowiedzi';
+$string['decommission_blocker_pending'] = 'Jeszcze nieprzeniesione działania wersji 1: {$a->count} (identyfikatory: {$a->examples})';
+$string['decommission_blocker_queued'] = 'Zadanie przeniesienia wersji 1 czeka w kolejce lub jest wykonywane.';
+$string['decommission_blocker_unapproved'] = 'Jeszcze niezatwierdzone przeniesione działania: {$a->count} (identyfikatory: {$a->examples})';
 $string['editcontent'] = 'Edytuj treść';
 $string['editor_addcue'] = 'Dodaj segment';
 $string['editor_addgap'] = 'Utwórz lukę z zaznaczenia';
@@ -81,6 +108,7 @@ $string['editor_autosaved'] = 'Wszystkie zmiany zostały zapisane.';
 $string['editor_autosaveerror'] = 'Automatyczny zapis się nie powiódł — użyj przycisku Zapisz, aby spróbować ponownie.';
 $string['editor_captureend'] = 'Ustaw koniec z odtwarzania';
 $string['editor_capturestart'] = 'Ustaw początek z odtwarzania';
+$string['editor_createdraft'] = 'Utwórz nową wersję roboczą';
 $string['editor_cueactions'] = 'Działania na segmencie';
 $string['editor_cuecount'] = 'Segmenty: {$a}';
 $string['editor_cuenotsaved'] = 'Niezapisane';
@@ -156,6 +184,7 @@ $string['editor_mediaurl'] = 'Bezpośredni adres URL medium';
 $string['editor_nocues'] = 'Brak segmentów. Dodaj segment lub zaimportuj napisy.';
 $string['editor_nocueselected'] = 'Wybierz segment z listy, aby go edytować.';
 $string['editor_nocuesmatch'] = 'Żaden segment nie pasuje do tego wyszukiwania.';
+$string['editor_nodraftnotice'] = 'Nie ma wersji roboczej do edycji. Nowa wersja robocza powstaje jako kopia opublikowanej wersji; uczący się widzą opublikowaną wersję, dopóki wersja robocza nie zostanie opublikowana.';
 $string['editor_nogaps'] = 'Brak luk';
 $string['editor_nomedia'] = 'brak';
 $string['editor_nomedianotice'] = 'Najpierw dodaj plik wideo lub audio na karcie Media. Napisy są synchronizowane z medium, więc edytor potrzebuje go, zanim będzie można pracować nad segmentami i lukami.';
@@ -218,43 +247,73 @@ $string['elang:manage'] = 'Tworzenie i edytowanie treści ćwiczeń';
 $string['elang:useregex'] = 'Używanie wyrażeń regularnych w akceptowanych odpowiedziach';
 $string['elang:view'] = 'Przeglądanie dyktanda wideo';
 $string['elang:viewreports'] = 'Przeglądanie raportów uczestników';
+$string['error_attemptlimitreached'] = 'Wykorzystano wszystkie dozwolone podejścia w tej aktywności ({$a}).';
 $string['error_attemptnotinprogress'] = 'To podejście nie jest już w toku.';
+$string['error_contentlimit'] = 'Treść przekracza limit ({$a->what}: najwyżej {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'Nie udało się uzyskać blokady dla tej operacji. Spróbuj ponownie.';
 $string['error_draftrevisionmismatch'] = 'Ta wersja robocza zmieniła się od czasu jej wczytania. Odśwież ją i spróbuj ponownie.';
 $string['error_duplicatecuekey'] = 'Dwa segmenty mają wspólny klucz „{$a}”; każdy segment potrzebuje niepowtarzalnego klucza.';
 $string['error_duplicategapkey'] = 'Dwie luki w tym samym segmencie mają wspólny klucz „{$a}”; każda luka potrzebuje niepowtarzalnego klucza.';
 $string['error_duplicatehintlevel'] = 'Luka ma dwie podpowiedzi na poziomie {$a}; każdy poziom musi być niepowtarzalny.';
+$string['error_foreigndraftarea'] = 'Obszar przesyłania nie należy do Ciebie. Prześlij plik ponownie.';
 $string['error_gapnotinattemptversion'] = 'Ta luka nie należy do wersji ćwiczenia z tego podejścia.';
 $string['error_importnocues'] = 'Nie udało się odczytać żadnych napisów z tej treści. Plik WebVTT lub SubRip ma nad każdym napisem wiersz czasu, na przykład 00:00:01.000 --> 00:00:04.000.';
 $string['error_importnotutf8'] = 'Ten plik nie jest poprawnym UTF-8. Prawdopodobnie zapisano go w starszym kodowaniu — otwórz go w edytorze tekstu i zapisz ponownie jako UTF-8.';
 $string['error_importtoolarge'] = 'Ten plik ma {$a->size}; import przyjmuje najwyżej {$a->max}. Plik napisów do nagrania zajęć jest znacznie mniejszy, więc prawdopodobnie nie jest to plik napisów.';
 $string['error_importtoomanycues'] = 'Ten plik zawiera napisy w liczbie {$a->count}; import przyjmuje najwyżej {$a->max}.';
+$string['error_invalidattemptlimit'] = 'Wybierz jedną z oferowanych liczb podejść.';
 $string['error_invalidcuepausemode'] = 'Wybierz jedną z dostępnych opcji pauzy na końcu napisu.';
+$string['error_invalidcuetime'] = 'Czasy segmentów muszą być pełnymi milisekundami od 0 do 24 godzin.';
 $string['error_invalidgradingalgorithm'] = 'Algorytm oceniania „{$a}” to ani exact, ani wordrecognized.';
+$string['error_invalidhintlevel'] = 'Poziomy podpowiedzi muszą być liczbami całkowitymi od 1 do {$a}.';
 $string['error_invalidhinttype'] = 'Typ podpowiedzi „{$a}” nie jest jednym z dozwolonych typów.';
 $string['error_invalidisregex'] = 'Znacznik wyrażenia regularnego wariantu musi wynosić 0 lub 1.';
+$string['error_invalidlinkurl'] = 'Odnośnik luki musi być pełnym adresem zaczynającym się od http:// lub https://.';
+$string['error_invalidmaxlength'] = 'Maksymalna długość odpowiedzi luki musi wynosić od 0 do {$a} znaków.';
+$string['error_invalidmediaduration'] = 'Czas trwania multimediów musi wynosić od 0 do 86400 sekund.';
+$string['error_invalidmediafile'] = 'Przesłany plik nie jest plikiem audio ani wideo, który ta aktywność może odtworzyć.';
 $string['error_invalidmediakind'] = 'Wybrany rodzaj medium to ani file, ani url, ani provider.';
+$string['error_invalidmediamime'] = 'Typ multimediów musi być typem audio lub wideo, na przykład video/mp4.';
 $string['error_invalidpenalty'] = 'Potrącenie za podpowiedź musi mieścić się między 0 a 1.';
+$string['error_invalidposterfile'] = 'Plakat musi być obrazem JPEG, PNG, GIF lub WebP.';
 $string['error_invalidproviderref'] = '„{$a}” nie jest rozpoznawanym identyfikatorem ani odnośnikiem wideo dla tego dostawcy.';
 $string['error_invalidregexpattern'] = '„{$a}” nie jest poprawnym wyrażeniem regularnym.';
 $string['error_invalidsolutionavailability'] = 'Wybierz jedną z dostępnych opcji określających, kiedy uczestnicy mogą zobaczyć transkrypcję z rozwiązaniami.';
+$string['error_invalidsolutionrelease'] = 'Wybierz jedną z oferowanych opcji udostępnienia.';
 $string['error_invalidsourceurl'] = 'Podaj pełny adres zaczynający się od http:// lub https://, albo odnośnik do YouTube lub Vimeo.';
 $string['error_invalidsubtitleposition'] = 'Wybierz jedną z dostępnych opcji położenia napisów.';
+$string['error_invalidtext'] = 'Treść zawiera pusty klucz lub tekst, który nie jest poprawnym UTF-8.';
 $string['error_invalidv1cuejson'] = 'Nie udało się przetworzyć tego segmentu z wersji 1.';
+$string['error_mediacombination'] = 'Zapisane multimedia mieszają ustawienia różnych rodzajów multimediów.';
+$string['error_mediafiletoolarge'] = 'Plik jest większy niż dozwolone {$a}.';
 $string['error_negativegapoffset'] = 'Pozycja i długość luki nie mogą być ujemne.';
 $string['error_noaccesstoattempt'] = 'Nie masz dostępu do tego podejścia.';
 $string['error_nomorehints'] = 'Dla tej luki nie ma już kolejnych podpowiedzi.';
 $string['error_nopublishedversion'] = 'To ćwiczenie nie ma jeszcze opublikowanej treści.';
+$string['error_postrequired'] = 'Tę czynność można wykonać tylko jej przyciskiem na stronie.';
+$string['error_regextoocostly'] = 'Sprawdzenie wyrażenia regularnego \'{$a}\' mogłoby trwać zbyt długo. Uprość je, na przykład unikając zagnieżdżonych powtórzeń, takich jak (a+)+.';
 $string['error_responsetoolong'] = 'Twoja odpowiedź jest za długa. Maksimum dla tej luki to {$a} znaków.';
 $string['error_solutionnotavailable'] = 'Transkrypcja z rozwiązaniami nie jest dla Ciebie dostępna w tej aktywności.';
+$string['error_solutionreleasenolimit'] = 'Rozwiązanie może czekać na ostatnie podejście tylko wtedy, gdy liczba podejść jest ograniczona.';
 $string['error_staleattemptstate'] = 'Twój widok tego podejścia jest nieaktualny. Odśwież bieżący stan i spróbuj ponownie.';
+$string['error_toomanymediafiles'] = 'Wersja może zawierać tylko jeden plik multimedialny i jeden obraz plakatu.';
 $string['error_transcriptnotavailable'] = 'W tej aktywności nie ma transkrypcji do pobrania.';
 $string['error_unknowngaprule'] = 'Nieznany typ reguły luk „{$a}”.';
 $string['error_unknownmediaprovider'] = '„{$a}” nie jest jednym z obsługiwanych dostawców mediów.';
+$string['error_v1alreadyapproved'] = 'Przeniesienie działania {$a} zostało już zatwierdzone.';
+$string['error_v1decommissionblocked'] = 'Usunięcie starych danych wersji 1 jest zablokowane: {$a}';
+$string['error_v1findingsnotaccepted'] = 'Weryfikacja wykryła różnice: {$a}. Zatwierdź dopiero po wyraźnym zaakceptowaniu ich jako wyjątku.';
+$string['error_v1lifecyclebusy'] = 'Właśnie trwa inny krok przeniesienia wersji 1. Spróbuj ponownie za chwilę.';
+$string['error_v1nolegacydata'] = 'Na tej witrynie nie ma już żadnych starych danych wersji 1.';
+$string['error_v1notmigrated'] = 'Działanie {$a} nie jest przeniesionym działaniem wersji 1.';
+$string['error_v1stalereview'] = 'Przeniesienie działania {$a} zmieniło się od czasu weryfikacji albo nigdy nie zostało zweryfikowane. Zweryfikuj je ponownie i przed zatwierdzeniem przejrzyj nowy wynik.';
 $string['error_versionnotadraft'] = 'Edytować można tylko wersję o statusie roboczym.';
 $string['error_versionnotfound'] = 'Ta wersja ćwiczenia już nie istnieje.';
 $string['error_versionnotpublishable'] = 'Tej wersji nie można opublikować: {$a}';
-$string['export_audienceaftersubmission'] = 'Uczestnicy mogą to pobrać po zakończeniu podejścia';
+$string['event_v1decommissionapproved'] = 'Usunięcie starych danych wersji 1 zatwierdzone';
+$string['event_v1migrationapproved'] = 'Przeniesienie wersji 1 zatwierdzone';
+$string['export_audienceafterlastattempt'] = 'Uczestnicy mogą to pobrać po wykorzystaniu wszystkich podejść';
+$string['export_audienceaftersubmission'] = 'Uczestnicy mogą to pobrać po zakończeniu podejścia do bieżącej wersji';
 $string['export_audiencealways'] = 'Uczestnicy mogą to pobrać w dowolnej chwili';
 $string['export_audiencestaff'] = 'Tylko uprawniona kadra dydaktyczna — niedostępne dla uczestników';
 $string['export_docx'] = 'Pobierz jako Word (DOCX)';
@@ -275,6 +334,7 @@ $string['exporttranscript'] = 'Eksportuj transkrypcję';
 $string['filearea_media'] = 'Media';
 $string['filearea_poster'] = 'Obraz plakatu';
 $string['gradingheading'] = 'Ocenianie odpowiedzi';
+$string['gradingriskwarning'] = 'Jeśli uczestnicy mogą otrzymać rozwiązanie, gdy pozostają im jeszcze podejścia, mogą poprawić ocenę z rozwiązaniem pod ręką, ponieważ ocena to najlepsze zakończone podejście. W ocenianej aktywności ogranicz podejścia i udostępniaj rozwiązanie dopiero po ostatnim dozwolonym podejściu; przy ćwiczeniach jest to zamierzone.';
 $string['import_badtiming'] = 'Nie udało się odczytać wiersza czasu: {$a}';
 $string['import_emptytranscript'] = 'Pominięto segment bez tekstu.';
 $string['import_warnlinetoolong'] = 'Pominięto blok {$a->block}: zawiera wiersz dłuższy niż {$a->max} znaków, co nie jest wierszem napisu.';
@@ -284,6 +344,16 @@ $string['jarothresholdrange'] = 'Próg musi mieścić się między 0 a 1.';
 $string['language'] = 'Język treści';
 $string['language_help'] = 'Wybierz język treści ćwiczenia. Decyduje on o sposobie porównywania odpowiedzi, w tym o wielkości liter i transliteracji. Wybierz „Ogólny (nieokreślony)”, jeśli nie ma być stosowane przetwarzanie właściwe dla języka. Nowe wersje treści przejmują to ustawienie.';
 $string['language_none'] = 'Ogólny (nieokreślony)';
+$string['limitname_answers'] = 'akceptowane odpowiedzi na lukę';
+$string['limitname_characters'] = 'znaki';
+$string['limitname_contentchars'] = 'znaków tekstu w całej wersji';
+$string['limitname_cues'] = 'segmenty';
+$string['limitname_gaps'] = 'luki';
+$string['limitname_gapspercue'] = 'luki na segment';
+$string['limitname_hints'] = 'podpowiedzi na lukę';
+$string['limitname_regexanswers'] = 'odpowiedzi z wyrażeniem regularnym w całej wersji';
+$string['limitname_totalanswers'] = 'akceptowanych odpowiedzi w całej wersji';
+$string['limitname_totalhints'] = 'podpowiedzi w całej wersji';
 $string['media_cuenote'] = 'Istniejące napisy i luki są zachowywane przy zmianie medium. Ich czasy nie są dopasowywane, więc sprawdź je potem w edytorze.';
 $string['media_current'] = 'Bieżące medium';
 $string['media_heading'] = 'Media';
@@ -299,6 +369,8 @@ Adres podany tutaj zastępuje wysłany plik. Pozostaw go pusty, aby użyć pliku
 Wideo dostawcy jest odtwarzane w jego własnej ramce, która nie przekazuje czasu odtwarzania. Takie ćwiczenie zawsze wyświetla napisy pod medium i nigdy nie zatrzymuje się na końcu napisu.
 
 **Dokąd trafiają dane.** Ramka YouTube lub Vimeo łączy przeglądarkę każdego uczestnika z tą firmą, która otrzymuje w ten sposób jego adres IP i dane urządzenia. Domyślnie ćwiczenie pyta o zgodę, zanim to nastąpi. Jeśli Twoja instytucja ma własny serwer multimediów — Opencast, Panopto, Kaltura lub podobny — wklej zamiast tego bezpośredni adres pliku z tego serwera: zostanie potraktowany jak zwykły adres URL medium, zachowa wybrane położenie napisów i ustawienie pauzy, a żadna strona trzecia nie bierze w tym udziału.';
+$string['migratev1_acceptfindings'] = 'Przejrzałem(-am) różnice ({$a}) i akceptuję je jako wyjątek.';
+$string['migratev1_activityheading'] = 'Działanie {$a}';
 $string['migratev1_approvalheading'] = 'Przeniesione, oczekują na weryfikację';
 $string['migratev1_approvebutton'] = 'Zatwierdź to przeniesienie';
 $string['migratev1_approved'] = 'Dyktando wideo {$a} zostało oznaczone jako zatwierdzone.';
@@ -308,25 +380,35 @@ $string['migratev1_colcues'] = 'Segmenty';
 $string['migratev1_colgaps'] = 'Luki';
 $string['migratev1_colissues'] = 'Problemy';
 $string['migratev1_collearners'] = 'Uczestnicy';
-$string['migratev1_confirmdecommission'] = 'Ta operacja NIEODWRACALNIE usuwa dawne tabele wersji 1 oraz elang.options. Nie da się tego cofnąć. Kontynuować?';
+$string['migratev1_confirmdecommission'] = 'Zatwierdzić usunięcie starych tabel wersji 1 i elang.options? Następna aktualizacja tej wtyczki nieodwracalnie je usunie; do tego czasu zatwierdzenie można wycofać. Stare wiersze działań, które już nie istnieją, usuwane razem z ich tabelami: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Ta operacja zakolejkuje zadanie w tle, które zapisze dane wersji 2 dla każdej aktywności wymienionej powyżej. Tabele wersji 1 oraz elang.options pozostają nienaruszone. Kontynuować?';
-$string['migratev1_decommissionblocked'] = 'Usunięcie jest nadal zablokowane; zobacz listę poniżej.';
-$string['migratev1_decommissionblockedintro'] = 'Usunięcie jest zablokowane, dopóki:';
-$string['migratev1_decommissionbutton'] = 'Usuń dawne dane wersji 1';
-$string['migratev1_decommissioned'] = 'Dawne dane wersji 1 zostały usunięte.';
-$string['migratev1_decommissionheading'] = 'Wycofanie danych wersji 1';
-$string['migratev1_decommissionready'] = 'Wszystkie aktywności wersji 1 zostały przeniesione i zatwierdzone. Dawne tabele oraz elang.options można teraz usunąć. Tej operacji nie da się cofnąć.';
+$string['migratev1_decommissionapproved'] = 'Usunięcie starych danych wersji 1 zostało zatwierdzone. Wykona je następna aktualizacja tej wtyczki.';
+$string['migratev1_decommissionblocked'] = 'Usunięcie starych danych wersji 1 jest nadal zablokowane; zobacz listę poniżej.';
+$string['migratev1_decommissionblockedintro'] = 'Usunięcie starych danych wersji 1 jest zablokowane, dopóki:';
+$string['migratev1_decommissionbutton'] = 'Zatwierdź usunięcie starych danych wersji 1';
+$string['migratev1_decommissioned'] = 'Stare dane wersji 1 zostały usunięte {$a}.';
+$string['migratev1_decommissionheading'] = 'Usuń stare dane wersji 1';
+$string['migratev1_decommissionready'] = 'Wszystkie działania wersji 1 zostały przeniesione i zatwierdzone. Możesz zatwierdzić usunięcie starych tabel wersji 1 i elang.options; następna aktualizacja tej wtyczki wykona je nieodwracalnie.';
+$string['migratev1_decommissionrevokebutton'] = 'Wycofaj zatwierdzenie';
+$string['migratev1_decommissionrevoked'] = 'Zatwierdzenie usunięcia starych danych wersji 1 zostało wycofane.';
+$string['migratev1_decommissionscheduled'] = 'Usunięcie zatwierdzone {$a}. Wykona je następna aktualizacja tej wtyczki.';
+$string['migratev1_decommissionstale'] = 'Usunięcie zatwierdzone {$a}, ale zbiór działań wersji 1 od tego czasu się zmienił. Zatwierdzenie nie zostanie wykonane; wycofaj je i zatwierdź ponownie.';
 $string['migratev1_heading'] = 'Przenieś aktywności wersji 1';
+$string['migratev1_legacyleft'] = 'Stare struktury wersji 1 na tej witrynie: {$a}';
 $string['migratev1_migratebutton'] = 'Przenieś te aktywności';
 $string['migratev1_noissues'] = 'Brak';
 $string['migratev1_nonepending'] = 'Żadna aktywność wersji 1 nie oczekuje na przeniesienie.';
 $string['migratev1_nonependingapproval'] = 'Żadna przeniesiona aktywność nie oczekuje na weryfikację.';
 $string['migratev1_notablespresent'] = 'Na tej stronie nie znaleziono dawnych tabel wersji 1. Nie ma nic do przeniesienia.';
+$string['migratev1_notverified'] = 'Jeszcze niezweryfikowane.';
 $string['migratev1_parseerrorcount'] = 'Segmenty, których nie udało się przetworzyć: {$a}';
 $string['migratev1_pendingheading'] = 'Jeszcze nieprzeniesione';
 $string['migratev1_queued'] = 'Zadanie przeniesienia zostało zakolejkowane. Wykona się przy następnym przebiegu crona albo od razu poleceniem admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'Przeniesienie zmieniło się od ostatniej weryfikacji. Zweryfikuj je ponownie przed zatwierdzeniem.';
+$string['migratev1_verified'] = 'Przeniesienie działania {$a} zostało zweryfikowane. Przejrzyj wynik poniżej.';
 $string['migratev1_verifiedclean'] = 'Zweryfikowano: przeniesione dane zgadzają się ze źródłem wersji 1 bez rozbieżności.';
 $string['migratev1_verifieddiscrepancies'] = 'Weryfikacja wykryła rozbieżności wobec źródła wersji 1: {$a}';
+$string['migratev1_verifybutton'] = 'Zweryfikuj';
 $string['migratev1_verifyfailed'] = 'Nie udało się zweryfikować tej aktywności: {$a}';
 $string['modulename'] = 'Dyktando wideo';
 $string['modulename_help'] = 'Aktywność dyktando wideo pozwala uczestnikom uzupełniać luki w napisach z kodem czasowym, oglądając wideo lub go słuchając.
@@ -439,6 +521,7 @@ $string['report_noattempts'] = 'Brak podejść.';
 $string['report_nogaps'] = 'Wersja, w której wykonano to podejście, nie ma luk.';
 $string['report_nomatchingattempts'] = 'Żadne podejście nie pasuje do tych filtrów.';
 $string['report_noresponse'] = 'Bez odpowiedzi';
+$string['report_noscope'] = 'W tej aktywności nie należysz do żadnej grupy, której podejścia możesz zobaczyć, dlatego nie są wyświetlane żadne podejścia.';
 $string['report_response'] = 'Odpowiedź';
 $string['report_result'] = 'Wynik';
 $string['report_result_empty'] = 'Pusta';
@@ -459,17 +542,41 @@ $string['report_user'] = 'Uczestnik';
 $string['report_view'] = 'Pokaż';
 $string['reports'] = 'Raporty';
 $string['resetattempts'] = 'Usuń wszystkie podejścia i odpowiedzi uczestników';
+$string['restore_learnerdataskipped'] = 'Nieprzywrócone rekordy uczących się: {$a->count}. {$a->reason}';
+$string['restore_reason_content'] = 'Treść narusza zasady treści (limity, czasy, pozycje, potrącenia lub wyrażenia regularne).';
+$string['restore_reason_duplicatekey'] = 'Treść zawiera zduplikowany klucz segmentu, klucz luki lub poziom podpowiedzi.';
+$string['restore_reason_extradraft'] = 'Aktywność może mieć tylko jedną wersję roboczą.';
+$string['restore_reason_foreigngap'] = 'Luka, na którą udzielono odpowiedzi, nie należy do wersji podejścia.';
+$string['restore_reason_inconsistentattempt'] = 'Liczniki podejścia nie pasują do jego wersji.';
+$string['restore_reason_media'] = 'Multimedia nie spełniają zasad dotyczących multimediów.';
+$string['restore_reason_notpublishable'] = 'Wersja jest oznaczona jako opublikowana, ale nie można jej opublikować.';
+$string['restore_reason_regex'] = 'Treść używa odpowiedzi z wyrażeniami regularnymi, których nie możesz używać w tej aktywności.';
+$string['restore_reason_structure'] = 'Dane są nieprawidłowe.';
+$string['restore_reason_unmappeduser'] = 'Osoba ucząca się nie jest objęta przywracaniem.';
+$string['restore_reason_unmappedversion'] = 'Wersja ćwiczenia, do której należy podejście, nie została przywrócona.';
+$string['restore_scalemissing'] = 'Skala używana do oceniania „{$a}” nie znajduje się w kopii zapasowej. Aktywność przywrócono bez oceniania; wybierz typ oceny w jej ustawieniach.';
+$string['restore_unpublished'] = 'Aktywność „{$a}” przywrócono bez opublikowanej wersji. Uczący się zobaczą ją, gdy tylko zostanie opublikowana jakaś wersja.';
+$string['restore_versionrejected'] = 'Wersja {$a->version} nie została przywrócona. {$a->reason}';
 $string['solutionavailability'] = 'Transkrypcja z rozwiązaniami dla uczestników';
 $string['solutionavailability_aftersubmission'] = 'Po zakończeniu podejścia';
 $string['solutionavailability_always'] = 'W dowolnej chwili';
 $string['solutionavailability_help'] = 'Kiedy uczestnicy mogą pobrać pełną transkrypcję z widocznym rozwiązaniem każdej luki.
 
 * Nigdy — pobrać ją mogą tylko prowadzący.
-* Po zakończeniu podejścia — uczestnik może ją pobrać, gdy zakończy podejście w tej aktywności.
+* Po zakończeniu podejścia — uczestnik może ją pobrać, gdy zakończy podejście do bieżącej wersji ćwiczenia; zobacz także „Udostępnij rozwiązanie po".
 * W dowolnej chwili — uczestnik może ją pobrać także przed udzieleniem odpowiedzi.
 
 Uprawniona kadra dydaktyczna może ją pobrać zawsze, niezależnie od tego ustawienia.';
 $string['solutionavailability_never'] = 'Nigdy';
+$string['solutionrelease'] = 'Udostępnij rozwiązanie po';
+$string['solutionrelease_final'] = 'Ostatnim dozwolonym podejściu';
+$string['solutionrelease_finished'] = 'Dowolnym zakończonym podejściu';
+$string['solutionrelease_help'] = 'Dotyczy sytuacji, gdy uczestnicy mogą otrzymać pełną transkrypcję po swoim podejściu.
+
+* Dowolnym zakończonym podejściu — gdy tylko uczestnik zakończy podejście do bieżącej wersji. Sprawdza się przy ćwiczeniach: przeczytanie rozwiązania i ponowna próba są zamierzone.
+* Ostatnim dozwolonym podejściu — dopiero gdy uczestnik wykorzystał wszystkie dozwolone podejścia i żadne nie trwa, więc nie może nastąpić kolejne. Sprawdza się przy ocenianiu; wymaga ograniczonej liczby podejść.
+
+Podejście do wcześniejszej wersji ćwiczenia nigdy nie udostępnia rozwiązania nowszej wersji.';
 $string['subplugintype_elangscript'] = 'Obsługa pisma';
 $string['subplugintype_elangscript_plural'] = 'Obsługa pism';
 $string['subtitleposition'] = 'Wyświetlanie napisów';
@@ -504,6 +611,7 @@ $string['verify_missingattempt'] = 'Użytkownik {$a}: oczekiwano przeniesionego 
 $string['verify_missingcue'] = 'Segment {$a}: brakuje przeniesionego segmentu.';
 $string['verify_missinggap'] = 'Luka {$a}: brakuje przeniesionej luki.';
 $string['verify_missinghint'] = 'Luka {$a}: wersja 1 dopuszczała tu pomoc, ale nie przeniesiono żadnej podpowiedzi.';
+$string['verify_nosource'] = 'Wiersze źródłowe wersji 1 tego działania już nie istnieją, więc nie było czego porównać.';
 $string['verify_orphancue'] = 'Segment {$a}: nie znaleziono odpowiadającego segmentu z wersji 1.';
 $string['verify_orphangap'] = 'Luka {$a}: nie znaleziono odpowiadającej luki z wersji 1.';
 $string['verify_rangemismatch'] = 'Luka {$a}: zakres znaków nie zgadza się ze źródłem wersji 1.';

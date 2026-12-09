@@ -90,7 +90,7 @@ final class set_draft_media_test extends \advanced_testcase {
             'itemid' => $draftitemid,
             'filepath' => '/',
             'filename' => 'clip.mp4',
-        ], 'video-bytes');
+        ], file_get_contents(__DIR__ . '/../fixtures/media/ratio-16x9.mp4'));
 
         $saved = set_draft_media::execute((int) $this->draft->id, 'file', '', '', '', 'video/mp4', 0, $draftitemid, 0);
         $saved = external_api::clean_returnvalue(set_draft_media::execute_returns(), $saved);

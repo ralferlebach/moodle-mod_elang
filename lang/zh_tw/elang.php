@@ -52,6 +52,30 @@ $string['allowtranscriptdownload_help'] = '開啟後，參與者可以把隱藏�
 
 預設為關閉。有權限的教學人員一律可以下載逐字稿，與此設定無關。';
 $string['allowtranscriptdownload_label'] = '參與者可以下載練習單';
+$string['attemptlimit'] = '允許的嘗試次數';
+$string['attemptlimit_help'] = '每位參與者可以開始的嘗試次數。每次開始的嘗試都會計入，包括放棄的嘗試。成績取已完成嘗試中的最佳成績。
+
+不限次數適合練習。對於計分的活動，請限制嘗試次數，並考慮只在最後一次嘗試之後公開解答。';
+$string['attemptlimit_unlimited'] = '不限';
+$string['cli_decommission_aborted'] = '已中止，未記錄任何內容。';
+$string['cli_decommission_blocked'] = '移除版本 1 舊資料遭到封鎖：';
+$string['cli_decommission_checkonly'] = '僅檢查，未記錄任何內容。';
+$string['cli_decommission_confirm'] = '要核准移除嗎？屆時本外掛的下一次升級將無法復原地移除版本 1 舊資料。輸入 "yes" 繼續：';
+$string['cli_decommission_help'] = '移除 mod_elang 的版本 1 舊資料。
+
+此指令碼只記錄決定。資料表 elang_cues、elang_users、elang_help、elang_check
+和欄位 elang.options 由本外掛的下一次升級移除，且僅在屆時沒有任何封鎖
+因素時才會移除。
+
+Options:
+  --check    顯示剩餘內容和封鎖移除的因素；不記錄任何內容。
+  --approve  如果沒有封鎖因素，則記錄核准。
+  --yes      不詢問（與 --approve 一起使用）。
+  --revoke   撤回已記錄的核准。
+  -h, --help 本說明。';
+$string['cli_decommission_left'] = '本網站上的版本 1 舊結構：{$a}';
+$string['cli_decommission_noapproval'] = '沒有已記錄的核准。';
+$string['cli_decommission_orphans'] = '已不存在的活動的舊資料列（隨其資料表一起移除）：{$a}';
 $string['completiondetail_completionfinishattempt'] = '完成一次嘗試';
 $string['completionfinishattempt'] = '參與者必須完成一次嘗試';
 $string['cuepausemode'] = '字幕結束時暫停';
@@ -65,6 +89,9 @@ $string['cuepausemode_help'] = '媒體是否在字幕結束處停下。
 前兩種都不會在空格已全部填好的字幕處停下：那是已完成的工作，停在那裡只會要求一次毫無作用的按鍵。這也表示第二遍做練習時，只會在仍有缺漏的地方停下。';
 $string['cuepausemode_nostop'] = '從不停止';
 $string['cuepausemode_stop'] = '在每段未作答的字幕處停止';
+$string['decommission_blocker_pending'] = '尚未移轉的版本 1 活動：{$a->count} 個（ID：{$a->examples}）';
+$string['decommission_blocker_queued'] = '有一個版本 1 移轉工作正在排隊或執行中。';
+$string['decommission_blocker_unapproved'] = '尚未核准的已移轉活動：{$a->count} 個（ID：{$a->examples}）';
 $string['editcontent'] = '編輯內容';
 $string['editor_addcue'] = '新增片段';
 $string['editor_addgap'] = '用所選文字建立空格';
@@ -79,6 +106,7 @@ $string['editor_autosaved'] = '所有變更皆已儲存。';
 $string['editor_autosaveerror'] = '自動儲存失敗，請用「儲存」重試。';
 $string['editor_captureend'] = '以播放位置設定結束時間';
 $string['editor_capturestart'] = '以播放位置設定開始時間';
+$string['editor_createdraft'] = '建立新草稿';
 $string['editor_cueactions'] = '片段操作';
 $string['editor_cuecount'] = '片段：{$a}';
 $string['editor_cuenotsaved'] = '未儲存';
@@ -154,6 +182,7 @@ $string['editor_mediaurl'] = '媒體直接網址';
 $string['editor_nocues'] = '尚無片段。請新增一個，或匯入字幕。';
 $string['editor_nocueselected'] = '請從清單中選擇要編輯的片段。';
 $string['editor_nocuesmatch'] = '沒有符合此搜尋的片段。';
+$string['editor_nodraftnotice'] = '沒有可編輯的草稿。新草稿以已發布版本的副本開始；在草稿發布之前，學習者看到的仍是已發布版本。';
 $string['editor_nogaps'] = '沒有空格';
 $string['editor_nomedia'] = '無';
 $string['editor_nomedianotice'] = '請先在「媒體」分頁新增影片或音訊檔案。字幕依媒體計時，因此編輯器必須先有媒體，才能處理片段與空格。';
@@ -216,43 +245,73 @@ $string['elang:manage'] = '建立與編輯練習內容';
 $string['elang:useregex'] = '在接受的答案中使用正規表示式';
 $string['elang:view'] = '檢視影片聽寫';
 $string['elang:viewreports'] = '檢視參與者報表';
+$string['error_attemptlimitreached'] = '您已用完本活動允許的全部 {$a} 次嘗試。';
 $string['error_attemptnotinprogress'] = '此次嘗試已不在進行中。';
+$string['error_contentlimit'] = '內容超出限制（{$a->what}：最多 {$a->limit}）。';
 $string['error_couldnotobtainlock'] = '未能取得此操作的鎖定，請重試。';
 $string['error_draftrevisionmismatch'] = '此草稿在你載入之後已變更。請重新載入後再試。';
 $string['error_duplicatecuekey'] = '兩個片段共用鍵值「{$a}」；每個片段都需要唯一的鍵值。';
 $string['error_duplicategapkey'] = '同一片段中的兩個空格共用鍵值「{$a}」；每個空格都需要唯一的鍵值。';
 $string['error_duplicatehintlevel'] = '某個空格在第 {$a} 級有兩則提示；每一級都必須唯一。';
+$string['error_foreigndraftarea'] = '此上傳區域不屬於你。請重新上傳檔案。';
 $string['error_gapnotinattemptversion'] = '此空格不屬於本次嘗試所對應的練習版本。';
 $string['error_importnocues'] = '無法從此內容讀出任何字幕。WebVTT 或 SubRip 檔案在每段字幕上方都有一行時間，例如 00:00:01.000 --> 00:00:04.000。';
 $string['error_importnotutf8'] = '此檔案不是有效的 UTF-8。很可能是以較舊的編碼儲存的——請用文字編輯器開啟並另存為 UTF-8。';
 $string['error_importtoolarge'] = '此檔案為 {$a->size}；匯入最多接受 {$a->max}。一堂課錄影的字幕檔要小得多，因此這多半不是字幕檔。';
 $string['error_importtoomanycues'] = '此檔案含有 {$a->count} 段字幕；匯入最多接受 {$a->max} 段。';
+$string['error_invalidattemptlimit'] = '請從提供的嘗試次數中選擇一個。';
 $string['error_invalidcuepausemode'] = '請在提供的選項中選擇字幕結束時的暫停方式。';
+$string['error_invalidcuetime'] = '片段時間必須是 0 到 24 小時之間的整數毫秒。';
 $string['error_invalidgradingalgorithm'] = '評分演算法「{$a}」既不是 exact 也不是 wordrecognized。';
+$string['error_invalidhintlevel'] = '提示層級必須是 1 到 {$a} 之間的整數。';
 $string['error_invalidhinttype'] = '提示類型「{$a}」不屬於允許的類型。';
 $string['error_invalidisregex'] = '變體的正規表示式標記必須為 0 或 1。';
+$string['error_invalidlinkurl'] = '空格連結必須是以 http:// 或 https:// 開頭的完整網址。';
+$string['error_invalidmaxlength'] = '空格的最大答案長度必須介於 0 與 {$a} 個字元之間。';
+$string['error_invalidmediaduration'] = '媒體長度必須介於 0 與 86400 秒之間。';
+$string['error_invalidmediafile'] = '上傳的檔案不是本活動能夠播放的音訊或影片檔案。';
 $string['error_invalidmediakind'] = '所選媒體類型不是 file、url 或 provider。';
+$string['error_invalidmediamime'] = '媒體類型必須是音訊或影片類型，例如 video/mp4。';
 $string['error_invalidpenalty'] = '提示扣分必須介於 0 與 1 之間。';
+$string['error_invalidposterfile'] = '海報必須是 JPEG、PNG、GIF 或 WebP 圖片。';
 $string['error_invalidproviderref'] = '「{$a}」不是此提供者可辨識的影片 ID 或連結。';
 $string['error_invalidregexpattern'] = '「{$a}」不是有效的正規表示式。';
 $string['error_invalidsolutionavailability'] = '請在提供的選項中選擇參與者何時可以看到含答案的逐字稿。';
+$string['error_invalidsolutionrelease'] = '請從提供的公開選項中選擇一個。';
 $string['error_invalidsourceurl'] = '請輸入以 http:// 或 https:// 開頭的完整網址，或 YouTube、Vimeo 連結。';
 $string['error_invalidsubtitleposition'] = '請在提供的選項中選擇字幕的顯示位置。';
+$string['error_invalidtext'] = '內容包含空的鍵值或不是有效 UTF-8 的文字。';
 $string['error_invalidv1cuejson'] = '無法處理版本 1 的此片段。';
+$string['error_mediacombination'] = '已儲存的媒體混用了不同媒體類型的設定。';
+$string['error_mediafiletoolarge'] = '檔案超過允許的大小 {$a}。';
 $string['error_negativegapoffset'] = '空格的位置與長度不得為負數。';
 $string['error_noaccesstoattempt'] = '你沒有存取此次嘗試的權限。';
 $string['error_nomorehints'] = '此空格沒有更多提示了。';
 $string['error_nopublishedversion'] = '此練習尚無已發布的內容。';
+$string['error_postrequired'] = '此動作只能透過頁面上對應的按鈕執行。';
+$string['error_regextoocostly'] = '檢查正規表示式 \'{$a}\' 可能耗時過長。請簡化它，例如避免 (a+)+ 這類巢狀重複。';
 $string['error_responsetoolong'] = '你的答案太長了。此空格最多 {$a} 個字元。';
 $string['error_solutionnotavailable'] = '在此活動中，你無法檢視含答案的逐字稿。';
+$string['error_solutionreleasenolimit'] = '只有在嘗試次數受限時，解答才能等到最後一次嘗試之後公開。';
 $string['error_staleattemptstate'] = '你看到的這次嘗試已不是最新狀態。請重新載入目前狀態後再試。';
+$string['error_toomanymediafiles'] = '一個版本只能包含一個媒體檔案和一張海報圖片。';
 $string['error_transcriptnotavailable'] = '此活動沒有可下載的逐字稿。';
 $string['error_unknowngaprule'] = '未知的空格規則類型「{$a}」。';
 $string['error_unknownmediaprovider'] = '「{$a}」不屬於支援的媒體提供者。';
+$string['error_v1alreadyapproved'] = '活動 {$a} 的移轉已經核准。';
+$string['error_v1decommissionblocked'] = '移除版本 1 舊資料遭到封鎖：{$a}';
+$string['error_v1findingsnotaccepted'] = '驗證發現了 {$a} 處差異。只有在明確將其視為例外接受後才能核准。';
+$string['error_v1lifecyclebusy'] = '版本 1 移轉的另一個步驟正在執行。請稍後再試。';
+$string['error_v1nolegacydata'] = '本網站已沒有版本 1 的舊資料。';
+$string['error_v1notmigrated'] = '活動 {$a} 不是已移轉的版本 1 活動。';
+$string['error_v1stalereview'] = '活動 {$a} 的移轉在驗證後已變更，或從未驗證過。請重新驗證，並在核准前檢視新結果。';
 $string['error_versionnotadraft'] = '只有處於草稿狀態的版本才能編輯。';
 $string['error_versionnotfound'] = '此練習版本已不存在。';
 $string['error_versionnotpublishable'] = '此版本無法發布：{$a}';
-$string['export_audienceaftersubmission'] = '參與者完成一次嘗試後可以下載';
+$string['event_v1decommissionapproved'] = '移除版本 1 舊資料已核准';
+$string['event_v1migrationapproved'] = '版本 1 移轉已核准';
+$string['export_audienceafterlastattempt'] = '參與者用完所有嘗試後即可下載';
+$string['export_audienceaftersubmission'] = '參與者在目前版本上完成一次嘗試後即可下載';
 $string['export_audiencealways'] = '參與者隨時可以下載';
 $string['export_audiencestaff'] = '僅限有權限的教學人員，不提供給參與者';
 $string['export_docx'] = '下載為 Word（DOCX）';
@@ -273,6 +332,7 @@ $string['exporttranscript'] = '匯出逐字稿';
 $string['filearea_media'] = '媒體';
 $string['filearea_poster'] = '封面圖片';
 $string['gradingheading'] = '答案評分';
+$string['gradingriskwarning'] = '如果參與者在仍有嘗試機會時就能取得解答，由於成績取已完成嘗試中的最佳成績，他們可以藉助手邊的解答提高成績。對於計分的活動，請限制嘗試次數，並只在最後一次允許的嘗試之後公開解答；對於練習，這是預期用法。';
 $string['import_badtiming'] = '無法讀取時間行：{$a}';
 $string['import_emptytranscript'] = '已略過一個沒有文字的片段。';
 $string['import_warnlinetoolong'] = '已略過第 {$a->block} 區塊：其中有一行超過 {$a->max} 個字元，這並不是字幕行。';
@@ -282,6 +342,16 @@ $string['jarothresholdrange'] = '門檻必須介於 0 與 1 之間。';
 $string['language'] = '內容語言';
 $string['language_help'] = '選擇練習內容的語言。它決定答案如何比對，包括大小寫處理與音譯。若不需要依語言處理，請選擇「通用（未指定）」。新的內容版本以此設定為起點。';
 $string['language_none'] = '通用（未指定）';
+$string['limitname_answers'] = '每個空格的可接受答案';
+$string['limitname_characters'] = '字元';
+$string['limitname_contentchars'] = '整個版本中的文字字元';
+$string['limitname_cues'] = '片段';
+$string['limitname_gaps'] = '空格';
+$string['limitname_gapspercue'] = '每個片段的空格';
+$string['limitname_hints'] = '每個空格的提示';
+$string['limitname_regexanswers'] = '整個版本中的正規表示式答案';
+$string['limitname_totalanswers'] = '整個版本中的可接受答案';
+$string['limitname_totalhints'] = '整個版本中的提示';
 $string['media_cuenote'] = '更換媒體時，既有的字幕與空格會保留。它們的時間不會自動調整，請隨後在編輯器中檢查。';
 $string['media_current'] = '目前的媒體';
 $string['media_heading'] = '媒體';
@@ -297,6 +367,8 @@ $string['media_sourceurl_help'] = '貼上影片網址，而不是上傳檔案—
 提供者的影片會在提供者自己的框架中播放，而該框架不會回報播放時間。因此這類練習一律把字幕顯示在媒體下方，也不會在字幕結束處停下。
 
 **資料會送到哪裡。** YouTube 或 Vimeo 的框架會讓每位參與者的瀏覽器連到該公司，該公司因此取得參與者的 IP 位址與裝置資訊。預設情況下，練習會先徵求同意。如果你所屬機構自建媒體伺服器（Opencast、Panopto、Kaltura 或類似系統），請改為貼上其中檔案的直接網址：它會被當作一般媒體網址處理，保留你選擇的字幕位置與暫停設定，也不會有第三方介入。';
+$string['migratev1_acceptfindings'] = '我已檢視這 {$a} 處差異，並將其視為例外接受。';
+$string['migratev1_activityheading'] = '活動 {$a}';
 $string['migratev1_approvalheading'] = '已移轉，待查核';
 $string['migratev1_approvebutton'] = '核准這次移轉';
 $string['migratev1_approved'] = '影片聽寫 {$a} 已標記為已核准。';
@@ -306,25 +378,35 @@ $string['migratev1_colcues'] = '片段';
 $string['migratev1_colgaps'] = '空格';
 $string['migratev1_colissues'] = '問題';
 $string['migratev1_collearners'] = '參與者';
-$string['migratev1_confirmdecommission'] = '此操作會無法復原地刪除版本 1 的舊資料表與 elang.options 欄位。無法復原。要繼續嗎？';
+$string['migratev1_confirmdecommission'] = '要核准移除版本 1 舊資料表和 elang.options 嗎？本外掛的下一次升級將無法復原地移除它們；在此之前可以撤回核准。隨其資料表一起移除的、已不存在的活動的舊資料列：{$a}。';
 $string['migratev1_confirmmigrate'] = '此操作會排入一個背景工作，為上列每個活動寫入版本 2 的資料。版本 1 的資料表與 elang.options 維持不變。要繼續嗎？';
-$string['migratev1_decommissionblocked'] = '刪除仍被阻擋，請看下面的清單。';
-$string['migratev1_decommissionblockedintro'] = '在滿足以下條件之前，刪除會被阻擋：';
-$string['migratev1_decommissionbutton'] = '刪除版本 1 的舊資料';
-$string['migratev1_decommissioned'] = '版本 1 的舊資料已刪除。';
-$string['migratev1_decommissionheading'] = '停用版本 1 的資料';
-$string['migratev1_decommissionready'] = '版本 1 的所有活動都已移轉並獲核准。現在可以刪除舊資料表與 elang.options。此操作無法復原。';
+$string['migratev1_decommissionapproved'] = '已核准移除版本 1 舊資料。將由本外掛的下一次升級執行。';
+$string['migratev1_decommissionblocked'] = '移除版本 1 舊資料仍遭到封鎖；請參閱下方清單。';
+$string['migratev1_decommissionblockedintro'] = '在符合以下條件之前，移除版本 1 舊資料遭到封鎖：';
+$string['migratev1_decommissionbutton'] = '核准移除版本 1 舊資料';
+$string['migratev1_decommissioned'] = '版本 1 舊資料已於 {$a} 移除。';
+$string['migratev1_decommissionheading'] = '移除版本 1 舊資料';
+$string['migratev1_decommissionready'] = '所有版本 1 活動均已移轉並核准。您可以核准移除版本 1 舊資料表和 elang.options；本外掛的下一次升級將無法復原地執行移除。';
+$string['migratev1_decommissionrevokebutton'] = '撤回核准';
+$string['migratev1_decommissionrevoked'] = '移除版本 1 舊資料的核准已撤回。';
+$string['migratev1_decommissionscheduled'] = '已於 {$a} 核准移除。將由本外掛的下一次升級執行。';
+$string['migratev1_decommissionstale'] = '已於 {$a} 核准移除，但此後版本 1 活動的集合已有變更。此核准不會執行；請撤回後重新核准。';
 $string['migratev1_heading'] = '移轉版本 1 的活動';
+$string['migratev1_legacyleft'] = '本網站上的版本 1 舊結構：{$a}';
 $string['migratev1_migratebutton'] = '移轉這些活動';
 $string['migratev1_noissues'] = '無';
 $string['migratev1_nonepending'] = '沒有等待移轉的版本 1 活動。';
 $string['migratev1_nonependingapproval'] = '沒有等待查核的已移轉活動。';
 $string['migratev1_notablespresent'] = '在本網站找不到版本 1 的舊資料表，沒有需要移轉的內容。';
+$string['migratev1_notverified'] = '尚未驗證。';
 $string['migratev1_parseerrorcount'] = '無法處理的片段：{$a}';
 $string['migratev1_pendingheading'] = '尚未移轉';
 $string['migratev1_queued'] = '移轉工作已排入佇列。它會在下一次 cron 執行時執行，或透過 admin/cli/adhoc_task.php --execute 立即執行。';
+$string['migratev1_reviewstale'] = '移轉在上次驗證後已變更。請在核准前重新驗證。';
+$string['migratev1_verified'] = '活動 {$a} 的移轉已驗證。請檢視下方結果。';
 $string['migratev1_verifiedclean'] = '已查核：移轉後的資料與版本 1 的原始資料完全一致，沒有差異。';
 $string['migratev1_verifieddiscrepancies'] = '查核發現與版本 1 原始資料有差異：{$a}';
+$string['migratev1_verifybutton'] = '驗證';
 $string['migratev1_verifyfailed'] = '無法查核此活動：{$a}';
 $string['modulename'] = '影片聽寫';
 $string['modulename_help'] = '影片聽寫活動讓參與者一邊觀看或聆聽影片，一邊填寫帶時間碼字幕中的空格。
@@ -437,6 +519,7 @@ $string['report_noattempts'] = '還沒有嘗試。';
 $string['report_nogaps'] = '本次嘗試所用的版本沒有空格。';
 $string['report_nomatchingattempts'] = '沒有符合這些篩選條件的嘗試。';
 $string['report_noresponse'] = '未作答';
+$string['report_noscope'] = '你不屬於此活動中任何你有權查看其嘗試的群組，因此不會顯示任何嘗試。';
 $string['report_response'] = '答案';
 $string['report_result'] = '結果';
 $string['report_result_empty'] = '留空';
@@ -457,17 +540,41 @@ $string['report_user'] = '參與者';
 $string['report_view'] = '檢視';
 $string['reports'] = '報表';
 $string['resetattempts'] = '刪除所有參與者的嘗試與答案';
+$string['restore_learnerdataskipped'] = '未還原的學習者紀錄：{$a->count}。{$a->reason}';
+$string['restore_reason_content'] = '內容違反了內容規則（限制、時間、位置、扣分或正規表示式）。';
+$string['restore_reason_duplicatekey'] = '內容包含重複的片段鍵值、空格鍵值或提示層級。';
+$string['restore_reason_extradraft'] = '一個活動只能有一個草稿。';
+$string['restore_reason_foreigngap'] = '作答的空格不屬於該次嘗試的版本。';
+$string['restore_reason_inconsistentattempt'] = '該次嘗試的計數與其版本不符。';
+$string['restore_reason_media'] = '媒體不符合媒體規則。';
+$string['restore_reason_notpublishable'] = '該版本標示為已發布，但無法發布。';
+$string['restore_reason_regex'] = '內容使用了正規表示式答案，而您無權在本活動中使用正規表示式。';
+$string['restore_reason_structure'] = '資料格式有誤。';
+$string['restore_reason_unmappeduser'] = '該學習者不在還原範圍內。';
+$string['restore_reason_unmappedversion'] = '該次嘗試所屬的練習版本未被還原。';
+$string['restore_scalemissing'] = '用於評分「{$a}」的量尺不在備份中。活動已在無評分的情況下還原；請在其設定中選擇評分類型。';
+$string['restore_unpublished'] = '活動「{$a}」已在沒有已發布版本的情況下還原。一旦有版本發布，學習者即可看到它。';
+$string['restore_versionrejected'] = '版本 {$a->version} 未被還原。{$a->reason}';
 $string['solutionavailability'] = '提供給參與者的含答案逐字稿';
 $string['solutionavailability_aftersubmission'] = '結束本次嘗試之後';
 $string['solutionavailability_always'] = '隨時';
 $string['solutionavailability_help'] = '參與者何時可以下載顯示每個空格答案的完整逐字稿。
 
 * 從不 —— 只有教師可以下載。
-* 結束本次嘗試之後 —— 參與者在此活動中完成一次嘗試後即可下載。
+* 結束本次嘗試之後 —— 參與者在練習的目前版本上完成一次嘗試後即可下載；另請參閱「公開解答的時機」。
 * 隨時 —— 參與者在作答前也可以下載。
 
 有權限的教學人員一律可以下載，與此設定無關。';
 $string['solutionavailability_never'] = '從不';
+$string['solutionrelease'] = '公開解答的時機';
+$string['solutionrelease_final'] = '最後一次允許的嘗試之後';
+$string['solutionrelease_finished'] = '任一已完成的嘗試之後';
+$string['solutionrelease_help'] = '適用於參與者在嘗試之後可以取得完整文字稿的情況。
+
+* 任一已完成的嘗試之後 — 參與者在目前版本上完成一次嘗試後立即公開。適合練習：閱讀解答後再次嘗試是預期用法。
+* 最後一次允許的嘗試之後 — 僅當參與者已用完所有允許的嘗試且沒有進行中的嘗試時公開，因此之後不會再有嘗試。適合計分；需要限制嘗試次數。
+
+在練習的舊版本上進行的嘗試絕不會公開較新版本的解答。';
 $string['subplugintype_elangscript'] = '文字系統處理器';
 $string['subplugintype_elangscript_plural'] = '文字系統處理器';
 $string['subtitleposition'] = '字幕顯示方式';
@@ -502,6 +609,7 @@ $string['verify_missingattempt'] = '使用者 {$a}：預期有已移轉的嘗試
 $string['verify_missingcue'] = '片段 {$a}：缺少已移轉的片段。';
 $string['verify_missinggap'] = '空格 {$a}：缺少已移轉的空格。';
 $string['verify_missinghint'] = '空格 {$a}：版本 1 在此允許提示，但沒有移轉任何提示。';
+$string['verify_nosource'] = '此活動的版本 1 來源資料列已不存在，因此無法進行比對。';
 $string['verify_orphancue'] = '片段 {$a}：找不到對應的版本 1 片段。';
 $string['verify_orphangap'] = '空格 {$a}：找不到對應的版本 1 空格。';
 $string['verify_rangemismatch'] = '空格 {$a}：字元範圍與版本 1 的原始資料不一致。';

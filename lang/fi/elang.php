@@ -51,6 +51,30 @@ $string['allowtranscriptdownload_help'] = 'Kun tämä on käytössä, osallistuj
 
 Oletuksena se on pois käytöstä. Opetushenkilöstö, jolla on oikeus, voi ladata tekstivastineen aina tästä asetuksesta riippumatta.';
 $string['allowtranscriptdownload_label'] = 'Osallistujat saavat ladata tehtäväpohjan';
+$string['attemptlimit'] = 'Sallitut yritykset';
+$string['attemptlimit_help'] = 'Kuinka monta yritystä kukin osallistuja saa aloittaa. Jokainen aloitettu yritys lasketaan, myös keskeytetty. Arvosana on paras päätetty yritys.
+
+Rajoittamaton sopii harjoitteluun. Arvioidussa aktiviteetissa rajoita yrityksiä ja harkitse ratkaisun julkaisemista vasta viimeisen jälkeen.';
+$string['attemptlimit_unlimited'] = 'Rajoittamaton';
+$string['cli_decommission_aborted'] = 'Keskeytetty, mitään ei tallennettu.';
+$string['cli_decommission_blocked'] = 'Version 1 vanhojen tietojen poisto on estetty:';
+$string['cli_decommission_checkonly'] = 'Vain tarkistus, mitään ei tallennettu.';
+$string['cli_decommission_confirm'] = 'Hyväksytäänkö poisto? Tämän lisäosan seuraava päivitys poistaa silloin version 1 vanhat tiedot peruuttamattomasti. Jatka kirjoittamalla "yes":';
+$string['cli_decommission_help'] = 'Poista mod_elang-lisäosan version 1 vanhat tiedot.
+
+Tämä komentosarja tallentaa vain päätöksen. Taulut elang_cues, elang_users,
+elang_help, elang_check ja sarakkeen elang.options poistaa tämän lisäosan
+seuraava päivitys, ja vain jos mikään ei silloin estä sitä.
+
+Options:
+  --check    Näytä, mitä on jäljellä ja mikä estää poiston; älä tallenna mitään.
+  --approve  Tallenna hyväksyntä, jos mikään ei estä.
+  --yes      Älä kysy (yhdessä --approve kanssa).
+  --revoke   Peru tallennettu hyväksyntä.
+  -h, --help Tämä ohje.';
+$string['cli_decommission_left'] = 'Version 1 vanhat rakenteet tällä sivustolla: {$a}';
+$string['cli_decommission_noapproval'] = 'Hyväksyntää ei ollut tallennettu.';
+$string['cli_decommission_orphans'] = 'Vanhat rivit aktiviteeteista, joita ei enää ole (poistetaan taulujensa mukana): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Suorita yritys loppuun';
 $string['completionfinishattempt'] = 'Osallistujan on suoritettava yritys loppuun';
 $string['cuepausemode'] = 'Tauko tekstityksen lopussa';
@@ -64,6 +88,9 @@ $string['cuepausemode_help'] = 'Pysähtyykö media tekstityksen loppuun.
 Kumpikaan kahdesta ensimmäisestä ei pysähdy tekstitykseen, jonka kaikki aukot on täytetty: se on valmista työtä, ja pysähtyminen siihen vaatisi näppäinpainalluksen ilman vaikutusta. Se tarkoittaa myös, että harjoituksen toinen läpikäynti pysähtyy vain siellä, missä jotakin vielä puuttuu.';
 $string['cuepausemode_nostop'] = 'Älä pysähdy koskaan';
 $string['cuepausemode_stop'] = 'Pysähdy jokaisen vastaamattoman tekstityksen kohdalla';
+$string['decommission_blocker_pending'] = 'Vielä siirtämättömiä version 1 aktiviteetteja: {$a->count} (tunnisteet: {$a->examples})';
+$string['decommission_blocker_queued'] = 'Version 1 siirtotehtävä on jonossa tai käynnissä.';
+$string['decommission_blocker_unapproved'] = 'Vielä hyväksymättömiä siirrettyjä aktiviteetteja: {$a->count} (tunnisteet: {$a->examples})';
 $string['editcontent'] = 'Muokkaa sisältöä';
 $string['editor_addcue'] = 'Lisää segmentti';
 $string['editor_addgap'] = 'Tee valinnasta aukko';
@@ -78,6 +105,7 @@ $string['editor_autosaved'] = 'Kaikki muutokset on tallennettu.';
 $string['editor_autosaveerror'] = 'Automaattinen tallennus epäonnistui — yritä uudelleen Tallenna-painikkeella.';
 $string['editor_captureend'] = 'Aseta loppu toistosta';
 $string['editor_capturestart'] = 'Aseta alku toistosta';
+$string['editor_createdraft'] = 'Luo uusi luonnos';
 $string['editor_cueactions'] = 'Segmentin toiminnot';
 $string['editor_cuecount'] = 'Segmentit: {$a}';
 $string['editor_cuenotsaved'] = 'Ei tallennettu';
@@ -153,6 +181,7 @@ $string['editor_mediaurl'] = 'Median suora URL-osoite';
 $string['editor_nocues'] = 'Ei vielä segmenttejä. Lisää yksi tai tuo tekstitykset.';
 $string['editor_nocueselected'] = 'Valitse segmentti luettelosta muokataksesi sitä.';
 $string['editor_nocuesmatch'] = 'Mikään segmentti ei vastaa tätä hakua.';
+$string['editor_nodraftnotice'] = 'Muokattavaa luonnosta ei ole. Uusi luonnos alkaa julkaistun version kopiona; oppijat näkevät julkaistun version, kunnes luonnos julkaistaan.';
 $string['editor_nogaps'] = 'Ei aukkoja';
 $string['editor_nomedia'] = 'ei mitään';
 $string['editor_nomedianotice'] = 'Lisää ensin video- tai äänitiedosto Media-välilehdellä. Tekstitykset ajastetaan mediaan, joten muokkain tarvitsee sen ennen kuin voit työstää segmenttejä ja aukkoja.';
@@ -215,43 +244,73 @@ $string['elang:manage'] = 'Luoda ja muokata harjoitusten sisältöä';
 $string['elang:useregex'] = 'Käyttää säännöllisiä lausekkeita hyväksytyissä vastauksissa';
 $string['elang:view'] = 'Katsella videosanelua';
 $string['elang:viewreports'] = 'Katsella osallistujaraportteja';
+$string['error_attemptlimitreached'] = 'Olet käyttänyt kaikki tämän aktiviteetin {$a} sallittua yritystä.';
 $string['error_attemptnotinprogress'] = 'Tämä yritys ei ole enää kesken.';
+$string['error_contentlimit'] = 'Sisältö ylittää rajan ({$a->what}: enintään {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'Tälle toiminnolle ei saatu lukitusta. Yritä uudelleen.';
 $string['error_draftrevisionmismatch'] = 'Tämä luonnos on muuttunut sen jälkeen kun latasit sen. Lataa se uudelleen ja yritä uudestaan.';
 $string['error_duplicatecuekey'] = 'Kahdella segmentillä on sama avain ”{$a}”; jokainen segmentti tarvitsee yksilöllisen avaimen.';
 $string['error_duplicategapkey'] = 'Saman segmentin kahdella aukolla on sama avain ”{$a}”; jokainen aukko tarvitsee yksilöllisen avaimen.';
 $string['error_duplicatehintlevel'] = 'Aukolla on kaksi vihjettä tasolla {$a}; jokaisen tason on oltava yksilöllinen.';
+$string['error_foreigndraftarea'] = 'Latausalue ei ole sinun. Lataa tiedosto uudelleen.';
 $string['error_gapnotinattemptversion'] = 'Tämä aukko ei kuulu tämän yrityksen harjoitusversioon.';
 $string['error_importnocues'] = 'Tästä sisällöstä ei voitu lukea yhtään tekstitystä. WebVTT- tai SubRip-tiedostossa on jokaisen tekstityksen yläpuolella aikarivi, esimerkiksi 00:00:01.000 --> 00:00:04.000.';
 $string['error_importnotutf8'] = 'Tämä tiedosto ei ole kelvollista UTF-8-muotoa. Se on todennäköisesti tallennettu vanhemmalla merkistöllä — avaa se tekstimuokkaimessa ja tallenna uudelleen UTF-8-muodossa.';
 $string['error_importtoolarge'] = 'Tämä tiedosto on {$a->size}; tuonti hyväksyy enintään {$a->max}. Oppitunnin tallenteen tekstitystiedosto on paljon pienempi, joten tämä tuskin on sellainen.';
 $string['error_importtoomanycues'] = 'Tässä tiedostossa on {$a->count} tekstitystä; tuonti hyväksyy enintään {$a->max}.';
+$string['error_invalidattemptlimit'] = 'Valitse jokin tarjotuista yritysmääristä.';
 $string['error_invalidcuepausemode'] = 'Valitse jokin tarjotuista vaihtoehdoista tekstityksen lopun taukoa varten.';
+$string['error_invalidcuetime'] = 'Segmenttien aikojen on oltava kokonaisia millisekunteja väliltä 0–24 tuntia.';
 $string['error_invalidgradingalgorithm'] = 'Arviointialgoritmi ”{$a}” ei ole exact eikä wordrecognized.';
+$string['error_invalidhintlevel'] = 'Vihjetasojen on oltava kokonaislukuja väliltä 1–{$a}.';
 $string['error_invalidhinttype'] = 'Vihjetyyppi ”{$a}” ei ole yksi sallituista tyypeistä.';
 $string['error_invalidisregex'] = 'Muunnoksen säännöllisen lausekkeen merkinnän on oltava 0 tai 1.';
+$string['error_invalidlinkurl'] = 'Aukon linkin on oltava täydellinen osoite, joka alkaa http:// tai https://.';
+$string['error_invalidmaxlength'] = 'Aukon vastauksen enimmäispituuden on oltava 0–{$a} merkkiä.';
+$string['error_invalidmediaduration'] = 'Median keston on oltava 0–86400 sekuntia.';
+$string['error_invalidmediafile'] = 'Ladattu tiedosto ei ole ääni- tai videotiedosto, jota tämä aktiviteetti voi toistaa.';
 $string['error_invalidmediakind'] = 'Valittu median tyyppi ei ole file, url eikä provider.';
+$string['error_invalidmediamime'] = 'Mediatyypin on oltava ääni- tai videotyyppi, esimerkiksi video/mp4.';
 $string['error_invalidpenalty'] = 'Vihjeen vähennyksen on oltava välillä 0–1.';
+$string['error_invalidposterfile'] = 'Julisteen on oltava JPEG-, PNG-, GIF- tai WebP-kuva.';
 $string['error_invalidproviderref'] = '”{$a}” ei ole tunnistettu videon tunnus eikä linkki tälle palveluntarjoajalle.';
 $string['error_invalidregexpattern'] = '”{$a}” ei ole kelvollinen säännöllinen lauseke.';
 $string['error_invalidsolutionavailability'] = 'Valitse jokin tarjotuista vaihtoehdoista sille, milloin osallistujat saavat nähdä tekstivastineen ratkaisuineen.';
+$string['error_invalidsolutionrelease'] = 'Valitse jokin tarjotuista julkaisuvaihtoehdoista.';
 $string['error_invalidsourceurl'] = 'Anna täydellinen osoite, joka alkaa http:// tai https://, tai YouTube- tai Vimeo-linkki.';
 $string['error_invalidsubtitleposition'] = 'Valitse jokin tarjotuista vaihtoehdoista tekstitysten sijainnille.';
+$string['error_invalidtext'] = 'Sisällössä on tyhjä avain tai tekstiä, joka ei ole kelvollista UTF-8:aa.';
 $string['error_invalidv1cuejson'] = 'Tätä version 1 segmenttiä ei voitu käsitellä.';
+$string['error_mediacombination'] = 'Tallennettu media sekoittaa eri medialajien asetuksia.';
+$string['error_mediafiletoolarge'] = 'Tiedosto on suurempi kuin sallittu {$a}.';
 $string['error_negativegapoffset'] = 'Aukon sijainti ja pituus eivät saa olla negatiivisia.';
 $string['error_noaccesstoattempt'] = 'Sinulla ei ole pääsyä tähän yritykseen.';
 $string['error_nomorehints'] = 'Tälle aukolle ei ole enempää vihjeitä.';
 $string['error_nopublishedversion'] = 'Tällä harjoituksella ei ole vielä julkaistua sisältöä.';
+$string['error_postrequired'] = 'Tämän toiminnon voi suorittaa vain sen omalla painikkeella sivulla.';
+$string['error_regextoocostly'] = 'Säännöllisen lausekkeen \'{$a}\' tarkistaminen voisi kestää liian kauan. Yksinkertaista sitä, esimerkiksi välttämällä sisäkkäisiä toistoja kuten (a+)+.';
 $string['error_responsetoolong'] = 'Vastauksesi on liian pitkä. Tämän aukon enimmäismäärä on {$a} merkkiä.';
 $string['error_solutionnotavailable'] = 'Tekstivastine ratkaisuineen ei ole sinun käytettävissäsi tässä aktiviteetissa.';
+$string['error_solutionreleasenolimit'] = 'Ratkaisu voi odottaa viimeistä yritystä vain, jos yritysten määrä on rajattu.';
 $string['error_staleattemptstate'] = 'Näkymäsi tästä yrityksestä on vanhentunut. Lataa nykyinen tila uudelleen ja yritä uudestaan.';
+$string['error_toomanymediafiles'] = 'Versiossa voi olla vain yksi mediatiedosto ja yksi julistekuva.';
 $string['error_transcriptnotavailable'] = 'Tässä aktiviteetissa ei ole ladattavaa tekstivastinetta.';
 $string['error_unknowngaprule'] = 'Tuntematon aukkosäännön tyyppi ”{$a}”.';
 $string['error_unknownmediaprovider'] = '”{$a}” ei ole yksi tuetuista mediapalveluntarjoajista.';
+$string['error_v1alreadyapproved'] = 'Aktiviteetin {$a} siirto on jo hyväksytty.';
+$string['error_v1decommissionblocked'] = 'Version 1 vanhojen tietojen poisto on estetty: {$a}';
+$string['error_v1findingsnotaccepted'] = 'Tarkistus löysi {$a} poikkeama(a). Hyväksy vasta, kun olet nimenomaisesti hyväksynyt ne poikkeukseksi.';
+$string['error_v1lifecyclebusy'] = 'Version 1 siirron toinen vaihe on parhaillaan käynnissä. Yritä hetken kuluttua uudelleen.';
+$string['error_v1nolegacydata'] = 'Tällä sivustolla ei ole enää version 1 vanhoja tietoja.';
+$string['error_v1notmigrated'] = 'Aktiviteetti {$a} ei ole siirretty version 1 aktiviteetti.';
+$string['error_v1stalereview'] = 'Aktiviteetin {$a} siirto on muuttunut tarkistuksen jälkeen, tai sitä ei ole koskaan tarkistettu. Tarkista se uudelleen ja käy uusi tulos läpi ennen hyväksymistä.';
 $string['error_versionnotadraft'] = 'Vain luonnostilassa olevaa versiota voi muokata.';
 $string['error_versionnotfound'] = 'Tätä harjoituksen versiota ei ole enää olemassa.';
 $string['error_versionnotpublishable'] = 'Tätä versiota ei voi julkaista: {$a}';
-$string['export_audienceaftersubmission'] = 'Osallistujat voivat ladata sen suoritettuaan yrityksen loppuun';
+$string['event_v1decommissionapproved'] = 'Version 1 vanhojen tietojen poisto hyväksytty';
+$string['event_v1migrationapproved'] = 'Version 1 siirto hyväksytty';
+$string['export_audienceafterlastattempt'] = 'Osallistujat voivat ladata sen käytettyään kaikki yrityksensä';
+$string['export_audienceaftersubmission'] = 'Osallistujat voivat ladata sen päätettyään yrityksen nykyiseen versioon';
 $string['export_audiencealways'] = 'Osallistujat voivat ladata sen milloin tahansa';
 $string['export_audiencestaff'] = 'Vain opetushenkilöstö, jolla on oikeus — ei osallistujien käytettävissä';
 $string['export_docx'] = 'Lataa Word-muodossa (DOCX)';
@@ -272,6 +331,7 @@ $string['exporttranscript'] = 'Vie tekstivastine';
 $string['filearea_media'] = 'Media';
 $string['filearea_poster'] = 'Esittelykuva';
 $string['gradingheading'] = 'Vastausten arviointi';
+$string['gradingriskwarning'] = 'Jos osallistujat saavat ratkaisun, kun yrityksiä on vielä jäljellä, he voivat parantaa arvosanaansa ratkaisu käsillä, koska arvosana on paras päätetty yritys. Arvioidussa aktiviteetissa rajoita yrityksiä ja julkaise ratkaisu vasta viimeisen sallitun yrityksen jälkeen; harjoittelussa tämä on tarkoituksellista.';
 $string['import_badtiming'] = 'Aikariviä ei voitu lukea: {$a}';
 $string['import_emptytranscript'] = 'Segmentti ilman tekstiä ohitettiin.';
 $string['import_warnlinetoolong'] = 'Lohko {$a->block} ohitettiin: siinä on rivi, joka on yli {$a->max} merkkiä pitkä, eikä se ole tekstitysrivi.';
@@ -281,6 +341,16 @@ $string['jarothresholdrange'] = 'Kynnysarvon on oltava välillä 0–1.';
 $string['language'] = 'Sisällön kieli';
 $string['language_help'] = 'Valitse harjoituksen sisällön kieli. Se ohjaa vastausten vertailua, muun muassa kirjainkoon käsittelyä ja translitterointia. Valitse ”Yleinen (ei määritetty)”, jos kielikohtaista käsittelyä ei pidä käyttää. Uudet sisältöversiot lähtevät tästä asetuksesta.';
 $string['language_none'] = 'Yleinen (ei määritetty)';
+$string['limitname_answers'] = 'hyväksytyt vastaukset aukkoa kohden';
+$string['limitname_characters'] = 'merkit';
+$string['limitname_contentchars'] = 'tekstimerkkiä koko versiossa';
+$string['limitname_cues'] = 'segmentit';
+$string['limitname_gaps'] = 'aukot';
+$string['limitname_gapspercue'] = 'aukot segmenttiä kohden';
+$string['limitname_hints'] = 'vihjeet aukkoa kohden';
+$string['limitname_regexanswers'] = 'säännöllisenä lausekkeena annettua vastausta koko versiossa';
+$string['limitname_totalanswers'] = 'hyväksyttyä vastausta koko versiossa';
+$string['limitname_totalhints'] = 'vihjettä koko versiossa';
 $string['media_cuenote'] = 'Olemassa olevat tekstitykset ja aukot säilyvät, kun vaihdat mediaa. Niiden aikoja ei säädetä, joten tarkista ne jälkeenpäin muokkaimessa.';
 $string['media_current'] = 'Nykyinen media';
 $string['media_heading'] = 'Media';
@@ -296,6 +366,8 @@ Tähän annettu osoite korvaa lähetetyn tiedoston. Jätä se tyhjäksi, jos hal
 Palveluntarjoajan videon toistaa tarjoaja omassa kehyksessään, joka ei kerro toistoaikaansa. Tällainen harjoitus näyttää tekstitykset aina median alla eikä pysähdy koskaan tekstityksen loppuun.
 
 **Minne tiedot menevät.** YouTube- tai Vimeo-kehys yhdistää jokaisen osallistujan selaimen kyseiseen yritykseen, joka saa näin osallistujan IP-osoitteen ja laitetiedot. Oletuksena harjoitus kysyy sitä ennen. Jos organisaatiollasi on oma mediapalvelin — Opencast, Panopto, Kaltura tai vastaava — liitä sen sijaan tiedoston suora osoite sieltä: sitä käsitellään tavallisena median URL-osoitteena, se säilyttää valitsemasi tekstitysten sijainnin ja taukoasetuksen, eikä kolmatta osapuolta ole mukana.';
+$string['migratev1_acceptfindings'] = 'Olen käynyt läpi {$a} poikkeama(a) ja hyväksyn ne poikkeukseksi.';
+$string['migratev1_activityheading'] = 'Aktiviteetti {$a}';
 $string['migratev1_approvalheading'] = 'Siirretty, odottaa tarkistusta';
 $string['migratev1_approvebutton'] = 'Hyväksy tämä siirto';
 $string['migratev1_approved'] = 'Videosanelu {$a} on merkitty hyväksytyksi.';
@@ -305,25 +377,35 @@ $string['migratev1_colcues'] = 'Segmentit';
 $string['migratev1_colgaps'] = 'Aukot';
 $string['migratev1_colissues'] = 'Ongelmat';
 $string['migratev1_collearners'] = 'Osallistujat';
-$string['migratev1_confirmdecommission'] = 'Tämä poistaa PERUUTTAMATTOMASTI version 1 vanhat taulut ja elang.options-sarakkeen. Toimintoa ei voi kumota. Jatketaanko?';
+$string['migratev1_confirmdecommission'] = 'Hyväksytäänkö version 1 vanhojen taulujen ja elang.options-sarakkeen poisto? Tämän lisäosan seuraava päivitys poistaa ne peruuttamattomasti; siihen asti hyväksynnän voi perua. Vanhat rivit aktiviteeteista, joita ei enää ole, poistetaan taulujensa mukana: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Tämä asettaa jonoon taustatehtävän, joka kirjoittaa version 2 tiedot jokaiselle yllä luetellulle aktiviteetille. Version 1 taulut ja elang.options jäävät koskemattomiksi. Jatketaanko?';
-$string['migratev1_decommissionblocked'] = 'Poisto on yhä estetty; katso luettelo alta.';
-$string['migratev1_decommissionblockedintro'] = 'Poisto on estetty, kunnes:';
-$string['migratev1_decommissionbutton'] = 'Poista version 1 vanhat tiedot';
-$string['migratev1_decommissioned'] = 'Version 1 vanhat tiedot on poistettu.';
-$string['migratev1_decommissionheading'] = 'Version 1 tietojen käytöstä poisto';
-$string['migratev1_decommissionready'] = 'Kaikki version 1 aktiviteetit on siirretty ja hyväksytty. Vanhat taulut ja elang.options voidaan nyt poistaa. Toimintoa ei voi kumota.';
+$string['migratev1_decommissionapproved'] = 'Version 1 vanhojen tietojen poisto on hyväksytty. Tämän lisäosan seuraava päivitys suorittaa sen.';
+$string['migratev1_decommissionblocked'] = 'Version 1 vanhojen tietojen poisto on yhä estetty; katso luettelo alla.';
+$string['migratev1_decommissionblockedintro'] = 'Version 1 vanhojen tietojen poisto on estetty, kunnes:';
+$string['migratev1_decommissionbutton'] = 'Hyväksy version 1 vanhojen tietojen poisto';
+$string['migratev1_decommissioned'] = 'Version 1 vanhat tiedot poistettiin {$a}.';
+$string['migratev1_decommissionheading'] = 'Poista version 1 vanhat tiedot';
+$string['migratev1_decommissionready'] = 'Kaikki version 1 aktiviteetit on siirretty ja hyväksytty. Voit hyväksyä version 1 vanhojen taulujen ja elang.options-sarakkeen poiston; tämän lisäosan seuraava päivitys suorittaa sen peruuttamattomasti.';
+$string['migratev1_decommissionrevokebutton'] = 'Peru hyväksyntä';
+$string['migratev1_decommissionrevoked'] = 'Version 1 vanhojen tietojen poiston hyväksyntä on peruttu.';
+$string['migratev1_decommissionscheduled'] = 'Poisto hyväksytty {$a}. Tämän lisäosan seuraava päivitys suorittaa sen.';
+$string['migratev1_decommissionstale'] = 'Poisto hyväksytty {$a}, mutta version 1 aktiviteettien joukko on sen jälkeen muuttunut. Hyväksyntää ei suoriteta; peru se ja hyväksy uudelleen.';
 $string['migratev1_heading'] = 'Siirrä version 1 aktiviteetit';
+$string['migratev1_legacyleft'] = 'Version 1 vanhat rakenteet tällä sivustolla: {$a}';
 $string['migratev1_migratebutton'] = 'Siirrä nämä aktiviteetit';
 $string['migratev1_noissues'] = 'Ei mitään';
 $string['migratev1_nonepending'] = 'Yksikään version 1 aktiviteetti ei odota siirtoa.';
 $string['migratev1_nonependingapproval'] = 'Yksikään siirretty aktiviteetti ei odota tarkistusta.';
 $string['migratev1_notablespresent'] = 'Tältä sivustolta ei löytynyt version 1 vanhoja tauluja. Siirrettävää ei ole.';
+$string['migratev1_notverified'] = 'Ei vielä tarkistettu.';
 $string['migratev1_parseerrorcount'] = 'Segmentit, joita ei voitu käsitellä: {$a}';
 $string['migratev1_pendingheading'] = 'Ei vielä siirretty';
 $string['migratev1_queued'] = 'Siirtotehtävä on asetettu jonoon. Se suoritetaan seuraavalla cron-ajolla tai heti komennolla admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'Siirto on muuttunut viimeisen tarkistuksen jälkeen. Tarkista se uudelleen ennen hyväksymistä.';
+$string['migratev1_verified'] = 'Aktiviteetin {$a} siirto on tarkistettu. Käy tulos läpi alla.';
 $string['migratev1_verifiedclean'] = 'Tarkistettu: siirretyt tiedot vastaavat version 1 lähdettä ilman poikkeamia.';
 $string['migratev1_verifieddiscrepancies'] = 'Tarkistus löysi poikkeamia version 1 lähteeseen nähden: {$a}';
+$string['migratev1_verifybutton'] = 'Tarkista';
 $string['migratev1_verifyfailed'] = 'Tätä aktiviteettia ei voitu tarkistaa: {$a}';
 $string['modulename'] = 'Videosanelu';
 $string['modulename_help'] = 'Videosanelu-aktiviteetissa osallistujat täyttävät aukkoja aikakoodatuissa tekstityksissä katsellessaan tai kuunnellessaan videota.
@@ -436,6 +518,7 @@ $string['report_noattempts'] = 'Ei vielä yrityksiä.';
 $string['report_nogaps'] = 'Versiossa, johon tämä yritys tehtiin, ei ole aukkoja.';
 $string['report_nomatchingattempts'] = 'Yksikään yritys ei vastaa näitä suodattimia.';
 $string['report_noresponse'] = 'Ei vastausta';
+$string['report_noscope'] = 'Et ole tässä aktiviteetissa minkään sellaisen ryhmän jäsen, jonka yrityksiä saat nähdä, joten yrityksiä ei näytetä.';
 $string['report_response'] = 'Vastaus';
 $string['report_result'] = 'Tulos';
 $string['report_result_empty'] = 'Tyhjä';
@@ -456,17 +539,41 @@ $string['report_user'] = 'Osallistuja';
 $string['report_view'] = 'Näytä';
 $string['reports'] = 'Raportit';
 $string['resetattempts'] = 'Poista kaikkien osallistujien yritykset ja vastaukset';
+$string['restore_learnerdataskipped'] = 'Palauttamatta jääneet oppijatiedot: {$a->count}. {$a->reason}';
+$string['restore_reason_content'] = 'Sisältö rikkoo sisältösääntöjä (rajat, ajat, sijainnit, vähennykset tai säännölliset lausekkeet).';
+$string['restore_reason_duplicatekey'] = 'Sisällössä on kahdesti sama segmentin avain, aukon avain tai vihjetaso.';
+$string['restore_reason_extradraft'] = 'Aktiviteetilla voi olla vain yksi luonnos.';
+$string['restore_reason_foreigngap'] = 'Vastattu aukko ei kuulu suorituskerran versioon.';
+$string['restore_reason_inconsistentattempt'] = 'Suorituskerran laskurit eivät vastaa sen versiota.';
+$string['restore_reason_media'] = 'Media ei täytä mediasääntöjä.';
+$string['restore_reason_notpublishable'] = 'Versio on merkitty julkaistuksi, mutta sitä ei voi julkaista.';
+$string['restore_reason_regex'] = 'Sisällössä käytetään säännöllisiä lausekkeita vastauksina, eikä sinulla ole lupaa käyttää niitä tässä aktiviteetissa.';
+$string['restore_reason_structure'] = 'Tiedot ovat virheellisiä.';
+$string['restore_reason_unmappeduser'] = 'Oppija ei ole mukana palautuksessa.';
+$string['restore_reason_unmappedversion'] = 'Suorituskerran harjoitusversiota ei palautettu.';
+$string['restore_scalemissing'] = 'Asteikkoa, jolla ”{$a}” arvioidaan, ei ole varmuuskopiossa. Aktiviteetti palautettiin ilman arviointia; valitse arviointityyppi sen asetuksista.';
+$string['restore_unpublished'] = 'Aktiviteetti ”{$a}” palautettiin ilman julkaistua versiota. Oppijat näkevät sen, kun jokin versio julkaistaan.';
+$string['restore_versionrejected'] = 'Versiota {$a->version} ei palautettu. {$a->reason}';
 $string['solutionavailability'] = 'Tekstivastine ratkaisuineen osallistujille';
 $string['solutionavailability_aftersubmission'] = 'Kun yritys on päätetty';
 $string['solutionavailability_always'] = 'Milloin tahansa';
 $string['solutionavailability_help'] = 'Milloin osallistujat saavat ladata koko tekstivastineen, jossa jokaisen aukon ratkaisu näkyy.
 
 * Ei koskaan — vain opettajat voivat ladata sen.
-* Kun yritys on päätetty — osallistuja saa ladata sen suoritettuaan yrityksen tässä aktiviteetissa.
+* Kun yritys on päätetty — osallistuja saa ladata sen päätettyään yrityksen harjoituksen nykyiseen versioon; katso myös ”Julkaise ratkaisu”.
 * Milloin tahansa — osallistuja saa ladata sen myös ennen vastaamista.
 
 Opetushenkilöstö, jolla on oikeus, voi ladata sen aina tästä asetuksesta riippumatta.';
 $string['solutionavailability_never'] = 'Ei koskaan';
+$string['solutionrelease'] = 'Julkaise ratkaisu';
+$string['solutionrelease_final'] = 'Viimeisen sallitun yrityksen jälkeen';
+$string['solutionrelease_finished'] = 'Minkä tahansa päätetyn yrityksen jälkeen';
+$string['solutionrelease_help'] = 'Koskee tilannetta, jossa osallistujat saavat koko tekstin yrityksensä jälkeen.
+
+* Minkä tahansa päätetyn yrityksen jälkeen — heti kun osallistuja on päättänyt yrityksen nykyiseen versioon. Sopii harjoitteluun: ratkaisun lukeminen ja uusi yritys on tarkoituksellista.
+* Viimeisen sallitun yrityksen jälkeen — vasta kun osallistuja on käyttänyt kaikki sallitut yritykset eikä yhtään ole kesken, joten uutta yritystä ei voi seurata. Sopii arviointiin; edellyttää rajattua määrää yrityksiä.
+
+Yritys harjoituksen aiempaan versioon ei koskaan julkaise uudemman version ratkaisua.';
 $string['subplugintype_elangscript'] = 'Kirjoitusjärjestelmän käsittelijä';
 $string['subplugintype_elangscript_plural'] = 'Kirjoitusjärjestelmän käsittelijät';
 $string['subtitleposition'] = 'Tekstitysten näyttäminen';
@@ -501,6 +608,7 @@ $string['verify_missingattempt'] = 'Käyttäjä {$a}: odotettiin siirrettyä yri
 $string['verify_missingcue'] = 'Segmentti {$a}: siirretty segmentti puuttuu.';
 $string['verify_missinggap'] = 'Aukko {$a}: siirretty aukko puuttuu.';
 $string['verify_missinghint'] = 'Aukko {$a}: versio 1 salli tässä vihjeen, mutta yhtään ei siirretty.';
+$string['verify_nosource'] = 'Tämän aktiviteetin version 1 lähderivejä ei enää ole, joten mitään ei voitu verrata.';
 $string['verify_orphancue'] = 'Segmentti {$a}: vastaavaa version 1 segmenttiä ei löytynyt.';
 $string['verify_orphangap'] = 'Aukko {$a}: vastaavaa version 1 aukkoa ei löytynyt.';
 $string['verify_rangemismatch'] = 'Aukko {$a}: merkkiväli ei vastaa version 1 lähdettä.';

@@ -96,6 +96,8 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
 
         $versionmanager = new \mod_elang\local\domain\version_manager();
         $draft = $versionmanager->create_draft($elang->id, $author->id);
+        $cue = $generator->create_cue(['versionid' => $draft->id, 'transcript' => 'Le chat dort']);
+        $generator->create_gap(['cueid' => $cue->id, 'solution' => 'chat', 'charstart' => 3, 'charlength' => 4]);
         $versionmanager->publish($draft->id, $author->id);
         $this->assertSame((int) $author->id, (int) $DB->get_field('elang_version', 'usermodified', ['id' => $draft->id]));
 
@@ -145,7 +147,9 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $context = \context_module::instance($cm->id);
 
         $DB->set_field('elang', 'migrationapproveduserid', $admin->id, ['id' => $elang->id]);
-        $DB->set_field('elang', 'migrationapprovedtime', time(), ['id' => $elang->id]);
+        $DB->set_field('elang', 'migrationapprovedtime', 1700000000, ['id' => $elang->id]);
+        $DB->set_field('elang', 'v1state', 'approved', ['id' => $elang->id]);
+        $DB->set_field('elang', 'v1approveddigest', str_repeat('d', 64), ['id' => $elang->id]);
 
         $contextlist = provider::get_contexts_for_userid((int) $admin->id);
         // Cast both sides: contextlist ids can come back as strings (see the
@@ -162,6 +166,20 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
             [$context->id]
         );
         provider::delete_data_for_user($approved);
+        $fields = 'migrationapproveduserid, migrationapprovedtime, v1state, v1approveddigest';
+        $after = $DB->get_record('elang', ['id' => $elang->id], $fields);
+        // The person goes; the non-personal decision stays (#36): 0 = approved by
+        // someone no longer known, the state and the reviewed digest unchanged.
+        $this->assertSame(0, (int) $after->migrationapproveduserid);
+        $this->assertSame(1700000000, (int) $after->migrationapprovedtime);
+        $this->assertSame('approved', $after->v1state);
+        $this->assertSame(str_repeat('d', 64), $after->v1approveddigest);
+        $this->assertTrue(\mod_elang\local\migration\v1_signoff::is_approved((int) $elang->id));
+
+        // Bulk deletion (all users in the context) keeps the decision too.
+        $DB->set_field('elang', 'migrationapproveduserid', $admin->id, ['id' => $elang->id]);
+        provider::delete_data_for_all_users_in_context($context);
+        $this->assertSame('approved', $DB->get_field('elang', 'v1state', ['id' => $elang->id]));
         $this->assertSame(0, (int) $DB->get_field('elang', 'migrationapproveduserid', ['id' => $elang->id]));
     }
 
@@ -491,7 +509,13 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->assertSame(1, $DB->count_records('elang_attempt', ['id' => $this->attemptid]));
         $this->assertGreaterThan(0, $DB->count_records('elang_response', ['attemptid' => $this->attemptid]));
 
-        course_delete_module((int) $this->cm->id);
+        // Moodle 5.2 moved module deletion to the course format actions and
+        // deprecated course_delete_module(); 4.5 to 5.1 only have the function.
+        if (method_exists(\core_courseformat\local\cmactions::class, 'delete')) {
+            \core_courseformat\formatactions::cm((int) $this->cm->course)->delete((int) $this->cm->id);
+        } else {
+            course_delete_module((int) $this->cm->id);
+        }
 
         $this->assertSame(0, $DB->count_records('elang_attempt', ['id' => $this->attemptid]));
         $this->assertSame(0, $DB->count_records('elang_response', ['attemptid' => $this->attemptid]));

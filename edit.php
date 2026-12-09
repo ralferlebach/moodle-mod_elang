@@ -30,6 +30,7 @@
  */
 
 require(__DIR__ . '/../../config.php');
+require_once(__DIR__ . '/lib.php');
 
 $id = required_param('id', PARAM_INT);
 
@@ -47,7 +48,34 @@ $PAGE->set_context($context);
 $PAGE->set_activity_record($elang);
 $PAGE->set_secondary_active_tab('mod_elang_editcontent');
 
-$draft = (new \mod_elang\local\domain\version_manager())->get_or_create_draft((int) $elang->id);
+$versionmanager = new \mod_elang\local\domain\version_manager();
+$draft = $versionmanager->get_draft((int) $elang->id);
+
+// Opening this page never writes. A new draft (a copy of the published
+// version) is created only by the explicit POST below.
+if ($draft === null && optional_param('createdraft', 0, PARAM_BOOL)) {
+    elang_require_post();
+    $versionmanager->get_or_create_draft((int) $elang->id);
+    redirect($PAGE->url);
+}
+
+if ($draft === null) {
+    $published = $versionmanager->get_published((int) $elang->id);
+    if ($published !== null && (string) ($published->mediakind ?? '') !== '') {
+        echo $OUTPUT->header();
+        echo $OUTPUT->notification(get_string('editor_nodraftnotice', 'mod_elang'), 'info');
+        echo $OUTPUT->single_button(
+            new moodle_url('/mod/elang/edit.php', ['id' => $cm->id, 'createdraft' => 1]),
+            get_string('editor_createdraft', 'mod_elang'),
+            'post',
+            ['type' => single_button::BUTTON_PRIMARY]
+        );
+        echo $OUTPUT->footer();
+        exit;
+    }
+    // No draft and nothing published with a medium: the notice below applies.
+    $draft = (object) ['mediakind' => null];
+}
 
 // Subtitles are timed against a medium, so editing them before one exists
 // produces a timeline with nothing to scrub and cue times that cannot be

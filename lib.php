@@ -649,10 +649,39 @@ function mod_elang_pluginfile(
         return false;
     }
 
+    // Only audio and video leave the media area, and only raster images the
+    // poster area: whatever reached an area by a path the media policy did not
+    // cover is still never delivered as HTML, SVG or script.
+    if (!\mod_elang\local\domain\media_policy::is_servable($filearea, $file)) {
+        return false;
+    }
+
     // Media is immutable per version, so it is safe to let clients cache it.
+    // The type sent is the recorded one, which is_servable() has just matched
+    // against the bytes; nosniff keeps the browser from guessing another.
+    header('X-Content-Type-Options: nosniff');
     send_stored_file($file, DAYSECS, 0, $forcedownload, $options);
 
     return true;
+}
+
+/**
+ * Refuse a state-changing page request unless it is a POST with a valid
+ * session key.
+ *
+ * GET and HEAD requests must never change anything: browsers prefetch links,
+ * link scanners follow them and a reload repeats them. Every page action that
+ * creates, deletes, approves or migrates calls this first; the web services
+ * are protected by core's own session-key check for AJAX calls.
+ *
+ * @return void
+ * @throws moodle_exception error_postrequired, or invalidsesskey
+ */
+function elang_require_post(): void {
+    if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
+        throw new moodle_exception('error_postrequired', 'mod_elang');
+    }
+    require_sesskey();
 }
 
 /**
@@ -781,23 +810,35 @@ function elang_can_export_transcript(stdClass $elang, context $context, ?int $us
  *
  * Holders of mod/elang:exportsolution always may. Learners without it may when
  * the activity says so: 'always' from the start, 'aftersubmission' once they
- * have finished an attempt at this activity themselves. This function is the
- * only place that decision is made; transcript.php calls it before it streams
- * any unmasked content, so the answer is never inferred from UI visibility.
+ * have finished an attempt at exactly the version being exported, and with
+ * solutionrelease = 'final' only once no further attempt is possible
+ * (attempt_policy::solution_released(), #39). A finished attempt at an earlier
+ * version releases nothing of a newer one, and learners never get the solution
+ * of any version but the published one. This function is the only place
+ * that decision is made; transcript.php calls it, for the version it is about
+ * to stream, before it streams any unmasked content.
  *
- * @param stdClass $elang The activity record, carrying solutionavailability
+ * @param stdClass $elang The activity record, carrying solutionavailability, solutionrelease and attemptlimit
  * @param context $context The module context
  * @param int|null $userid The user to check, or null for the current user
+ * @param int|null $versionid The version that would be exported; null = the published one
  * @return bool True when the solution transcript may be downloaded
  */
-function elang_can_export_solution(stdClass $elang, context $context, ?int $userid = null): bool {
-    global $DB, $USER;
+function elang_can_export_solution(stdClass $elang, context $context, ?int $userid = null, ?int $versionid = null): bool {
+    global $USER;
 
     if (has_capability('mod/elang:exportsolution', $context, $userid)) {
         return true;
     }
 
     if (!has_capability('mod/elang:exporttranscript', $context, $userid)) {
+        return false;
+    }
+
+    // Learners only ever get the solution of the published version; an earlier
+    // version's solution is for holders of mod/elang:exportsolution alone.
+    $published = (new \mod_elang\local\domain\version_manager())->get_published((int) $elang->id);
+    if ($published === null || ($versionid !== null && $versionid !== (int) $published->id)) {
         return false;
     }
 
@@ -809,11 +850,5 @@ function elang_can_export_solution(stdClass $elang, context $context, ?int $user
         return false;
     }
 
-    $checkuserid = $userid ?? (int) $USER->id;
-
-    return $DB->record_exists('elang_attempt', [
-        'elangid' => (int) $elang->id,
-        'userid' => $checkuserid,
-        'state' => 'finished',
-    ]);
+    return \mod_elang\local\domain\attempt_policy::solution_released($elang, $userid ?? (int) $USER->id, (int) $published->id);
 }

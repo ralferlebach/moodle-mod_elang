@@ -114,10 +114,40 @@ export async function loginAs(page: Page, username: string, password: string): P
  * @param label A short label for the page under test.
  */
 export async function expectNoSeriousA11yViolations(builder: AxeBuilder, label: string): Promise<void> {
-    const results = await builder.withTags(['wcag2a', 'wcag2aa']).analyze();
+    // Moodle's own course index drawer is left out. In Firefox it becomes a
+    // scrollable region without a focusable element as soon as the course
+    // lists more activities than fit — axe reports that as
+    // scrollable-region-focusable against core markup
+    // (#theme_boost-drawers-courseindex) whatever page of this plugin is open.
+    // Everything the plugin renders, and the rest of the page, is still checked.
+    const results = await builder
+        .exclude('#theme_boost-drawers-courseindex')
+        .withTags(['wcag2a', 'wcag2aa'])
+        .analyze();
     const serious = results.violations.filter(
         (v) => v.impact === 'serious' || v.impact === 'critical'
     );
     const summary = serious.map((v) => `${v.id} (${v.nodes.length})`).join(', ');
     expect(serious, `${label} has serious a11y violations: ${summary}`).toEqual([]);
+}
+
+/**
+ * Check the off-site requests a page made against exactly what was expected.
+ *
+ * Every expected URL must have been requested (an empty list is a failure,
+ * not a pass), and nothing else may have been: there is no allowlist of
+ * "harmless" hosts. Throws with the offending URLs otherwise.
+ *
+ * @param requested URLs of the off-site requests, in order
+ * @param expected the URLs the page is supposed to load
+ */
+export function assertExactExternalRequests(requested: string[], expected: string[]): void {
+    const missing = expected.filter((url) => !requested.includes(url));
+    const unexpected = requested.filter((url) => !expected.includes(url));
+    if (missing.length || unexpected.length) {
+        throw new Error(
+            `off-site requests differ from the expected set: missing [${missing.join(', ')}], ` +
+            `unexpected [${unexpected.join(', ')}]`
+        );
+    }
 }

@@ -56,6 +56,30 @@ $string['allowtranscriptdownload_help'] = 'Als dit aanstaat, kunnen deelnemers h
 
 Standaard staat het uit. Onderwijzend personeel met rechten kan het transcript altijd downloaden, wat deze instelling ook is.';
 $string['allowtranscriptdownload_label'] = 'Deelnemers mogen het werkblad downloaden';
+$string['attemptlimit'] = 'Toegestane pogingen';
+$string['attemptlimit_help'] = 'Hoeveel pogingen elke deelnemer mag starten. Elke gestarte poging telt, ook een afgebroken. Het cijfer is de beste afgeronde poging.
+
+Onbeperkt past bij oefenen. Beperk bij een beoordeelde activiteit de pogingen en overweeg de oplossing pas na de laatste vrij te geven.';
+$string['attemptlimit_unlimited'] = 'Onbeperkt';
+$string['cli_decommission_aborted'] = 'Afgebroken, niets vastgelegd.';
+$string['cli_decommission_blocked'] = 'Het verwijderen van de oude gegevens van versie 1 is geblokkeerd:';
+$string['cli_decommission_checkonly'] = 'Alleen gecontroleerd, niets vastgelegd.';
+$string['cli_decommission_confirm'] = 'Verwijdering goedkeuren? De volgende upgrade van deze plug-in verwijdert dan de oude gegevens van versie 1 onherroepelijk. Typ "yes" om door te gaan:';
+$string['cli_decommission_help'] = 'De oude gegevens van versie 1 van mod_elang verwijderen.
+
+Dit script legt alleen de beslissing vast. De tabellen elang_cues, elang_users,
+elang_help, elang_check en de kolom elang.options worden door de volgende
+upgrade van deze plug-in verwijderd, en alleen als niets dat dan blokkeert.
+
+Options:
+  --check    Tonen wat er over is en wat de verwijdering blokkeert; niets vastleggen.
+  --approve  De goedkeuring vastleggen als niets blokkeert.
+  --yes      Niet vragen (met --approve).
+  --revoke   Een vastgelegde goedkeuring intrekken.
+  -h, --help Deze hulp.';
+$string['cli_decommission_left'] = 'Oude structuren van versie 1 op deze site: {$a}';
+$string['cli_decommission_noapproval'] = 'Er was geen goedkeuring vastgelegd.';
+$string['cli_decommission_orphans'] = 'Oude rijen van activiteiten die niet meer bestaan (verwijderd met hun tabellen): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Een poging afronden';
 $string['completionfinishattempt'] = 'Deelnemer moet een poging afronden';
 $string['cuepausemode'] = 'Pauzeren aan het einde van een ondertitel';
@@ -69,6 +93,9 @@ $string['cuepausemode_help'] = 'Of het medium aan het einde van een ondertitel p
 Geen van de eerste twee pauzeert bij een ondertitel waarvan alle invulvelden ingevuld zijn: dat is af werk, en daar pauzeren zou om een toetsaanslag vragen die niets doet. Daardoor pauzeert een tweede ronde door een oefening ook alleen waar nog iets ontbreekt.';
 $string['cuepausemode_nostop'] = 'Nooit pauzeren';
 $string['cuepausemode_stop'] = 'Pauzeren bij elke onbeantwoorde ondertitel';
+$string['decommission_blocker_pending'] = '{$a->count} activiteit(en) van versie 1 nog niet gemigreerd (id\'s: {$a->examples})';
+$string['decommission_blocker_queued'] = 'Er staat een migratietaak voor versie 1 in de wachtrij of die wordt uitgevoerd.';
+$string['decommission_blocker_unapproved'] = '{$a->count} gemigreerde activiteit(en) nog niet goedgekeurd (id\'s: {$a->examples})';
 $string['editcontent'] = 'Inhoud bewerken';
 $string['editor_addcue'] = 'Segment toevoegen';
 $string['editor_addgap'] = 'Invulveld maken van de selectie';
@@ -83,6 +110,7 @@ $string['editor_autosaved'] = 'Alle wijzigingen zijn opgeslagen.';
 $string['editor_autosaveerror'] = 'Automatisch opslaan is mislukt — gebruik Opslaan om het opnieuw te proberen.';
 $string['editor_captureend'] = 'Eindtijd overnemen uit het afspelen';
 $string['editor_capturestart'] = 'Starttijd overnemen uit het afspelen';
+$string['editor_createdraft'] = 'Nieuw concept maken';
 $string['editor_cueactions'] = 'Acties voor het segment';
 $string['editor_cuecount'] = 'Segmenten: {$a}';
 $string['editor_cuenotsaved'] = 'Niet opgeslagen';
@@ -158,6 +186,7 @@ $string['editor_mediaurl'] = 'Directe media-URL';
 $string['editor_nocues'] = 'Nog geen segmenten. Voeg er een toe of importeer ondertitels.';
 $string['editor_nocueselected'] = 'Kies een segment uit de lijst om het te bewerken.';
 $string['editor_nocuesmatch'] = 'Geen enkel segment komt overeen met deze zoekopdracht.';
+$string['editor_nodraftnotice'] = 'Er is geen concept om te bewerken. Een nieuw concept begint als kopie van de gepubliceerde versie; leerlingen blijven de gepubliceerde versie zien totdat het concept wordt gepubliceerd.';
 $string['editor_nogaps'] = 'Geen invulvelden';
 $string['editor_nomedia'] = 'geen';
 $string['editor_nomedianotice'] = 'Voeg eerst het video- of audiobestand toe op het tabblad Media. Ondertitels worden op het medium getimed, dus de editor heeft er een nodig voordat je met segmenten en invulvelden kunt werken.';
@@ -220,43 +249,73 @@ $string['elang:manage'] = 'Oefeninhoud aanmaken en bewerken';
 $string['elang:useregex'] = 'Reguliere expressies gebruiken in geaccepteerde antwoorden';
 $string['elang:view'] = 'Een videodictee bekijken';
 $string['elang:viewreports'] = 'Rapporten van deelnemers bekijken';
+$string['error_attemptlimitreached'] = 'Je hebt alle {$a} toegestane pogingen voor deze activiteit gebruikt.';
 $string['error_attemptnotinprogress'] = 'Deze poging loopt niet meer.';
+$string['error_contentlimit'] = 'De inhoud overschrijdt een limiet ({$a->what}: maximaal {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'Er kon geen vergrendeling voor deze bewerking worden verkregen. Probeer het opnieuw.';
 $string['error_draftrevisionmismatch'] = 'Dit concept is gewijzigd sinds je het hebt geladen. Laad het opnieuw en probeer het nog eens.';
 $string['error_duplicatecuekey'] = 'Twee segmenten delen de sleutel «{$a}»; elk segment heeft een unieke sleutel nodig.';
 $string['error_duplicategapkey'] = 'Twee invulvelden in hetzelfde segment delen de sleutel «{$a}»; elk invulveld heeft een unieke sleutel nodig.';
 $string['error_duplicatehintlevel'] = 'Een invulveld heeft twee hints op niveau {$a}; elk niveau moet uniek zijn.';
+$string['error_foreigndraftarea'] = 'Het uploadgebied is niet van jou. Upload het bestand opnieuw.';
 $string['error_gapnotinattemptversion'] = 'Dit invulveld hoort niet bij de oefeningsversie van deze poging.';
 $string['error_importnocues'] = 'Er konden geen ondertitels uit deze inhoud worden gelezen. Een WebVTT- of SubRip-bestand heeft boven elke ondertitel een tijdregel zoals 00:00:01.000 --> 00:00:04.000.';
 $string['error_importnotutf8'] = 'Dit bestand is geen geldige UTF-8. Het is waarschijnlijk opgeslagen in een oudere codering — open het in een teksteditor en sla het opnieuw op als UTF-8.';
 $string['error_importtoolarge'] = 'Dit bestand is {$a->size}; de import accepteert maximaal {$a->max}. Een ondertitelbestand van een lesopname is veel kleiner, dus dit is er waarschijnlijk geen.';
 $string['error_importtoomanycues'] = 'Dit bestand bevat {$a->count} ondertitels; de import accepteert er maximaal {$a->max}.';
+$string['error_invalidattemptlimit'] = 'Kies een van de aangeboden aantallen pogingen.';
 $string['error_invalidcuepausemode'] = 'Kies een van de aangeboden opties voor het pauzeren aan het einde van een ondertitel.';
+$string['error_invalidcuetime'] = 'Tijden van segmenten moeten hele milliseconden tussen 0 en 24 uur zijn.';
 $string['error_invalidgradingalgorithm'] = 'Het beoordelingsalgoritme «{$a}» is niet exact of wordrecognized.';
+$string['error_invalidhintlevel'] = 'Hintniveaus moeten hele getallen van 1 tot en met {$a} zijn.';
 $string['error_invalidhinttype'] = 'Het hinttype «{$a}» is geen van de toegestane types.';
 $string['error_invalidisregex'] = 'De regex-markering van een variant moet 0 of 1 zijn.';
+$string['error_invalidlinkurl'] = 'De link van een invulveld moet een volledig adres zijn dat begint met http:// of https://.';
+$string['error_invalidmaxlength'] = 'De maximale antwoordlengte van een invulveld moet tussen 0 en {$a} tekens liggen.';
+$string['error_invalidmediaduration'] = 'De mediaduur moet tussen 0 en 86400 seconden liggen.';
+$string['error_invalidmediafile'] = 'Het geüploade bestand is geen audio- of videobestand dat deze activiteit kan afspelen.';
 $string['error_invalidmediakind'] = 'Het gekozen type medium is niet file, url of provider.';
+$string['error_invalidmediamime'] = 'Het mediatype moet een audio- of videotype zijn, zoals video/mp4.';
 $string['error_invalidpenalty'] = 'Een aftrek voor een hint moet tussen 0 en 1 liggen.';
+$string['error_invalidposterfile'] = 'De poster moet een JPEG-, PNG-, GIF- of WebP-afbeelding zijn.';
 $string['error_invalidproviderref'] = '«{$a}» is geen herkend video-ID of geen herkende link voor deze aanbieder.';
 $string['error_invalidregexpattern'] = '«{$a}» is geen geldige reguliere expressie.';
 $string['error_invalidsolutionavailability'] = 'Kies een van de aangeboden opties voor wanneer deelnemers het transcript met oplossingen mogen zien.';
+$string['error_invalidsolutionrelease'] = 'Kies een van de aangeboden vrijgaveopties.';
 $string['error_invalidsourceurl'] = 'Voer een volledig adres in dat begint met http:// of https://, of een YouTube- of Vimeo-link.';
 $string['error_invalidsubtitleposition'] = 'Kies een van de aangeboden opties voor waar de ondertitels worden getoond.';
+$string['error_invalidtext'] = 'De inhoud bevat een lege sleutel of tekst die geen geldige UTF-8 is.';
 $string['error_invalidv1cuejson'] = 'Dit segment uit versie 1 kon niet worden verwerkt.';
+$string['error_mediacombination'] = 'Het opgeslagen medium vermengt instellingen van verschillende mediasoorten.';
+$string['error_mediafiletoolarge'] = 'Het bestand is groter dan de toegestane {$a}.';
 $string['error_negativegapoffset'] = 'De positie en lengte van een invulveld mogen niet negatief zijn.';
 $string['error_noaccesstoattempt'] = 'Je hebt geen toegang tot deze poging.';
 $string['error_nomorehints'] = 'Er zijn geen verdere hints voor dit invulveld.';
 $string['error_nopublishedversion'] = 'Deze oefening heeft nog geen gepubliceerde inhoud.';
+$string['error_postrequired'] = 'Deze actie kan alleen met de bijbehorende knop op de pagina worden uitgevoerd.';
+$string['error_regextoocostly'] = 'Het controleren van de reguliere expressie \'{$a}\' kan te lang duren. Vereenvoudig deze, bijvoorbeeld door geneste herhalingen zoals (a+)+ te vermijden.';
 $string['error_responsetoolong'] = 'Je antwoord is te lang. Het maximum voor dit invulveld is {$a} tekens.';
 $string['error_solutionnotavailable'] = 'Het transcript met oplossingen is voor jou niet beschikbaar in deze activiteit.';
+$string['error_solutionreleasenolimit'] = 'De oplossing kan alleen op de laatste poging wachten als het aantal pogingen beperkt is.';
 $string['error_staleattemptstate'] = 'Je weergave van deze poging is verouderd. Laad de huidige stand opnieuw en probeer het nog eens.';
+$string['error_toomanymediafiles'] = 'Een versie kan maar één mediabestand en één posterafbeelding bevatten.';
 $string['error_transcriptnotavailable'] = 'In deze activiteit is geen transcript beschikbaar om te downloaden.';
 $string['error_unknowngaprule'] = 'Onbekend type regel voor invulvelden «{$a}».';
 $string['error_unknownmediaprovider'] = '«{$a}» is geen van de ondersteunde media-aanbieders.';
+$string['error_v1alreadyapproved'] = 'De migratie van activiteit {$a} is al goedgekeurd.';
+$string['error_v1decommissionblocked'] = 'Het verwijderen van de oude gegevens van versie 1 is geblokkeerd: {$a}';
+$string['error_v1findingsnotaccepted'] = 'De verificatie vond {$a} verschil(len). Keur pas goed nadat je ze uitdrukkelijk als uitzondering hebt geaccepteerd.';
+$string['error_v1lifecyclebusy'] = 'Er wordt op dit moment een andere stap van de migratie van versie 1 uitgevoerd. Probeer het zo meteen opnieuw.';
+$string['error_v1nolegacydata'] = 'Er zijn geen oude gegevens van versie 1 meer op deze site.';
+$string['error_v1notmigrated'] = 'Activiteit {$a} is geen gemigreerde activiteit van versie 1.';
+$string['error_v1stalereview'] = 'De migratie van activiteit {$a} is gewijzigd sinds ze is geverifieerd, of ze is nooit geverifieerd. Verifieer ze opnieuw en bekijk het nieuwe resultaat voordat je goedkeurt.';
 $string['error_versionnotadraft'] = 'Alleen een versie met de status concept kan worden bewerkt.';
 $string['error_versionnotfound'] = 'Deze versie van de oefening bestaat niet meer.';
 $string['error_versionnotpublishable'] = 'Deze versie kan niet worden gepubliceerd: {$a}';
-$string['export_audienceaftersubmission'] = 'Deelnemers kunnen dit downloaden zodra ze een poging hebben afgerond';
+$string['event_v1decommissionapproved'] = 'Verwijdering van oude gegevens van versie 1 goedgekeurd';
+$string['event_v1migrationapproved'] = 'Migratie van versie 1 goedgekeurd';
+$string['export_audienceafterlastattempt'] = 'Deelnemers kunnen dit downloaden zodra ze al hun pogingen hebben gebruikt';
+$string['export_audienceaftersubmission'] = 'Deelnemers kunnen dit downloaden nadat ze een poging op de huidige versie hebben afgerond';
 $string['export_audiencealways'] = 'Deelnemers kunnen dit op elk moment downloaden';
 $string['export_audiencestaff'] = 'Alleen onderwijzend personeel met rechten — niet beschikbaar voor deelnemers';
 $string['export_docx'] = 'Downloaden als Word (DOCX)';
@@ -277,6 +336,7 @@ $string['exporttranscript'] = 'Transcript exporteren';
 $string['filearea_media'] = 'Media';
 $string['filearea_poster'] = 'Posterafbeelding';
 $string['gradingheading'] = 'Beoordeling van antwoorden';
+$string['gradingriskwarning'] = 'Als deelnemers de oplossing kunnen krijgen terwijl er nog pogingen over zijn, kunnen ze hun cijfer met de oplossing bij de hand verbeteren, omdat het cijfer de beste afgeronde poging is. Beperk bij een beoordeelde activiteit de pogingen en geef de oplossing pas na de laatste toegestane poging vrij; bij oefenen is dit de bedoeling.';
 $string['import_badtiming'] = 'De tijdregel kon niet worden gelezen: {$a}';
 $string['import_emptytranscript'] = 'Een segment zonder tekst is overgeslagen.';
 $string['import_warnlinetoolong'] = 'Blok {$a->block} is overgeslagen: het bevat een regel van meer dan {$a->max} tekens, wat geen ondertitelregel is.';
@@ -286,6 +346,16 @@ $string['jarothresholdrange'] = 'De drempel moet tussen 0 en 1 liggen.';
 $string['language'] = 'Taal van de inhoud';
 $string['language_help'] = 'Kies de taal van de oefeninhoud. Die bepaalt hoe antwoorden worden vergeleken, waaronder hoofdlettergebruik en transliteratie. Kies «Algemeen (niet opgegeven)» als er geen taalspecifieke verwerking moet worden toegepast. Nieuwe inhoudsversies beginnen met deze instelling.';
 $string['language_none'] = 'Algemeen (niet opgegeven)';
+$string['limitname_answers'] = 'geaccepteerde antwoorden per invulveld';
+$string['limitname_characters'] = 'tekens';
+$string['limitname_contentchars'] = 'tekens tekst in de hele versie';
+$string['limitname_cues'] = 'segmenten';
+$string['limitname_gaps'] = 'invulvelden';
+$string['limitname_gapspercue'] = 'invulvelden per segment';
+$string['limitname_hints'] = 'hints per invulveld';
+$string['limitname_regexanswers'] = 'antwoorden als reguliere expressie in de hele versie';
+$string['limitname_totalanswers'] = 'geaccepteerde antwoorden in de hele versie';
+$string['limitname_totalhints'] = 'hints in de hele versie';
 $string['media_cuenote'] = 'Bestaande ondertitels en invulvelden blijven behouden als je het medium wijzigt. Hun tijden worden niet aangepast, controleer ze daarom daarna in de editor.';
 $string['media_current'] = 'Huidig medium';
 $string['media_heading'] = 'Media';
@@ -301,6 +371,8 @@ Een adres dat je hier invoert, vervangt een geüpload bestand. Laat het leeg om 
 Een video van een aanbieder wordt in het frame van die aanbieder afgespeeld, dat de afspeeltijd niet doorgeeft. Zo\'n oefening toont de ondertitels altijd onder het medium en pauzeert nooit aan het einde van een ondertitel.
 
 **Waar de gegevens heen gaan.** Een YouTube- of Vimeo-frame verbindt de browser van elke deelnemer met dat bedrijf, dat daarmee het IP-adres en de apparaatgegevens ontvangt. Standaard vraagt de oefening daar eerst toestemming voor. Heeft je instelling een eigen mediaserver — Opencast, Panopto, Kaltura of vergelijkbaar — plak dan het directe adres van het bestand daarvandaan: dat wordt als gewone media-URL behandeld, behoudt de ondertitelpositie en de pauze-instelling die je hebt gekozen, en er komt geen derde partij aan te pas.';
+$string['migratev1_acceptfindings'] = 'Ik heb de {$a} verschil(len) bekeken en accepteer ze als uitzondering.';
+$string['migratev1_activityheading'] = 'Activiteit {$a}';
 $string['migratev1_approvalheading'] = 'Gemigreerd, wacht op controle';
 $string['migratev1_approvebutton'] = 'Deze migratie goedkeuren';
 $string['migratev1_approved'] = 'Videodictee {$a} is als goedgekeurd gemarkeerd.';
@@ -310,25 +382,35 @@ $string['migratev1_colcues'] = 'Segmenten';
 $string['migratev1_colgaps'] = 'Invulvelden';
 $string['migratev1_colissues'] = 'Problemen';
 $string['migratev1_collearners'] = 'Deelnemers';
-$string['migratev1_confirmdecommission'] = 'Hiermee worden de oude tabellen van versie 1 en elang.options ONHERROEPELIJK verwijderd. Dit kan niet ongedaan worden gemaakt. Doorgaan?';
+$string['migratev1_confirmdecommission'] = 'Het verwijderen van de oude tabellen van versie 1 en elang.options goedkeuren? De volgende upgrade van deze plug-in verwijdert ze onherroepelijk; tot dan kan de goedkeuring worden ingetrokken. Oude rijen van activiteiten die niet meer bestaan, verwijderd met hun tabellen: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Hiermee wordt een achtergrondtaak in de wachtrij gezet die voor elke hierboven genoemde activiteit nieuwe gegevens voor versie 2 schrijft. De tabellen van versie 1 en elang.options blijven ongemoeid. Doorgaan?';
-$string['migratev1_decommissionblocked'] = 'Het verwijderen is nog geblokkeerd; zie de lijst hieronder.';
-$string['migratev1_decommissionblockedintro'] = 'Het verwijderen is geblokkeerd totdat:';
-$string['migratev1_decommissionbutton'] = 'Oude gegevens van versie 1 verwijderen';
-$string['migratev1_decommissioned'] = 'De oude gegevens van versie 1 zijn verwijderd.';
-$string['migratev1_decommissionheading'] = 'Gegevens van versie 1 buiten gebruik stellen';
-$string['migratev1_decommissionready'] = 'Alle activiteiten van versie 1 zijn gemigreerd en goedgekeurd. De oude tabellen en elang.options kunnen nu worden verwijderd. Dit is onomkeerbaar.';
+$string['migratev1_decommissionapproved'] = 'Het verwijderen van de oude gegevens van versie 1 is goedgekeurd. De volgende upgrade van deze plug-in voert het uit.';
+$string['migratev1_decommissionblocked'] = 'Het verwijderen van de oude gegevens van versie 1 is nog geblokkeerd; zie de lijst hieronder.';
+$string['migratev1_decommissionblockedintro'] = 'Het verwijderen van de oude gegevens van versie 1 is geblokkeerd totdat:';
+$string['migratev1_decommissionbutton'] = 'Verwijdering van de oude gegevens van versie 1 goedkeuren';
+$string['migratev1_decommissioned'] = 'De oude gegevens van versie 1 zijn verwijderd op {$a}.';
+$string['migratev1_decommissionheading'] = 'Oude gegevens van versie 1 verwijderen';
+$string['migratev1_decommissionready'] = 'Alle activiteiten van versie 1 zijn gemigreerd en goedgekeurd. Je kunt het verwijderen van de oude tabellen van versie 1 en elang.options goedkeuren; de volgende upgrade van deze plug-in voert het onherroepelijk uit.';
+$string['migratev1_decommissionrevokebutton'] = 'Goedkeuring intrekken';
+$string['migratev1_decommissionrevoked'] = 'De goedkeuring om de oude gegevens van versie 1 te verwijderen is ingetrokken.';
+$string['migratev1_decommissionscheduled'] = 'Verwijdering goedgekeurd op {$a}. De volgende upgrade van deze plug-in voert ze uit.';
+$string['migratev1_decommissionstale'] = 'Verwijdering goedgekeurd op {$a}, maar de verzameling activiteiten van versie 1 is sindsdien gewijzigd. De goedkeuring wordt niet uitgevoerd; trek ze in en keur opnieuw goed.';
 $string['migratev1_heading'] = 'Activiteiten van versie 1 migreren';
+$string['migratev1_legacyleft'] = 'Oude structuren van versie 1 op deze site: {$a}';
 $string['migratev1_migratebutton'] = 'Deze activiteiten migreren';
 $string['migratev1_noissues'] = 'Geen';
 $string['migratev1_nonepending'] = 'Er wachten geen activiteiten van versie 1 op migratie.';
 $string['migratev1_nonependingapproval'] = 'Er wachten geen gemigreerde activiteiten op controle.';
 $string['migratev1_notablespresent'] = 'Op deze site zijn geen oude tabellen van versie 1 gevonden. Er valt niets te migreren.';
+$string['migratev1_notverified'] = 'Nog niet geverifieerd.';
 $string['migratev1_parseerrorcount'] = 'Segmenten die niet konden worden verwerkt: {$a}';
 $string['migratev1_pendingheading'] = 'Nog niet gemigreerd';
 $string['migratev1_queued'] = 'De migratietaak staat in de wachtrij. Ze wordt bij de volgende cron-ronde uitgevoerd, of meteen via admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'De migratie is gewijzigd sinds de laatste verificatie. Verifieer ze opnieuw voordat je goedkeurt.';
+$string['migratev1_verified'] = 'De migratie van activiteit {$a} is geverifieerd. Bekijk het resultaat hieronder.';
 $string['migratev1_verifiedclean'] = 'Gecontroleerd: de gemigreerde gegevens komen zonder afwijkingen overeen met de bron uit versie 1.';
 $string['migratev1_verifieddiscrepancies'] = 'De controle heeft afwijkingen ten opzichte van de bron uit versie 1 gevonden: {$a}';
+$string['migratev1_verifybutton'] = 'Verifiëren';
 $string['migratev1_verifyfailed'] = 'Deze activiteit kon niet worden gecontroleerd: {$a}';
 $string['modulename'] = 'Videodictee';
 $string['modulename_help'] = 'Met de activiteit videodictee vullen deelnemers invulvelden in getimede ondertitels in terwijl ze naar een video kijken of luisteren.
@@ -441,6 +523,7 @@ $string['report_noattempts'] = 'Nog geen pogingen.';
 $string['report_nogaps'] = 'De versie waarop deze poging is gemaakt, heeft geen invulvelden.';
 $string['report_nomatchingattempts'] = 'Geen enkele poging komt overeen met deze filters.';
 $string['report_noresponse'] = 'Niet beantwoord';
+$string['report_noscope'] = 'Je bent in deze activiteit geen lid van een groep waarvan je de pogingen mag zien, dus er worden geen pogingen getoond.';
 $string['report_response'] = 'Antwoord';
 $string['report_result'] = 'Resultaat';
 $string['report_result_empty'] = 'Leeg';
@@ -461,17 +544,41 @@ $string['report_user'] = 'Deelnemer';
 $string['report_view'] = 'Bekijken';
 $string['reports'] = 'Rapporten';
 $string['resetattempts'] = 'Alle pogingen en antwoorden van deelnemers verwijderen';
+$string['restore_learnerdataskipped'] = 'Niet teruggezette leerlinggegevens: {$a->count}. {$a->reason}';
+$string['restore_reason_content'] = 'De inhoud schendt de inhoudsregels (limieten, tijden, posities, aftrekken of reguliere expressies).';
+$string['restore_reason_duplicatekey'] = 'De inhoud bevat een dubbele segmentsleutel, invulveldsleutel of dubbel hintniveau.';
+$string['restore_reason_extradraft'] = 'Een activiteit kan maar één concept hebben.';
+$string['restore_reason_foreigngap'] = 'Het beantwoorde invulveld hoort niet bij de versie van de poging.';
+$string['restore_reason_inconsistentattempt'] = 'De tellers van de poging passen niet bij de versie ervan.';
+$string['restore_reason_media'] = 'Het medium voldoet niet aan de mediaregels.';
+$string['restore_reason_notpublishable'] = 'De versie is als gepubliceerd gemarkeerd, maar kan niet worden gepubliceerd.';
+$string['restore_reason_regex'] = 'De inhoud gebruikt antwoorden met reguliere expressies, die u in deze activiteit niet mag gebruiken.';
+$string['restore_reason_structure'] = 'De gegevens zijn ongeldig.';
+$string['restore_reason_unmappeduser'] = 'De leerling maakt geen deel uit van het terugzetten.';
+$string['restore_reason_unmappedversion'] = 'De oefeningsversie van de poging is niet teruggezet.';
+$string['restore_scalemissing'] = 'De schaal waarmee „{$a}” wordt beoordeeld, zit niet in de back-up. De activiteit is zonder beoordeling teruggezet; kies in de instellingen een beoordelingstype.';
+$string['restore_unpublished'] = 'De activiteit „{$a}” is teruggezet zonder gepubliceerde versie. Leerlingen zien haar zodra een versie is gepubliceerd.';
+$string['restore_versionrejected'] = 'Versie {$a->version} is niet teruggezet. {$a->reason}';
 $string['solutionavailability'] = 'Transcript met oplossingen voor deelnemers';
 $string['solutionavailability_aftersubmission'] = 'Nadat de poging is afgerond';
 $string['solutionavailability_always'] = 'Op elk moment';
 $string['solutionavailability_help'] = 'Wanneer deelnemers het volledige transcript met de oplossing van elk invulveld mogen downloaden.
 
 * Nooit — alleen docenten kunnen het downloaden.
-* Nadat de poging is afgerond — een deelnemer mag het downloaden zodra die een poging in deze activiteit heeft afgerond.
+* Nadat de poging is afgerond — een deelnemer mag het downloaden zodra die een poging op de huidige versie van de oefening heeft afgerond; zie ook "Oplossing vrijgeven na".
 * Op elk moment — een deelnemer mag het ook vóór het beantwoorden downloaden.
 
 Onderwijzend personeel met rechten kan het altijd downloaden, wat deze instelling ook is.';
 $string['solutionavailability_never'] = 'Nooit';
+$string['solutionrelease'] = 'Oplossing vrijgeven na';
+$string['solutionrelease_final'] = 'De laatste toegestane poging';
+$string['solutionrelease_finished'] = 'Elke afgeronde poging';
+$string['solutionrelease_help'] = 'Geldt wanneer deelnemers na hun poging het volledige transcript mogen krijgen.
+
+* Elke afgeronde poging — zodra een deelnemer een poging op de huidige versie heeft afgerond. Past bij oefenen: de oplossing lezen en opnieuw proberen is de bedoeling.
+* De laatste toegestane poging — pas wanneer een deelnemer alle toegestane pogingen heeft gebruikt en er geen meer loopt, zodat er geen volgende kan komen. Past bij beoordelen; vereist een beperkt aantal pogingen.
+
+Een poging op een eerdere versie van de oefening geeft nooit de oplossing van een nieuwere vrij.';
 $string['subplugintype_elangscript'] = 'Schriftafhandelaar';
 $string['subplugintype_elangscript_plural'] = 'Schriftafhandelaars';
 $string['subtitleposition'] = 'Weergave van de ondertitels';
@@ -506,6 +613,7 @@ $string['verify_missingattempt'] = 'Gebruiker {$a}: er werd een gemigreerde pogi
 $string['verify_missingcue'] = 'Segment {$a}: het gemigreerde segment ontbreekt.';
 $string['verify_missinggap'] = 'Invulveld {$a}: het gemigreerde invulveld ontbreekt.';
 $string['verify_missinghint'] = 'Invulveld {$a}: versie 1 stond hier hulp toe, maar er is geen hint gemigreerd.';
+$string['verify_nosource'] = 'De bronrijen van versie 1 van deze activiteit bestaan niet meer, dus er kon niets worden vergeleken.';
 $string['verify_orphancue'] = 'Segment {$a}: er is geen bijbehorend segment uit versie 1 gevonden.';
 $string['verify_orphangap'] = 'Invulveld {$a}: er is geen bijbehorend invulveld uit versie 1 gevonden.';
 $string['verify_rangemismatch'] = 'Invulveld {$a}: het tekenbereik komt niet overeen met de bron uit versie 1.';

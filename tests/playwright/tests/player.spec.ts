@@ -166,14 +166,48 @@ test.describe('cue list', () => {
         await page.goto(`/mod/elang/edit.php?id=${requireEnv('ELANG_CMID_LONG')}`);
         await expect(page.locator('[data-region="cuelist"]')).toBeVisible({timeout: 60000});
 
-        const box = await page.locator('.mod_elang-cuelist-items').boundingBox();
-        expect(box).not.toBeNull();
+        // The list is visible before its rows are in it. Measuring at that
+        // moment compared an empty region with itself (64 px against 64 px in
+        // the Firefox run on Moodle 5.3, #57), so the rows have to be there
+        // first: all four hundred of them.
+        const items = page.locator('.mod_elang-cuelist-items');
+        await expect(page.locator('.mod_elang-cuelist-item')).toHaveCount(400, {timeout: 60000});
 
-        // Four hundred rows are far taller than this; the region has to bound them, or
-        // the medium and the timeline leave the screen.
-        const scrollheight = await page.locator('.mod_elang-cuelist-items')
-            .evaluate((element) => element.scrollHeight);
-        expect(scrollheight).toBeGreaterThan(box!.height);
+        // Four hundred rows are far taller than the region; it has to bound
+        // them, or the medium and the timeline leave the screen. Polled,
+        // because the browser may still be laying the rows out.
+        await expect.poll(
+            () => items.evaluate((element) => element.scrollHeight - element.clientHeight),
+            {timeout: 15000}
+        ).toBeGreaterThan(0);
+
+        // Bounded means it stays within its maximum height (30rem) rather than
+        // growing with the rows, whatever the theme's root font size.
+        const fits = await items.evaluate((element) => {
+            const root = parseFloat(getComputedStyle(document.documentElement).fontSize);
+            return element.getBoundingClientRect().height <= 30 * root + 1;
+        });
+        expect(fits).toBe(true);
+
+        // And it really scrolls: the last cue can be brought into the list's
+        // own view, and doing so moves the list, not the page.
+        const pagescroll = await page.evaluate(() => window.scrollY);
+        await items.evaluate((element) => {
+            element.scrollTop = element.scrollHeight;
+        });
+        await expect.poll(() => items.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+        const lastinside = await items.evaluate((element) => {
+            const all = element.querySelectorAll('.mod_elang-cuelist-item');
+            const last = all[all.length - 1];
+            if (!last) {
+                return false;
+            }
+            const outer = element.getBoundingClientRect();
+            const inner = last.getBoundingClientRect();
+            return inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1;
+        });
+        expect(lastinside).toBe(true);
+        expect(await page.evaluate(() => window.scrollY)).toBe(pagescroll);
     });
 
     test('searching narrows the list without touching the open cue', async({page}) => {

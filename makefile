@@ -17,7 +17,6 @@
 #
 # Auto-fixers:
 #   make fix-lint-php — phpcbf PHP code-style auto-fix
-#   make fix-phpdoc   — moodlecheck PHPDoc report
 #   make amd          — rebuild AMD minified files (grunt)
 #   make build        — build BOTH the React bundle (esbuild) and AMD (grunt)
 #   make react        — bundle the React editor (esbuild → js/vendor/react/editor.bundle.js)
@@ -80,14 +79,14 @@ ELANG_BASE_URL ?= $(MOODLE_WWWROOT)
 .PHONY: all fix check clear jmeter jmeter-setup \
         lint-php lint-phpdoc lint-js lint-mustache lint-cpd lint-md \
         lint-react test-react react build \
-        fix-lint-php fix-phpdoc amd phpunit \
+        fix-lint-php amd phpunit \
         playwright playwright-setup load-k6 k6-setup load-seed
 
 all: clear fix check
 	@echo ""
 	@echo "=== All checks complete. Review output above for errors. ==="
 
-fix: clear fix-phpdoc fix-lint-php build
+fix: clear fix-lint-php build
 	@echo ""
 	@echo "=== All fixes complete. ==="
 
@@ -123,11 +122,6 @@ lint-phpdoc:
 		--path=$(PLUGIN_REL) \
 		--exclude=$(PLUGIN_REL)/tools \
 		--format=text 2>&1 | grep -B1 '    Line' | grep -v '^--$$' || true
-
-fix-phpdoc:
-	@echo ""
-	@echo "=== fix_phpdoc (tools/fix_phpdoc.php) ==="
-	-$(PHP) $(PLUGIN_DIR)/tools/fix_phpdoc.php $(PLUGIN_DIR)
 
 lint-mustache:
 	@echo ""

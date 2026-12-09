@@ -5,6 +5,7 @@ moodle-mod_elang
 
 [![Moodle Plugin CI](https://github.com/ralferlebach/moodle-mod_elang/actions/workflows/moodle-ci.yml/badge.svg?branch=development)](https://github.com/ralferlebach/moodle-mod_elang/actions/workflows/moodle-ci.yml)
 [![MDL Shield](https://img.shields.io/endpoint?url=https%3A%2F%2Fmdlshield.com%2Fapi%2Fbadge%2Fmod_elang)](https://mdlshield.com/plugins/mod_elang)
+[![Coverage Status](https://coveralls.io/repos/github/ralferlebach/moodle-mod_elang/badge.svg?branch=main)](https://coveralls.io/github/ralferlebach/moodle-mod_elang?branch=main)
 
 Video dictations for Moodle: gap-fill exercises on time-coded subtitles, with video or audio.
 
@@ -19,13 +20,19 @@ Requirements
 ------------
 
 This plugin requires Moodle 4.5+ (2024100700) and is declared as supported on
-Moodle 4.5 LTS through 5.2 (`$plugin->supported = [405, 502]`). Moodle main is
+Moodle 4.5 LTS through 5.3 LTS (`$plugin->supported = [405, 503]`). Moodle main is
 exercised in non-blocking CI jobs as an early warning; that is not a support
 claim.
 
-It is developed and supported on Moodle 4.5 LTS through Moodle 5.2, on PHP 8.1 to
-8.4, with PostgreSQL and MariaDB/MySQL. The upcoming Moodle 5.3 is additionally
-exercised in continuous integration.
+It is developed and supported on Moodle 4.5 LTS through Moodle 5.3 LTS, on PHP 8.1
+to 8.4, with PostgreSQL and MariaDB/MySQL, within the bounds each Moodle release
+sets itself. Moodle 5.3 requires PHP 8.3 or later, PostgreSQL 17 or later and
+MariaDB 11.4 or later.
+
+PHP 8.1 (the minimum of Moodle 4.5) stays supported, but CI no longer executes
+tests on it (#31): the test matrices run PHP 8.2 to 8.4, and a static
+PHPCompatibility check (`testVersion 8.1-`) keeps the code free of anything
+PHP 8.1 lacks.
 
 
 Motivation for this plugin
@@ -113,6 +120,26 @@ This plugin introduces these additional capabilities:
 * **mod/elang:exporttranscript** - Export a transcript (PDF, plain text, DOCX or ODT). Assigned to **students**, teachers, editing teachers and managers by default. Whether a given activity offers it to learners is the `allowtranscriptdownload` setting, not a capability.
 * **mod/elang:exportsolution** - Export the full solution transcript, including the hidden answers. Assigned to teachers and managers by default.
 * **mod/elang:deleteattempts** - Delete learner attempts. Assigned to **editing teachers** and managers by default; non-editing teachers may view and export reports but not destroy them.
+
+Interfaces
+----------
+
+Every interface through which something outside the plugin talks to it — the
+fourteen web services (seven of them, the learner functions, also used by
+the Moodle app), the pages and their URL
+parameters, served files, report and transcript exports, command-line scripts,
+the Moodle core APIs it implements and the embedded video providers — is
+listed with inputs, outputs, permissions and errors in
+[docs/dev/external-interfaces.md](docs/dev/external-interfaces.md).
+
+The rules behind them, for developers and reviewers (in German):
+content limits and validation ([content-limits.md](docs/dev/content-limits.md)),
+media policy ([media-policy.md](docs/dev/media-policy.md)), backup and restore
+([restore.md](docs/dev/restore.md)), concurrency of attempts
+([concurrency.md](docs/dev/concurrency.md)), state-changing entry points
+([write-entry-points.md](docs/dev/write-entry-points.md)), CI gates
+([ci-gates.md](docs/dev/ci-gates.md)) and the supported versions
+([support-matrix.md](docs/dev/support-matrix.md)).
 
 
 Scheduled Tasks

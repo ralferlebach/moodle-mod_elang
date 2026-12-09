@@ -4,17 +4,27 @@
 # Triggered on push / PR to main.
 # Provides the "CI complete" status check for branch protection.
 #
-# Officially supported: Moodle 4.5 LTS … 5.2, PHP 8.1 … 8.4 — the range
-# version.php declares. Moodle main runs experimentally only.
-# Per-release PHP bounds are respected (4.5 → 8.1-8.3, 5.0 → 8.2-8.3,
-# 5.2 → 8.3-8.4, 5.3 → 8.3-8.4).
+# Officially supported: Moodle 4.5 LTS … 5.3 LTS, PHP 8.1 … 8.4 — the range
+# version.php declares. Moodle main (the release after 5.3) runs
+# experimentally only.
+# Per-release PHP bounds are respected (4.5 → 8.2-8.3 executed, 8.1 checked
+# statically (#31), 5.0 → 8.2-8.3,
+# 5.2 → 8.3-8.4, 5.3 → 8.3-8.4). Moodle 5.3 also needs PostgreSQL 17+ or
+# MariaDB 11.4+, so the database images come from the matrix.
 #
-# Moodle 5.3 is still under active development, and testing against `main`
-# genuinely can and does surface Moodle-side debugging()/deprecation output
-# that has nothing to do with this plugin — moodle-plugin-ci's own install
-# step treats any such output as a hard failure. `main` is therefore tested
-# in its own dedicated `ci-experimental` job rather than as an extra matrix
-# entry inside the blocking `ci` job.
+# Code coverage: the Moodle 5.3 / PHP 8.3 / PostgreSQL cell is the one
+# canonical cell that records it — PHPUnit (Clover), the Behat scenarios on the
+# server side (LCOV, via tests/coverage/prepend.php) and Jest (LCOV). The
+# reports are kept as coverage-* artefacts; .github/workflows/coverage.yml
+# collects them once the run has finished and sends one combined report to
+# Coveralls. No test runs a second time for coverage.
+#
+# Moodle main is under active development, and testing against it genuinely
+# can and does surface Moodle-side debugging()/deprecation output that has
+# nothing to do with this plugin — moodle-plugin-ci's own install step treats
+# any such output as a hard failure. `main` is therefore tested in its own
+# dedicated `ci-experimental` job rather than as an extra matrix entry inside
+# the blocking `ci` job.
 #
 # IMPORTANT — do not "simplify" this by adding `main` back into the `ci`
 # matrix with a job-level `continue-on-error: ${{ matrix.experimental }}`.
@@ -25,9 +35,10 @@
 # only reliably keeps the whole run green when applied to every STEP that can
 # fail, which is why every step in ci-experimental below sets it individually.
 #
-# After Moodle 5.3 is released (5 October 2026): replace `main` with
-# MOODLE_503_STABLE in ci-experimental, remove its per-step continue-on-error,
-# and fold it back into the regular `ci` job's matrix as an ordinary entry.
+# Moodle 5.3 was released on 5 October 2026 and is now an ordinary entry in
+# the blocking `ci` matrix; ci-experimental moved on to `main`, the next
+# release. When that one is released, add its stable branch to `ci` the same
+# way and keep ci-experimental on `main`.
 ##############################################################################
 
 name: Moodle Plugin Release CI
@@ -55,7 +66,7 @@ env:
 
 jobs:
 
-  # ── Blocking matrix — Moodle 4.5, 5.0, 5.1, 5.2 ──────────────────────────
+  # ── Blocking matrix — Moodle 4.5, 5.0, 5.1, 5.2, 5.3 ─────────────────────
   ci:
     name: "CI / ${{ matrix.moodle-branch }} / PHP ${{ matrix.php }} / ${{ matrix.db.engine }}"
     runs-on: ubuntu-24.04
@@ -64,19 +75,25 @@ jobs:
       matrix:
         include:
           # Moodle 4.5 LTS — minimum supported release.
-          - { moodle-branch: MOODLE_405_STABLE, php: '8.1', db: { engine: pgsql,   type: pgsql,   port: 5432, user: moodle, pass: moodle, name: moodle } }
+          # 8.2, not 8.1: PHP 8.1 is no longer executed in CI (#31); its
+          # compatibility is checked statically in the coverage cell.
+          - { moodle-branch: MOODLE_405_STABLE, php: '8.2', db: { engine: pgsql,   type: pgsql,   port: 5432, user: moodle, pass: moodle, name: moodle } }
           - { moodle-branch: MOODLE_405_STABLE, php: '8.3', db: { engine: mariadb, type: mariadb, port: 3306, user: root,   pass: root,   name: moodle } }
           # Moodle 5.0 (requires PHP 8.2+).
           - { moodle-branch: MOODLE_500_STABLE, php: '8.2', db: { engine: mariadb, type: mariadb, port: 3306, user: root,   pass: root,   name: moodle } }
-          # 5.1 is inside the declared support range (supported = [405, 502]).
+          # 5.1 is inside the declared support range (supported = [405, 503]).
           - { moodle-branch: MOODLE_501_STABLE, php: '8.3', db: { engine: pgsql,   type: pgsql,   port: 5432, user: moodle, pass: moodle, name: moodle } }
-          # Moodle 5.2 — current stable (requires PHP 8.3+).
+          # Moodle 5.2 (requires PHP 8.3+).
           - { moodle-branch: MOODLE_502_STABLE, php: '8.3', db: { engine: pgsql,   type: pgsql,   port: 5432, user: moodle, pass: moodle, name: moodle } }
           - { moodle-branch: MOODLE_502_STABLE, php: '8.4', db: { engine: mariadb, type: mariadb, port: 3306, user: root,   pass: root,   name: moodle } }
+          # Moodle 5.3 LTS — newest supported release (PHP 8.3+, PostgreSQL 17+,
+          # MariaDB 11.4+). The PostgreSQL cell is the canonical coverage cell.
+          - { moodle-branch: MOODLE_503_STABLE, php: '8.3', pgimage: 'postgres:17', coverage: true, db: { engine: pgsql,   type: pgsql,   port: 5432, user: moodle, pass: moodle, name: moodle } }
+          - { moodle-branch: MOODLE_503_STABLE, php: '8.4', mariaimage: 'mariadb:11.4', db: { engine: mariadb, type: mariadb, port: 3306, user: root,   pass: root,   name: moodle } }
 
     services:
       postgres:
-        image: postgres:16
+        image: ${{ matrix.pgimage || 'postgres:16' }}
         env:
           POSTGRES_USER:     moodle
           POSTGRES_PASSWORD: moodle
@@ -86,12 +103,14 @@ jobs:
           --health-cmd pg_isready
           --health-interval 10s --health-timeout 5s --health-retries 3
       mariadb:
-        image: mariadb:10.11
+        image: ${{ matrix.mariaimage || 'mariadb:10.11' }}
         env:
           MYSQL_ROOT_PASSWORD: root
         ports: ['3306:3306']
+        # healthcheck.sh is the only probe MariaDB 11 has left (its mysql*
+        # aliases are gone); the fallback keeps the 10.11 image working.
         options: >-
-          --health-cmd "mysqladmin ping --silent"
+          --health-cmd "healthcheck.sh --connect --innodb_initialized || mysqladmin ping --silent"
           --health-interval 10s --health-timeout 5s --health-retries 5
 
     steps:
@@ -105,8 +124,11 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           extensions: zip, gd, intl, soap, mbstring, pdo_mysql, pdo_pgsql, sodium
-          ini-values: max_input_vars=5000
-          coverage: none
+          # In the coverage cell the web server Behat uses loads
+          # tests/coverage/prepend.php before every request; it records plugin
+          # lines with pcov and is inert outside the PHP built-in web server.
+          ini-values: ${{ matrix.coverage && format('max_input_vars=5000, pcov.enabled=1, pcov.directory={0}/moodle, auto_prepend_file={0}/plugin/tests/coverage/prepend.php', github.workspace) || 'max_input_vars=5000' }}
+          coverage: ${{ matrix.coverage && 'pcov' || 'none' }}
 
       - name: Prepare log directory
         run: mkdir -p ci-logs
@@ -179,22 +201,17 @@ jobs:
           npx --yes update-browserslist-db@latest
         working-directory: ${{ github.workspace }}/moodle
 
+      # PHP lint, phpcs, PHPMD, the static PHP 8.1 check and the stale-files
+      # check run once in the shared gate core (job gate-core below, #50), not
+      # in every cell. The checks here need the installed Moodle tree.
+      #
       # Every check runs even when an earlier one failed, and every one keeps
-      # its full output in ci-logs/. Without both, the first failure hides the
-      # state of all the others and a release run reports one problem per
-      # attempt. `set -o pipefail` is required or `tee` would mask exit codes.
-      - name: PHP Lint
-        if: ${{ always() }}
-        run: set -o pipefail; moodle-plugin-ci phplint 2>&1 | tee ci-logs/phplint.log
-
+      # its full output in ci-logs/. `set -o pipefail` keeps tee from masking
+      # exit codes.
       - name: PHP Copy/Paste Detector
         if: ${{ always() }}
         continue-on-error: true
         run: set -o pipefail; moodle-plugin-ci phpcpd 2>&1 | tee ci-logs/phpcpd.log
-
-      - name: Moodle Code Checker (PHPCS)
-        if: ${{ always() }}
-        run: set -o pipefail; moodle-plugin-ci phpcs --max-warnings 0 2>&1 | tee ci-logs/phpcs.log
 
       - name: Moodle PHPDoc Checker
         if: ${{ always() }}
@@ -237,8 +254,16 @@ jobs:
 
       - name: Jest – editor unit tests
         if: ${{ always() }}
-        run: set -o pipefail; npm test 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/jest.log"
+        run: |
+          set -o pipefail
+          args=()
+          if [ "${{ matrix.coverage }}" = "true" ]; then args+=(--coverage); fi
+          npm test -- "${args[@]}" 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/jest.log"
         working-directory: ${{ github.workspace }}/plugin
+
+      - name: Keep the Jest coverage report
+        if: ${{ always() && matrix.coverage }}
+        run: bash plugin/tests/coverage/keep.sh jest plugin/coverage/lcov.info
 
       - name: The committed React bundle must be reproducible
         if: ${{ always() }}
@@ -263,7 +288,17 @@ jobs:
 
       - name: PHPUnit
         if: ${{ always() }}
-        run: set -o pipefail; moodle-plugin-ci phpunit --fail-on-warning --testdox 2>&1 | tee ci-logs/phpunit.log
+        run: |
+          set -o pipefail
+          args=(--fail-on-warning --testdox)
+          if [ "${{ matrix.coverage }}" = "true" ]; then
+            args+=(--coverage-pcov --coverage-clover)
+          fi
+          moodle-plugin-ci phpunit "${args[@]}" 2>&1 | tee ci-logs/phpunit.log
+
+      - name: Keep the PHPUnit coverage report
+        if: ${{ always() && matrix.coverage }}
+        run: bash plugin/tests/coverage/keep.sh phpunit coverage.xml
 
       # moodle-plugin-ci starts Selenium with `docker run`, which pulls the image
       # implicitly and gives up on the first failure — a transient Docker Hub
@@ -293,14 +328,40 @@ jobs:
         if: ${{ always() }}
         run: |
           set -o pipefail
+          if [ "${{ matrix.coverage }}" = "true" ]; then
+            # Read by tests/coverage/prepend.php inside the web server that
+            # moodle-plugin-ci starts; it inherits this environment.
+            export ELANG_COVERAGE_DIR="$RUNNER_TEMP/coverage-behat"
+            ELANG_COVERAGE_PLUGINDIR="$(bash plugin/tests/coverage/plugindir.sh)"
+            export ELANG_COVERAGE_PLUGINDIR
+            mkdir -p "$ELANG_COVERAGE_DIR"
+          fi
           moodle-plugin-ci behat \
             --profile chrome \
             --tags "@mod_elang&&~@broken" \
             --start-servers \
             --dump 2>&1 | tee ci-logs/behat.log
 
+      - name: Keep the Behat coverage report
+        if: ${{ always() && matrix.coverage }}
+        run: |
+          php plugin/tests/coverage/merge.php "$RUNNER_TEMP/coverage-behat" behat.lcov
+          bash plugin/tests/coverage/keep.sh behat behat.lcov
+
+      - name: Upload the coverage reports
+        if: ${{ always() && matrix.coverage }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.moodle-branch }}
+          path: coverage-out
+          retention-days: 7
+          if-no-files-found: error
+
       - name: Collect diagnostics and Behat failure dumps
         if: ${{ always() }}
+        env:
+          # Branch names are user-chosen text: passed as data, not pasted into the script (#51).
+          REF: ${{ github.ref }}
         run: |
           # moodle-plugin-ci writes failure HTML and screenshots to
           # $CFG->behat_faildump_path, which it sets to <data dir>/behat_dump
@@ -316,7 +377,7 @@ jobs:
           {
             echo "job:    ci (${{ matrix.moodle-branch }} / PHP ${{ matrix.php }} / ${{ matrix.db.engine }})"
             echo "status: ${{ job.status }}"
-            echo "ref:    ${{ github.ref }}"
+            echo "ref:    $REF"
             echo "sha:    ${{ github.sha }}"
             echo ""
             ls -1 ci-logs
@@ -338,10 +399,10 @@ jobs:
     runs-on: ubuntu-24.04
 
     services:
-      # PostgreSQL 17, not 16 as the blocking job uses: Moodle main (5.3) raised
-      # its minimum to 17 and refuses to install on 16 with
+      # PostgreSQL 17, as the blocking 5.3 cell uses: Moodle 5.3 raised its
+      # minimum to 17, main keeps it, and both refuse to install on 16 with
       # "[System] version 17 is required and you are running 16.15". That, and
-      # not the plugin, is what failed this job; moodle-plugin-ci prints its
+      # not the plugin, is what once failed this job; moodle-plugin-ci prints its
       # install usage text after any install error, which reads misleadingly
       # like a bad option.
       postgres:
@@ -475,54 +536,33 @@ jobs:
             --tags "@mod_elang&&~@broken" \
             --start-servers
 
-  # ── Gate — only the blocking job decides the outcome ─────────────────────
-  # ── Stale files removed in earlier releases must not still be present ────
-  stale-files:
-    name: Stale files
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Files removed in earlier releases must not still be present
-        run: |
-          # Unpacking a plugin ZIP adds and overwrites files but never deletes
-          # any, so a file removed upstream survives in an installed copy or in
-          # a repository updated that way. It then still autoloads, duplicates a
-          # class, or reads columns that no longer exist.
-          list=db/removed_files.txt
-          if [[ ! -f "$list" ]]; then
-            echo "Keine Liste entfernter Dateien vorhanden – nichts zu pruefen."
-            exit 0
-          fi
-          rc=0
-          while IFS= read -r path; do
-            [[ -z "$path" || "$path" == \#* ]] && continue
-            if [[ -e "$path" ]]; then
-              echo "Veraltete Datei ist noch vorhanden: $path"
-              rc=1
-            fi
-          done < "$list"
-          if [[ $rc -ne 0 ]]; then
-            echo "Diese Dateien wurden in frueheren Releases entfernt und muessen geloescht werden."
-            exit 1
-          fi
-          echo "Keine veralteten Dateien gefunden."
+  # ── Gate core — static checks shared with the development pipeline ────
+  gate-core:
+    name: "Gate core – PHP ${{ matrix.php }}"
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.4']
+    uses: ./.github/workflows/gate-core.yml
+    with:
+      php: ${{ matrix.php }}
+      phpcompat: ${{ matrix.php == '8.4' }}
 
   # ── Gate — only the blocking jobs decide the outcome ─────────────────────
   ci-complete:
     name: CI complete
-    needs: [ci, stale-files]
+    needs: [gate-core, ci]
     runs-on: ubuntu-24.04
     if: always()
     steps:
       - name: All blocking matrix jobs must have succeeded
         run: |
-          result="${{ needs.ci.result }}-${{ needs.stale-files.result }}"
+          result="${{ needs.gate-core.result }}-${{ needs.ci.result }}"
           if [[ "$result" == "success-success" ]]; then
-            echo "All blocking CI jobs passed. (main/5.3-dev result is informational only — see the ci-experimental job.)"
+            echo "All blocking CI jobs passed. (main results are informational only — see the ci-experimental job.)"
           else
             echo "CI result: $result — one or more blocking jobs failed or were cancelled."
-            echo "ci:          ${{ needs.ci.result }}"
-            echo "stale-files: ${{ needs.stale-files.result }}"
+            echo "gate-core (incl. stale files): ${{ needs.gate-core.result }}"
+            echo "ci:        ${{ needs.ci.result }}"
             exit 1
           fi

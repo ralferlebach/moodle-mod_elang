@@ -44,6 +44,30 @@ $string['allowtranscriptdownload_help'] = 'När detta är påslaget kan deltagar
 
 Det är avstängt som standard. Lärare kan alltid ladda ned transkriptionen, oavsett den här inställningen.';
 $string['allowtranscriptdownload_label'] = 'Deltagare får ladda ned arbetsbladet';
+$string['attemptlimit'] = 'Tillåtna försök';
+$string['attemptlimit_help'] = 'Hur många försök varje deltagare får påbörja. Varje påbörjat försök räknas, även ett avbrutet. Betyget är det bästa slutförda försöket.
+
+Obegränsat passar för övning. För en betygsatt aktivitet bör du begränsa försöken och överväga att släppa lösningen först efter det sista.';
+$string['attemptlimit_unlimited'] = 'Obegränsat';
+$string['cli_decommission_aborted'] = 'Avbrutet, ingenting registrerades.';
+$string['cli_decommission_blocked'] = 'Borttagningen av de gamla data från version 1 är blockerad:';
+$string['cli_decommission_checkonly'] = 'Endast kontroll, ingenting registrerades.';
+$string['cli_decommission_confirm'] = 'Godkänna borttagningen? Nästa uppgradering av det här tillägget tar då bort de gamla data från version 1 oåterkalleligt. Skriv "yes" för att fortsätta:';
+$string['cli_decommission_help'] = 'Ta bort de gamla data från version 1 av mod_elang.
+
+Det här skriptet registrerar bara beslutet. Tabellerna elang_cues, elang_users,
+elang_help, elang_check och kolumnen elang.options tas bort av nästa
+uppgradering av det här tillägget, och bara om ingenting blockerar den då.
+
+Options:
+  --check    Visa vad som är kvar och vad som blockerar borttagningen; registrera ingenting.
+  --approve  Registrera godkännandet om ingenting blockerar.
+  --yes      Fråga inte (med --approve).
+  --revoke   Dra tillbaka ett registrerat godkännande.
+  -h, --help Den här hjälpen.';
+$string['cli_decommission_left'] = 'Gamla strukturer från version 1 på den här webbplatsen: {$a}';
+$string['cli_decommission_noapproval'] = 'Inget godkännande var registrerat.';
+$string['cli_decommission_orphans'] = 'Gamla rader från aktiviteter som inte längre finns (tas bort tillsammans med sina tabeller): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Slutföra ett försök';
 $string['completionfinishattempt'] = 'Deltagaren måste slutföra ett försök';
 $string['cuepausemode'] = 'Paus vid undertextgränser';
@@ -57,6 +81,9 @@ $string['cuepausemode_help'] = 'Om mediet stannar i slutet av en undertext.
 Ingen av de två första stannar vid en undertext vars luckor alla är ifyllda: det är färdigt arbete, och att stanna där skulle kräva en tangenttryckning utan verkan. Det betyder också att en andra genomgång av en övning bara stannar där något fortfarande saknas.';
 $string['cuepausemode_nostop'] = 'Stanna aldrig';
 $string['cuepausemode_stop'] = 'Stanna vid varje obesvarad undertext';
+$string['decommission_blocker_pending'] = 'Version 1-aktiviteter som ännu inte migrerats: {$a->count} (id: {$a->examples})';
+$string['decommission_blocker_queued'] = 'En migreringsuppgift för version 1 står i kö eller körs.';
+$string['decommission_blocker_unapproved'] = 'Migrerade aktiviteter som ännu inte godkänts: {$a->count} (id: {$a->examples})';
 $string['editcontent'] = 'Redigera innehåll';
 $string['editor_addcue'] = 'Lägg till segment';
 $string['editor_addgap'] = 'Skapa lucka från markeringen';
@@ -71,6 +98,7 @@ $string['editor_autosaved'] = 'Alla ändringar är sparade.';
 $string['editor_autosaveerror'] = 'Automatisk sparning misslyckades — använd Spara för att försöka igen.';
 $string['editor_captureend'] = 'Sätt slut från uppspelningen';
 $string['editor_capturestart'] = 'Sätt start från uppspelningen';
+$string['editor_createdraft'] = 'Skapa ett nytt utkast';
 $string['editor_cueactions'] = 'Segmentåtgärder';
 $string['editor_cuecount'] = 'Segment: {$a}';
 $string['editor_cuenotsaved'] = 'Inte sparad';
@@ -146,6 +174,7 @@ $string['editor_mediaurl'] = 'Direktadress';
 $string['editor_nocues'] = 'Inga segment ännu. Lägg till ett eller importera undertexter.';
 $string['editor_nocueselected'] = 'Välj ett segment i listan för att redigera det.';
 $string['editor_nocuesmatch'] = 'Inget segment matchar den här sökningen.';
+$string['editor_nodraftnotice'] = 'Det finns inget utkast att redigera. Ett nytt utkast börjar som en kopia av den publicerade versionen; eleverna ser den publicerade versionen tills utkastet publiceras.';
 $string['editor_nogaps'] = 'Inga luckor';
 $string['editor_nomedia'] = 'inget';
 $string['editor_nomedianotice'] = 'Lägg först till video- eller ljudfilen under fliken Media. Undertexterna tidsätts mot mediet, så redigeraren behöver ett innan du kan arbeta med segment och luckor.';
@@ -208,43 +237,73 @@ $string['elang:manage'] = 'Skapa och redigera övningsinnehåll';
 $string['elang:useregex'] = 'Använda reguljära uttryck i godtagna svar';
 $string['elang:view'] = 'Visa en videodiktamen';
 $string['elang:viewreports'] = 'Visa deltagarrapporter';
+$string['error_attemptlimitreached'] = 'Du har använt alla {$a} tillåtna försök i den här aktiviteten.';
 $string['error_attemptnotinprogress'] = 'Det här försöket pågår inte längre.';
+$string['error_contentlimit'] = 'Innehållet överskrider en gräns ({$a->what}: högst {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'Kunde inte få något lås för den här åtgärden. Försök igen.';
 $string['error_draftrevisionmismatch'] = 'Utkastet har ändrats sedan du laddade det. Ladda om och försök igen.';
 $string['error_duplicatecuekey'] = 'Två segment delar nyckeln ”{$a}”; varje segment behöver en unik nyckel.';
 $string['error_duplicategapkey'] = 'Två luckor i samma segment delar nyckeln ”{$a}”; varje lucka behöver en unik nyckel.';
 $string['error_duplicatehintlevel'] = 'En lucka har två ledtrådar på nivå {$a}; varje nivå måste vara unik.';
+$string['error_foreigndraftarea'] = 'Uppladdningsområdet tillhör inte dig. Ladda upp filen igen.';
 $string['error_gapnotinattemptversion'] = 'Den här luckan hör inte till övningsversionen för det här försöket.';
 $string['error_importnocues'] = 'Inga undertexter kunde läsas ur innehållet. En WebVTT- eller SubRip-fil har en tidsrad som 00:00:01.000 --> 00:00:04.000 ovanför varje undertext.';
 $string['error_importnotutf8'] = 'Filen är inte giltig UTF-8. Den sparades troligen i en äldre teckenkodning — öppna den i en textredigerare och spara om den som UTF-8.';
 $string['error_importtoolarge'] = 'Filen är {$a->size}; importen godtar högst {$a->max}. En undertextfil för en lektionsinspelning är mycket mindre, så detta är sannolikt inte en sådan.';
 $string['error_importtoomanycues'] = 'Filen innehåller {$a->count} undertexter; importen godtar högst {$a->max}.';
+$string['error_invalidattemptlimit'] = 'Välj ett av de erbjudna antalen försök.';
 $string['error_invalidcuepausemode'] = 'Välj ett av de erbjudna alternativen för paus vid undertextgränser.';
+$string['error_invalidcuetime'] = 'Tider för segment måste vara hela millisekunder mellan 0 och 24 timmar.';
 $string['error_invalidgradingalgorithm'] = 'Bedömningsalgoritmen ”{$a}” är varken exact eller wordrecognized.';
+$string['error_invalidhintlevel'] = 'Ledtrådsnivåer måste vara heltal från 1 till {$a}.';
 $string['error_invalidhinttype'] = 'Ledtrådstypen ”{$a}” är inte en av de tillåtna typerna.';
 $string['error_invalidisregex'] = 'En variants regex-markering måste vara 0 eller 1.';
+$string['error_invalidlinkurl'] = 'Länken till en lucka måste vara en fullständig adress som börjar med http:// eller https://.';
+$string['error_invalidmaxlength'] = 'Största svarslängd för en lucka måste ligga mellan 0 och {$a} tecken.';
+$string['error_invalidmediaduration'] = 'Mediets längd måste ligga mellan 0 och 86400 sekunder.';
+$string['error_invalidmediafile'] = 'Den uppladdade filen är ingen ljud- eller videofil som den här aktiviteten kan spela upp.';
 $string['error_invalidmediakind'] = 'Den valda medietypen är varken file, url eller provider.';
+$string['error_invalidmediamime'] = 'Medietypen måste vara en ljud- eller videotyp, till exempel video/mp4.';
 $string['error_invalidpenalty'] = 'Ett ledtrådsavdrag måste ligga mellan 0 och 1.';
+$string['error_invalidposterfile'] = 'Affischen måste vara en JPEG-, PNG-, GIF- eller WebP-bild.';
 $string['error_invalidproviderref'] = '”{$a}” är inte ett igenkänt video-ID eller en igenkänd länk för den här leverantören.';
 $string['error_invalidregexpattern'] = '”{$a}” är inte ett giltigt reguljärt uttryck.';
 $string['error_invalidsolutionavailability'] = 'Välj ett av de erbjudna alternativen för när deltagare får se lösningstranskriptionen.';
+$string['error_invalidsolutionrelease'] = 'Välj ett av de erbjudna alternativen för att släppa lösningen.';
 $string['error_invalidsourceurl'] = 'Ange en fullständig adress som börjar med http:// eller https://, eller en YouTube- eller Vimeo-länk.';
 $string['error_invalidsubtitleposition'] = 'Välj ett av de erbjudna alternativen för var undertexterna visas.';
+$string['error_invalidtext'] = 'Innehållet har en tom nyckel eller text som inte är giltig UTF-8.';
 $string['error_invalidv1cuejson'] = 'Det här segmentet från version 1 kunde inte tolkas.';
+$string['error_mediacombination'] = 'Det sparade mediet blandar inställningar för olika mediearter.';
+$string['error_mediafiletoolarge'] = 'Filen är större än tillåtna {$a}.';
 $string['error_negativegapoffset'] = 'En luckas position och längd får inte vara negativa.';
 $string['error_noaccesstoattempt'] = 'Du har inte åtkomst till det här försöket.';
 $string['error_nomorehints'] = 'Inga fler ledtrådar finns för den här luckan.';
 $string['error_nopublishedversion'] = 'Den här övningen har ännu inget publicerat innehåll.';
+$string['error_postrequired'] = 'Den här åtgärden kan bara utföras med sin knapp på sidan.';
+$string['error_regextoocostly'] = 'Kontrollen av det reguljära uttrycket \'{$a}\' kan ta för lång tid. Förenkla det, till exempel genom att undvika nästlade upprepningar som (a+)+.';
 $string['error_responsetoolong'] = 'Ditt svar är för långt. Högsta antal tecken för den här luckan är {$a}.';
 $string['error_solutionnotavailable'] = 'Lösningstranskriptionen är inte tillgänglig för dig i den här aktiviteten.';
+$string['error_solutionreleasenolimit'] = 'Lösningen kan bara vänta på det sista försöket när antalet försök är begränsat.';
 $string['error_staleattemptstate'] = 'Din vy av det här försöket är inaktuell. Ladda om aktuellt läge och försök igen.';
+$string['error_toomanymediafiles'] = 'En version kan bara innehålla en mediefil och en affischbild.';
 $string['error_transcriptnotavailable'] = 'Det finns ingen transkription att ladda ned i den här aktiviteten.';
 $string['error_unknowngaprule'] = 'Okänd typ av luckregel ”{$a}”.';
 $string['error_unknownmediaprovider'] = '”{$a}” är inte en av de medieleverantörer som stöds.';
+$string['error_v1alreadyapproved'] = 'Migreringen av aktiviteten {$a} är redan godkänd.';
+$string['error_v1decommissionblocked'] = 'Borttagningen av de gamla data från version 1 är blockerad: {$a}';
+$string['error_v1findingsnotaccepted'] = 'Verifieringen hittade {$a} avvikelse(r). Godkänn först när du uttryckligen har accepterat dem som ett undantag.';
+$string['error_v1lifecyclebusy'] = 'Ett annat steg i migreringen från version 1 körs just nu. Försök igen om en stund.';
+$string['error_v1nolegacydata'] = 'Det finns inga gamla data från version 1 kvar på den här webbplatsen.';
+$string['error_v1notmigrated'] = 'Aktiviteten {$a} är inte en migrerad version 1-aktivitet.';
+$string['error_v1stalereview'] = 'Migreringen av aktiviteten {$a} har ändrats sedan den verifierades, eller så har den aldrig verifierats. Verifiera den igen och granska det nya resultatet innan du godkänner.';
 $string['error_versionnotadraft'] = 'Endast en version som är utkast kan redigeras.';
 $string['error_versionnotfound'] = 'Den här övningsversionen finns inte längre.';
 $string['error_versionnotpublishable'] = 'Den här versionen kan inte publiceras: {$a}';
-$string['export_audienceaftersubmission'] = 'Deltagare kan ladda ned detta när de har slutfört ett försök';
+$string['event_v1decommissionapproved'] = 'Borttagning av gamla data från version 1 godkänd';
+$string['event_v1migrationapproved'] = 'Migrering från version 1 godkänd';
+$string['export_audienceafterlastattempt'] = 'Deltagare kan ladda ned den när de har använt alla sina försök';
+$string['export_audienceaftersubmission'] = 'Deltagare kan ladda ned den när de har slutfört ett försök på den aktuella versionen';
 $string['export_audiencealways'] = 'Deltagare kan ladda ned detta när som helst';
 $string['export_audiencestaff'] = 'Endast undervisande personal med behörighet — erbjuds inte deltagare';
 $string['export_docx'] = 'Ladda ned som Word (DOCX)';
@@ -265,6 +324,7 @@ $string['exporttranscript'] = 'Exportera transkription';
 $string['filearea_media'] = 'Media';
 $string['filearea_poster'] = 'Affischbild';
 $string['gradingheading'] = 'Bedömning av svar';
+$string['gradingriskwarning'] = 'Om deltagare kan få lösningen medan de fortfarande har försök kvar, kan de höja sitt betyg med lösningen till hands, eftersom betyget är det bästa slutförda försöket. För en betygsatt aktivitet bör du begränsa försöken och släppa lösningen först efter det sista tillåtna försöket; vid övning är detta meningen.';
 $string['import_badtiming'] = 'Tidsraden kunde inte läsas: {$a}';
 $string['import_emptytranscript'] = 'Ett segment utan text hoppades över.';
 $string['import_warnlinetoolong'] = 'Block {$a->block} hoppades över: det innehåller en rad längre än {$a->max} tecken, vilket inte är en undertextrad.';
@@ -274,6 +334,16 @@ $string['jarothresholdrange'] = 'Tröskeln måste ligga mellan 0 och 1.';
 $string['language'] = 'Innehållsspråk';
 $string['language_help'] = 'Välj språket för övningens innehåll. Det styr hur svar jämförs, bland annat skiftläge och translitterering. Välj ”Allmänt (ej angivet)” om ingen språkspecifik hantering ska användas. Nya innehållsversioner utgår från den här inställningen.';
 $string['language_none'] = 'Allmänt (ej angivet)';
+$string['limitname_answers'] = 'godkända svar per lucka';
+$string['limitname_characters'] = 'tecken';
+$string['limitname_contentchars'] = 'tecken text i hela versionen';
+$string['limitname_cues'] = 'segment';
+$string['limitname_gaps'] = 'luckor';
+$string['limitname_gapspercue'] = 'luckor per segment';
+$string['limitname_hints'] = 'ledtrådar per lucka';
+$string['limitname_regexanswers'] = 'svar som reguljära uttryck i hela versionen';
+$string['limitname_totalanswers'] = 'godkända svar i hela versionen';
+$string['limitname_totalhints'] = 'ledtrådar i hela versionen';
 $string['media_cuenote'] = 'Befintliga undertexter och luckor behålls när du byter medium. Deras tider justeras inte, så kontrollera dem i redigeraren efteråt.';
 $string['media_current'] = 'Nuvarande medium';
 $string['media_heading'] = 'Media';
@@ -289,6 +359,8 @@ En adress som anges här ersätter en uppladdad fil. Lämna den tom för att anv
 En leverantörsvideo spelas i leverantörens egen ram, som inte rapporterar sin uppspelningstid. En sådan övning visar alltid undertexterna under mediet och stannar aldrig vid undertextgränser.
 
 **Vart uppgifterna går.** En YouTube- eller Vimeo-ram ansluter varje deltagares webbläsare till det företaget, som då får deltagarens IP-adress och enhetsuppgifter. Som standard frågar övningen innan den gör det. Om din institution driver en egen mediaserver — Opencast, Panopto, Kaltura eller liknande — klistra då in filens direkta adress därifrån i stället: den behandlas som en vanlig medieadress, behåller undertextpositionen och pausinställningen du valt, och ingen tredje part är inblandad.';
+$string['migratev1_acceptfindings'] = 'Jag har granskat de {$a} avvikelserna och accepterar dem som ett undantag.';
+$string['migratev1_activityheading'] = 'Aktivitet {$a}';
 $string['migratev1_approvalheading'] = 'Migrerade, väntar på granskning';
 $string['migratev1_approvebutton'] = 'Godkänn den här migreringen';
 $string['migratev1_approved'] = 'Videodiktamen {$a} har markerats som godkänd.';
@@ -298,25 +370,35 @@ $string['migratev1_colcues'] = 'Segment';
 $string['migratev1_colgaps'] = 'Luckor';
 $string['migratev1_colissues'] = 'Problem';
 $string['migratev1_collearners'] = 'Deltagare';
-$string['migratev1_confirmdecommission'] = 'Detta tar OÅTERKALLELIGT bort version 1:s äldre tabeller och elang.options. Det går inte att ångra. Fortsätta?';
+$string['migratev1_confirmdecommission'] = 'Godkänna borttagning av de gamla tabellerna från version 1 och elang.options? Nästa uppgradering av det här tillägget tar bort dem oåterkalleligt; fram till dess kan godkännandet dras tillbaka. Gamla rader från aktiviteter som inte längre finns, borttagna tillsammans med sina tabeller: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Detta köar en bakgrundsuppgift som skriver nya version 2-data för varje aktivitet ovan. Version 1:s tabeller och elang.options lämnas orörda. Fortsätta?';
-$string['migratev1_decommissionblocked'] = 'Borttagningen är fortfarande blockerad; se listan nedan.';
-$string['migratev1_decommissionblockedintro'] = 'Borttagningen är blockerad tills:';
-$string['migratev1_decommissionbutton'] = 'Ta bort äldre data från version 1';
-$string['migratev1_decommissioned'] = 'Äldre data från version 1 har tagits bort.';
-$string['migratev1_decommissionheading'] = 'Avveckla data från version 1';
-$string['migratev1_decommissionready'] = 'Varje aktivitet från version 1 har migrerats och godkänts. Version 1:s äldre tabeller och elang.options kan nu tas bort. Detta går inte att ångra.';
+$string['migratev1_decommissionapproved'] = 'Borttagningen av de gamla data från version 1 har godkänts. Den utförs av nästa uppgradering av det här tillägget.';
+$string['migratev1_decommissionblocked'] = 'Borttagningen av de gamla data från version 1 är fortfarande blockerad; se listan nedan.';
+$string['migratev1_decommissionblockedintro'] = 'Borttagningen av de gamla data från version 1 är blockerad tills:';
+$string['migratev1_decommissionbutton'] = 'Godkänn borttagning av de gamla data från version 1';
+$string['migratev1_decommissioned'] = 'De gamla data från version 1 togs bort {$a}.';
+$string['migratev1_decommissionheading'] = 'Ta bort gamla data från version 1';
+$string['migratev1_decommissionready'] = 'Alla version 1-aktiviteter har migrerats och godkänts. Du kan godkänna borttagning av de gamla tabellerna från version 1 och elang.options; nästa uppgradering av det här tillägget utför den oåterkalleligt.';
+$string['migratev1_decommissionrevokebutton'] = 'Dra tillbaka godkännandet';
+$string['migratev1_decommissionrevoked'] = 'Godkännandet att ta bort de gamla data från version 1 har dragits tillbaka.';
+$string['migratev1_decommissionscheduled'] = 'Borttagning godkänd {$a}. Den utförs av nästa uppgradering av det här tillägget.';
+$string['migratev1_decommissionstale'] = 'Borttagning godkänd {$a}, men mängden version 1-aktiviteter har ändrats sedan dess. Godkännandet utförs inte; dra tillbaka det och godkänn igen.';
 $string['migratev1_heading'] = 'Migrera aktiviteter från version 1';
+$string['migratev1_legacyleft'] = 'Gamla strukturer från version 1 på den här webbplatsen: {$a}';
 $string['migratev1_migratebutton'] = 'Migrera dessa aktiviteter';
 $string['migratev1_noissues'] = 'Inga';
 $string['migratev1_nonepending'] = 'Inga aktiviteter från version 1 väntar på migrering.';
 $string['migratev1_nonependingapproval'] = 'Inga migrerade aktiviteter väntar på granskning.';
 $string['migratev1_notablespresent'] = 'Inga äldre tabeller från version 1 hittades på den här webbplatsen. Det finns inget att migrera.';
+$string['migratev1_notverified'] = 'Inte verifierad ännu.';
 $string['migratev1_parseerrorcount'] = 'Segment som inte kunde tolkas: {$a}';
 $string['migratev1_pendingheading'] = 'Ännu inte migrerade';
 $string['migratev1_queued'] = 'Migreringsuppgiften har köats. Den körs vid nästa cron-körning, eller direkt via admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'Migreringen har ändrats sedan den senaste verifieringen. Verifiera den igen innan du godkänner.';
+$string['migratev1_verified'] = 'Migreringen av aktiviteten {$a} har verifierats. Granska resultatet nedan.';
 $string['migratev1_verifiedclean'] = 'Verifierat: de migrerade uppgifterna stämmer med källan från version 1 utan avvikelser.';
 $string['migratev1_verifieddiscrepancies'] = 'Verifieringen hittade avvikelser mot källan från version 1: {$a}';
+$string['migratev1_verifybutton'] = 'Verifiera';
 $string['migratev1_verifyfailed'] = 'Kunde inte verifiera den här aktiviteten: {$a}';
 $string['modulename'] = 'Videodiktamen';
 $string['modulename_help'] = 'Aktiviteten videodiktamen låter deltagare fylla i luckor i tidskodade undertexter medan de tittar på eller lyssnar till en video.
@@ -429,6 +511,7 @@ $string['report_noattempts'] = 'Inga försök ännu.';
 $string['report_nogaps'] = 'Versionen som det här försöket gjordes på har inga luckor.';
 $string['report_nomatchingattempts'] = 'Inget försök matchar de här filtren.';
 $string['report_noresponse'] = 'Ej besvarad';
+$string['report_noscope'] = 'Du är inte medlem i någon grupp vars försök du får se i den här aktiviteten, så inga försök visas.';
 $string['report_response'] = 'Svar';
 $string['report_result'] = 'Resultat';
 $string['report_result_empty'] = 'Tomt';
@@ -449,17 +532,41 @@ $string['report_user'] = 'Person';
 $string['report_view'] = 'Visa';
 $string['reports'] = 'Rapporter';
 $string['resetattempts'] = 'Ta bort alla deltagares försök och svar';
+$string['restore_learnerdataskipped'] = 'Elevposter som inte återställdes: {$a->count}. {$a->reason}';
+$string['restore_reason_content'] = 'Innehållet bryter mot innehållsreglerna (gränser, tider, positioner, avdrag eller reguljära uttryck).';
+$string['restore_reason_duplicatekey'] = 'Innehållet har en dubblerad segmentnyckel, lucknyckel eller ledtrådsnivå.';
+$string['restore_reason_extradraft'] = 'En aktivitet kan bara ha ett utkast.';
+$string['restore_reason_foreigngap'] = 'Den besvarade luckan hör inte till försökets version.';
+$string['restore_reason_inconsistentattempt'] = 'Försökets räknare stämmer inte med dess version.';
+$string['restore_reason_media'] = 'Mediet uppfyller inte reglerna för medier.';
+$string['restore_reason_notpublishable'] = 'Versionen är markerad som publicerad men kan inte publiceras.';
+$string['restore_reason_regex'] = 'Innehållet använder svar med reguljära uttryck, som du inte får använda i den här aktiviteten.';
+$string['restore_reason_structure'] = 'Uppgifterna är felaktiga.';
+$string['restore_reason_unmappeduser'] = 'Eleven ingår inte i återställningen.';
+$string['restore_reason_unmappedversion'] = 'Övningsversionen för försöket återställdes inte.';
+$string['restore_scalemissing'] = 'Skalan som används för att bedöma ”{$a}” finns inte i säkerhetskopian. Aktiviteten återställdes utan bedömning; välj en betygstyp i dess inställningar.';
+$string['restore_unpublished'] = 'Aktiviteten ”{$a}” återställdes utan någon publicerad version. Eleverna ser den så snart en version publiceras.';
+$string['restore_versionrejected'] = 'Version {$a->version} återställdes inte. {$a->reason}';
 $string['solutionavailability'] = 'Lösningstranskription för deltagare';
 $string['solutionavailability_aftersubmission'] = 'Efter att försöket är slutfört';
 $string['solutionavailability_always'] = 'När som helst';
 $string['solutionavailability_help'] = 'När deltagare får ladda ned den fullständiga transkriptionen med varje luckas lösning synlig.
 
 * Aldrig — endast lärare kan ladda ned den.
-* Efter att försöket är slutfört — en deltagare får ladda ned den när hen har slutfört ett försök i den här aktiviteten.
+* Efter att försöket är slutfört — en deltagare får ladda ned den när hen har slutfört ett försök på den aktuella versionen av övningen; se även ”Släpp lösningen efter”.
 * När som helst — en deltagare får ladda ned den även innan hen svarar.
 
 Lärare kan alltid ladda ned den, oavsett den här inställningen.';
 $string['solutionavailability_never'] = 'Aldrig';
+$string['solutionrelease'] = 'Släpp lösningen efter';
+$string['solutionrelease_final'] = 'Det sista tillåtna försöket';
+$string['solutionrelease_finished'] = 'Varje slutfört försök';
+$string['solutionrelease_help'] = 'Gäller när deltagare får den fullständiga transkriptionen efter sitt försök.
+
+* Varje slutfört försök — så snart en deltagare har slutfört ett försök på den aktuella versionen. Passar för övning: att läsa lösningen och försöka igen är meningen.
+* Det sista tillåtna försöket — först när en deltagare har använt alla tillåtna försök och inget pågår, så att inget fler kan följa. Passar för betygsättning; kräver ett begränsat antal försök.
+
+Ett försök på en tidigare version av övningen släpper aldrig lösningen till en nyare.';
 $string['subplugintype_elangscript'] = 'Skrifthanterare';
 $string['subplugintype_elangscript_plural'] = 'Skrifthanterare';
 $string['subtitleposition'] = 'Visning av undertexter';
@@ -494,6 +601,7 @@ $string['verify_missingattempt'] = 'Användare {$a}: ett migrerat försök förv
 $string['verify_missingcue'] = 'Segment {$a}: det migrerade segmentet saknas.';
 $string['verify_missinggap'] = 'Lucka {$a}: den migrerade luckan saknas.';
 $string['verify_missinghint'] = 'Lucka {$a}: version 1 tillät hjälp här, men ingen ledtråd migrerades.';
+$string['verify_nosource'] = 'Den här aktivitetens källrader från version 1 finns inte längre, så ingenting kunde jämföras.';
 $string['verify_orphancue'] = 'Segment {$a}: inget motsvarande segment från version 1 hittades.';
 $string['verify_orphangap'] = 'Lucka {$a}: ingen motsvarande lucka från version 1 hittades.';
 $string['verify_rangemismatch'] = 'Lucka {$a}: teckenintervallet stämmer inte med källan från version 1.';

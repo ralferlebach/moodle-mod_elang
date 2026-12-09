@@ -12,7 +12,8 @@
 #   selfcontained (default) — build a fresh Moodle, install this plugin, seed a
 #                             50-cue exercise and load-test it here.
 #   external                — point at a Moodle you already run and seeded
-#                             (enter base_url, token and versionid).
+#                             (enter base_url and versionid; the token is the
+#                             repository secret ELANG_LOAD_TOKEN).
 #
 # The second, independent measurement of the same read path. It exists next to
 # the k6 workflow on purpose: two tools measuring one endpoint can disagree, and
@@ -53,9 +54,6 @@ on:
       base_url:
         description: '[external mode] Base URL of your seeded Moodle'
         required: false
-      token:
-        description: '[external mode] Web service token of the seeded user'
-        required: false
       versionid:
         description: '[external mode] Published elang_version id to read'
         required: false
@@ -76,13 +74,16 @@ on:
         default: '300'
         required: false
 
+permissions:
+  contents: read
+
 concurrency:
-  group: load-k6-${{ github.ref }}
+  group: load-jmeter-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  k6:
-    name: "JMeter (${{ github.event.inputs.mode }} / ${{ github.event.inputs.scenario }})"
+  jmeter:
+    name: "JMeter (${{ inputs.mode }} / ${{ inputs.scenario }})"
     runs-on: ubuntu-24.04
 
     services:
@@ -97,9 +98,22 @@ jobs:
           --health-cmd="pg_isready -U moodle"
           --health-interval=10s --health-timeout=5s --health-retries=5
 
+    # Every dispatch input reaches the scripts through the environment and is
+    # validated there (.github/scripts/load-site.sh); no step pastes an input
+    # into shell source (#51, BR-01.01).
     env:
       MOODLE_BRANCH: MOODLE_405_STABLE
       MOODLE_WWWROOT: http://127.0.0.1:8000
+      LOAD_STATE: /tmp/elang-load
+      LOAD_TOOL: jmeter
+      LOAD_MODE: ${{ inputs.mode }}
+      LOAD_SCENARIO: ${{ inputs.scenario }}
+      LOAD_CUSTOM_LOAD: ${{ inputs.threads }}
+      LOAD_CUSTOM_DURATION: ${{ inputs.loops }}
+      LOAD_P95: ${{ inputs.p95 }}
+      LOAD_P95TARGET: ${{ inputs.p95target }}
+      LOAD_EXT_BASE_URL: ${{ inputs.base_url }}
+      LOAD_EXT_VERSIONID: ${{ inputs.versionid }}
       # Pinned: a load result is comparable with the next one only if the tool
       # that produced it is the same.
       JMETER_VERSION: 5.6.3
@@ -109,9 +123,10 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: plugin
+          persist-credentials: false
 
       - name: Set up PHP
-        if: ${{ github.event.inputs.mode == 'selfcontained' }}
+        if: ${{ inputs.mode == 'selfcontained' }}
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
@@ -121,126 +136,30 @@ jobs:
 
       - name: Resolve the scenario
         id: scenario
-        run: |
-          # The same three shapes as the k6 workflow, so the two tools measure
-          # comparable load. JMeter drives a fixed number of requests per thread
-          # rather than a plateau duration, so the loop count stands in for the
-          # duration — the total request volume is what has to match, not the
-          # wall clock.
-          # Threads only provide parallelism; the arrival rate is what the
-          # scenario actually specifies, and a throughput timer in the plan
-          # enforces it. Ten threads are plenty: a session is one read plus one
-          # media request, so almost nothing runs at once.
-          #
-          # A bigger thread count is actively harmful here — 50 threads ramping
-          # over 10 s fire before the timer can pace them, and that opening
-          # burst alone produced a p95 of 4.5 s against a server whose median
-          # was 37 ms.
-          window=180
-          case "${{ github.event.inputs.scenario }}" in
-            smoke)       learners=25   role=gate ;;
-            classroom)   learners=200  role=diagnostic ;;
-            lecturehall) learners=2000 role=diagnostic ;;
-            *)           learners="${{ github.event.inputs.threads }}" role=diagnostic ;;
-          esac
-          echo "role=$role" >> "$GITHUB_OUTPUT"
-
-          # A DurationAssertion marks a slow sample as failed, which is right
-          # for a gate and wrong for a cliff test: there, being slow is the
-          # measurement. Diagnostic runs therefore move the limit out of reach
-          # rather than removing the assertion, so the plan stays one file.
-          #
-          # An hour rather than 0. JMeter probably treats 0 as "no limit", but
-          # that was not verifiable here, and a request that takes an hour has
-          # already failed on the socket timeout — so this needs no assumption
-          # about how JMeter reads the value.
-          if [ "$role" = "gate" ]; then
-            echo "latencyassertion=${{ github.event.inputs.p95 }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "latencyassertion=3600000" >> "$GITHUB_OUTPUT"
-          fi
-
-          threads=10
-          # Rounded up, not down. Integer division loses learners silently —
-          # smoke would have run 20 sessions while reporting 25.
-          loops=$(( (learners + threads - 1) / threads ))
-          [ "$loops" -lt 1 ] && loops=1
-          echo "Sitzungen tatsaechlich: $(( threads * loops )) (angefordert: $learners)"
-          arrivals=$(( learners * 60 / window ))
-
-          {
-            echo "learners=$learners"
-            echo "threads=$threads"
-            echo "loops=$loops"
-            echo "rampup=30"
-            echo "arrivals=$arrivals"
-            echo "cues=50"
-          } >> "$GITHUB_OUTPUT"
+        # Shapes, roles and the validation of every input live in one place for
+        # both load tools: smoke 25 (gate), classroom 200 and lecturehall 2000
+        # (diagnostic), all on 50 cues. See docs/dev/load-testing.md.
+        run: bash plugin/.github/scripts/load-site.sh resolve
 
       - name: Build, install and seed a self-contained site
-        id: selfcontained
-        if: ${{ github.event.inputs.mode == 'selfcontained' }}
-        run: |
-          git clone --depth 1 --branch "$MOODLE_BRANCH" \
-            https://github.com/moodle/moodle.git moodle
-          rm -rf moodle/mod/elang
-          mkdir -p moodle/mod
-          cp -a plugin moodle/mod/elang
-          rm -rf moodle/mod/elang/.git
+        if: ${{ inputs.mode == 'selfcontained' }}
+        # No web server is started here: seeding is a CLI script and needs
+        # none, and a background server does not reliably survive beyond the
+        # step that started it. The run step starts its own. The seed reports
+        # problems on stderr and is checked for a published version with a
+        # medium; its outputs go to files in $LOAD_STATE, the token readable
+        # only by the runner user and masked.
+        env:
+          LOAD_CUES: ${{ steps.scenario.outputs.cues }}
+        run: bash plugin/.github/scripts/load-site.sh install-seed
 
-          mkdir -p /tmp/moodledata
-          cd moodle
-          php admin/cli/install.php \
-            --non-interactive --agree-license \
-            --dbtype=pgsql --dbhost=127.0.0.1 --dbport=5432 --dbname=moodle \
-            --dbuser=moodle --dbpass=moodle \
-            --wwwroot="$MOODLE_WWWROOT" --dataroot=/tmp/moodledata \
-            --fullname="CI" --shortname="CI" \
-            --adminpass="Admin!23" --adminemail=ci@example.invalid
-
-          # No web server is started here: seeding is a CLI script and needs
-          # none, and a background server does not reliably survive beyond the
-          # step that started it. Every step needing HTTP starts its own.
-          #
-          # seed_large.php prints "export KEY='value'" lines (BASE_URL, TOKEN,
-          # CMID, VERSIONID); expose the ones the load plan needs as outputs.
-          php mod/elang/tests/load/seed_large.php "${{ steps.scenario.outputs.cues }}" > /tmp/seed.env
-          get() { sed -n "s/^export $1='\(.*\)'$/\1/p" /tmp/seed.env; }
-          {
-            echo "base_url=$(get BASE_URL)"
-            echo "versionid=$(get VERSIONID)"
-          } >> "$GITHUB_OUTPUT"
-          echo "::add-mask::$(get TOKEN)"
-          echo "token=$(get TOKEN)" >> "$GITHUB_OUTPUT"
-
-      - name: Resolve run parameters
-        id: params
-        run: |
-          if [ "${{ github.event.inputs.mode }}" = "external" ]; then
-            for name in base_url token versionid; do
-              case "$name" in
-                base_url)  value="${{ github.event.inputs.base_url }}" ;;
-                token)     value="${{ github.event.inputs.token }}" ;;
-                versionid) value="${{ github.event.inputs.versionid }}" ;;
-              esac
-              if [ -z "$value" ]; then
-                echo "Im Modus 'external' muss '$name' angegeben werden."
-                exit 1
-              fi
-            done
-            echo "::add-mask::${{ github.event.inputs.token }}"
-            {
-              echo "base_url=${{ github.event.inputs.base_url }}"
-              echo "token=${{ github.event.inputs.token }}"
-              echo "versionid=${{ github.event.inputs.versionid }}"
-            } >> "$GITHUB_OUTPUT"
-          else
-            {
-              echo "base_url=${{ steps.selfcontained.outputs.base_url }}"
-              echo "token=${{ steps.selfcontained.outputs.token }}"
-              echo "versionid=${{ steps.selfcontained.outputs.versionid }}"
-            } >> "$GITHUB_OUTPUT"
-          fi
+      - name: Take the target of an external site
+        if: ${{ inputs.mode == 'external' }}
+        # The token is a repository secret, never a dispatch input: inputs are
+        # shown in the run's metadata.
+        env:
+          LOAD_EXT_TOKEN: ${{ secrets.ELANG_LOAD_TOKEN }}
+        run: bash plugin/.github/scripts/load-site.sh external
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -259,53 +178,41 @@ jobs:
           echo "/tmp/apache-jmeter-${JMETER_VERSION}/bin" >> "$GITHUB_PATH"
 
       - name: Run the read-endpoint load plan
+        env:
+          LOAD_REQUIRE_MEDIUM: ${{ inputs.mode == 'selfcontained' && '1' || '0' }}
+          ROLE: ${{ steps.scenario.outputs.role }}
+          LEARNERS: ${{ steps.scenario.outputs.learners }}
+          THREADS: ${{ steps.scenario.outputs.threads }}
+          RAMPUP: ${{ steps.scenario.outputs.rampup }}
+          LOOPS: ${{ steps.scenario.outputs.loops }}
+          ARRIVALS: ${{ steps.scenario.outputs.arrivals }}
+          P95: ${{ steps.scenario.outputs.p95 }}
+          LATENCY_ASSERTION: ${{ steps.scenario.outputs.latencyassertion }}
         run: |
-          if [ "${{ github.event.inputs.mode }}" = "selfcontained" ]; then
-            # Multiple workers so parallel requests do not serialise. Started
-            # inside THIS step so it is alive for the whole run. Bound to
-            # 127.0.0.1 rather than "localhost": the built-in server listens on
-            # one address, while k6 may resolve "localhost" to ::1 and report
-            # connection errors as HTTP 0.
-            PHP_CLI_SERVER_WORKERS=8 php -S 127.0.0.1:8000 -t moodle \
-              >/tmp/moodle-server.log 2>&1 &
-            ready=0
-            for i in $(seq 1 40); do
-              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 \
-                http://127.0.0.1:8000/login/index.php || true)
-              if [ "$code" = "200" ]; then ready=1; break; fi
-              sleep 3
-            done
-            if [ "$ready" != "1" ]; then
-              echo "Der Moodle-Testserver ist nicht erreichbar geworden (letzter HTTP-Status: $code)."
-              tail -50 /tmp/moodle-server.log || true
-              exit 1
-            fi
+          if [ "$LOAD_MODE" = selfcontained ]; then
+            bash plugin/.github/scripts/load-site.sh serve
           fi
+          # Pre-flight: the target answers, the content read works and, when
+          # the site was seeded here, the medium answers a Range request with
+          # 206 and the seeded size.
+          bash plugin/.github/scripts/load-site.sh preflight
 
-          # Pre-flight: confirm the target answers before generating load. A
-          # dead server otherwise surfaces as "100% of requests failed" and
-          # looks like a plugin problem.
-          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 \
-            "${{ steps.params.outputs.base_url }}/login/index.php" || true)
-          if [ "$code" != "200" ]; then
-            echo "Ziel ist nicht erreichbar (HTTP $code): ${{ steps.params.outputs.base_url }}"
-            tail -50 /tmp/moodle-server.log || true
-            exit 1
-          fi
-
+          cmid=0
+          [ -f "$LOAD_STATE/cmid" ] && cmid=$(cat "$LOAD_STATE/cmid")
           # -n: no GUI. The .jtl holds every sample, the HTML report is what a
-          # human reads, and both are uploaded.
+          # human reads, and both are uploaded. Values come from the validated
+          # files and step outputs, never from the dispatch form directly.
           jmeter -n -t plugin/tests/load/elang-read-endpoints.jmx \
-            -Jbase_url='${{ steps.params.outputs.base_url }}' \
-            -Jtoken='${{ steps.params.outputs.token }}' \
-            -Jversionid='${{ steps.params.outputs.versionid }}' \
-            -Jcmid='${{ steps.params.outputs.cmid }}' \
-            -Jthreads='${{ steps.scenario.outputs.threads }}' \
-            -Jrampup='${{ steps.scenario.outputs.rampup }}' \
-            -Jloops='${{ steps.scenario.outputs.loops }}' \
-            -Jarrivals_per_minute='${{ steps.scenario.outputs.arrivals }}' \
-            -Jp95='${{ github.event.inputs.p95 }}' \
-            -Jlatency_assertion='${{ steps.scenario.outputs.latencyassertion }}' \
+            -Jbase_url="$(cat "$LOAD_STATE/base_url")" \
+            -Jtoken="$(cat "$LOAD_STATE/token")" \
+            -Jversionid="$(cat "$LOAD_STATE/versionid")" \
+            -Jcmid="$cmid" \
+            -Jthreads="$THREADS" \
+            -Jrampup="$RAMPUP" \
+            -Jloops="$LOOPS" \
+            -Jarrivals_per_minute="$ARRIVALS" \
+            -Jp95="$P95" \
+            -Jlatency_assertion="$LATENCY_ASSERTION" \
             -l jmeter-results.jtl -e -o jmeter-report
 
           # JMeter exits 0 even when assertions failed, so the samples decide.
@@ -346,35 +253,52 @@ jobs:
             exit 1
           fi
 
+
       - name: Show the tail of the server log on failure
-        if: failure() && github.event.inputs.mode == 'selfcontained'
+        if: failure() && inputs.mode == 'selfcontained'
         run: tail -100 /tmp/moodle-server.log || true
 
       - name: Write a run description alongside the numbers
         if: always()
+        env:
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          JOB_STATUS: ${{ job.status }}
+          OUT_MODE: ${{ steps.scenario.outputs.mode }}
+          OUT_SCENARIO: ${{ steps.scenario.outputs.scenario }}
+          OUT_ROLE: ${{ steps.scenario.outputs.role }}
+          OUT_LEARNERS: ${{ steps.scenario.outputs.learners }}
+          OUT_CUES: ${{ steps.scenario.outputs.cues }}
+          OUT_DURATION: ${{ steps.scenario.outputs.duration }}
+          OUT_P95: ${{ steps.scenario.outputs.p95 }}
+          OUT_P95TARGET: ${{ steps.scenario.outputs.p95target }}
+          OUT_THREADS: ${{ steps.scenario.outputs.threads }}
+          OUT_LOOPS: ${{ steps.scenario.outputs.loops }}
+          OUT_RAMPUP: ${{ steps.scenario.outputs.rampup }}
         run: |
           # A load summary is only interpretable next to the conditions it was
           # produced under, and a hosted runner is not a fixed reference point.
+          # Inputs are printed from the validated outputs, not as typed.
           {
-            echo "ref:       ${{ github.ref }}"
-            echo "sha:       ${{ github.sha }}"
-            echo "mode:      ${{ github.event.inputs.mode }}"
-            echo "scenario:  ${{ github.event.inputs.scenario }}"
-            echo "learners:  ${{ steps.scenario.outputs.learners }}"
+            echo "ref:       $REF"
+            echo "sha:       $SHA"
+            echo "mode:      $OUT_MODE"
+            echo "scenario:  $OUT_SCENARIO"
+            echo "learners:  $OUT_LEARNERS"
             echo "arrival:   180s"
-            echo "threads:   ${{ steps.scenario.outputs.threads }}"
-            echo "cues:      ${{ steps.scenario.outputs.cues }}"
-            echo "loops:     ${{ steps.scenario.outputs.loops }}"
-            echo "rampup:    ${{ steps.scenario.outputs.rampup }}s"
-            echo "role:      ${{ steps.scenario.outputs.role }}"
-            if [ "${{ steps.scenario.outputs.role }}" = "gate" ]; then
-              echo "limit:     ${{ github.event.inputs.p95 }}ms per request (assertion)"
+            echo "threads:   $OUT_THREADS"
+            echo "cues:      $OUT_CUES"
+            echo "loops:     $OUT_LOOPS"
+            echo "rampup:    ${OUT_RAMPUP}s"
+            echo "role:      $OUT_ROLE"
+            if [ "$OUT_ROLE" = "gate" ]; then
+              echo "limit:     ${OUT_P95}ms per request (assertion)"
             else
               echo "limit:     none (diagnostic run; latency is reported, not asserted)"
             fi
             echo "jmeter:    ${JMETER_VERSION}"
             echo "runner:    $(nproc) CPUs, $(free -m | awk '/^Mem:/{print $2}') MB RAM"
-            echo "status:    ${{ job.status }}"
+            echo "status:    $JOB_STATUS"
           } > jmeter-run-context.txt
           cat jmeter-run-context.txt
 

@@ -77,6 +77,30 @@ $string['allowtranscriptdownload_help'] = 'Hdyž je zmóžnjene, móža wobdźě
 
 Standardnje je znjemóžnjene. Wučerski personal z prawom móže transkript přeco sćahnyć, njedźiwajo na tute nastajenje.';
 $string['allowtranscriptdownload_label'] = 'Wobdźělnicy smědźa dźěłowe łopjeno sćahnyć';
+$string['attemptlimit'] = 'Dowolene pospyty';
+$string['attemptlimit_help'] = 'Kelko pospytow smě kóždy wobdźělnik započeć. Kóždy započaty pospyt so liči, tež přetorhnjeny. Pohódnoći so najlěpši dokónčeny pospyt.
+
+Njewobmjezowany hodźi so za zwučowanje. Pola pohódnoćeneje aktiwity wobmjezujće pospyty a přemyslujće, rozrisanje hakle po poslednim pospyće wotewrěć.';
+$string['attemptlimit_unlimited'] = 'Njewobmjezowany';
+$string['cli_decommission_aborted'] = 'Přetorhnjene, ničo njeje so zapisało.';
+$string['cli_decommission_blocked'] = 'Wotstronjenje starych datow wersije 1 je zablokowane:';
+$string['cli_decommission_checkonly'] = 'Jenož kontrola, ničo njeje so zapisało.';
+$string['cli_decommission_confirm'] = 'Wotstronjenje schwalić? Přichodny upgrade tutoho tykača potom stare daty wersije 1 njewotwołajomnje wotstroni. Zapodajće „yes", zo byšće pokročował:';
+$string['cli_decommission_help'] = 'Stare daty wersije 1 modula mod_elang wotstronić.
+
+Tutón skript jenož rozsud zapisuje. Tabele elang_cues, elang_users,
+elang_help, elang_check a stołp elang.options wotstroni přichodny upgrade
+tutoho tykača, a jenož, jeli potom ničo njeblokuje.
+
+Options:
+  --check    Pokazać, štož zwostanje a štož wotstronjenje blokuje; ničo njezapisać.
+  --approve  Schwalenje zapisać, jeli ničo njeblokuje.
+  --yes      Njeprašeć so (z --approve).
+  --revoke   Zapisane schwalenje wróćo wzać.
+  -h, --help Tuta pomoc.';
+$string['cli_decommission_left'] = 'Stare struktury wersije 1 na tutym sydle: {$a}';
+$string['cli_decommission_noapproval'] = 'Žane schwalenje njeje zapisane było.';
+$string['cli_decommission_orphans'] = 'Stare linki aktiwitow, kotrež hižo njeeksistuja (wotstronja so ze swojimi tabelemi): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Pospyt dokónčić';
 $string['completionfinishattempt'] = 'Wobdźělnik dyrbi pospyt dokónčić';
 $string['cuepausemode'] = 'Přestawka na kóncu podtitula';
@@ -90,6 +114,9 @@ $string['cuepausemode_help'] = 'Hač medij na kóncu podtitula zastawa.
 Žadyn z prěnjeju dweju modusow na podtitulu njezastawa, kotrehož prózdne městna su wšě wupjelnjene: to je hotowe dźěło, a zastaće tam by tastowe kliknjenje bjez wuskutka žadało. To tež rěka, zo druhi přeběh zwučowanja jenož tam zastawa, hdźež hišće něšto faluje.';
 $string['cuepausemode_nostop'] = 'Ženje njezastać';
 $string['cuepausemode_stop'] = 'Při kóždym njewotmołwjenym podtitulu zastać';
+$string['decommission_blocker_pending'] = 'Hišće njepřenjesene aktiwity wersije 1: {$a->count} (ID: {$a->examples})';
+$string['decommission_blocker_queued'] = 'Nadawk přenjesenja wersije 1 čaka w rynku abo běži.';
+$string['decommission_blocker_unapproved'] = 'Hišće njeschwalene přenjesene aktiwity: {$a->count} (ID: {$a->examples})';
 $string['editcontent'] = 'Wobsah wobdźěłać';
 $string['editor_addcue'] = 'Wotrězk přidać';
 $string['editor_addgap'] = 'Prózdne městno z wubranki wutworić';
@@ -104,6 +131,7 @@ $string['editor_autosaved'] = 'Wšě změny su składowane.';
 $string['editor_autosaveerror'] = 'Awtomatiske składowanje je so nimokuliło — wužijće „Składować“.';
 $string['editor_captureend'] = 'Kónc z wothraća přewzać';
 $string['editor_capturestart'] = 'Spočatk z wothraća přewzać';
+$string['editor_createdraft'] = 'Nowy naćisk wutworić';
 $string['editor_cueactions'] = 'Akcije wotrězka';
 $string['editor_cuecount'] = 'Wotrězki: {$a}';
 $string['editor_cuenotsaved'] = 'Njeskładowane';
@@ -179,6 +207,7 @@ $string['editor_mediaurl'] = 'Direktny URL medija';
 $string['editor_nocues'] = 'Hišće žane wotrězki. Přidajće jedyn abo importujće podtitule.';
 $string['editor_nocueselected'] = 'Wubjerće wotrězk z lisćiny, zo byšće jón wobdźěłał.';
 $string['editor_nocuesmatch'] = 'Žadyn wotrězk tutomu pytanju njewotpowěduje.';
+$string['editor_nodraftnotice'] = 'Njeje žadyn naćisk za wobdźěłanje. Nowy naćisk započina so jako kopija publikowaneje wersije; wuknjacy dale publikowanu wersiju widźa, doniž naćisk njeje publikowany.';
 $string['editor_nogaps'] = 'Žane prózdne městna';
 $string['editor_nomedia'] = 'žadyn';
 $string['editor_nomedianotice'] = 'Přidajće najprjedy widejowu abo awdijowu dataju w rajtarku „Medije“. Podtitule so na medij časuja, tohodla editor jón trjeba, prjedy hač móžeće ze wotrězkami a prózdnymi městnami dźěłać.';
@@ -241,43 +270,73 @@ $string['elang:manage'] = 'Wobsah zwučowanjow wutworić a wobdźěłać';
 $string['elang:useregex'] = 'Regularne wurazy w akceptowanych wotmołwach wužiwać';
 $string['elang:view'] = 'Widejodiktat sej wobhladać';
 $string['elang:viewreports'] = 'Rozprawy wobdźělnikow sej wobhladać';
+$string['error_attemptlimitreached'] = 'Sće wšě {$a} dowolene pospyty tuteje aktiwity wužił.';
 $string['error_attemptnotinprogress'] = 'Tutón pospyt hižo njeběži.';
+$string['error_contentlimit'] = 'Wobsah překročuje hranicu ({$a->what}: najwjace {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'Za tutu akciju njeda so zawrjenje dóstać. Spytajće hišće raz.';
 $string['error_draftrevisionmismatch'] = 'Tutón naćisk je so změnił, po tym zo sće jón začitał. Začitajće jón znowa a spytajće hišće raz.';
 $string['error_duplicatecuekey'] = 'Dwaj wotrězkaj matej samsny kluč „{$a}“; kóždy wotrězk trjeba jednozmyslny kluč.';
 $string['error_duplicategapkey'] = 'Dwě prózdnej městnje w samsnym wotrězku matej samsny kluč „{$a}“; kóžda prózdne městno trjeba jednozmyslny kluč.';
 $string['error_duplicatehintlevel'] = 'Prózdne městno ma dwaj pokiwaj na runinje {$a}; kóžda runina dyrbi jednozmyslna być.';
+$string['error_foreigndraftarea'] = 'Wobłuk nahraća wam njesłuša. Nahrajće dataju hišće raz.';
 $string['error_gapnotinattemptversion'] = 'Tute prózdne městno k wersiji zwučowanja tutoho pospyta njesłuša.';
 $string['error_importnocues'] = 'Z tutoho wobsaha njedachu so žane podtitule čitać. Dataja WebVTT abo SubRip ma nad kóždym podtitulom časowu linku, na přikład 00:00:01.000 --> 00:00:04.000.';
 $string['error_importnotutf8'] = 'Tuta dataja płaćiwy UTF-8 njeje. Najskerje bu ze staršim kodowanjom składowana — wočińće ju w tekstowym editorje a składujće ju znowa jako UTF-8.';
 $string['error_importtoolarge'] = 'Tuta dataja ma {$a->size}; import akceptuje maksimalnje {$a->max}. Dataja z podtitulemi za nahrawanje hodźiny je wjele mjeńša, tohodla to najskerje žana njeje.';
 $string['error_importtoomanycues'] = 'Tuta dataja wobsahuje podtitule: {$a->count}; import akceptuje maksimalnje {$a->max}.';
+$string['error_invalidattemptlimit'] = 'Wubjerće jednu z poskićenych ličbow pospytow.';
 $string['error_invalidcuepausemode'] = 'Wubjerće jednu z poskićenych możnosćow za přestawku na kóncu podtitula.';
+$string['error_invalidcuetime'] = 'Časy wotrězkow dyrbja dospołne milisekundy mjez 0 a 24 hodźinami być.';
 $string['error_invalidgradingalgorithm'] = 'Algoritmus hódnoćenja „{$a}“ ani exact ani wordrecognized njeje.';
+$string['error_invalidhintlevel'] = 'Runiny pokiwow dyrbja cyłe ličby wot 1 do {$a} być.';
 $string['error_invalidhinttype'] = 'Typ pokiwa „{$a}“ k dowolenym typam njesłuša.';
 $string['error_invalidisregex'] = 'Znamjo regularneho wuraza warianty dyrbi 0 abo 1 być.';
+$string['error_invalidlinkurl'] = 'Wotkaz prózdneho městna dyrbi dospołna adresa być, kotraž so z http:// abo https:// započina.';
+$string['error_invalidmaxlength'] = 'Maksimalna dołhosć wotmołwy prózdneho městna dyrbi mjez 0 a {$a} znamješkami być.';
+$string['error_invalidmediaduration'] = 'Traće medija dyrbi mjez 0 a 86400 sekundami być.';
+$string['error_invalidmediafile'] = 'Nahrata dataja njeje awdiodataja abo widejodataja, kotruž tuta aktiwita móže wothrać.';
 $string['error_invalidmediakind'] = 'Wubrany typ medija ani file, ani url, ani provider njeje.';
+$string['error_invalidmediamime'] = 'Typ medija dyrbi awdio- abo widejotyp być, na přikład video/mp4.';
 $string['error_invalidpenalty'] = 'Wotličenje dypkow za pokiw dyrbi mjez 0 a 1 być.';
+$string['error_invalidposterfile'] = 'Plakat dyrbi wobraz JPEG, PNG, GIF abo WebP być.';
 $string['error_invalidproviderref'] = '„{$a}“ njeje spóznany ID abo wotkaz widea za tutoho poskićowarja.';
 $string['error_invalidregexpattern'] = '„{$a}“ płaćiwy regularny wuraz njeje.';
 $string['error_invalidsolutionavailability'] = 'Wubjerće jednu z poskićenych możnosćow za to, hdy smědźa wobdźělnicy transkript z rozrisanjemi widźeć.';
+$string['error_invalidsolutionrelease'] = 'Wubjerće jednu z poskićenych móžnosćow wotewrjenja.';
 $string['error_invalidsourceurl'] = 'Zapodajće dospołnu adresu, kotraž so z http:// abo https:// započina, abo wotkaz YouTube abo Vimeo.';
 $string['error_invalidsubtitleposition'] = 'Wubjerće jednu z poskićenych możnosćow za poziciju podtitulow.';
+$string['error_invalidtext'] = 'Wobsah wobsahuje prózdny kluč abo tekst, kotryž płaćiwy UTF-8 njeje.';
 $string['error_invalidv1cuejson'] = 'Tutón wotrězk z wersije 1 njeda so předźěłać.';
+$string['error_mediacombination'] = 'Składowany medij měša nastajenja rozdźělnych družinow medijow.';
+$string['error_mediafiletoolarge'] = 'Dataja je wjetša hač dowolene {$a}.';
 $string['error_negativegapoffset'] = 'Pozicija a dołhosć prózdneho městna njesmětej negatiwnej być.';
 $string['error_noaccesstoattempt'] = 'Nimaće přistup k tutomu pospytej.';
 $string['error_nomorehints'] = 'Za tute prózdne městno wjace pokiwow njeje.';
 $string['error_nopublishedversion'] = 'Tute zwučowanje hišće publikowany wobsah nima.';
+$string['error_postrequired'] = 'Tuta akcija da so jenož z jeje tłóčatkom na stronje wuwjesć.';
+$string['error_regextoocostly'] = 'Kontrola regularneho wuraza \'{$a}\' móhła předołho trać. Zjednorće jón, na přikład tak, zo so zakašćikowanym wospjetowanjam kaž (a+)+ wobeńdźeće.';
 $string['error_responsetoolong'] = 'Waša wotmołwa je předołha. Maksimum za tute prózdne městno je {$a} znamješkow.';
 $string['error_solutionnotavailable'] = 'Transkript z rozrisanjemi w tutej aktiwiće za was k dispoziciji njesteji.';
+$string['error_solutionreleasenolimit'] = 'Rozrisanje móže jenož na posledni pospyt čakać, hdyž je ličba pospytow wobmjezowana.';
 $string['error_staleattemptstate'] = 'Waš napohlad tutoho pospyta zestarjeny je. Začitajće aktualny staw znowa a spytajće hišće raz.';
+$string['error_toomanymediafiles'] = 'Wersija móže jenož jednu medijowu dataju a jedyn wobraz plakata wobsahować.';
 $string['error_transcriptnotavailable'] = 'W tutej aktiwiće žadyn transkript za sćahnjenje njeje.';
 $string['error_unknowngaprule'] = 'Njeznaty typ prawidła prózdnych městnow „{$a}“.';
 $string['error_unknownmediaprovider'] = '„{$a}“ k podpěranym medijowym poskićowarjam njesłuša.';
+$string['error_v1alreadyapproved'] = 'Přenjesenje aktiwity {$a} je hižo schwalene.';
+$string['error_v1decommissionblocked'] = 'Wotstronjenje starych datow wersije 1 je zablokowane: {$a}';
+$string['error_v1findingsnotaccepted'] = 'Přepruwowanje je rozdźěle namakało: {$a}. Schwalće hakle, hdyž sće je wuraznje jako wuwzaće akceptował.';
+$string['error_v1lifecyclebusy'] = 'Runje běži druhi krok přenjesenja wersije 1. Spytajće pozdźišo hišće raz.';
+$string['error_v1nolegacydata'] = 'Na tutym sydle hižo žane stare daty wersije 1 njejsu.';
+$string['error_v1notmigrated'] = 'Aktiwita {$a} přenjesena aktiwita wersije 1 njeje.';
+$string['error_v1stalereview'] = 'Přenjesenje aktiwity {$a} je so změniło, wot toho zo je so přepruwowało, abo njeje so ženje přepruwowało. Přepruwujće je hišće raz a kontrolujće nowy wuslědk, prjedy hač schwaliće.';
 $string['error_versionnotadraft'] = 'Jenož wersija w stawje naćiska da so wobdźěłać.';
 $string['error_versionnotfound'] = 'Tuta wersija zwučowanja hižo njeeksistuje.';
 $string['error_versionnotpublishable'] = 'Tuta wersija njeda so publikować: {$a}';
-$string['export_audienceaftersubmission'] = 'Wobdźělnicy móža to sćahnyć, hdyž su pospyt dokónčili';
+$string['event_v1decommissionapproved'] = 'Wotstronjenje starych datow wersije 1 schwalene';
+$string['event_v1migrationapproved'] = 'Přenjesenje wersije 1 schwalene';
+$string['export_audienceafterlastattempt'] = 'Wobdźělnicy móža to sćahnyć, hdyž su wšě swoje pospyty wužili';
+$string['export_audienceaftersubmission'] = 'Wobdźělnicy móža to po dokónčenym pospyće aktualneje wersije sćahnyć';
 $string['export_audiencealways'] = 'Wobdźělnicy móža to kóždy čas sćahnyć';
 $string['export_audiencestaff'] = 'Jenož wučerski personal z prawom — wobdźělnikam so njeposkića';
 $string['export_docx'] = 'Jako Word (DOCX) sćahnyć';
@@ -298,6 +357,7 @@ $string['exporttranscript'] = 'Transkript eksportować';
 $string['filearea_media'] = 'Medije';
 $string['filearea_poster'] = 'Titulny wobraz';
 $string['gradingheading'] = 'Hódnoćenje wotmołwow';
+$string['gradingriskwarning'] = 'Hdyž wobdźělnicy rozrisanje dóstanu, mjeztym zo su hišće dalše pospyty móžne, móža swoje pohódnoćenje z rozrisanjom w ruce polěpšić, dokelž so najlěpši dokónčeny pospyt pohódnoći. Pola pohódnoćeneje aktiwity wobmjezujće pospyty a wotewrějće rozrisanje hakle po poslednim dowolenym pospyće; při zwučowanju je to wotpohladane.';
 $string['import_badtiming'] = 'Časowa linka njeda so čitać: {$a}';
 $string['import_emptytranscript'] = 'Wotrězk bjez teksta bu přeskočeny.';
 $string['import_warnlinetoolong'] = 'Blok {$a->block} bu přeskočeny: wobsahuje linku dlěšu hač {$a->max} znamješkow, a to linka podtitula njeje.';
@@ -307,6 +367,16 @@ $string['jarothresholdrange'] = 'Prah dyrbi mjez 0 a 1 być.';
 $string['language'] = 'Rěč wobsaha';
 $string['language_help'] = 'Wubjerće rěč wobsaha zwučowanja. Wona postaja, kak so wotmołwy přirunuja, mjez druhim wulkopisanje a transliteraciju. Wubjerće „Powšitkowna (njepodata)“, jeli so rěči swójske předźěłanje njema wužiwać. Nowe wersije wobsaha z tutoho nastajenja wuchadźeja.';
 $string['language_none'] = 'Powšitkowna (njepodata)';
+$string['limitname_answers'] = 'akceptowane wotmołwy na prózdne městno';
+$string['limitname_characters'] = 'znamješka';
+$string['limitname_contentchars'] = 'znamješkow teksta w cyłej wersiji';
+$string['limitname_cues'] = 'wotrězki';
+$string['limitname_gaps'] = 'prózdne městna';
+$string['limitname_gapspercue'] = 'prózdne městna na wotrězk';
+$string['limitname_hints'] = 'pokiwy na prózdne městno';
+$string['limitname_regexanswers'] = 'wotmołwow jako regularny wuraz w cyłej wersiji';
+$string['limitname_totalanswers'] = 'akceptowanych wotmołwow w cyłej wersiji';
+$string['limitname_totalhints'] = 'pokiwow w cyłej wersiji';
 $string['media_cuenote'] = 'Eksistowace podtitule a prózdne městna so wobchowaja, hdyž medij měnjeće. Jich časy so njepřiměrja, tohodla pruwujće je po tym w editorje.';
 $string['media_current'] = 'Aktualny medij';
 $string['media_heading'] = 'Medije';
@@ -322,6 +392,8 @@ Adresa, kotraž so tu zapodawa, nahradźa nahratu dataju. Wostajće ju prózdnu,
 Widejo poskićowarja so we wobłuku samoho poskićowarja wothrawa, kotryž čas wothraća njezdźěla. Tajke zwučowanje pokazuje podtitule přeco pod medijom a ženje na kóncu podtitula njezastawa.
 
 **Hdźež daty dochadźeja.** Wobłuk YouTube abo Vimeo zwjazuje wobhladowak kóždeho wobdźělnika z tym předewzaćom, kotrež tak jeho IP-adresu a daty grata dóstawa. Standardnje so zwučowanje prjedy praša. Jeli waša institucija swójski medijowy serwer ma — Opencast, Panopto, Kaltura abo podobny — zasadźće město toho direktnu adresu dataje wottam: wona so jako zwučeny URL medija wobchadźa, wobchowa wubranu poziciju podtitulow a nastajenje přestawki, a žadyn třeći njeje zapřijaty.';
+$string['migratev1_acceptfindings'] = 'Sym rozdźěle ({$a}) kontrolował a akceptuju je jako wuwzaće.';
+$string['migratev1_activityheading'] = 'Aktiwita {$a}';
 $string['migratev1_approvalheading'] = 'Přenjesene, čaka na pruwowanje';
 $string['migratev1_approvebutton'] = 'Tute přenjesenje schwalić';
 $string['migratev1_approved'] = 'Widejodiktat {$a} bu jako schwaleny woznamjenjeny.';
@@ -331,25 +403,35 @@ $string['migratev1_colcues'] = 'Wotrězki';
 $string['migratev1_colgaps'] = 'Prózdne městna';
 $string['migratev1_colissues'] = 'Problemy';
 $string['migratev1_collearners'] = 'Wobdźělnicy';
-$string['migratev1_confirmdecommission'] = 'Tuta akcija zhaša NJEWOTWOLIWJENJE stare tabele wersije 1 a špaltu elang.options. Njeda so cofnyć. Dale?';
+$string['migratev1_confirmdecommission'] = 'Wotstronjenje starych tabelow wersije 1 a elang.options schwalić? Přichodny upgrade tutoho tykača je njewotwołajomnje wotstroni; hač do toho da so schwalenje wróćo wzać. Stare linki aktiwitow, kotrež hižo njeeksistuja, wotstronjene ze swojimi tabelemi: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Tuta akcija staji nadawk do zarjadowanki, kotryž za kóždu horjeka naličenu aktiwitu daty wersije 2 napisa. Tabele wersije 1 a elang.options wostanu njedótknjene. Dale?';
-$string['migratev1_decommissionblocked'] = 'Zhašenje je dale zablokowane; hlejće lisćinu deleka.';
-$string['migratev1_decommissionblockedintro'] = 'Zhašenje je zablokowane, doniž:';
-$string['migratev1_decommissionbutton'] = 'Stare daty wersije 1 zhašeć';
-$string['migratev1_decommissioned'] = 'Stare daty wersije 1 su zhašene.';
-$string['migratev1_decommissionheading'] = 'Wotstajenje datow wersije 1';
-$string['migratev1_decommissionready'] = 'Wšě aktiwity wersije 1 su přenjesene a schwalene. Stare tabele a elang.options dadźa so nětko zhašeć. Tuta akcija so njeda cofnyć.';
+$string['migratev1_decommissionapproved'] = 'Wotstronjenje starych datow wersije 1 je schwalene. Přichodny upgrade tutoho tykača jo přewjedźe.';
+$string['migratev1_decommissionblocked'] = 'Wotstronjenje starych datow wersije 1 je hišće zablokowane; hlejće lisćinu deleka.';
+$string['migratev1_decommissionblockedintro'] = 'Wotstronjenje starych datow wersije 1 je zablokowane, doniž:';
+$string['migratev1_decommissionbutton'] = 'Wotstronjenje starych datow wersije 1 schwalić';
+$string['migratev1_decommissioned'] = 'Stare daty wersije 1 buchu {$a} wotstronjene.';
+$string['migratev1_decommissionheading'] = 'Stare daty wersije 1 wotstronić';
+$string['migratev1_decommissionready'] = 'Wšě aktiwity wersije 1 su přenjesene a schwalene. Móžeće wotstronjenje starych tabelow wersije 1 a elang.options schwalić; přichodny upgrade tutoho tykača jo njewotwołajomnje přewjedźe.';
+$string['migratev1_decommissionrevokebutton'] = 'Schwalenje wróćo wzać';
+$string['migratev1_decommissionrevoked'] = 'Schwalenje za wotstronjenje starych datow wersije 1 je so wróćo wzało.';
+$string['migratev1_decommissionscheduled'] = 'Wotstronjenje schwalene {$a}. Přichodny upgrade tutoho tykača jo přewjedźe.';
+$string['migratev1_decommissionstale'] = 'Wotstronjenje schwalene {$a}, ale mnóstwo aktiwitow wersije 1 je so wot toho časa změniło. Schwalenje so njepřewjedźe; wzmiće jo wróćo a schwalće znowa.';
 $string['migratev1_heading'] = 'Aktiwity wersije 1 přenjesć';
+$string['migratev1_legacyleft'] = 'Stare struktury wersije 1 na tutym sydle: {$a}';
 $string['migratev1_migratebutton'] = 'Tute aktiwity přenjesć';
 $string['migratev1_noissues'] = 'Žane';
 $string['migratev1_nonepending'] = 'Žane aktiwity wersije 1 na přenjesenje nječakaja.';
 $string['migratev1_nonependingapproval'] = 'Žane přenjesene aktiwity na pruwowanje nječakaja.';
 $string['migratev1_notablespresent'] = 'Na tutej stronje njebuchu stare tabele wersije 1 namakane. Ničo za přenjesenje njeje.';
+$string['migratev1_notverified'] = 'Hišće njepřepruwowane.';
 $string['migratev1_parseerrorcount'] = 'Wotrězki, kotrež njedachu so předźěłać: {$a}';
 $string['migratev1_pendingheading'] = 'Hišće njepřenjesene';
 $string['migratev1_queued'] = 'Nadawk přenjesenja je w zarjadowance. Wuwjedźe so při přichodnym běhu crona abo hnydom přez admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'Přenjesenje je so wot posledneho přepruwowanja změniło. Přepruwujće je hišće raz, prjedy hač schwaliće.';
+$string['migratev1_verified'] = 'Přenjesenje aktiwity {$a} je so přepruwowało. Kontrolujće wuslědk deleka.';
 $string['migratev1_verifiedclean'] = 'Pruwowane: přenjesene daty ze žórłom wersije 1 bjez wotchilenjow wotpowěduja.';
 $string['migratev1_verifieddiscrepancies'] = 'Pruwowanje je wotchilenja napřećo žórłu wersije 1 namakało: {$a}';
+$string['migratev1_verifybutton'] = 'Přepruwować';
 $string['migratev1_verifyfailed'] = 'Tuta aktiwita njeda so pruwować: {$a}';
 $string['modulename'] = 'Widejodiktat';
 $string['modulename_help'] = 'Aktiwita Widejodiktat wobdźělnikam zmóžnja, prózdne městna w časowanych podtitulach wupjelnić, mjeztym zo widejo wobhladuja abo słuchaja.
@@ -462,6 +544,7 @@ $string['report_noattempts'] = 'Hišće žane pospyty.';
 $string['report_nogaps'] = 'Wersija, na kotrejž bu tutón pospyt wuwjedźeny, žane prózdne městna nima.';
 $string['report_nomatchingattempts'] = 'Žadyn pospyt tutym filtram njewotpowěduje.';
 $string['report_noresponse'] = 'Bjez wotmołwy';
+$string['report_noscope'] = 'W tutej aktiwiće njejsće čłon žaneje skupiny, kotrejež pospyty móžeće widźeć. Tohodla so žane pospyty njepokazuja.';
 $string['report_response'] = 'Wotmołwa';
 $string['report_result'] = 'Wuslědk';
 $string['report_result_empty'] = 'Prózdna';
@@ -482,17 +565,41 @@ $string['report_user'] = 'Wobdźělnik';
 $string['report_view'] = 'Pokazać';
 $string['reports'] = 'Rozprawy';
 $string['resetattempts'] = 'Wšě pospyty a wotmołwy wobdźělnikow zhašeć';
+$string['restore_learnerdataskipped'] = 'Datowe sadźby wuknjacych, kotrež njejsu so wobnowili: {$a->count}. {$a->reason}';
+$string['restore_reason_content'] = 'Wobsah zranja prawidła wobsaha (hranicy, časy, pozicije, wotličenja abo regularne wurazy).';
+$string['restore_reason_duplicatekey'] = 'Wobsah wobsahuje dwójny kluč wotrězka, dwójny kluč prózdneho městna abo dwójnu runinu pokiwa.';
+$string['restore_reason_extradraft'] = 'Aktiwita móže jenož jedyn naćisk měć.';
+$string['restore_reason_foreigngap'] = 'Wotmołwjene prózdne městno k wersiji pospyta njesłuša.';
+$string['restore_reason_inconsistentattempt'] = 'Ličaki pospyta jeho wersiji njewotpowěduja.';
+$string['restore_reason_media'] = 'Medij prawidła za medije njespjelnja.';
+$string['restore_reason_notpublishable'] = 'Wersija je jako publikowana markěrowana, ale njeda so publikować.';
+$string['restore_reason_regex'] = 'Wobsah wužiwa wotmołwy z regularnymi wurazami, kotrež w tutej aktiwiće wužiwać njesměće.';
+$string['restore_reason_structure'] = 'Daty su wopačne.';
+$string['restore_reason_unmappeduser'] = 'Wuknjaca wosoba njeje dźěl wobnowjenja.';
+$string['restore_reason_unmappedversion'] = 'Wersija zwučowanja pospyta njeje so wobnowiła.';
+$string['restore_scalemissing'] = 'Skala za pohódnoćenje „{$a}“ w zawěsćenju wobsahowana njeje. Aktiwita je so bjez pohódnoćenja wobnowiła; wubjerće w jeje nastajenjach typ pohódnoćenja.';
+$string['restore_unpublished'] = 'Aktiwita „{$a}“ je so bjez publikowaneje wersije wobnowiła. Wuknjacy ju widźa, hdyž so wersija publikuje.';
+$string['restore_versionrejected'] = 'Wersija {$a->version} njeje so wobnowiła. {$a->reason}';
 $string['solutionavailability'] = 'Transkript z rozrisanjemi za wobdźělnikow';
 $string['solutionavailability_aftersubmission'] = 'Po dokónčenju pospyta';
 $string['solutionavailability_always'] = 'Kóždy čas';
 $string['solutionavailability_help'] = 'Hdy smědźa wobdźělnicy dospołny transkript z rozrisanjom kóždeho prózdneho městna sćahnyć.
 
 * Ženje — jenož wučerjo móža jón sćahnyć.
-* Po dokónčenju pospyta — wobdźělnik móže jón sćahnyć, hdyž je w tutej aktiwiće pospyt dokónčił.
+* Po dokónčenju pospyta — wobdźělnik móže jón sćahnyć, hdyž je pospyt aktualneje wersije zwučowanja dokónčił; hlej tež „Rozrisanje wotewrěć po".
 * Kóždy čas — wobdźělnik móže jón tež do wotmołwjenja sćahnyć.
 
 Wučerski personal z prawom móže jón přeco sćahnyć, njedźiwajo na tute nastajenje.';
 $string['solutionavailability_never'] = 'Ženje';
+$string['solutionrelease'] = 'Rozrisanje wotewrěć po';
+$string['solutionrelease_final'] = 'Poslednim dowolenym pospyće';
+$string['solutionrelease_finished'] = 'Kóždym dokónčenym pospyće';
+$string['solutionrelease_help'] = 'Płaći, hdyž wobdźělnicy směja dospołny transkript po swojim pospyće dóstać.
+
+* Kóždym dokónčenym pospyće — hdyž je wobdźělnik pospyt aktualneje wersije dokónčił. Hodźi so za zwučowanje: rozrisanje čitać a znowa spytać je wotpohladane.
+* Poslednim dowolenym pospyće — hakle hdyž je wobdźělnik wšě dowolene pospyty wužił a žadyn wjace njeběži, tak zo njemóže žadyn dalši slědować. Hodźi so za pohódnoćenje; trjeba wobmjezowanu ličbu pospytow.
+
+Pospyt staršeje wersije zwučowanja ženje njewotewri rozrisanje nowšeje.';
 $string['subplugintype_elangscript'] = 'Předźěłar pisma';
 $string['subplugintype_elangscript_plural'] = 'Předźěłarjo pisma';
 $string['subtitleposition'] = 'Pokazanje podtitulow';
@@ -527,6 +634,7 @@ $string['verify_missingattempt'] = 'Wužiwar {$a}: wočakowany bě přenjeseny p
 $string['verify_missingcue'] = 'Wotrězk {$a}: přenjeseny wotrězk faluje.';
 $string['verify_missinggap'] = 'Prózdne městno {$a}: přenjesene prózdne městno faluje.';
 $string['verify_missinghint'] = 'Prózdne městno {$a}: wersija 1 je tu pomoc dowoliła, ale žadyn pokiw njebu přenjeseny.';
+$string['verify_nosource'] = 'Žórłowe linki wersije 1 tuteje aktiwity hižo njeeksistuja, tohodla njeje ničo k přirunanju było.';
 $string['verify_orphancue'] = 'Wotrězk {$a}: wotpowědny wotrězk z wersije 1 njebu namakany.';
 $string['verify_orphangap'] = 'Prózdne městno {$a}: wotpowědne prózdne městno z wersije 1 njebu namakana.';
 $string['verify_rangemismatch'] = 'Prózdne městno {$a}: wobłuk znamješkow ze žórłom wersije 1 njewotpowěduje.';

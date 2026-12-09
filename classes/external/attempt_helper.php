@@ -85,6 +85,12 @@ trait attempt_helper {
         $attempt = $DB->get_record('elang_attempt', ['id' => $attemptid], '*', MUST_EXIST);
         $context = self::require_attempt_ownership($attempt);
         require_capability('mod/elang:attempt', $context);
+        // Every read and write of an attempt goes through here: an attempt
+        // pinned to another activity's version is refused before any of that
+        // version's content is loaded.
+        if (!\mod_elang\local\domain\version_manager::attempt_version_is_own($attempt)) {
+            throw new \moodle_exception('error_noaccesstoattempt', 'mod_elang');
+        }
 
         return [$attempt, $context];
     }

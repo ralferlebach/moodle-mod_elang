@@ -51,6 +51,30 @@ $string['allowtranscriptdownload_help'] = 'Quando è attivo, gli studenti posson
 
 È disattivato per impostazione predefinita. Il personale docente autorizzato può scaricare la trascrizione sempre, qualunque sia questa impostazione.';
 $string['allowtranscriptdownload_label'] = 'Gli studenti possono scaricare la scheda di lavoro';
+$string['attemptlimit'] = 'Tentativi consentiti';
+$string['attemptlimit_help'] = 'Quanti tentativi può iniziare ogni studente. Conta ogni tentativo iniziato, anche uno abbandonato. La valutazione è il miglior tentativo completato.
+
+Illimitati è adatto all\'esercitazione. In un\'attività valutata limita i tentativi e valuta di rendere disponibile la soluzione solo dopo l\'ultimo.';
+$string['attemptlimit_unlimited'] = 'Illimitati';
+$string['cli_decommission_aborted'] = 'Interrotto, non è stato registrato nulla.';
+$string['cli_decommission_blocked'] = 'La rimozione dei dati legacy della versione 1 è bloccata:';
+$string['cli_decommission_checkonly'] = 'Solo controllo, non è stato registrato nulla.';
+$string['cli_decommission_confirm'] = 'Approvare la rimozione? Il prossimo aggiornamento di questo plugin rimuoverà allora i dati legacy della versione 1 in modo irreversibile. Digita "yes" per continuare:';
+$string['cli_decommission_help'] = 'Rimuovi i dati legacy della versione 1 di mod_elang.
+
+Questo script registra soltanto la decisione. Le tabelle elang_cues, elang_users,
+elang_help, elang_check e la colonna elang.options sono rimosse dal prossimo
+aggiornamento di questo plugin, e solo se allora nulla lo blocca.
+
+Options:
+  --check    Mostra cosa resta e cosa blocca la rimozione; non registra nulla.
+  --approve  Registra l\'approvazione se nulla la blocca.
+  --yes      Non chiedere conferma (con --approve).
+  --revoke   Ritira un\'approvazione registrata.
+  -h, --help Questo aiuto.';
+$string['cli_decommission_left'] = 'Strutture legacy della versione 1 su questo sito: {$a}';
+$string['cli_decommission_noapproval'] = 'Non era registrata alcuna approvazione.';
+$string['cli_decommission_orphans'] = 'Righe legacy di attività che non esistono più (rimosse con le loro tabelle): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Completare un tentativo';
 $string['completionfinishattempt'] = 'Il partecipante deve completare un tentativo';
 $string['cuepausemode'] = 'Pause alla fine dei sottotitoli';
@@ -64,6 +88,9 @@ $string['cuepausemode_help'] = 'Se il media si ferma alla fine di un sottotitolo
 Nessuna delle prime due si ferma su un sottotitolo i cui spazi sono tutti compilati: quello è lavoro finito, e fermarsi lì chiederebbe una pressione di tasto senza effetto. Significa anche che un secondo passaggio nell\'esercizio si ferma solo dove manca ancora qualcosa.';
 $string['cuepausemode_nostop'] = 'Non fermarsi mai';
 $string['cuepausemode_stop'] = 'Fermarsi a ogni sottotitolo senza risposta';
+$string['decommission_blocker_pending'] = '{$a->count} attività della versione 1 non ancora migrata/e (id: {$a->examples})';
+$string['decommission_blocker_queued'] = 'Un\'attività pianificata di migrazione della versione 1 è in coda o in esecuzione.';
+$string['decommission_blocker_unapproved'] = '{$a->count} attività migrata/e non ancora approvata/e (id: {$a->examples})';
 $string['editcontent'] = 'Modifica il contenuto';
 $string['editor_addcue'] = 'Aggiungi segmento';
 $string['editor_addgap'] = 'Crea uno spazio dalla selezione';
@@ -78,6 +105,7 @@ $string['editor_autosaved'] = 'Tutte le modifiche sono state salvate.';
 $string['editor_autosaveerror'] = 'Salvataggio automatico non riuscito — usa Salva per riprovare.';
 $string['editor_captureend'] = 'Imposta la fine dalla riproduzione';
 $string['editor_capturestart'] = 'Imposta l\'inizio dalla riproduzione';
+$string['editor_createdraft'] = 'Crea una nuova bozza';
 $string['editor_cueactions'] = 'Azioni sul segmento';
 $string['editor_cuecount'] = 'Segmenti: {$a}';
 $string['editor_cuenotsaved'] = 'Non salvato';
@@ -153,6 +181,7 @@ $string['editor_mediaurl'] = 'URL diretto del media';
 $string['editor_nocues'] = 'Ancora nessun segmento. Aggiungine uno o importa i sottotitoli.';
 $string['editor_nocueselected'] = 'Seleziona un segmento dall\'elenco per modificarlo.';
 $string['editor_nocuesmatch'] = 'Nessun segmento corrisponde a questa ricerca.';
+$string['editor_nodraftnotice'] = 'Non c\'è nessuna bozza da modificare. Una nuova bozza parte come copia della versione pubblicata; chi apprende continua a vedere la versione pubblicata finché la bozza non viene pubblicata.';
 $string['editor_nogaps'] = 'Nessuno spazio';
 $string['editor_nomedia'] = 'nessuno';
 $string['editor_nomedianotice'] = 'Aggiungi prima il file video o audio nella scheda Media. I sottotitoli sono sincronizzati sul media, quindi l\'editor ne ha bisogno prima che tu possa lavorare su segmenti e spazi.';
@@ -215,43 +244,73 @@ $string['elang:manage'] = 'Creare e modificare il contenuto degli esercizi';
 $string['elang:useregex'] = 'Usare espressioni regolari nelle risposte accettate';
 $string['elang:view'] = 'Visualizzare un dettato video';
 $string['elang:viewreports'] = 'Visualizzare i report degli studenti';
+$string['error_attemptlimitreached'] = 'Hai usato tutti i {$a} tentativi consentiti per questa attività.';
 $string['error_attemptnotinprogress'] = 'Questo tentativo non è più in corso.';
+$string['error_contentlimit'] = 'Il contenuto supera un limite ({$a->what}: al massimo {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'Non è stato possibile ottenere un blocco per questa operazione. Riprova.';
 $string['error_draftrevisionmismatch'] = 'Questa bozza è cambiata da quando l\'hai caricata. Ricaricala e riprova.';
 $string['error_duplicatecuekey'] = 'Due segmenti condividono la chiave «{$a}»; ogni segmento ha bisogno di una chiave univoca.';
 $string['error_duplicategapkey'] = 'Due spazi dello stesso segmento condividono la chiave «{$a}»; ogni spazio ha bisogno di una chiave univoca.';
 $string['error_duplicatehintlevel'] = 'Uno spazio ha due suggerimenti al livello {$a}; ogni livello deve essere univoco.';
+$string['error_foreigndraftarea'] = 'L\'area di caricamento non è sua. Carichi di nuovo il file.';
 $string['error_gapnotinattemptversion'] = 'Questo spazio non appartiene alla versione dell\'esercizio di questo tentativo.';
 $string['error_importnocues'] = 'Non è stato possibile leggere alcun sottotitolo da questo contenuto. Un file WebVTT o SubRip ha una riga di tempo come 00:00:01.000 --> 00:00:04.000 sopra ogni sottotitolo.';
 $string['error_importnotutf8'] = 'Questo file non è UTF-8 valido. Probabilmente è stato salvato con una codifica più vecchia — aprilo in un editor di testo e salvalo di nuovo come UTF-8.';
 $string['error_importtoolarge'] = 'Questo file occupa {$a->size}; l\'importazione accetta al massimo {$a->max}. Un file di sottotitoli per la registrazione di una lezione è molto più piccolo, quindi è improbabile che lo sia.';
 $string['error_importtoomanycues'] = 'Questo file contiene {$a->count} sottotitoli; l\'importazione ne accetta al massimo {$a->max}.';
+$string['error_invalidattemptlimit'] = 'Scegli uno dei numeri di tentativi proposti.';
 $string['error_invalidcuepausemode'] = 'Scegli una delle opzioni proposte per le pause alla fine dei sottotitoli.';
+$string['error_invalidcuetime'] = 'I tempi dei segmenti devono essere millisecondi interi tra 0 e 24 ore.';
 $string['error_invalidgradingalgorithm'] = 'L\'algoritmo di valutazione «{$a}» non è né exact né wordrecognized.';
+$string['error_invalidhintlevel'] = 'I livelli dei suggerimenti devono essere numeri interi da 1 a {$a}.';
 $string['error_invalidhinttype'] = 'Il tipo di suggerimento «{$a}» non è uno di quelli consentiti.';
 $string['error_invalidisregex'] = 'Il marcatore di espressione regolare di una variante deve essere 0 o 1.';
+$string['error_invalidlinkurl'] = 'Il link di uno spazio deve essere un indirizzo completo che inizia con http:// o https://.';
+$string['error_invalidmaxlength'] = 'La lunghezza massima della risposta di uno spazio deve essere compresa tra 0 e {$a} caratteri.';
+$string['error_invalidmediaduration'] = 'La durata del media deve essere compresa tra 0 e 86400 secondi.';
+$string['error_invalidmediafile'] = 'Il file caricato non è un file audio o video che questa attività può riprodurre.';
 $string['error_invalidmediakind'] = 'Il tipo di media scelto non è file, url né provider.';
+$string['error_invalidmediamime'] = 'Il tipo di media deve essere un tipo audio o video, ad esempio video/mp4.';
 $string['error_invalidpenalty'] = 'La penalità di un suggerimento deve essere compresa tra 0 e 1.';
+$string['error_invalidposterfile'] = 'Il poster deve essere un\'immagine JPEG, PNG, GIF o WebP.';
 $string['error_invalidproviderref'] = '«{$a}» non è un identificativo o un link video riconosciuto per questo fornitore.';
 $string['error_invalidregexpattern'] = '«{$a}» non è un\'espressione regolare valida.';
 $string['error_invalidsolutionavailability'] = 'Scegli una delle opzioni proposte per stabilire quando gli studenti possono vedere la trascrizione con le soluzioni.';
+$string['error_invalidsolutionrelease'] = 'Scegli una delle opzioni di disponibilità proposte.';
 $string['error_invalidsourceurl'] = 'Inserisci un indirizzo completo che inizi con http:// o https://, oppure un link YouTube o Vimeo.';
 $string['error_invalidsubtitleposition'] = 'Scegli una delle opzioni proposte per la posizione dei sottotitoli.';
+$string['error_invalidtext'] = 'Il contenuto contiene una chiave vuota o un testo non valido in UTF-8.';
 $string['error_invalidv1cuejson'] = 'Non è stato possibile analizzare questo segmento della versione 1.';
+$string['error_mediacombination'] = 'Il media salvato mescola impostazioni di tipi di media diversi.';
+$string['error_mediafiletoolarge'] = 'Il file supera la dimensione consentita di {$a}.';
 $string['error_negativegapoffset'] = 'La posizione e la lunghezza di uno spazio non possono essere negative.';
 $string['error_noaccesstoattempt'] = 'Non hai accesso a questo tentativo.';
 $string['error_nomorehints'] = 'Non ci sono altri suggerimenti per questo spazio.';
 $string['error_nopublishedversion'] = 'Questo esercizio non ha ancora contenuti pubblicati.';
+$string['error_postrequired'] = 'Questa azione può essere eseguita solo con il relativo pulsante nella pagina.';
+$string['error_regextoocostly'] = 'Il controllo dell\'espressione regolare \'{$a}\' potrebbe richiedere troppo tempo. Semplificala, ad esempio evitando ripetizioni annidate come (a+)+.';
 $string['error_responsetoolong'] = 'La tua risposta è troppo lunga. Il massimo per questo spazio è di {$a} caratteri.';
 $string['error_solutionnotavailable'] = 'La trascrizione con le soluzioni non è disponibile per te in questa attività.';
+$string['error_solutionreleasenolimit'] = 'La soluzione può attendere l\'ultimo tentativo solo se il numero di tentativi è limitato.';
 $string['error_staleattemptstate'] = 'La tua visualizzazione di questo tentativo non è aggiornata. Ricarica lo stato attuale e riprova.';
+$string['error_toomanymediafiles'] = 'Una versione può contenere un solo file media e una sola immagine poster.';
 $string['error_transcriptnotavailable'] = 'In questa attività non è disponibile alcuna trascrizione da scaricare.';
 $string['error_unknowngaprule'] = 'Tipo di regola per gli spazi sconosciuto «{$a}».';
 $string['error_unknownmediaprovider'] = '«{$a}» non è uno dei fornitori di media supportati.';
+$string['error_v1alreadyapproved'] = 'La migrazione dell\'attività {$a} è già stata approvata.';
+$string['error_v1decommissionblocked'] = 'La rimozione dei dati legacy della versione 1 è bloccata: {$a}';
+$string['error_v1findingsnotaccepted'] = 'La verifica ha trovato {$a} differenza/e. Approva solo dopo averle accettate esplicitamente come eccezione.';
+$string['error_v1lifecyclebusy'] = 'Un altro passaggio della migrazione della versione 1 è in esecuzione in questo momento. Riprova tra poco.';
+$string['error_v1nolegacydata'] = 'Su questo sito non sono più presenti dati legacy della versione 1.';
+$string['error_v1notmigrated'] = 'L\'attività {$a} non è un\'attività migrata dalla versione 1.';
+$string['error_v1stalereview'] = 'La migrazione dell\'attività {$a} è cambiata da quando è stata verificata, oppure non è mai stata verificata. Verificala di nuovo ed esamina il nuovo risultato prima di approvarla.';
 $string['error_versionnotadraft'] = 'Si può modificare solo una versione in stato di bozza.';
 $string['error_versionnotfound'] = 'Questa versione dell\'esercizio non esiste più.';
 $string['error_versionnotpublishable'] = 'Questa versione non può essere pubblicata: {$a}';
-$string['export_audienceaftersubmission'] = 'Gli studenti possono scaricarla dopo aver completato un tentativo';
+$string['event_v1decommissionapproved'] = 'Rimozione dei dati legacy della versione 1 approvata';
+$string['event_v1migrationapproved'] = 'Migrazione della versione 1 approvata';
+$string['export_audienceafterlastattempt'] = 'Gli studenti possono scaricarla dopo aver usato tutti i loro tentativi';
+$string['export_audienceaftersubmission'] = 'Gli studenti possono scaricarla dopo aver completato un tentativo sulla versione attuale';
 $string['export_audiencealways'] = 'Gli studenti possono scaricarla in qualsiasi momento';
 $string['export_audiencestaff'] = 'Solo personale docente autorizzato — non disponibile per gli studenti';
 $string['export_docx'] = 'Scarica come Word (DOCX)';
@@ -272,6 +331,7 @@ $string['exporttranscript'] = 'Esporta la trascrizione';
 $string['filearea_media'] = 'Media';
 $string['filearea_poster'] = 'Immagine di copertina';
 $string['gradingheading'] = 'Valutazione delle risposte';
+$string['gradingriskwarning'] = 'Se gli studenti possono ottenere la soluzione mentre restano altri tentativi, possono migliorare la valutazione con la soluzione a portata di mano, perché la valutazione è il miglior tentativo completato. In un\'attività valutata limita i tentativi e rendi disponibile la soluzione solo dopo l\'ultimo tentativo consentito; per l\'esercitazione è voluto.';
 $string['import_badtiming'] = 'Non è stato possibile leggere la riga di tempo: {$a}';
 $string['import_emptytranscript'] = 'Un segmento senza testo è stato saltato.';
 $string['import_warnlinetoolong'] = 'Il blocco {$a->block} è stato saltato: contiene una riga di più di {$a->max} caratteri, che non è una riga di sottotitolo.';
@@ -281,6 +341,16 @@ $string['jarothresholdrange'] = 'La soglia deve essere compresa tra 0 e 1.';
 $string['language'] = 'Lingua del contenuto';
 $string['language_help'] = 'Scegli la lingua del contenuto dell\'esercizio. Determina come vengono confrontate le risposte, comprese maiuscole e minuscole e la traslitterazione. Scegli «Generica (non specificata)» se non deve essere applicato alcun trattamento specifico per lingua. Le nuove versioni del contenuto partono da questa impostazione.';
 $string['language_none'] = 'Generica (non specificata)';
+$string['limitname_answers'] = 'risposte accettate per spazio';
+$string['limitname_characters'] = 'caratteri';
+$string['limitname_contentchars'] = 'caratteri di testo nell\'intera versione';
+$string['limitname_cues'] = 'segmenti';
+$string['limitname_gaps'] = 'spazi';
+$string['limitname_gapspercue'] = 'spazi per segmento';
+$string['limitname_hints'] = 'suggerimenti per spazio';
+$string['limitname_regexanswers'] = 'risposte con espressione regolare nell\'intera versione';
+$string['limitname_totalanswers'] = 'risposte accettate nell\'intera versione';
+$string['limitname_totalhints'] = 'suggerimenti nell\'intera versione';
 $string['media_cuenote'] = 'I sottotitoli e gli spazi esistenti vengono mantenuti quando cambi media. I loro tempi non vengono adattati, quindi controllali poi nell\'editor.';
 $string['media_current'] = 'Media attuale';
 $string['media_heading'] = 'Media';
@@ -296,6 +366,8 @@ Un indirizzo inserito qui sostituisce il file caricato. Lascialo vuoto per usare
 Un video di un fornitore viene riprodotto nel frame del fornitore stesso, che non comunica il tempo di riproduzione. Un esercizio di questo tipo mostra sempre i sottotitoli sotto il media e non si ferma mai alla fine dei sottotitoli.
 
 **Dove vanno i dati.** Un frame YouTube o Vimeo collega il browser di ogni studente a quell\'azienda, che riceve così il suo indirizzo IP e i dati del dispositivo. Per impostazione predefinita l\'esercizio lo chiede prima di farlo. Se la tua istituzione dispone di un proprio server multimediale — Opencast, Panopto, Kaltura o simili — incolla invece l\'indirizzo diretto del file da lì: viene trattato come un normale URL di media, mantiene la posizione dei sottotitoli e l\'impostazione delle pause che hai scelto, e non è coinvolto alcun terzo.';
+$string['migratev1_acceptfindings'] = 'Ho esaminato le {$a} differenza/e e le accetto come eccezione.';
+$string['migratev1_activityheading'] = 'Attività {$a}';
 $string['migratev1_approvalheading'] = 'Migrate, in attesa di verifica';
 $string['migratev1_approvebutton'] = 'Approva questa migrazione';
 $string['migratev1_approved'] = 'Il dettato video {$a} è stato contrassegnato come approvato.';
@@ -305,25 +377,35 @@ $string['migratev1_colcues'] = 'Segmenti';
 $string['migratev1_colgaps'] = 'Spazi';
 $string['migratev1_colissues'] = 'Problemi';
 $string['migratev1_collearners'] = 'Studenti';
-$string['migratev1_confirmdecommission'] = 'Questa operazione elimina IN MODO IRREVERSIBILE le tabelle legacy della versione 1 e elang.options. Non si può annullare. Continuare?';
+$string['migratev1_confirmdecommission'] = 'Approvare la rimozione delle tabelle legacy della versione 1 e di elang.options? Il prossimo aggiornamento di questo plugin le rimuoverà in modo irreversibile; fino ad allora l\'approvazione può essere ritirata. Righe legacy di attività che non esistono più, rimosse con le loro tabelle: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Questa operazione mette in coda un compito in background che scrive i dati della versione 2 per ogni attività elencata sopra. Le tabelle della versione 1 e elang.options restano intatte. Continuare?';
-$string['migratev1_decommissionblocked'] = 'L\'eliminazione è ancora bloccata; vedi l\'elenco qui sotto.';
-$string['migratev1_decommissionblockedintro'] = 'L\'eliminazione è bloccata finché:';
-$string['migratev1_decommissionbutton'] = 'Elimina i dati legacy della versione 1';
-$string['migratev1_decommissioned'] = 'I dati legacy della versione 1 sono stati eliminati.';
-$string['migratev1_decommissionheading'] = 'Dismissione dei dati della versione 1';
-$string['migratev1_decommissionready'] = 'Tutte le attività della versione 1 sono state migrate e approvate. Le tabelle legacy e elang.options possono ora essere eliminate. L\'operazione è irreversibile.';
+$string['migratev1_decommissionapproved'] = 'La rimozione dei dati legacy della versione 1 è stata approvata. Sarà eseguita dal prossimo aggiornamento di questo plugin.';
+$string['migratev1_decommissionblocked'] = 'La rimozione dei dati legacy della versione 1 è ancora bloccata; vedi l\'elenco qui sotto.';
+$string['migratev1_decommissionblockedintro'] = 'La rimozione dei dati legacy della versione 1 è bloccata finché:';
+$string['migratev1_decommissionbutton'] = 'Approva la rimozione dei dati legacy della versione 1';
+$string['migratev1_decommissioned'] = 'I dati legacy della versione 1 sono stati rimossi il {$a}.';
+$string['migratev1_decommissionheading'] = 'Rimuovi i dati legacy della versione 1';
+$string['migratev1_decommissionready'] = 'Tutte le attività della versione 1 sono state migrate e approvate. Puoi approvare la rimozione delle tabelle legacy della versione 1 e di elang.options; il prossimo aggiornamento di questo plugin la eseguirà in modo irreversibile.';
+$string['migratev1_decommissionrevokebutton'] = 'Ritira l\'approvazione';
+$string['migratev1_decommissionrevoked'] = 'L\'approvazione per rimuovere i dati legacy della versione 1 è stata ritirata.';
+$string['migratev1_decommissionscheduled'] = 'Rimozione approvata il {$a}. Sarà eseguita dal prossimo aggiornamento di questo plugin.';
+$string['migratev1_decommissionstale'] = 'Rimozione approvata il {$a}, ma l\'insieme delle attività della versione 1 è cambiato da allora. L\'approvazione non sarà eseguita; ritirala e approva di nuovo.';
 $string['migratev1_heading'] = 'Migra le attività della versione 1';
+$string['migratev1_legacyleft'] = 'Strutture legacy della versione 1 su questo sito: {$a}';
 $string['migratev1_migratebutton'] = 'Migra queste attività';
 $string['migratev1_noissues'] = 'Nessuno';
 $string['migratev1_nonepending'] = 'Non ci sono attività della versione 1 in attesa di migrazione.';
 $string['migratev1_nonependingapproval'] = 'Non ci sono attività migrate in attesa di verifica.';
 $string['migratev1_notablespresent'] = 'In questo sito non sono state trovate tabelle legacy della versione 1. Non c\'è nulla da migrare.';
+$string['migratev1_notverified'] = 'Non ancora verificata.';
 $string['migratev1_parseerrorcount'] = 'Segmenti che non è stato possibile analizzare: {$a}';
 $string['migratev1_pendingheading'] = 'Non ancora migrate';
 $string['migratev1_queued'] = 'Il compito di migrazione è stato messo in coda. Verrà eseguito al prossimo passaggio del cron, oppure subito tramite admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'La migrazione è cambiata dall\'ultima verifica. Verificala di nuovo prima di approvarla.';
+$string['migratev1_verified'] = 'La migrazione dell\'attività {$a} è stata verificata. Esamina il risultato qui sotto.';
 $string['migratev1_verifiedclean'] = 'Verificato: i dati migrati corrispondono all\'origine della versione 1 senza scostamenti.';
 $string['migratev1_verifieddiscrepancies'] = 'La verifica ha rilevato scostamenti rispetto all\'origine della versione 1: {$a}';
+$string['migratev1_verifybutton'] = 'Verifica';
 $string['migratev1_verifyfailed'] = 'Non è stato possibile verificare questa attività: {$a}';
 $string['modulename'] = 'Dettato video';
 $string['modulename_help'] = 'L\'attività dettato video permette agli studenti di compilare spazi in sottotitoli sincronizzati mentre guardano o ascoltano un video.
@@ -436,6 +518,7 @@ $string['report_noattempts'] = 'Ancora nessun tentativo.';
 $string['report_nogaps'] = 'La versione su cui è stato svolto questo tentativo non ha spazi.';
 $string['report_nomatchingattempts'] = 'Nessun tentativo corrisponde a questi filtri.';
 $string['report_noresponse'] = 'Senza risposta';
+$string['report_noscope'] = 'Non sei membro di alcun gruppo di cui puoi vedere i tentativi in questa attività, quindi non viene mostrato alcun tentativo.';
 $string['report_response'] = 'Risposta';
 $string['report_result'] = 'Risultato';
 $string['report_result_empty'] = 'Vuota';
@@ -456,17 +539,41 @@ $string['report_user'] = 'Partecipante';
 $string['report_view'] = 'Visualizza';
 $string['reports'] = 'Report';
 $string['resetattempts'] = 'Elimina tutti i tentativi e le risposte degli studenti';
+$string['restore_learnerdataskipped'] = 'Record di chi apprende non ripristinati: {$a->count}. {$a->reason}';
+$string['restore_reason_content'] = 'Il contenuto viola le regole sui contenuti (limiti, tempi, posizioni, penalità o espressioni regolari).';
+$string['restore_reason_duplicatekey'] = 'Il contenuto contiene una chiave di segmento, una chiave di spazio o un livello di suggerimento duplicati.';
+$string['restore_reason_extradraft'] = 'Un\'attività può avere una sola bozza.';
+$string['restore_reason_foreigngap'] = 'Lo spazio a cui si è risposto non appartiene alla versione del tentativo.';
+$string['restore_reason_inconsistentattempt'] = 'I contatori del tentativo non corrispondono alla sua versione.';
+$string['restore_reason_media'] = 'Il media non rispetta le regole sui media.';
+$string['restore_reason_notpublishable'] = 'La versione è contrassegnata come pubblicata ma non può essere pubblicata.';
+$string['restore_reason_regex'] = 'Il contenuto usa risposte con espressioni regolari, che non hai il permesso di usare in questa attività.';
+$string['restore_reason_structure'] = 'I dati non sono validi.';
+$string['restore_reason_unmappeduser'] = 'La persona che apprende non è inclusa nel ripristino.';
+$string['restore_reason_unmappedversion'] = 'La versione dell\'esercizio del tentativo non è stata ripristinata.';
+$string['restore_scalemissing'] = 'La scala usata per valutare «{$a}» non è inclusa nel backup. L\'attività è stata ripristinata senza valutazione; scegli un tipo di valutazione nelle sue impostazioni.';
+$string['restore_unpublished'] = 'L\'attività «{$a}» è stata ripristinata senza una versione pubblicata. Chi apprende la vedrà non appena una versione sarà pubblicata.';
+$string['restore_versionrejected'] = 'La versione {$a->version} non è stata ripristinata. {$a->reason}';
 $string['solutionavailability'] = 'Trascrizione con le soluzioni per gli studenti';
 $string['solutionavailability_aftersubmission'] = 'Dopo il completamento del tentativo';
 $string['solutionavailability_always'] = 'In qualsiasi momento';
 $string['solutionavailability_help'] = 'Quando gli studenti possono scaricare la trascrizione completa con la soluzione di ogni spazio visibile.
 
 * Mai — solo i docenti possono scaricarla.
-* Dopo il completamento del tentativo — uno studente può scaricarla una volta completato un tentativo in questa attività.
+* Dopo il completamento del tentativo — uno studente può scaricarla una volta completato un tentativo sulla versione attuale dell\'esercizio; vedi anche «Rendi disponibile la soluzione dopo».
 * In qualsiasi momento — uno studente può scaricarla anche prima di rispondere.
 
 Il personale docente autorizzato può scaricarla sempre, qualunque sia questa impostazione.';
 $string['solutionavailability_never'] = 'Mai';
+$string['solutionrelease'] = 'Rendi disponibile la soluzione dopo';
+$string['solutionrelease_final'] = 'L\'ultimo tentativo consentito';
+$string['solutionrelease_finished'] = 'Qualsiasi tentativo completato';
+$string['solutionrelease_help'] = 'Si applica quando gli studenti possono ottenere la trascrizione completa dopo il loro tentativo.
+
+* Qualsiasi tentativo completato — non appena uno studente ha completato un tentativo sulla versione attuale. Adatto all\'esercitazione: leggere la soluzione e riprovare è voluto.
+* L\'ultimo tentativo consentito — solo quando uno studente ha usato tutti i tentativi consentiti e non ne ha uno in corso, così che non ne possa seguire un altro. Adatto alla valutazione; richiede un numero limitato di tentativi.
+
+Un tentativo su una versione precedente dell\'esercizio non rende mai disponibile la soluzione di una più recente.';
 $string['subplugintype_elangscript'] = 'Gestore di scrittura';
 $string['subplugintype_elangscript_plural'] = 'Gestori di scrittura';
 $string['subtitleposition'] = 'Visualizzazione dei sottotitoli';
@@ -501,6 +608,7 @@ $string['verify_missingattempt'] = 'Utente {$a}: era atteso un tentativo migrato
 $string['verify_missingcue'] = 'Segmento {$a}: il segmento migrato manca.';
 $string['verify_missinggap'] = 'Spazio {$a}: lo spazio migrato manca.';
 $string['verify_missinghint'] = 'Spazio {$a}: la versione 1 consentiva l\'aiuto qui, ma non è stato migrato alcun suggerimento.';
+$string['verify_nosource'] = 'Le righe di origine della versione 1 di questa attività non esistono più, quindi non è stato possibile confrontare nulla.';
 $string['verify_orphancue'] = 'Segmento {$a}: non è stato trovato alcun segmento corrispondente della versione 1.';
 $string['verify_orphangap'] = 'Spazio {$a}: non è stato trovato alcuno spazio corrispondente della versione 1.';
 $string['verify_rangemismatch'] = 'Spazio {$a}: l\'intervallo di caratteri non corrisponde all\'origine della versione 1.';

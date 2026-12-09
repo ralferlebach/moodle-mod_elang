@@ -31,6 +31,30 @@ $string['allowtranscriptdownload_help'] = 'Wenn aktiviert, können Lernende das 
 
 Standardmäßig ist das ausgeschaltet. Lehrende können das Transkript unabhängig von dieser Einstellung immer herunterladen.';
 $string['allowtranscriptdownload_label'] = 'Lernende dürfen das Arbeitsblatt herunterladen';
+$string['attemptlimit'] = 'Erlaubte Versuche';
+$string['attemptlimit_help'] = 'Wie viele Versuche Lernende jeweils beginnen dürfen. Jeder begonnene Versuch zählt, auch ein abgebrochener. Bewertet wird der beste abgeschlossene Versuch.
+
+Unbegrenzt passt zum Üben. Für eine bewertete Aktivität begrenzen Sie die Versuche und geben die Musterlösung möglichst erst nach dem letzten frei.';
+$string['attemptlimit_unlimited'] = 'Unbegrenzt';
+$string['cli_decommission_aborted'] = 'Abgebrochen, nichts aufgezeichnet.';
+$string['cli_decommission_blocked'] = 'Das Entfernen der Altdaten aus Version 1 ist blockiert:';
+$string['cli_decommission_checkonly'] = 'Nur geprüft, nichts aufgezeichnet.';
+$string['cli_decommission_confirm'] = 'Entfernen freigeben? Das nächste Upgrade dieses Plugins entfernt die Altdaten aus Version 1 dann unwiderruflich. Zum Fortfahren „yes" eingeben:';
+$string['cli_decommission_help'] = 'Altdaten aus Version 1 von mod_elang entfernen.
+
+Dieses Skript zeichnet nur die Entscheidung auf. Die Tabellen elang_cues,
+elang_users, elang_help, elang_check und die Spalte elang.options entfernt das
+nächste Upgrade dieses Plugins, und nur, wenn dann nichts blockiert.
+
+Options:
+  --check    Zeigen, was übrig ist und was das Entfernen blockiert; nichts aufzeichnen.
+  --approve  Die Freigabe aufzeichnen, wenn nichts blockiert.
+  --yes      Nicht nachfragen (mit --approve).
+  --revoke   Eine aufgezeichnete Freigabe zurückziehen.
+  -h, --help Diese Hilfe.';
+$string['cli_decommission_left'] = 'Altstrukturen aus Version 1 auf dieser Website: {$a}';
+$string['cli_decommission_noapproval'] = 'Es war keine Freigabe aufgezeichnet.';
+$string['cli_decommission_orphans'] = 'Altzeilen von nicht mehr vorhandenen Aktivitäten (werden mit ihren Tabellen entfernt): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Einen Versuch abschließen';
 $string['completionfinishattempt'] = 'Teilnehmer/in muss einen Versuch abschließen';
 $string['cuepausemode'] = 'Pausen am Untertitelende';
@@ -44,6 +68,9 @@ $string['cuepausemode_help'] = 'Ob das Medium am Ende eines Untertitels anhält.
 Keine der ersten beiden Einstellungen hält an einem Untertitel an, dessen Lücken alle ausgefüllt sind: das ist erledigte Arbeit, und dort anzuhalten verlangte einen Tastendruck für nichts. Der zweite Durchgang durch eine Übung hält damit nur noch dort, wo etwas fehlt.';
 $string['cuepausemode_nostop'] = 'Nicht anhalten';
 $string['cuepausemode_stop'] = 'An jedem offenen Untertitel anhalten';
+$string['decommission_blocker_pending'] = '{$a->count} Version-1-Aktivität(en) noch nicht migriert (IDs: {$a->examples})';
+$string['decommission_blocker_queued'] = 'Eine Migrationsaufgabe für Version 1 ist eingereiht oder läuft.';
+$string['decommission_blocker_unapproved'] = '{$a->count} migrierte Aktivität(en) noch nicht freigegeben (IDs: {$a->examples})';
 $string['editcontent'] = 'Inhalt bearbeiten';
 $string['editor_addcue'] = 'Untertitel hinzufügen';
 $string['editor_addgap'] = 'Lücke aus Auswahl markieren';
@@ -58,6 +85,7 @@ $string['editor_autosaved'] = 'Alle Änderungen gespeichert.';
 $string['editor_autosaveerror'] = 'Automatisches Speichern fehlgeschlagen – zum erneuten Versuch „Speichern“ nutzen.';
 $string['editor_captureend'] = 'Ende aus Wiedergabe';
 $string['editor_capturestart'] = 'Start aus Wiedergabe';
+$string['editor_createdraft'] = 'Neuen Entwurf anlegen';
 $string['editor_cueactions'] = 'Aktionen für den Untertitel';
 $string['editor_cuecount'] = 'Untertitel: {$a}';
 $string['editor_cuenotsaved'] = 'Nicht gespeichert';
@@ -133,6 +161,7 @@ $string['editor_mediaurl'] = 'Direkte Medien-URL';
 $string['editor_nocues'] = 'Noch keine Untertitel. Fügen Sie einen hinzu oder importieren Sie Untertitel.';
 $string['editor_nocueselected'] = 'Wählen Sie einen Untertitel aus der Liste, um ihn zu bearbeiten.';
 $string['editor_nocuesmatch'] = 'Kein Untertitel passt zu dieser Suche.';
+$string['editor_nodraftnotice'] = 'Es gibt keinen Entwurf zum Bearbeiten. Ein neuer Entwurf beginnt als Kopie der veröffentlichten Version; Lernende sehen weiterhin die veröffentlichte Version, bis der Entwurf veröffentlicht wird.';
 $string['editor_nogaps'] = 'Keine Lücken';
 $string['editor_nomedia'] = 'keins';
 $string['editor_nomedianotice'] = 'Legen Sie zuerst im Reiter „Medien“ die Video- oder Audiodatei an. Die Untertitel werden zeitlich auf das Medium abgestimmt, der Editor braucht es also, bevor Sie an Untertiteln und Lücken arbeiten können.';
@@ -195,43 +224,73 @@ $string['elang:manage'] = 'Übungsinhalte erstellen und bearbeiten';
 $string['elang:useregex'] = 'Reguläre Ausdrücke in akzeptierten Antworten verwenden';
 $string['elang:view'] = 'Ein Video-Diktat ansehen';
 $string['elang:viewreports'] = 'Berichte zu Lernenden ansehen';
+$string['error_attemptlimitreached'] = 'Sie haben alle {$a} erlaubten Versuche dieser Aktivität verbraucht.';
 $string['error_attemptnotinprogress'] = 'Dieser Versuch läuft nicht mehr.';
+$string['error_contentlimit'] = 'Der Inhalt überschreitet eine Obergrenze ({$a->what}: höchstens {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'Für diesen Vorgang konnte keine Sperre erlangt werden. Bitte erneut versuchen.';
 $string['error_draftrevisionmismatch'] = 'Dieser Entwurf wurde seit dem Laden verändert. Bitte neu laden und erneut versuchen.';
 $string['error_duplicatecuekey'] = 'Zwei Untertitelblöcke teilen sich den Schlüssel „{$a}“; jeder Block braucht einen eindeutigen Schlüssel.';
 $string['error_duplicategapkey'] = 'Zwei Lücken eines Untertitelblocks teilen sich den Schlüssel „{$a}“; jede Lücke braucht einen eindeutigen Schlüssel.';
 $string['error_duplicatehintlevel'] = 'Eine Lücke hat zwei Hinweise auf Stufe {$a}; jede Hinweisstufe muss eindeutig sein.';
+$string['error_foreigndraftarea'] = 'Der Upload-Bereich gehört nicht Ihnen. Laden Sie die Datei erneut hoch.';
 $string['error_gapnotinattemptversion'] = 'Diese Lücke gehört nicht zur Übungsversion dieses Versuchs.';
 $string['error_importnocues'] = 'Aus diesem Inhalt ließen sich keine Untertitel lesen. Eine WebVTT- oder SubRip-Datei hat über jedem Untertitel eine Zeitzeile wie 00:00:01.000 --> 00:00:04.000.';
 $string['error_importnotutf8'] = 'Diese Datei ist kein gültiges UTF-8. Sie wurde vermutlich in einer älteren Kodierung gespeichert — öffnen Sie sie in einem Texteditor und speichern Sie sie erneut als UTF-8.';
 $string['error_importtoolarge'] = 'Diese Datei ist {$a->size} groß; der Import nimmt höchstens {$a->max}. Eine Untertiteldatei zu einer Unterrichtsaufnahme ist weit kleiner — dies ist vermutlich keine.';
 $string['error_importtoomanycues'] = 'Diese Datei enthält {$a->count} Untertitel; der Import nimmt höchstens {$a->max}.';
+$string['error_invalidattemptlimit'] = 'Wählen Sie eine der angebotenen Versuchszahlen.';
 $string['error_invalidcuepausemode'] = 'Wählen Sie eine der angebotenen Optionen für die Wiedergabe an Untertitelgrenzen.';
+$string['error_invalidcuetime'] = 'Zeiten von Untertitelblöcken müssen ganze Millisekunden zwischen 0 und 24 Stunden sein.';
 $string['error_invalidgradingalgorithm'] = 'Der Bewertungsalgorithmus \'{$a}\' ist weder exact noch wordrecognized.';
+$string['error_invalidhintlevel'] = 'Hinweisstufen müssen ganze Zahlen von 1 bis {$a} sein.';
 $string['error_invalidhinttype'] = 'Der Hinweistyp \'{$a}\' gehört nicht zu den erlaubten Hinweistypen.';
 $string['error_invalidisregex'] = 'Der Regex-Marker einer Antwortvariante muss 0 oder 1 sein.';
+$string['error_invalidlinkurl'] = 'Ein Lückenlink muss eine vollständige Adresse sein, die mit http:// oder https:// beginnt.';
+$string['error_invalidmaxlength'] = 'Die maximale Antwortlänge einer Lücke muss zwischen 0 und {$a} Zeichen liegen.';
+$string['error_invalidmediaduration'] = 'Die Mediendauer muss zwischen 0 und 86400 Sekunden liegen.';
+$string['error_invalidmediafile'] = 'Die hochgeladene Datei ist keine Audio- oder Videodatei, die diese Aktivität abspielen kann.';
 $string['error_invalidmediakind'] = 'Die gewählte Medienart ist keine von file, url oder provider.';
+$string['error_invalidmediamime'] = 'Der Medientyp muss ein Audio- oder Videotyp wie video/mp4 sein.';
 $string['error_invalidpenalty'] = 'Ein Hinweis-Punktabzug muss zwischen 0 und 1 liegen.';
+$string['error_invalidposterfile'] = 'Das Vorschaubild muss ein JPEG-, PNG-, GIF- oder WebP-Bild sein.';
 $string['error_invalidproviderref'] = '\'{$a}\' ist keine erkennbare Video-ID und kein erkennbarer Link für diesen Anbieter.';
 $string['error_invalidregexpattern'] = '\'{$a}\' ist kein gültiger regulärer Ausdruck.';
 $string['error_invalidsolutionavailability'] = 'Wählen Sie eine der angebotenen Optionen dafür, wann Lernende die Musterlösung sehen dürfen.';
+$string['error_invalidsolutionrelease'] = 'Wählen Sie eine der angebotenen Freigabe-Optionen.';
 $string['error_invalidsourceurl'] = 'Geben Sie eine vollständige Adresse mit http:// oder https:// an, oder einen YouTube- bzw. Vimeo-Link.';
 $string['error_invalidsubtitleposition'] = 'Wählen Sie eine der angebotenen Optionen dafür, wo die Untertitel angezeigt werden.';
+$string['error_invalidtext'] = 'Der Inhalt enthält einen leeren Schlüssel oder Text, der kein gültiges UTF-8 ist.';
 $string['error_invalidv1cuejson'] = 'Dieser Untertitel aus Version 1 konnte nicht verarbeitet werden.';
+$string['error_mediacombination'] = 'Das gespeicherte Medium vermischt Einstellungen verschiedener Medienarten.';
+$string['error_mediafiletoolarge'] = 'Die Datei ist größer als die erlaubten {$a}.';
 $string['error_negativegapoffset'] = 'Position und Länge einer Lücke dürfen nicht negativ sein.';
 $string['error_noaccesstoattempt'] = 'Sie haben keinen Zugriff auf diesen Versuch.';
 $string['error_nomorehints'] = 'Für diese Lücke gibt es keine weiteren Hinweise.';
 $string['error_nopublishedversion'] = 'Für diese Übung ist noch kein Inhalt veröffentlicht.';
+$string['error_postrequired'] = 'Diese Aktion kann nur über ihre Schaltfläche auf der Seite ausgeführt werden.';
+$string['error_regextoocostly'] = 'Die Prüfung des regulären Ausdrucks \'{$a}\' könnte zu lange dauern. Vereinfachen Sie ihn, etwa indem Sie verschachtelte Wiederholungen wie (a+)+ vermeiden.';
 $string['error_responsetoolong'] = 'Ihre Antwort ist zu lang. Das Maximum für diese Lücke beträgt {$a} Zeichen.';
 $string['error_solutionnotavailable'] = 'Die Musterlösung steht Ihnen in dieser Aktivität nicht zur Verfügung.';
+$string['error_solutionreleasenolimit'] = 'Die Musterlösung kann nur dann auf den letzten Versuch warten, wenn die Zahl der Versuche begrenzt ist.';
 $string['error_staleattemptstate'] = 'Ihre Ansicht dieses Versuchs ist veraltet. Bitte laden Sie den aktuellen Stand neu und versuchen Sie es erneut.';
+$string['error_toomanymediafiles'] = 'Eine Version kann nur eine Mediendatei und ein Vorschaubild enthalten.';
 $string['error_transcriptnotavailable'] = 'In dieser Aktivität steht Ihnen kein Transkript zum Herunterladen zur Verfügung.';
 $string['error_unknowngaprule'] = 'Unbekannter Lückenregel-Typ \'{$a}\'.';
 $string['error_unknownmediaprovider'] = '\'{$a}\' gehört nicht zu den unterstützten Medienanbietern.';
+$string['error_v1alreadyapproved'] = 'Die Migration der Aktivität {$a} ist bereits freigegeben.';
+$string['error_v1decommissionblocked'] = 'Das Entfernen der Altdaten aus Version 1 ist blockiert: {$a}';
+$string['error_v1findingsnotaccepted'] = 'Die Verifikation hat {$a} Abweichung(en) gefunden. Geben Sie erst frei, nachdem Sie diese ausdrücklich als Ausnahme akzeptiert haben.';
+$string['error_v1lifecyclebusy'] = 'Gerade läuft ein anderer Schritt der Version-1-Migration. Versuchen Sie es gleich noch einmal.';
+$string['error_v1nolegacydata'] = 'Auf dieser Website sind keine Altdaten aus Version 1 mehr vorhanden.';
+$string['error_v1notmigrated'] = 'Die Aktivität {$a} ist keine migrierte Version-1-Aktivität.';
+$string['error_v1stalereview'] = 'Die Migration der Aktivität {$a} hat sich seit ihrer Verifikation geändert oder wurde nie verifiziert. Verifizieren Sie sie erneut und prüfen Sie das neue Ergebnis, bevor Sie freigeben.';
 $string['error_versionnotadraft'] = 'Nur eine Entwurfsversion kann bearbeitet werden.';
 $string['error_versionnotfound'] = 'Diese Übungsversion existiert nicht mehr.';
 $string['error_versionnotpublishable'] = 'Diese Version kann nicht veröffentlicht werden: {$a}';
-$string['export_audienceaftersubmission'] = 'Lernende können dies nach einem abgeschlossenen Versuch herunterladen';
+$string['event_v1decommissionapproved'] = 'Entfernen der Altdaten aus Version 1 freigegeben';
+$string['event_v1migrationapproved'] = 'Version-1-Migration freigegeben';
+$string['export_audienceafterlastattempt'] = 'Lernende können dies herunterladen, sobald sie alle ihre Versuche verbraucht haben';
+$string['export_audienceaftersubmission'] = 'Lernende können dies nach einem abgeschlossenen Versuch an der aktuellen Version herunterladen';
 $string['export_audiencealways'] = 'Lernende können dies jederzeit herunterladen';
 $string['export_audiencestaff'] = 'Nur berechtigte Lehrende — für Lernende nicht verfügbar';
 $string['export_docx'] = 'Als Word (DOCX) herunterladen';
@@ -252,6 +311,7 @@ $string['exporttranscript'] = 'Transkript exportieren';
 $string['filearea_media'] = 'Medien';
 $string['filearea_poster'] = 'Vorschaubild';
 $string['gradingheading'] = 'Antwortbewertung';
+$string['gradingriskwarning'] = 'Wenn Lernende die Musterlösung erhalten, solange noch weitere Versuche möglich sind, können sie ihre Bewertung mit der Lösung in der Hand verbessern, denn bewertet wird der beste abgeschlossene Versuch. Für eine bewertete Aktivität begrenzen Sie die Versuche und geben die Lösung erst nach dem letzten erlaubten Versuch frei; zum Üben ist das gewollt.';
 $string['import_badtiming'] = 'Die Zeitangabe konnte nicht gelesen werden: {$a}';
 $string['import_emptytranscript'] = 'Ein Untertitel ohne Transkripttext wurde übersprungen.';
 $string['import_warnlinetoolong'] = 'Block {$a->block} wurde übersprungen: er enthält eine Zeile mit mehr als {$a->max} Zeichen, was keine Untertitelzeile ist.';
@@ -261,6 +321,16 @@ $string['jarothresholdrange'] = 'Der Schwellwert muss zwischen 0 und 1 liegen.';
 $string['language'] = 'Inhaltssprache';
 $string['language_help'] = 'Wählen Sie die Sprache des Übungsinhalts. Sie steuert, wie Antworten verglichen werden, insbesondere die Behandlung von Groß- und Kleinschreibung und die Transliteration. Wählen Sie „Generisch (nicht angegeben)“, wenn keine sprachspezifische Verarbeitung verwendet werden soll. Neue Inhaltsversionen übernehmen diese Einstellung.';
 $string['language_none'] = 'Generisch (nicht angegeben)';
+$string['limitname_answers'] = 'akzeptierte Antworten je Lücke';
+$string['limitname_characters'] = 'Zeichen';
+$string['limitname_contentchars'] = 'Zeichen Text in der ganzen Version';
+$string['limitname_cues'] = 'Untertitelblöcke';
+$string['limitname_gaps'] = 'Lücken';
+$string['limitname_gapspercue'] = 'Lücken je Untertitelblock';
+$string['limitname_hints'] = 'Hinweise je Lücke';
+$string['limitname_regexanswers'] = 'Antworten als regulärer Ausdruck in der ganzen Version';
+$string['limitname_totalanswers'] = 'akzeptierte Antworten in der ganzen Version';
+$string['limitname_totalhints'] = 'Hinweise in der ganzen Version';
 $string['media_cuenote'] = 'Vorhandene Untertitel und Lücken bleiben beim Wechsel des Mediums erhalten. Ihre Zeiten werden nicht angepasst — prüfen Sie sie danach im Editor.';
 $string['media_current'] = 'Aktuell eingestelltes Medium';
 $string['media_heading'] = 'Medien';
@@ -276,6 +346,8 @@ Eine hier eingetragene Adresse ersetzt eine hochgeladene Datei. Lassen Sie das F
 Ein Anbietervideo wird im eingebetteten Player des Anbieters abgespielt, der seine Wiedergabezeit nicht meldet. Eine solche Übung zeigt die Untertitel immer unter dem Medium und hält nie an Untertitelgrenzen an.
 
 **Wohin die Daten gehen.** Ein eingebetteter YouTube- oder Vimeo-Player verbindet den Browser jeder lernenden Person mit diesem Unternehmen, das dabei IP-Adresse und Geräteangaben erhält. Standardmäßig fragt die Übung vorher nach. Wenn Ihre Einrichtung einen eigenen Medienserver betreibt — Opencast, Panopto, Kaltura oder ähnlich —, fügen Sie stattdessen die direkte Adresse der Datei von dort ein: sie gilt als gewöhnliche Medien-URL, behält die von Ihnen gewählte Untertitelposition und Pauseneinstellung, und es ist kein Dritter beteiligt.';
+$string['migratev1_acceptfindings'] = 'Ich habe die {$a} Abweichung(en) geprüft und akzeptiere sie als Ausnahme.';
+$string['migratev1_activityheading'] = 'Aktivität {$a}';
 $string['migratev1_approvalheading'] = 'Migriert, wartet auf Prüfung';
 $string['migratev1_approvebutton'] = 'Diese Migration freigeben';
 $string['migratev1_approved'] = 'Video-Diktat {$a} wurde freigegeben.';
@@ -285,25 +357,35 @@ $string['migratev1_colcues'] = 'Untertitel';
 $string['migratev1_colgaps'] = 'Lücken';
 $string['migratev1_colissues'] = 'Befunde';
 $string['migratev1_collearners'] = 'Lernende';
-$string['migratev1_confirmdecommission'] = 'Dies entfernt UNUMKEHRBAR die Alttabellen aus Version 1 und elang.options. Es gibt kein Zurück. Fortfahren?';
+$string['migratev1_confirmdecommission'] = 'Das Entfernen der Version-1-Alttabellen und von elang.options freigeben? Das nächste Upgrade dieses Plugins entfernt sie unwiderruflich; bis dahin kann die Freigabe zurückgezogen werden. Altzeilen nicht mehr vorhandener Aktivitäten, die mit ihren Tabellen entfernt werden: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Dies reiht einen Hintergrund-Task ein, der für jede oben aufgeführte Aktivität neue Version-2-Daten schreibt. Die Version-1-Tabellen und elang.options bleiben unangetastet. Fortfahren?';
-$string['migratev1_decommissionblocked'] = 'Das Entfernen ist weiterhin blockiert; siehe die Liste unten.';
-$string['migratev1_decommissionblockedintro'] = 'Das Entfernen ist noch blockiert, bis:';
-$string['migratev1_decommissionbutton'] = 'Altdaten aus Version 1 entfernen';
-$string['migratev1_decommissioned'] = 'Altdaten aus Version 1 wurden entfernt.';
+$string['migratev1_decommissionapproved'] = 'Das Entfernen der Altdaten aus Version 1 ist freigegeben. Das nächste Upgrade dieses Plugins führt es aus.';
+$string['migratev1_decommissionblocked'] = 'Das Entfernen der Altdaten aus Version 1 ist noch blockiert; siehe die Liste unten.';
+$string['migratev1_decommissionblockedintro'] = 'Das Entfernen der Altdaten aus Version 1 ist blockiert, bis:';
+$string['migratev1_decommissionbutton'] = 'Entfernen der Altdaten aus Version 1 freigeben';
+$string['migratev1_decommissioned'] = 'Die Altdaten aus Version 1 wurden am {$a} entfernt.';
 $string['migratev1_decommissionheading'] = 'Altdaten aus Version 1 entfernen';
-$string['migratev1_decommissionready'] = 'Jede Version-1-Aktivität wurde migriert und freigegeben. Die Alttabellen aus Version 1 und elang.options können jetzt entfernt werden. Das ist unumkehrbar.';
+$string['migratev1_decommissionready'] = 'Alle Version-1-Aktivitäten sind migriert und freigegeben. Sie können das Entfernen der Version-1-Alttabellen und von elang.options freigeben; das nächste Upgrade dieses Plugins führt es unwiderruflich aus.';
+$string['migratev1_decommissionrevokebutton'] = 'Freigabe zurückziehen';
+$string['migratev1_decommissionrevoked'] = 'Die Freigabe zum Entfernen der Altdaten aus Version 1 wurde zurückgezogen.';
+$string['migratev1_decommissionscheduled'] = 'Entfernen freigegeben am {$a}. Das nächste Upgrade dieses Plugins führt es aus.';
+$string['migratev1_decommissionstale'] = 'Entfernen freigegeben am {$a}, doch die Menge der Version-1-Aktivitäten hat sich seitdem geändert. Die Freigabe wird nicht ausgeführt; ziehen Sie sie zurück und geben Sie erneut frei.';
 $string['migratev1_heading'] = 'Version-1-Aktivitäten migrieren';
+$string['migratev1_legacyleft'] = 'Altstrukturen aus Version 1 auf dieser Website: {$a}';
 $string['migratev1_migratebutton'] = 'Diese Aktivitäten migrieren';
 $string['migratev1_noissues'] = 'Keine';
 $string['migratev1_nonepending'] = 'Es warten keine Version-1-Aktivitäten auf Migration.';
 $string['migratev1_nonependingapproval'] = 'Es warten keine migrierten Aktivitäten auf Prüfung.';
 $string['migratev1_notablespresent'] = 'Auf dieser Seite wurden keine Alttabellen aus Version 1 gefunden. Es gibt nichts zu migrieren.';
+$string['migratev1_notverified'] = 'Noch nicht verifiziert.';
 $string['migratev1_parseerrorcount'] = 'Nicht lesbare Untertitel: {$a}';
 $string['migratev1_pendingheading'] = 'Noch nicht migriert';
 $string['migratev1_queued'] = 'Der Migrations-Task wurde eingereiht. Er läuft beim nächsten Cron-Durchlauf oder sofort über admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'Die Migration hat sich seit ihrer letzten Verifikation geändert. Verifizieren Sie sie erneut, bevor Sie freigeben.';
+$string['migratev1_verified'] = 'Die Migration der Aktivität {$a} wurde verifiziert. Prüfen Sie das Ergebnis unten.';
 $string['migratev1_verifiedclean'] = 'Verifiziert: Die migrierten Daten stimmen ohne Abweichungen mit der Version-1-Quelle überein.';
 $string['migratev1_verifieddiscrepancies'] = 'Die Prüfung fand Abweichungen gegenüber der Quelle aus Version 1: {$a}';
+$string['migratev1_verifybutton'] = 'Verifizieren';
 $string['migratev1_verifyfailed'] = 'Diese Aktivität konnte nicht verifiziert werden: {$a}';
 $string['modulename'] = 'Video-Diktat';
 $string['modulename_help'] = 'Die Aktivität Video-Diktat lässt Lernende Lücken in zeitcodierten Untertiteln ausfüllen, während sie ein Video ansehen oder anhören.
@@ -416,6 +498,7 @@ $string['report_noattempts'] = 'Noch keine Versuche.';
 $string['report_nogaps'] = 'Die Version, auf der dieser Versuch beruht, enthält keine Lücken.';
 $string['report_nomatchingattempts'] = 'Kein Versuch passt zu diesen Filtern.';
 $string['report_noresponse'] = 'Nicht beantwortet';
+$string['report_noscope'] = 'Sie gehören in dieser Aktivität keiner Gruppe an, deren Versuche Sie sehen dürfen. Daher werden keine Versuche angezeigt.';
 $string['report_response'] = 'Antwort';
 $string['report_result'] = 'Ergebnis';
 $string['report_result_empty'] = 'Leer';
@@ -436,17 +519,41 @@ $string['report_user'] = 'Teilnehmer/in';
 $string['report_view'] = 'Ansehen';
 $string['reports'] = 'Berichte';
 $string['resetattempts'] = 'Alle Versuche und Antworten der Lernenden löschen';
+$string['restore_learnerdataskipped'] = 'Nicht wiederhergestellte Lerndatensätze: {$a->count}. {$a->reason}';
+$string['restore_reason_content'] = 'Der Inhalt verletzt die Inhaltsregeln (Grenzen, Zeiten, Positionen, Punktabzüge oder reguläre Ausdrücke).';
+$string['restore_reason_duplicatekey'] = 'Der Inhalt enthält einen doppelten Schlüssel eines Untertitelblocks oder einer Lücke oder eine doppelte Hinweisstufe.';
+$string['restore_reason_extradraft'] = 'Eine Aktivität kann nur einen Entwurf haben.';
+$string['restore_reason_foreigngap'] = 'Die beantwortete Lücke gehört nicht zur Version des Versuchs.';
+$string['restore_reason_inconsistentattempt'] = 'Die Zähler des Versuchs passen nicht zu seiner Version.';
+$string['restore_reason_media'] = 'Das Medium erfüllt die Medienregeln nicht.';
+$string['restore_reason_notpublishable'] = 'Die Version ist als veröffentlicht markiert, kann aber nicht veröffentlicht werden.';
+$string['restore_reason_regex'] = 'Der Inhalt verwendet Antworten mit regulären Ausdrücken, die Sie in dieser Aktivität nicht verwenden dürfen.';
+$string['restore_reason_structure'] = 'Die Daten sind fehlerhaft.';
+$string['restore_reason_unmappeduser'] = 'Die lernende Person ist nicht Teil der Wiederherstellung.';
+$string['restore_reason_unmappedversion'] = 'Die Übungsversion des Versuchs wurde nicht wiederhergestellt.';
+$string['restore_scalemissing'] = 'Die Skala zur Bewertung von „{$a}“ ist nicht in der Sicherung enthalten. Die Aktivität wurde ohne Bewertung wiederhergestellt; wählen Sie in ihren Einstellungen einen Bewertungstyp.';
+$string['restore_unpublished'] = 'Die Aktivität „{$a}“ wurde ohne veröffentlichte Version wiederhergestellt. Lernende sehen sie, sobald eine Version veröffentlicht ist.';
+$string['restore_versionrejected'] = 'Version {$a->version} wurde nicht wiederhergestellt. {$a->reason}';
 $string['solutionavailability'] = 'Musterlösung für Lernende';
 $string['solutionavailability_aftersubmission'] = 'Nach Abgabe';
 $string['solutionavailability_always'] = 'Jederzeit';
 $string['solutionavailability_help'] = 'Wann Lernende das vollständige Transkript mit allen Lückenlösungen herunterladen dürfen.
 
 * Keine Musterlösung — nur Lehrende können sie herunterladen.
-* Nach Abgabe — Lernende dürfen sie herunterladen, sobald sie einen Versuch in dieser Aktivität abgeschlossen haben.
+* Nach Abgabe — Lernende dürfen sie herunterladen, sobald sie einen Versuch an der aktuellen Version der Übung abgeschlossen haben; siehe auch „Musterlösung freigeben nach".
 * Jederzeit — Lernende dürfen sie auch schon vor dem Bearbeiten herunterladen.
 
 Lehrende können sie unabhängig von dieser Einstellung immer herunterladen.';
 $string['solutionavailability_never'] = 'Keine Musterlösung';
+$string['solutionrelease'] = 'Musterlösung freigeben nach';
+$string['solutionrelease_final'] = 'Dem letzten erlaubten Versuch';
+$string['solutionrelease_finished'] = 'Jedem abgeschlossenen Versuch';
+$string['solutionrelease_help'] = 'Gilt, wenn Lernende das vollständige Transkript nach ihrem Versuch erhalten dürfen.
+
+* Jedem abgeschlossenen Versuch — sobald ein Versuch an der aktuellen Version abgeschlossen ist. Passt zum Üben: Lösung lesen und erneut versuchen ist gewollt.
+* Dem letzten erlaubten Versuch — erst wenn alle erlaubten Versuche verbraucht sind und keiner mehr läuft, sodass kein weiterer folgen kann. Passt zur Bewertung; setzt eine begrenzte Zahl an Versuchen voraus.
+
+Ein Versuch an einer früheren Version der Übung gibt nie die Lösung einer neueren frei.';
 $string['subplugintype_elangscript'] = 'Schrift-Handler';
 $string['subplugintype_elangscript_plural'] = 'Schrift-Handler';
 $string['subtitleposition'] = 'Darstellung der Untertitel';
@@ -481,6 +588,7 @@ $string['verify_missingattempt'] = 'Nutzer/in {$a}: ein migrierter Versuch wurde
 $string['verify_missingcue'] = 'Block {$a}: der migrierte Untertitelblock fehlt.';
 $string['verify_missinggap'] = 'Lücke {$a}: die migrierte Lücke fehlt.';
 $string['verify_missinghint'] = 'Lücke {$a}: Version 1 erlaubte hier einen Hinweis, es wurde aber keiner migriert.';
+$string['verify_nosource'] = 'Die Version-1-Quelldaten dieser Aktivität sind nicht mehr vorhanden; es konnte nichts verglichen werden.';
 $string['verify_orphancue'] = 'Block {$a}: kein zugehöriger Block aus Version 1 gefunden.';
 $string['verify_orphangap'] = 'Lücke {$a}: keine zugehörige Lücke aus Version 1 gefunden.';
 $string['verify_rangemismatch'] = 'Lücke {$a}: der Zeichenbereich stimmt nicht mit der Quelle aus Version 1 überein.';

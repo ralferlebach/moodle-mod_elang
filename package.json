@@ -1,6 +1,6 @@
 {
   "name": "mod_elang-editor",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "eLang authoring editor frontend (React/TypeScript). Build tooling is development-only; the production server ships the prebuilt bundle and needs no Node/npm.",
   "private": true,
   "license": "GPL-3.0-or-later",
@@ -38,6 +38,15 @@
         "ts-jest",
         {}
       ]
-    }
+    },
+    "collectCoverageFrom": [
+      "js/src/**/*.{ts,tsx}",
+      "!js/src/**/*.d.ts"
+    ],
+    "coverageReporters": [
+      "lcov",
+      "text-summary"
+    ],
+    "coverageDirectory": "coverage"
   }
 }

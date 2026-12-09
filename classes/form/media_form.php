@@ -99,9 +99,10 @@ class media_form extends \moodleform {
             return $errors;
         }
 
-        // Otherwise it has to be a plain http(s) URL the browser can load
-        // directly.
-        if (!preg_match('~^https?://~i', $url)) {
+        // Otherwise it has to be an absolute http(s) URL with a host that the
+        // browser can load directly — the same rule the server enforces on
+        // every other channel (media_policy).
+        if (!\mod_elang\local\domain\media_policy::is_http_url($url)) {
             $errors['mediaurl'] = get_string('error_invalidsourceurl', 'mod_elang');
         }
 

@@ -51,6 +51,30 @@ $string['allowtranscriptdownload_help'] = 'Ha be van kapcsolva, a résztvevők l
 
 Alapértelmezés szerint ki van kapcsolva. Az erre jogosult oktatói munkatársak mindig letölthetik az átiratot, függetlenül ettől a beállítástól.';
 $string['allowtranscriptdownload_label'] = 'A résztvevők letölthetik a munkalapot';
+$string['attemptlimit'] = 'Engedélyezett kísérletek';
+$string['attemptlimit_help'] = 'Hány kísérletet kezdhet el egy résztvevő. Minden elkezdett kísérlet számít, a megszakított is. Az osztályzat a legjobb befejezett kísérlet.
+
+A korlátlan a gyakorláshoz illik. Értékelt tevékenységnél korlátozza a kísérleteket, és fontolja meg, hogy a megoldást csak az utolsó után teszi elérhetővé.';
+$string['attemptlimit_unlimited'] = 'Korlátlan';
+$string['cli_decommission_aborted'] = 'Megszakítva, semmi sem lett rögzítve.';
+$string['cli_decommission_blocked'] = 'Az 1-es verzió régi adatainak eltávolítása blokkolva van:';
+$string['cli_decommission_checkonly'] = 'Csak ellenőrzés, semmi sem lett rögzítve.';
+$string['cli_decommission_confirm'] = 'Jóváhagyja az eltávolítást? A bővítmény következő frissítése ekkor visszavonhatatlanul eltávolítja az 1-es verzió régi adatait. A folytatáshoz írja be: „yes":';
+$string['cli_decommission_help'] = 'A mod_elang 1-es verziójából származó régi adatok eltávolítása.
+
+Ez a szkript csak a döntést rögzíti. Az elang_cues, elang_users, elang_help,
+elang_check táblákat és az elang.options oszlopot a bővítmény következő
+frissítése távolítja el, és csak akkor, ha akkor semmi sem blokkolja.
+
+Options:
+  --check    Megmutatja, mi maradt és mi blokkolja az eltávolítást; semmit sem rögzít.
+  --approve  Rögzíti a jóváhagyást, ha semmi sem blokkolja.
+  --yes      Nem kérdez rá (a --approve kapcsolóval).
+  --revoke   Visszavon egy rögzített jóváhagyást.
+  -h, --help Ez a súgó.';
+$string['cli_decommission_left'] = 'Az 1-es verzió régi szerkezetei ezen az oldalon: {$a}';
+$string['cli_decommission_noapproval'] = 'Nem volt rögzített jóváhagyás.';
+$string['cli_decommission_orphans'] = 'Már nem létező tevékenységek régi sorai (a tábláikkal együtt törlődnek): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Kísérlet befejezése';
 $string['completionfinishattempt'] = 'A résztvevőnek be kell fejeznie egy kísérletet';
 $string['cuepausemode'] = 'Szünet a felirat végén';
@@ -64,6 +88,9 @@ $string['cuepausemode_help'] = 'Megáll-e a médium a felirat végén.
 Az első kettő egyike sem áll meg olyan feliratnál, amelynek minden kihagyása ki van töltve: az kész munka, és az ottani megállás hatás nélküli billentyűleütést kérne. Ez azt is jelenti, hogy a gyakorlat második átfutása csak ott áll meg, ahol még hiányzik valami.';
 $string['cuepausemode_nostop'] = 'Soha ne álljon meg';
 $string['cuepausemode_stop'] = 'Álljon meg minden megválaszolatlan feliratnál';
+$string['decommission_blocker_pending'] = 'Még nem költöztetett 1-es verziós tevékenységek: {$a->count} (azonosítók: {$a->examples})';
+$string['decommission_blocker_queued'] = 'Egy 1-es verziós költöztetési feladat sorban áll vagy fut.';
+$string['decommission_blocker_unapproved'] = 'Még jóvá nem hagyott költöztetett tevékenységek: {$a->count} (azonosítók: {$a->examples})';
 $string['editcontent'] = 'Tartalom szerkesztése';
 $string['editor_addcue'] = 'Szegmens hozzáadása';
 $string['editor_addgap'] = 'Kihagyás létrehozása a kijelölésből';
@@ -78,6 +105,7 @@ $string['editor_autosaved'] = 'Minden változtatás mentve.';
 $string['editor_autosaveerror'] = 'Az automatikus mentés nem sikerült — próbálja újra a Mentés gombbal.';
 $string['editor_captureend'] = 'Vége beállítása a lejátszásból';
 $string['editor_capturestart'] = 'Kezdet beállítása a lejátszásból';
+$string['editor_createdraft'] = 'Új piszkozat létrehozása';
 $string['editor_cueactions'] = 'A szegmens műveletei';
 $string['editor_cuecount'] = 'Szegmensek: {$a}';
 $string['editor_cuenotsaved'] = 'Nincs mentve';
@@ -153,6 +181,7 @@ $string['editor_mediaurl'] = 'A médium közvetlen URL-címe';
 $string['editor_nocues'] = 'Még nincsenek szegmensek. Adjon hozzá egyet, vagy importáljon feliratokat.';
 $string['editor_nocueselected'] = 'Válasszon szegmenst a listából a szerkesztéshez.';
 $string['editor_nocuesmatch'] = 'Egyetlen szegmens sem felel meg ennek a keresésnek.';
+$string['editor_nodraftnotice'] = 'Nincs szerkeszthető piszkozat. Az új piszkozat a közzétett változat másolataként indul; a tanulók a piszkozat közzétételéig továbbra is a közzétett változatot látják.';
 $string['editor_nogaps'] = 'Nincsenek kihagyások';
 $string['editor_nomedia'] = 'nincs';
 $string['editor_nomedianotice'] = 'Először adja hozzá a videó- vagy hangfájlt a Média lapon. A feliratok a médiumhoz igazodnak időben, ezért a szerkesztőnek szüksége van rá, mielőtt szegmensekkel és kihagyásokkal dolgozhatna.';
@@ -215,43 +244,73 @@ $string['elang:manage'] = 'Gyakorlatok tartalmának létrehozása és szerkeszt�
 $string['elang:useregex'] = 'Reguláris kifejezések használata az elfogadott válaszokban';
 $string['elang:view'] = 'Videódiktálás megtekintése';
 $string['elang:viewreports'] = 'Résztvevői jelentések megtekintése';
+$string['error_attemptlimitreached'] = 'Felhasználta a tevékenység mind a(z) {$a} engedélyezett kísérletét.';
 $string['error_attemptnotinprogress'] = 'Ez a kísérlet már nincs folyamatban.';
+$string['error_contentlimit'] = 'A tartalom túllép egy korlátot ({$a->what}: legfeljebb {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'A művelethez nem sikerült zárolást szerezni. Próbálja újra.';
 $string['error_draftrevisionmismatch'] = 'Ez a piszkozat megváltozott, mióta betöltötte. Töltse be újra, és próbálja meg ismét.';
 $string['error_duplicatecuekey'] = 'Két szegmens ugyanazt a „{$a}” kulcsot használja; minden szegmensnek egyedi kulcs kell.';
 $string['error_duplicategapkey'] = 'Ugyanannak a szegmensnek két kihagyása ugyanazt a „{$a}” kulcsot használja; minden kihagyásnak egyedi kulcs kell.';
 $string['error_duplicatehintlevel'] = 'Egy kihagyáshoz két tipp tartozik a(z) {$a}. szinten; minden szintnek egyedinek kell lennie.';
+$string['error_foreigndraftarea'] = 'A feltöltési terület nem az Öné. Töltse fel újra a fájlt.';
 $string['error_gapnotinattemptversion'] = 'Ez a kihagyás nem ehhez a kísérlethez tartozó gyakorlatváltozathoz tartozik.';
 $string['error_importnocues'] = 'Ebből a tartalomból nem sikerült feliratot beolvasni. A WebVTT- vagy SubRip-fájlban minden felirat fölött időbélyegsor áll, például 00:00:01.000 --> 00:00:04.000.';
 $string['error_importnotutf8'] = 'Ez a fájl nem érvényes UTF-8. Valószínűleg régebbi kódolással mentették — nyissa meg szövegszerkesztőben, és mentse újra UTF-8 formátumban.';
 $string['error_importtoolarge'] = 'Ez a fájl {$a->size} méretű; az importálás legfeljebb {$a->max} méretet fogad el. Egy órafelvétel feliratfájlja ennél jóval kisebb, így ez aligha az.';
 $string['error_importtoomanycues'] = 'Ez a fájl {$a->count} feliratot tartalmaz; az importálás legfeljebb {$a->max} feliratot fogad el.';
+$string['error_invalidattemptlimit'] = 'Válasszon a felkínált kísérletszámok közül.';
 $string['error_invalidcuepausemode'] = 'Válasszon a felkínált lehetőségek közül a felirat végi szünethez.';
+$string['error_invalidcuetime'] = 'A szegmensek időpontjainak egész ezredmásodperceknek kell lenniük 0 és 24 óra között.';
 $string['error_invalidgradingalgorithm'] = 'A(z) „{$a}” értékelési algoritmus nem exact és nem is wordrecognized.';
+$string['error_invalidhintlevel'] = 'A tippszinteknek 1 és {$a} közötti egész számoknak kell lenniük.';
 $string['error_invalidhinttype'] = 'A(z) „{$a}” tipptípus nem tartozik az engedélyezett típusok közé.';
 $string['error_invalidisregex'] = 'Egy változat reguláris kifejezés jelölőjének 0-nak vagy 1-nek kell lennie.';
+$string['error_invalidlinkurl'] = 'A kihagyás hivatkozásának http:// vagy https:// előtaggal kezdődő teljes címnek kell lennie.';
+$string['error_invalidmaxlength'] = 'Egy kihagyás legnagyobb válaszhosszának 0 és {$a} karakter között kell lennie.';
+$string['error_invalidmediaduration'] = 'A média hosszának 0 és 86400 másodperc között kell lennie.';
+$string['error_invalidmediafile'] = 'A feltöltött fájl nem olyan hang- vagy videofájl, amelyet ez a tevékenység le tud játszani.';
 $string['error_invalidmediakind'] = 'A kiválasztott médiumtípus nem file, url vagy provider.';
+$string['error_invalidmediamime'] = 'A médiatípusnak hang- vagy videotípusnak kell lennie, például video/mp4.';
 $string['error_invalidpenalty'] = 'A tipphez tartozó levonásnak 0 és 1 között kell lennie.';
+$string['error_invalidposterfile'] = 'A plakátnak JPEG-, PNG-, GIF- vagy WebP-képnek kell lennie.';
 $string['error_invalidproviderref'] = 'A(z) „{$a}” nem felismert videóazonosító vagy hivatkozás ennél a szolgáltatónál.';
 $string['error_invalidregexpattern'] = 'A(z) „{$a}” nem érvényes reguláris kifejezés.';
 $string['error_invalidsolutionavailability'] = 'Válasszon a felkínált lehetőségek közül arra, mikor láthatják a résztvevők a megoldásokat tartalmazó átiratot.';
+$string['error_invalidsolutionrelease'] = 'Válasszon a felkínált elérhetővé tételi lehetőségek közül.';
 $string['error_invalidsourceurl'] = 'Adjon meg teljes címet, amely http:// vagy https:// előtaggal kezdődik, vagy YouTube-, illetve Vimeo-hivatkozást.';
 $string['error_invalidsubtitleposition'] = 'Válasszon a felkínált lehetőségek közül a feliratok helyéhez.';
+$string['error_invalidtext'] = 'A tartalomban üres kulcs vagy érvénytelen UTF-8 szöveg van.';
 $string['error_invalidv1cuejson'] = 'Ezt az 1-es változatból származó szegmenst nem sikerült feldolgozni.';
+$string['error_mediacombination'] = 'A tárolt média különböző médiafajták beállításait keveri.';
+$string['error_mediafiletoolarge'] = 'A fájl nagyobb a megengedett {$a} méretnél.';
 $string['error_negativegapoffset'] = 'A kihagyás helye és hossza nem lehet negatív.';
 $string['error_noaccesstoattempt'] = 'Nincs hozzáférése ehhez a kísérlethez.';
 $string['error_nomorehints'] = 'Ehhez a kihagyáshoz nincs több tipp.';
 $string['error_nopublishedversion'] = 'Ennek a gyakorlatnak még nincs közzétett tartalma.';
+$string['error_postrequired'] = 'Ez a művelet csak az oldalon lévő gombjával hajtható végre.';
+$string['error_regextoocostly'] = 'A(z) \'{$a}\' reguláris kifejezés ellenőrzése túl sokáig tarthat. Egyszerűsítse, például kerülje az olyan egymásba ágyazott ismétléseket, mint az (a+)+.';
 $string['error_responsetoolong'] = 'A válasza túl hosszú. Ehhez a kihagyáshoz legfeljebb {$a} karakter tartozhat.';
 $string['error_solutionnotavailable'] = 'A megoldásokat tartalmazó átirat ebben a tevékenységben nem érhető el az Ön számára.';
+$string['error_solutionreleasenolimit'] = 'A megoldás csak akkor várhat az utolsó kísérletre, ha a kísérletek száma korlátozott.';
 $string['error_staleattemptstate'] = 'A kísérlet megjelenített állapota elavult. Töltse be újra a jelenlegi állapotot, és próbálja meg ismét.';
+$string['error_toomanymediafiles'] = 'Egy változat csak egy médiafájlt és egy plakátképet tartalmazhat.';
 $string['error_transcriptnotavailable'] = 'Ebben a tevékenységben nincs letölthető átirat.';
 $string['error_unknowngaprule'] = 'Ismeretlen kihagyási szabálytípus: „{$a}”.';
 $string['error_unknownmediaprovider'] = 'A(z) „{$a}” nem tartozik a támogatott médiaszolgáltatók közé.';
+$string['error_v1alreadyapproved'] = 'A(z) {$a} tevékenység költöztetése már jóvá van hagyva.';
+$string['error_v1decommissionblocked'] = 'Az 1-es verzió régi adatainak eltávolítása blokkolva van: {$a}';
+$string['error_v1findingsnotaccepted'] = 'Az ellenőrzés {$a} eltérést talált. Csak azután hagyja jóvá, hogy ezeket kifejezetten kivételként elfogadta.';
+$string['error_v1lifecyclebusy'] = 'Jelenleg az 1-es verzió költöztetésének egy másik lépése fut. Próbálja újra egy pillanat múlva.';
+$string['error_v1nolegacydata'] = 'Ezen az oldalon már nem maradt az 1-es verzióból származó régi adat.';
+$string['error_v1notmigrated'] = 'A(z) {$a} tevékenység nem költöztetett 1-es verziós tevékenység.';
+$string['error_v1stalereview'] = 'A(z) {$a} tevékenység költöztetése megváltozott az ellenőrzése óta, vagy sosem ellenőrizték. Ellenőrizze újra, és jóváhagyás előtt tekintse át az új eredményt.';
 $string['error_versionnotadraft'] = 'Csak piszkozat állapotú változat szerkeszthető.';
 $string['error_versionnotfound'] = 'A gyakorlat ezen változata már nem létezik.';
 $string['error_versionnotpublishable'] = 'Ez a változat nem tehető közzé: {$a}';
-$string['export_audienceaftersubmission'] = 'A résztvevők letölthetik, miután befejeztek egy kísérletet';
+$string['event_v1decommissionapproved'] = 'Az 1-es verzió régi adatainak eltávolítása jóváhagyva';
+$string['event_v1migrationapproved'] = '1-es verzió költöztetése jóváhagyva';
+$string['export_audienceafterlastattempt'] = 'A résztvevők akkor tölthetik le, ha minden kísérletüket felhasználták';
+$string['export_audienceaftersubmission'] = 'A résztvevők akkor tölthetik le, ha befejeztek egy kísérletet az aktuális verzión';
 $string['export_audiencealways'] = 'A résztvevők bármikor letölthetik';
 $string['export_audiencestaff'] = 'Csak az erre jogosult oktatói munkatársak — a résztvevők számára nem érhető el';
 $string['export_docx'] = 'Letöltés Word formátumban (DOCX)';
@@ -272,6 +331,7 @@ $string['exporttranscript'] = 'Átirat exportálása';
 $string['filearea_media'] = 'Média';
 $string['filearea_poster'] = 'Borítókép';
 $string['gradingheading'] = 'A válaszok értékelése';
+$string['gradingriskwarning'] = 'Ha a résztvevők megkaphatják a megoldást, amíg további kísérleteik maradnak, a megoldás birtokában javíthatnak az osztályzatukon, mert az osztályzat a legjobb befejezett kísérlet. Értékelt tevékenységnél korlátozza a kísérleteket, és a megoldást csak az utolsó engedélyezett kísérlet után tegye elérhetővé; gyakorlásnál ez szándékos.';
 $string['import_badtiming'] = 'Az időbélyegsort nem sikerült beolvasni: {$a}';
 $string['import_emptytranscript'] = 'A rendszer kihagyott egy szöveg nélküli szegmenst.';
 $string['import_warnlinetoolong'] = 'A rendszer kihagyta a(z) {$a->block}. blokkot: {$a->max} karakternél hosszabb sort tartalmaz, ami nem feliratsor.';
@@ -281,6 +341,16 @@ $string['jarothresholdrange'] = 'A küszöbnek 0 és 1 között kell lennie.';
 $string['language'] = 'A tartalom nyelve';
 $string['language_help'] = 'Válassza ki a gyakorlat tartalmának nyelvét. Ez határozza meg a válaszok összehasonlítását, többek között a kis- és nagybetűk kezelését és az átírást. Válassza az „Általános (nincs megadva)” lehetőséget, ha nem kell nyelvspecifikus feldolgozás. Az új tartalomváltozatok ebből a beállításból indulnak.';
 $string['language_none'] = 'Általános (nincs megadva)';
+$string['limitname_answers'] = 'elfogadott válaszok kihagyásonként';
+$string['limitname_characters'] = 'karakterek';
+$string['limitname_contentchars'] = 'karakter szöveg a teljes verzióban';
+$string['limitname_cues'] = 'szegmensek';
+$string['limitname_gaps'] = 'kihagyások';
+$string['limitname_gapspercue'] = 'kihagyások szegmensenként';
+$string['limitname_hints'] = 'tippek kihagyásonként';
+$string['limitname_regexanswers'] = 'reguláris kifejezéses válasz a teljes verzióban';
+$string['limitname_totalanswers'] = 'elfogadott válasz a teljes verzióban';
+$string['limitname_totalhints'] = 'tipp a teljes verzióban';
 $string['media_cuenote'] = 'A meglévő feliratok és kihagyások megmaradnak, amikor médiumot vált. Az időzítésük nem igazodik automatikusan, ezért utána ellenőrizze őket a szerkesztőben.';
 $string['media_current'] = 'Jelenlegi médium';
 $string['media_heading'] = 'Média';
@@ -296,6 +366,8 @@ Az itt megadott cím felülírja a feltöltött fájlt. Hagyja üresen, ha a fen
 A szolgáltatói videót a szolgáltató a saját keretében játssza le, amely nem jelzi a lejátszási időt. Az ilyen gyakorlat mindig a médium alatt mutatja a feliratokat, és sosem áll meg a felirat végén.
 
 **Hová kerülnek az adatok.** A YouTube- vagy Vimeo-keret minden résztvevő böngészőjét összeköti az adott céggel, amely így megkapja a résztvevő IP-címét és eszközadatait. Alapértelmezés szerint a gyakorlat előbb rákérdez. Ha az intézményének saját médiaszervere van — Opencast, Panopto, Kaltura vagy hasonló —, inkább onnan illessze be a fájl közvetlen címét: a rendszer szokásos média-URL-ként kezeli, megőrzi a választott feliratpozíciót és szünetbeállítást, és nem kerül bele harmadik fél.';
+$string['migratev1_acceptfindings'] = 'Áttekintettem a(z) {$a} eltérést, és kivételként elfogadom őket.';
+$string['migratev1_activityheading'] = '{$a} tevékenység';
 $string['migratev1_approvalheading'] = 'Átköltöztetve, ellenőrzésre vár';
 $string['migratev1_approvebutton'] = 'A költöztetés jóváhagyása';
 $string['migratev1_approved'] = 'A(z) {$a} videódiktálás jóváhagyottként lett megjelölve.';
@@ -305,25 +377,35 @@ $string['migratev1_colcues'] = 'Szegmensek';
 $string['migratev1_colgaps'] = 'Kihagyások';
 $string['migratev1_colissues'] = 'Problémák';
 $string['migratev1_collearners'] = 'Résztvevők';
-$string['migratev1_confirmdecommission'] = 'Ez VISSZAVONHATATLANUL törli az 1-es változat régi tábláit és az elang.options oszlopot. A művelet nem vonható vissza. Folytatja?';
+$string['migratev1_confirmdecommission'] = 'Jóváhagyja az 1-es verzió régi tábláinak és az elang.options oszlopnak az eltávolítását? A bővítmény következő frissítése visszavonhatatlanul eltávolítja őket; addig a jóváhagyás visszavonható. Már nem létező tevékenységek régi sorai, amelyek a tábláikkal együtt törlődnek: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Ez sorba állít egy háttérfeladatot, amely a fent felsorolt minden tevékenységhez megírja a 2-es változat adatait. Az 1-es változat táblái és az elang.options érintetlenek maradnak. Folytatja?';
-$string['migratev1_decommissionblocked'] = 'A törlés még mindig le van tiltva; lásd az alábbi listát.';
-$string['migratev1_decommissionblockedintro'] = 'A törlés addig van letiltva, amíg:';
-$string['migratev1_decommissionbutton'] = 'Az 1-es változat régi adatainak törlése';
-$string['migratev1_decommissioned'] = 'Az 1-es változat régi adatai törölve lettek.';
-$string['migratev1_decommissionheading'] = 'Az 1-es változat adatainak kivonása';
-$string['migratev1_decommissionready'] = 'Az 1-es változat minden tevékenysége át lett költöztetve és jóvá lett hagyva. A régi táblák és az elang.options most törölhetők. A művelet nem vonható vissza.';
+$string['migratev1_decommissionapproved'] = 'Az 1-es verzió régi adatainak eltávolítása jóvá van hagyva. A bővítmény következő frissítése hajtja végre.';
+$string['migratev1_decommissionblocked'] = 'Az 1-es verzió régi adatainak eltávolítása még blokkolva van; lásd az alábbi listát.';
+$string['migratev1_decommissionblockedintro'] = 'Az 1-es verzió régi adatainak eltávolítása blokkolva van, amíg:';
+$string['migratev1_decommissionbutton'] = 'Az 1-es verzió régi adatai eltávolításának jóváhagyása';
+$string['migratev1_decommissioned'] = 'Az 1-es verzió régi adatai el lettek távolítva: {$a}.';
+$string['migratev1_decommissionheading'] = 'Az 1-es verzió régi adatainak eltávolítása';
+$string['migratev1_decommissionready'] = 'Minden 1-es verziós tevékenység költöztetve és jóváhagyva. Jóváhagyhatja az 1-es verzió régi tábláinak és az elang.options oszlopnak az eltávolítását; a bővítmény következő frissítése visszavonhatatlanul végrehajtja.';
+$string['migratev1_decommissionrevokebutton'] = 'Jóváhagyás visszavonása';
+$string['migratev1_decommissionrevoked'] = 'Az 1-es verzió régi adatainak eltávolítására adott jóváhagyás vissza lett vonva.';
+$string['migratev1_decommissionscheduled'] = 'Az eltávolítás jóváhagyva: {$a}. A bővítmény következő frissítése hajtja végre.';
+$string['migratev1_decommissionstale'] = 'Az eltávolítás jóváhagyva: {$a}, de az 1-es verziós tevékenységek köre azóta megváltozott. A jóváhagyás nem hajtódik végre; vonja vissza, és hagyja jóvá újra.';
 $string['migratev1_heading'] = 'Az 1-es változat tevékenységeinek átköltöztetése';
+$string['migratev1_legacyleft'] = 'Az 1-es verzió régi szerkezetei ezen az oldalon: {$a}';
 $string['migratev1_migratebutton'] = 'Ezek a tevékenységek átköltöztetése';
 $string['migratev1_noissues'] = 'Nincs';
 $string['migratev1_nonepending'] = 'Nincs átköltöztetésre váró tevékenység az 1-es változatból.';
 $string['migratev1_nonependingapproval'] = 'Nincs ellenőrzésre váró átköltöztetett tevékenység.';
 $string['migratev1_notablespresent'] = 'Ezen az oldalon nem található az 1-es változat régi táblája. Nincs mit átköltöztetni.';
+$string['migratev1_notverified'] = 'Még nincs ellenőrizve.';
 $string['migratev1_parseerrorcount'] = 'Feldolgozhatatlan szegmensek: {$a}';
 $string['migratev1_pendingheading'] = 'Még nincs átköltöztetve';
 $string['migratev1_queued'] = 'Az átköltöztetési feladat sorba lett állítva. A következő cron-futáskor fut le, vagy azonnal az admin/cli/adhoc_task.php --execute paranccsal.';
+$string['migratev1_reviewstale'] = 'A költöztetés megváltozott a legutóbbi ellenőrzése óta. Jóváhagyás előtt ellenőrizze újra.';
+$string['migratev1_verified'] = 'A(z) {$a} tevékenység költöztetése ellenőrizve. Tekintse át az alábbi eredményt.';
 $string['migratev1_verifiedclean'] = 'Ellenőrizve: az átköltöztetett adatok eltérés nélkül megegyeznek az 1-es változat forrásával.';
 $string['migratev1_verifieddiscrepancies'] = 'Az ellenőrzés eltéréseket talált az 1-es változat forrásához képest: {$a}';
+$string['migratev1_verifybutton'] = 'Ellenőrzés';
 $string['migratev1_verifyfailed'] = 'Ezt a tevékenységet nem sikerült ellenőrizni: {$a}';
 $string['modulename'] = 'Videódiktálás';
 $string['modulename_help'] = 'A videódiktálás tevékenységben a résztvevők időkóddal ellátott feliratok kihagyásait töltik ki, miközben videót néznek vagy hallgatnak.
@@ -436,6 +518,7 @@ $string['report_noattempts'] = 'Még nincsenek kísérletek.';
 $string['report_nogaps'] = 'Annak a változatnak, amelyen ez a kísérlet készült, nincsenek kihagyásai.';
 $string['report_nomatchingattempts'] = 'Egyetlen kísérlet sem felel meg ezeknek a szűrőknek.';
 $string['report_noresponse'] = 'Nincs válasz';
+$string['report_noscope'] = 'Ebben a tevékenységben nem tagja egyetlen olyan csoportnak sem, amelynek a kísérleteit láthatja, ezért nem jelennek meg kísérletek.';
 $string['report_response'] = 'Válasz';
 $string['report_result'] = 'Eredmény';
 $string['report_result_empty'] = 'Üres';
@@ -456,17 +539,41 @@ $string['report_user'] = 'Résztvevő';
 $string['report_view'] = 'Megtekintés';
 $string['reports'] = 'Jelentések';
 $string['resetattempts'] = 'Az összes résztvevői kísérlet és válasz törlése';
+$string['restore_learnerdataskipped'] = 'Vissza nem állított tanulói rekordok: {$a->count}. {$a->reason}';
+$string['restore_reason_content'] = 'A tartalom megsérti a tartalmi szabályokat (korlátok, időpontok, pozíciók, levonások vagy reguláris kifejezések).';
+$string['restore_reason_duplicatekey'] = 'A tartalomban ismétlődő szegmenskulcs, kihagyáskulcs vagy tippszint van.';
+$string['restore_reason_extradraft'] = 'Egy tevékenységnek csak egy piszkozata lehet.';
+$string['restore_reason_foreigngap'] = 'A megválaszolt kihagyás nem tartozik a próbálkozás változatához.';
+$string['restore_reason_inconsistentattempt'] = 'A próbálkozás számlálói nem illenek a változatához.';
+$string['restore_reason_media'] = 'A média nem felel meg a médiára vonatkozó szabályoknak.';
+$string['restore_reason_notpublishable'] = 'A változat közzétettként van megjelölve, de nem tehető közzé.';
+$string['restore_reason_regex'] = 'A tartalom reguláris kifejezéses válaszokat használ, amelyeket Ön ebben a tevékenységben nem használhat.';
+$string['restore_reason_structure'] = 'Az adatok hibásak.';
+$string['restore_reason_unmappeduser'] = 'A tanuló nem része a visszaállításnak.';
+$string['restore_reason_unmappedversion'] = 'A próbálkozás feladatváltozata nem lett visszaállítva.';
+$string['restore_scalemissing'] = 'A(z) „{$a}” értékeléséhez használt skála nincs benne a biztonsági mentésben. A tevékenység értékelés nélkül lett visszaállítva; válasszon pontozási típust a beállításaiban.';
+$string['restore_unpublished'] = 'A(z) „{$a}” tevékenység közzétett változat nélkül lett visszaállítva. A tanulók akkor látják, amikor egy változatot közzétesznek.';
+$string['restore_versionrejected'] = 'A(z) {$a->version}. változat nem lett visszaállítva. {$a->reason}';
 $string['solutionavailability'] = 'Megoldásokat tartalmazó átirat a résztvevőknek';
 $string['solutionavailability_aftersubmission'] = 'A kísérlet befejezése után';
 $string['solutionavailability_always'] = 'Bármikor';
 $string['solutionavailability_help'] = 'Mikor tölthetik le a résztvevők a teljes átiratot, amelyben minden kihagyás megoldása látszik.
 
 * Soha — csak az oktatók tölthetik le.
-* A kísérlet befejezése után — a résztvevő akkor töltheti le, ha befejezett egy kísérletet ebben a tevékenységben.
+* A kísérlet befejezése után — a résztvevő akkor töltheti le, ha befejezett egy kísérletet a feladat aktuális verzióján; lásd még: „A megoldás elérhetővé tétele".
 * Bármikor — a résztvevő a válaszadás előtt is letöltheti.
 
 Az erre jogosult oktatói munkatársak mindig letölthetik, függetlenül ettől a beállítástól.';
 $string['solutionavailability_never'] = 'Soha';
+$string['solutionrelease'] = 'A megoldás elérhetővé tétele';
+$string['solutionrelease_final'] = 'Az utolsó engedélyezett kísérlet után';
+$string['solutionrelease_finished'] = 'Bármely befejezett kísérlet után';
+$string['solutionrelease_help'] = 'Akkor érvényes, ha a résztvevők a kísérletük után megkaphatják a teljes átiratot.
+
+* Bármely befejezett kísérlet után — amint a résztvevő befejezett egy kísérletet az aktuális verzión. Gyakorláshoz illik: a megoldás elolvasása és az újabb próbálkozás szándékos.
+* Az utolsó engedélyezett kísérlet után — csak ha a résztvevő az összes engedélyezett kísérletét felhasználta, és egy sincs folyamatban, így újabb nem következhet. Értékeléshez illik; korlátozott számú kísérletet igényel.
+
+A feladat korábbi verzióján tett kísérlet sosem teszi elérhetővé egy újabb verzió megoldását.';
 $string['subplugintype_elangscript'] = 'Írásrendszer-kezelő';
 $string['subplugintype_elangscript_plural'] = 'Írásrendszer-kezelők';
 $string['subtitleposition'] = 'A feliratok megjelenítése';
@@ -501,6 +608,7 @@ $string['verify_missingattempt'] = '{$a} felhasználó: átköltöztetett kísé
 $string['verify_missingcue'] = '{$a} szegmens: az átköltöztetett szegmens hiányzik.';
 $string['verify_missinggap'] = '{$a} kihagyás: az átköltöztetett kihagyás hiányzik.';
 $string['verify_missinghint'] = '{$a} kihagyás: az 1-es változat itt engedett tippet, de egy sem lett átköltöztetve.';
+$string['verify_nosource'] = 'A tevékenység 1-es verziós forrássorai már nem léteznek, így semmit sem lehetett összehasonlítani.';
 $string['verify_orphancue'] = '{$a} szegmens: nem található megfelelő szegmens az 1-es változatból.';
 $string['verify_orphangap'] = '{$a} kihagyás: nem található megfelelő kihagyás az 1-es változatból.';
 $string['verify_rangemismatch'] = '{$a} kihagyás: a karaktertartomány nem egyezik az 1-es változat forrásával.';

@@ -50,6 +50,30 @@ $string['allowtranscriptdownload_help'] = 'Bu seçenek açıkken katılımcılar
 
 Varsayılan olarak kapalıdır. Yetkili öğretim kadrosu, bu ayardan bağımsız olarak deşifre metnini her zaman indirebilir.';
 $string['allowtranscriptdownload_label'] = 'Katılımcılar çalışma sayfasını indirebilir';
+$string['attemptlimit'] = 'İzin verilen denemeler';
+$string['attemptlimit_help'] = 'Her katılımcının kaç deneme başlatabileceği. Başlatılan her deneme sayılır, yarıda bırakılan da. Not, tamamlanan en iyi denemedir.
+
+Sınırsız alıştırma için uygundur. Notlandırılan bir etkinlikte denemeleri sınırlayın ve çözümü yalnızca sonuncudan sonra açmayı düşünün.';
+$string['attemptlimit_unlimited'] = 'Sınırsız';
+$string['cli_decommission_aborted'] = 'İptal edildi, hiçbir şey kaydedilmedi.';
+$string['cli_decommission_blocked'] = 'Sürüm 1 eski verilerinin kaldırılması engellendi:';
+$string['cli_decommission_checkonly'] = 'Yalnızca denetim, hiçbir şey kaydedilmedi.';
+$string['cli_decommission_confirm'] = 'Kaldırma onaylansın mı? Bu durumda bu eklentinin bir sonraki yükseltmesi sürüm 1 eski verilerini geri alınamaz biçimde kaldırır. Devam etmek için "yes" yazın:';
+$string['cli_decommission_help'] = 'mod_elang\'ın sürüm 1 eski verilerini kaldır.
+
+Bu betik yalnızca kararı kaydeder. elang_cues, elang_users, elang_help,
+elang_check tablolarını ve elang.options sütununu bu eklentinin bir sonraki
+yükseltmesi kaldırır; yalnızca o sırada hiçbir şey engellemiyorsa.
+
+Options:
+  --check    Kalanları ve kaldırmayı engelleyenleri göster; hiçbir şey kaydetme.
+  --approve  Hiçbir şey engellemiyorsa onayı kaydet.
+  --yes      Sorma (--approve ile).
+  --revoke   Kaydedilmiş bir onayı geri çek.
+  -h, --help Bu yardım.';
+$string['cli_decommission_left'] = 'Bu sitedeki sürüm 1 eski yapıları: {$a}';
+$string['cli_decommission_noapproval'] = 'Kayıtlı bir onay yoktu.';
+$string['cli_decommission_orphans'] = 'Artık var olmayan etkinliklerin eski satırları (tablolarıyla birlikte kaldırılır): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Bir denemeyi tamamlama';
 $string['completionfinishattempt'] = 'Katılımcı bir denemeyi tamamlamalı';
 $string['cuepausemode'] = 'Altyazı sonunda duraklama';
@@ -63,6 +87,9 @@ $string['cuepausemode_help'] = 'Ortamın bir altyazının sonunda durup durmayac
 İlk ikisinden hiçbiri, tüm boşlukları doldurulmuş bir altyazıda durmaz: o iş bitmiştir ve orada durmak hiçbir etkisi olmayan bir tuşa basmayı gerektirirdi. Bu aynı zamanda, bir alıştırmanın ikinci turunun yalnızca hâlâ eksik olan yerlerde duracağı anlamına gelir.';
 $string['cuepausemode_nostop'] = 'Hiç durma';
 $string['cuepausemode_stop'] = 'Yanıtlanmamış her altyazıda dur';
+$string['decommission_blocker_pending'] = 'Henüz taşınmamış sürüm 1 etkinlikleri: {$a->count} (kimlikler: {$a->examples})';
+$string['decommission_blocker_queued'] = 'Bir sürüm 1 taşıma görevi kuyrukta veya çalışıyor.';
+$string['decommission_blocker_unapproved'] = 'Henüz onaylanmamış taşınmış etkinlikler: {$a->count} (kimlikler: {$a->examples})';
 $string['editcontent'] = 'İçeriği düzenle';
 $string['editor_addcue'] = 'Segment ekle';
 $string['editor_addgap'] = 'Seçimden boşluk oluştur';
@@ -77,6 +104,7 @@ $string['editor_autosaved'] = 'Tüm değişiklikler kaydedildi.';
 $string['editor_autosaveerror'] = 'Otomatik kaydetme başarısız oldu — yeniden denemek için Kaydet düğmesini kullanın.';
 $string['editor_captureend'] = 'Bitişi oynatmadan al';
 $string['editor_capturestart'] = 'Başlangıcı oynatmadan al';
+$string['editor_createdraft'] = 'Yeni taslak oluştur';
 $string['editor_cueactions'] = 'Segment işlemleri';
 $string['editor_cuecount'] = 'Segmentler: {$a}';
 $string['editor_cuenotsaved'] = 'Kaydedilmedi';
@@ -152,6 +180,7 @@ $string['editor_mediaurl'] = 'Doğrudan ortam adresi';
 $string['editor_nocues'] = 'Henüz segment yok. Bir tane ekleyin ya da altyazıları içe aktarın.';
 $string['editor_nocueselected'] = 'Düzenlemek için listeden bir segment seçin.';
 $string['editor_nocuesmatch'] = 'Bu aramaya uyan segment yok.';
+$string['editor_nodraftnotice'] = 'Düzenlenecek bir taslak yok. Yeni bir taslak, yayımlanan sürümün kopyası olarak başlar; öğrenenler taslak yayımlanana kadar yayımlanan sürümü görmeye devam eder.';
 $string['editor_nogaps'] = 'Boşluk yok';
 $string['editor_nomedia'] = 'yok';
 $string['editor_nomedianotice'] = 'Önce Ortam sekmesinden video veya ses dosyasını ekleyin. Altyazılar ortama göre zamanlanır, bu yüzden segmentler ve boşluklarla çalışabilmeniz için düzenleyicinin ona ihtiyacı vardır.';
@@ -214,43 +243,73 @@ $string['elang:manage'] = 'Alıştırma içeriği oluşturma ve düzenleme';
 $string['elang:useregex'] = 'Kabul edilen yanıtlarda düzenli ifade kullanma';
 $string['elang:view'] = 'Video dikteyi görüntüleme';
 $string['elang:viewreports'] = 'Katılımcı raporlarını görüntüleme';
+$string['error_attemptlimitreached'] = 'Bu etkinlikte izin verilen {$a} denemenin tümünü kullandınız.';
 $string['error_attemptnotinprogress'] = 'Bu deneme artık sürmüyor.';
+$string['error_contentlimit'] = 'İçerik bir sınırı aşıyor ({$a->what}: en fazla {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'Bu işlem için kilit alınamadı. Yeniden deneyin.';
 $string['error_draftrevisionmismatch'] = 'Bu taslak siz yükledikten sonra değişti. Yeniden yükleyip tekrar deneyin.';
 $string['error_duplicatecuekey'] = 'İki segment “{$a}” anahtarını paylaşıyor; her segmentin benzersiz bir anahtarı olmalı.';
 $string['error_duplicategapkey'] = 'Aynı segmentteki iki boşluk “{$a}” anahtarını paylaşıyor; her boşluğun benzersiz bir anahtarı olmalı.';
 $string['error_duplicatehintlevel'] = 'Bir boşlukta {$a}. düzeyde iki ipucu var; her düzey benzersiz olmalı.';
+$string['error_foreigndraftarea'] = 'Yükleme alanı size ait değil. Dosyayı yeniden yükleyin.';
 $string['error_gapnotinattemptversion'] = 'Bu boşluk, bu denemenin alıştırma sürümüne ait değil.';
 $string['error_importnocues'] = 'Bu içerikten hiç altyazı okunamadı. Bir WebVTT veya SubRip dosyasında her altyazının üstünde 00:00:01.000 --> 00:00:04.000 gibi bir zaman satırı bulunur.';
 $string['error_importnotutf8'] = 'Bu dosya geçerli UTF-8 değil. Büyük olasılıkla eski bir kodlamayla kaydedilmiş — bir metin düzenleyicide açıp UTF-8 olarak yeniden kaydedin.';
 $string['error_importtoolarge'] = 'Bu dosya {$a->size} boyutunda; içe aktarma en fazla {$a->max} kabul eder. Bir ders kaydının altyazı dosyası bundan çok daha küçüktür, bu yüzden bunun altyazı dosyası olması pek olası değil.';
 $string['error_importtoomanycues'] = 'Bu dosya {$a->count} altyazı içeriyor; içe aktarma en fazla {$a->max} kabul eder.';
+$string['error_invalidattemptlimit'] = 'Sunulan deneme sayılarından birini seçin.';
 $string['error_invalidcuepausemode'] = 'Altyazı sonunda duraklama için sunulan seçeneklerden birini seçin.';
+$string['error_invalidcuetime'] = 'Segment zamanları 0 ile 24 saat arasında tam milisaniye olmalı.';
 $string['error_invalidgradingalgorithm'] = '“{$a}” değerlendirme algoritması ne exact ne de wordrecognized.';
+$string['error_invalidhintlevel'] = 'İpucu düzeyleri 1 ile {$a} arasında tam sayılar olmalı.';
 $string['error_invalidhinttype'] = '“{$a}” ipucu türü izin verilen türlerden biri değil.';
 $string['error_invalidisregex'] = 'Bir değişkenin düzenli ifade imi 0 veya 1 olmalı.';
+$string['error_invalidlinkurl'] = 'Bir boşluğun bağlantısı http:// veya https:// ile başlayan tam bir adres olmalı.';
+$string['error_invalidmaxlength'] = 'Bir boşluğun en uzun yanıt uzunluğu 0 ile {$a} karakter arasında olmalı.';
+$string['error_invalidmediaduration'] = 'Ortam süresi 0 ile 86400 saniye arasında olmalı.';
+$string['error_invalidmediafile'] = 'Yüklenen dosya, bu etkinliğin oynatabileceği bir ses veya video dosyası değil.';
 $string['error_invalidmediakind'] = 'Seçilen ortam türü file, url veya provider değil.';
+$string['error_invalidmediamime'] = 'Ortam türü video/mp4 gibi bir ses veya video türü olmalı.';
 $string['error_invalidpenalty'] = 'İpucu kesintisi 0 ile 1 arasında olmalı.';
+$string['error_invalidposterfile'] = 'Afiş bir JPEG, PNG, GIF veya WebP görseli olmalı.';
 $string['error_invalidproviderref'] = '“{$a}” bu sağlayıcı için tanınan bir video kimliği veya bağlantısı değil.';
 $string['error_invalidregexpattern'] = '“{$a}” geçerli bir düzenli ifade değil.';
 $string['error_invalidsolutionavailability'] = 'Katılımcıların çözümlü deşifre metnini ne zaman görebileceği için sunulan seçeneklerden birini seçin.';
+$string['error_invalidsolutionrelease'] = 'Sunulan açma seçeneklerinden birini seçin.';
 $string['error_invalidsourceurl'] = 'http:// veya https:// ile başlayan tam bir adres ya da bir YouTube veya Vimeo bağlantısı girin.';
 $string['error_invalidsubtitleposition'] = 'Altyazıların nerede gösterileceği için sunulan seçeneklerden birini seçin.';
+$string['error_invalidtext'] = 'İçerikte boş bir anahtar ya da geçerli UTF-8 olmayan bir metin var.';
 $string['error_invalidv1cuejson'] = 'Sürüm 1’den gelen bu segment işlenemedi.';
+$string['error_mediacombination'] = 'Kaydedilen ortam, farklı ortam türlerinin ayarlarını karıştırıyor.';
+$string['error_mediafiletoolarge'] = 'Dosya izin verilen {$a} boyutundan büyük.';
 $string['error_negativegapoffset'] = 'Bir boşluğun konumu ve uzunluğu negatif olamaz.';
 $string['error_noaccesstoattempt'] = 'Bu denemeye erişiminiz yok.';
 $string['error_nomorehints'] = 'Bu boşluk için başka ipucu yok.';
 $string['error_nopublishedversion'] = 'Bu alıştırmanın henüz yayımlanmış içeriği yok.';
+$string['error_postrequired'] = 'Bu işlem yalnızca sayfadaki kendi düğmesiyle yapılabilir.';
+$string['error_regextoocostly'] = '\'{$a}\' düzenli ifadesinin denetlenmesi çok uzun sürebilir. Örneğin (a+)+ gibi iç içe tekrarlardan kaçınarak ifadeyi sadeleştirin.';
 $string['error_responsetoolong'] = 'Yanıtınız çok uzun. Bu boşluk için üst sınır {$a} karakter.';
 $string['error_solutionnotavailable'] = 'Çözümlü deşifre metni bu etkinlikte size açık değil.';
+$string['error_solutionreleasenolimit'] = 'Çözüm yalnızca deneme sayısı sınırlıysa son denemeyi bekleyebilir.';
 $string['error_staleattemptstate'] = 'Bu denemeye ilişkin görünümünüz güncel değil. Geçerli durumu yeniden yükleyip tekrar deneyin.';
+$string['error_toomanymediafiles'] = 'Bir sürüm yalnızca bir ortam dosyası ve bir afiş görseli içerebilir.';
 $string['error_transcriptnotavailable'] = 'Bu etkinlikte indirilebilecek bir deşifre metni yok.';
 $string['error_unknowngaprule'] = 'Bilinmeyen boşluk kuralı türü: “{$a}”.';
 $string['error_unknownmediaprovider'] = '“{$a}” desteklenen ortam sağlayıcılarından biri değil.';
+$string['error_v1alreadyapproved'] = '{$a} etkinliğinin taşınması zaten onaylandı.';
+$string['error_v1decommissionblocked'] = 'Sürüm 1 eski verilerinin kaldırılması engellendi: {$a}';
+$string['error_v1findingsnotaccepted'] = 'Doğrulama {$a} fark buldu. Yalnızca bunları açıkça istisna olarak kabul ettikten sonra onaylayın.';
+$string['error_v1lifecyclebusy'] = 'Sürüm 1 taşımasının başka bir adımı şu anda çalışıyor. Birazdan yeniden deneyin.';
+$string['error_v1nolegacydata'] = 'Bu sitede artık sürüm 1\'den kalan eski veri yok.';
+$string['error_v1notmigrated'] = '{$a} etkinliği taşınmış bir sürüm 1 etkinliği değil.';
+$string['error_v1stalereview'] = '{$a} etkinliğinin taşınması doğrulandıktan sonra değişti ya da hiç doğrulanmadı. Yeniden doğrulayın ve onaylamadan önce yeni sonucu inceleyin.';
 $string['error_versionnotadraft'] = 'Yalnızca taslak durumundaki bir sürüm düzenlenebilir.';
 $string['error_versionnotfound'] = 'Alıştırmanın bu sürümü artık yok.';
 $string['error_versionnotpublishable'] = 'Bu sürüm yayımlanamaz: {$a}';
-$string['export_audienceaftersubmission'] = 'Katılımcılar bir denemeyi tamamladıktan sonra indirebilir';
+$string['event_v1decommissionapproved'] = 'Sürüm 1 eski verilerinin kaldırılması onaylandı';
+$string['event_v1migrationapproved'] = 'Sürüm 1 taşıması onaylandı';
+$string['export_audienceafterlastattempt'] = 'Katılımcılar tüm denemelerini kullandıktan sonra indirebilir';
+$string['export_audienceaftersubmission'] = 'Katılımcılar güncel sürümde bir denemeyi tamamladıktan sonra indirebilir';
 $string['export_audiencealways'] = 'Katılımcılar istedikleri zaman indirebilir';
 $string['export_audiencestaff'] = 'Yalnızca yetkili öğretim kadrosu — katılımcılara sunulmaz';
 $string['export_docx'] = 'Word olarak indir (DOCX)';
@@ -271,6 +330,7 @@ $string['exporttranscript'] = 'Deşifre metnini dışa aktar';
 $string['filearea_media'] = 'Ortam';
 $string['filearea_poster'] = 'Kapak görseli';
 $string['gradingheading'] = 'Yanıtların değerlendirilmesi';
+$string['gradingriskwarning'] = 'Katılımcılar hâlâ denemeleri varken çözümü alabilirse, not tamamlanan en iyi deneme olduğundan çözüm elindeyken notlarını yükseltebilirler. Notlandırılan bir etkinlikte denemeleri sınırlayın ve çözümü yalnızca izin verilen son denemeden sonra açın; alıştırmada bu amaçlanmıştır.';
 $string['import_badtiming'] = 'Zaman satırı okunamadı: {$a}';
 $string['import_emptytranscript'] = 'Metni olmayan bir segment atlandı.';
 $string['import_warnlinetoolong'] = '{$a->block}. blok atlandı: {$a->max} karakterden uzun bir satır içeriyor, bu da bir altyazı satırı değil.';
@@ -280,6 +340,16 @@ $string['jarothresholdrange'] = 'Eşik 0 ile 1 arasında olmalı.';
 $string['language'] = 'İçerik dili';
 $string['language_help'] = 'Alıştırma içeriğinin dilini seçin. Bu, büyük-küçük harf işleme ve çevriyazı dahil olmak üzere yanıtların nasıl karşılaştırılacağını belirler. Dile özgü bir işlem uygulanmasın istiyorsanız “Genel (belirtilmemiş)” seçeneğini seçin. Yeni içerik sürümleri bu ayardan başlar.';
 $string['language_none'] = 'Genel (belirtilmemiş)';
+$string['limitname_answers'] = 'boşluk başına kabul edilen yanıtlar';
+$string['limitname_characters'] = 'karakterler';
+$string['limitname_contentchars'] = 'sürümün tamamında metin karakteri';
+$string['limitname_cues'] = 'segmentler';
+$string['limitname_gaps'] = 'boşluklar';
+$string['limitname_gapspercue'] = 'segment başına boşluklar';
+$string['limitname_hints'] = 'boşluk başına ipuçları';
+$string['limitname_regexanswers'] = 'sürümün tamamında düzenli ifade yanıtı';
+$string['limitname_totalanswers'] = 'sürümün tamamında kabul edilen yanıt';
+$string['limitname_totalhints'] = 'sürümün tamamında ipucu';
 $string['media_cuenote'] = 'Ortamı değiştirdiğinizde var olan altyazılar ve boşluklar korunur. Zamanlamaları uyarlanmaz, bu yüzden sonrasında düzenleyicide denetleyin.';
 $string['media_current'] = 'Geçerli ortam';
 $string['media_heading'] = 'Ortam';
@@ -295,6 +365,8 @@ Buraya girilen adres, yüklenen dosyanın yerini alır. Yukarıdaki yüklemeyi k
 Sağlayıcı videosu, sağlayıcının kendi çerçevesinde oynatılır ve bu çerçeve oynatma süresini bildirmez. Böyle bir alıştırma altyazıları her zaman ortamın altında gösterir ve altyazı sonunda hiç durmaz.
 
 **Veriler nereye gider.** Bir YouTube veya Vimeo çerçevesi her katılımcının tarayıcısını o şirkete bağlar; şirket böylece katılımcının IP adresini ve aygıt bilgilerini alır. Varsayılan olarak alıştırma bunu yapmadan önce sorar. Kurumunuzun kendi ortam sunucusu varsa — Opencast, Panopto, Kaltura veya benzeri — bunun yerine dosyanın oradaki doğrudan adresini yapıştırın: sıradan bir ortam adresi gibi ele alınır, seçtiğiniz altyazı konumunu ve duraklama ayarını korur ve işin içine üçüncü bir taraf girmez.';
+$string['migratev1_acceptfindings'] = '{$a} farkı inceledim ve bunları istisna olarak kabul ediyorum.';
+$string['migratev1_activityheading'] = '{$a} etkinliği';
 $string['migratev1_approvalheading'] = 'Taşındı, denetim bekliyor';
 $string['migratev1_approvebutton'] = 'Bu taşımayı onayla';
 $string['migratev1_approved'] = '{$a} video dikte onaylandı olarak işaretlendi.';
@@ -304,25 +376,35 @@ $string['migratev1_colcues'] = 'Segmentler';
 $string['migratev1_colgaps'] = 'Boşluklar';
 $string['migratev1_colissues'] = 'Sorunlar';
 $string['migratev1_collearners'] = 'Katılımcılar';
-$string['migratev1_confirmdecommission'] = 'Bu işlem sürüm 1’in eski tablolarını ve elang.options sütununu GERİ ALINAMAZ biçimde siler. Geri alınamaz. Devam edilsin mi?';
+$string['migratev1_confirmdecommission'] = 'Sürüm 1 eski tablolarının ve elang.options\'ın kaldırılması onaylansın mı? Bu eklentinin bir sonraki yükseltmesi bunları geri alınamaz biçimde kaldırır; o zamana kadar onay geri çekilebilir. Tablolarıyla birlikte kaldırılan, artık var olmayan etkinliklerin eski satırları: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Bu işlem, yukarıda listelenen her etkinlik için sürüm 2 verilerini yazan bir arka plan görevini sıraya alır. Sürüm 1’in tabloları ve elang.options dokunulmadan kalır. Devam edilsin mi?';
-$string['migratev1_decommissionblocked'] = 'Silme hâlâ engelleniyor; aşağıdaki listeye bakın.';
-$string['migratev1_decommissionblockedintro'] = 'Silme şunlar gerçekleşene kadar engellidir:';
-$string['migratev1_decommissionbutton'] = 'Sürüm 1’in eski verilerini sil';
-$string['migratev1_decommissioned'] = 'Sürüm 1’in eski verileri silindi.';
-$string['migratev1_decommissionheading'] = 'Sürüm 1 verilerinin kullanımdan kaldırılması';
-$string['migratev1_decommissionready'] = 'Sürüm 1’in tüm etkinlikleri taşındı ve onaylandı. Eski tablolar ve elang.options artık silinebilir. Bu işlem geri alınamaz.';
+$string['migratev1_decommissionapproved'] = 'Sürüm 1 eski verilerinin kaldırılması onaylandı. Bu eklentinin bir sonraki yükseltmesi bunu gerçekleştirecek.';
+$string['migratev1_decommissionblocked'] = 'Sürüm 1 eski verilerinin kaldırılması hâlâ engelli; aşağıdaki listeye bakın.';
+$string['migratev1_decommissionblockedintro'] = 'Sürüm 1 eski verilerinin kaldırılması şunlar sağlanana kadar engelli:';
+$string['migratev1_decommissionbutton'] = 'Sürüm 1 eski verilerinin kaldırılmasını onayla';
+$string['migratev1_decommissioned'] = 'Sürüm 1 eski verileri {$a} tarihinde kaldırıldı.';
+$string['migratev1_decommissionheading'] = 'Sürüm 1 eski verilerini kaldır';
+$string['migratev1_decommissionready'] = 'Tüm sürüm 1 etkinlikleri taşındı ve onaylandı. Sürüm 1 eski tablolarının ve elang.options\'ın kaldırılmasını onaylayabilirsiniz; bu eklentinin bir sonraki yükseltmesi bunu geri alınamaz biçimde gerçekleştirir.';
+$string['migratev1_decommissionrevokebutton'] = 'Onayı geri çek';
+$string['migratev1_decommissionrevoked'] = 'Sürüm 1 eski verilerini kaldırma onayı geri çekildi.';
+$string['migratev1_decommissionscheduled'] = 'Kaldırma {$a} tarihinde onaylandı. Bu eklentinin bir sonraki yükseltmesi bunu gerçekleştirecek.';
+$string['migratev1_decommissionstale'] = 'Kaldırma {$a} tarihinde onaylandı, ancak sürüm 1 etkinliklerinin kümesi o zamandan beri değişti. Onay gerçekleştirilmeyecek; geri çekip yeniden onaylayın.';
 $string['migratev1_heading'] = 'Sürüm 1 etkinliklerini taşı';
+$string['migratev1_legacyleft'] = 'Bu sitedeki sürüm 1 eski yapıları: {$a}';
 $string['migratev1_migratebutton'] = 'Bu etkinlikleri taşı';
 $string['migratev1_noissues'] = 'Yok';
 $string['migratev1_nonepending'] = 'Taşınmayı bekleyen sürüm 1 etkinliği yok.';
 $string['migratev1_nonependingapproval'] = 'Denetim bekleyen taşınmış etkinlik yok.';
 $string['migratev1_notablespresent'] = 'Bu sitede sürüm 1’e ait eski tablo bulunamadı. Taşınacak bir şey yok.';
+$string['migratev1_notverified'] = 'Henüz doğrulanmadı.';
 $string['migratev1_parseerrorcount'] = 'İşlenemeyen segmentler: {$a}';
 $string['migratev1_pendingheading'] = 'Henüz taşınmadı';
 $string['migratev1_queued'] = 'Taşıma görevi sıraya alındı. Bir sonraki cron çalışmasında ya da admin/cli/adhoc_task.php --execute komutuyla hemen çalışır.';
+$string['migratev1_reviewstale'] = 'Taşıma son doğrulamadan bu yana değişti. Onaylamadan önce yeniden doğrulayın.';
+$string['migratev1_verified'] = '{$a} etkinliğinin taşınması doğrulandı. Aşağıdaki sonucu inceleyin.';
 $string['migratev1_verifiedclean'] = 'Doğrulandı: taşınan veriler sürüm 1 kaynağıyla sapma olmadan örtüşüyor.';
 $string['migratev1_verifieddiscrepancies'] = 'Doğrulama, sürüm 1 kaynağına göre sapmalar buldu: {$a}';
+$string['migratev1_verifybutton'] = 'Doğrula';
 $string['migratev1_verifyfailed'] = 'Bu etkinlik doğrulanamadı: {$a}';
 $string['modulename'] = 'Video dikte';
 $string['modulename_help'] = 'Video dikte etkinliği, katılımcıların bir videoyu izlerken veya dinlerken zaman kodlu altyazılardaki boşlukları doldurmasını sağlar.
@@ -435,6 +517,7 @@ $string['report_noattempts'] = 'Henüz deneme yok.';
 $string['report_nogaps'] = 'Bu denemenin yapıldığı sürümde boşluk yok.';
 $string['report_nomatchingattempts'] = 'Bu süzgeçlere uyan deneme yok.';
 $string['report_noresponse'] = 'Yanıtsız';
+$string['report_noscope'] = 'Bu etkinlikte denemelerini görebileceğiniz hiçbir grubun üyesi değilsiniz; bu nedenle hiçbir deneme gösterilmiyor.';
 $string['report_response'] = 'Yanıt';
 $string['report_result'] = 'Sonuç';
 $string['report_result_empty'] = 'Boş';
@@ -455,17 +538,41 @@ $string['report_user'] = 'Katılımcı';
 $string['report_view'] = 'Görüntüle';
 $string['reports'] = 'Raporlar';
 $string['resetattempts'] = 'Tüm katılımcı denemelerini ve yanıtlarını sil';
+$string['restore_learnerdataskipped'] = 'Geri yüklenmeyen öğrenen kayıtları: {$a->count}. {$a->reason}';
+$string['restore_reason_content'] = 'İçerik, içerik kurallarını ihlal ediyor (sınırlar, zamanlar, konumlar, kesintiler veya düzenli ifadeler).';
+$string['restore_reason_duplicatekey'] = 'İçerikte yinelenen bir segment anahtarı, boşluk anahtarı veya ipucu düzeyi var.';
+$string['restore_reason_extradraft'] = 'Bir etkinliğin yalnızca bir taslağı olabilir.';
+$string['restore_reason_foreigngap'] = 'Yanıtlanan boşluk, denemenin sürümüne ait değil.';
+$string['restore_reason_inconsistentattempt'] = 'Denemenin sayaçları sürümüyle uyuşmuyor.';
+$string['restore_reason_media'] = 'Ortam, ortam kurallarını karşılamıyor.';
+$string['restore_reason_notpublishable'] = 'Sürüm yayımlandı olarak işaretli ama yayımlanamıyor.';
+$string['restore_reason_regex'] = 'İçerik, bu etkinlikte kullanma izniniz olmayan düzenli ifadeli yanıtlar kullanıyor.';
+$string['restore_reason_structure'] = 'Veriler hatalı.';
+$string['restore_reason_unmappeduser'] = 'Öğrenen geri yüklemeye dahil değil.';
+$string['restore_reason_unmappedversion'] = 'Denemenin alıştırma sürümü geri yüklenmedi.';
+$string['restore_scalemissing'] = '“{$a}” etkinliğini notlandırmak için kullanılan ölçek yedekte yok. Etkinlik notlandırma olmadan geri yüklendi; ayarlarından bir not türü seçin.';
+$string['restore_unpublished'] = '“{$a}” etkinliği yayımlanmış bir sürüm olmadan geri yüklendi. Öğrenenler bir sürüm yayımlanır yayımlanmaz onu görür.';
+$string['restore_versionrejected'] = '{$a->version}. sürüm geri yüklenmedi. {$a->reason}';
 $string['solutionavailability'] = 'Katılımcılar için çözümlü deşifre metni';
 $string['solutionavailability_aftersubmission'] = 'Deneme tamamlandıktan sonra';
 $string['solutionavailability_always'] = 'İstenildiği zaman';
 $string['solutionavailability_help'] = 'Katılımcıların, her boşluğun çözümünün göründüğü tam deşifre metnini ne zaman indirebileceği.
 
 * Hiçbir zaman — yalnızca öğretim elemanları indirebilir.
-* Deneme tamamlandıktan sonra — katılımcı, bu etkinlikte bir denemeyi tamamladıktan sonra indirebilir.
+* Deneme tamamlandıktan sonra — katılımcı, alıştırmanın güncel sürümünde bir denemeyi tamamladıktan sonra indirebilir; ayrıca bkz. "Çözümü şundan sonra aç".
 * İstenildiği zaman — katılımcı yanıtlamadan önce de indirebilir.
 
 Yetkili öğretim kadrosu, bu ayardan bağımsız olarak her zaman indirebilir.';
 $string['solutionavailability_never'] = 'Hiçbir zaman';
+$string['solutionrelease'] = 'Çözümü şundan sonra aç';
+$string['solutionrelease_final'] = 'İzin verilen son deneme';
+$string['solutionrelease_finished'] = 'Tamamlanan herhangi bir deneme';
+$string['solutionrelease_help'] = 'Katılımcılar denemelerinden sonra tam dökümü alabildiğinde geçerlidir.
+
+* Tamamlanan herhangi bir deneme — katılımcı güncel sürümde bir denemeyi tamamlar tamamlamaz. Alıştırma için uygundur: çözümü okuyup yeniden denemek amaçlanmıştır.
+* İzin verilen son deneme — yalnızca katılımcı izin verilen tüm denemeleri kullandığında ve devam eden denemesi olmadığında; böylece ardından başka deneme gelemez. Notlandırma için uygundur; sınırlı sayıda deneme gerektirir.
+
+Alıştırmanın önceki bir sürümündeki deneme, daha yeni bir sürümün çözümünü asla açmaz.';
 $string['subplugintype_elangscript'] = 'Yazı sistemi işleyicisi';
 $string['subplugintype_elangscript_plural'] = 'Yazı sistemi işleyicileri';
 $string['subtitleposition'] = 'Altyazıların gösterimi';
@@ -500,6 +607,7 @@ $string['verify_missingattempt'] = '{$a} kullanıcısı: taşınmış bir deneme
 $string['verify_missingcue'] = '{$a} segmenti: taşınan segment eksik.';
 $string['verify_missinggap'] = '{$a} boşluğu: taşınan boşluk eksik.';
 $string['verify_missinghint'] = '{$a} boşluğu: sürüm 1 burada yardıma izin veriyordu, ancak hiç ipucu taşınmadı.';
+$string['verify_nosource'] = 'Bu etkinliğin sürüm 1 kaynak satırları artık yok; bu yüzden hiçbir şey karşılaştırılamadı.';
 $string['verify_orphancue'] = '{$a} segmenti: sürüm 1’den karşılık gelen bir segment bulunamadı.';
 $string['verify_orphangap'] = '{$a} boşluğu: sürüm 1’den karşılık gelen bir boşluk bulunamadı.';
 $string['verify_rangemismatch'] = '{$a} boşluğu: karakter aralığı sürüm 1 kaynağıyla örtüşmüyor.';

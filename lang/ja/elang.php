@@ -57,6 +57,30 @@ $string['allowtranscriptdownload_help'] = '有効にすると、受講者はす�
 
 初期状態では無効です。権限のある教員は、この設定にかかわらず常に書き起こしをダウンロードできます。';
 $string['allowtranscriptdownload_label'] = '受講者はワークシートをダウンロードできます';
+$string['attemptlimit'] = '許可する受験回数';
+$string['attemptlimit_help'] = '各受講者が開始できる受験の回数です。開始したすべての受験が数えられ、放棄したものも含みます。評点は終了した受験のうち最良のものです。
+
+無制限は練習向きです。評定する活動では受験回数を制限し、解答の公開を最後の受験の後にすることを検討してください。';
+$string['attemptlimit_unlimited'] = '無制限';
+$string['cli_decommission_aborted'] = '中止しました。何も記録されていません。';
+$string['cli_decommission_blocked'] = 'バージョン 1 の旧データの削除はブロックされています:';
+$string['cli_decommission_checkonly'] = '確認のみ。何も記録されていません。';
+$string['cli_decommission_confirm'] = '削除を承認しますか? このプラグインの次回のアップグレードで、バージョン 1 の旧データが元に戻せない形で削除されます。続行するには "yes" と入力してください:';
+$string['cli_decommission_help'] = 'mod_elang のバージョン 1 の旧データを削除します。
+
+このスクリプトは決定を記録するだけです。テーブル elang_cues、elang_users、
+elang_help、elang_check と列 elang.options は、このプラグインの次回の
+アップグレードが削除します。その時点で何もブロックしていない場合に限ります。
+
+Options:
+  --check    残っているものと削除をブロックしているものを表示します。何も記録しません。
+  --approve  何もブロックしていなければ承認を記録します。
+  --yes      確認しません (--approve と併用)。
+  --revoke   記録済みの承認を取り消します。
+  -h, --help このヘルプ。';
+$string['cli_decommission_left'] = 'このサイトに残るバージョン 1 の旧構造: {$a}';
+$string['cli_decommission_noapproval'] = '記録された承認はありませんでした。';
+$string['cli_decommission_orphans'] = 'もう存在しない活動の旧データの行 (テーブルとともに削除されます): {$a}';
 $string['completiondetail_completionfinishattempt'] = '受験を終了する';
 $string['completionfinishattempt'] = '受講者は受験を終了する必要があります';
 $string['cuepausemode'] = '字幕の終わりでの一時停止';
@@ -70,6 +94,9 @@ $string['cuepausemode_help'] = '字幕の終わりでメディアを停止する
 はじめの 2 つは、いずれも空欄がすべて埋まった字幕では停止しません。そこはすでに終わった作業であり、停止しても意味のないキー操作を求めることになるからです。そのため、演習の 2 周目は、まだ足りない箇所でだけ停止します。';
 $string['cuepausemode_nostop'] = '停止しない';
 $string['cuepausemode_stop'] = '未回答の字幕ごとに停止する';
+$string['decommission_blocker_pending'] = 'まだ移行されていないバージョン 1 の活動: {$a->count} 件 (ID: {$a->examples})';
+$string['decommission_blocker_queued'] = 'バージョン 1 の移行タスクが待機中または実行中です。';
+$string['decommission_blocker_unapproved'] = 'まだ承認されていない移行済みの活動: {$a->count} 件 (ID: {$a->examples})';
 $string['editcontent'] = 'コンテンツを編集する';
 $string['editor_addcue'] = 'セグメントを追加する';
 $string['editor_addgap'] = '選択範囲から空欄を作成する';
@@ -84,6 +111,7 @@ $string['editor_autosaved'] = 'すべての変更を保存しました。';
 $string['editor_autosaveerror'] = '自動保存に失敗しました。「保存」でやり直してください。';
 $string['editor_captureend'] = '再生位置から終了時刻を設定する';
 $string['editor_capturestart'] = '再生位置から開始時刻を設定する';
+$string['editor_createdraft'] = '新しい下書きを作成する';
 $string['editor_cueactions'] = 'セグメントの操作';
 $string['editor_cuecount'] = 'セグメント: {$a}';
 $string['editor_cuenotsaved'] = '未保存';
@@ -159,6 +187,7 @@ $string['editor_mediaurl'] = 'メディアの直接 URL';
 $string['editor_nocues'] = 'セグメントがまだありません。追加するか、字幕をインポートしてください。';
 $string['editor_nocueselected'] = '編集するセグメントを一覧から選択してください。';
 $string['editor_nocuesmatch'] = 'この検索に一致するセグメントはありません。';
+$string['editor_nodraftnotice'] = '編集できる下書きがありません。新しい下書きは公開バージョンのコピーとして作成され、下書きが公開されるまで学習者には公開バージョンが表示され続けます。';
 $string['editor_nogaps'] = '空欄なし';
 $string['editor_nomedia'] = 'なし';
 $string['editor_nomedianotice'] = '先に「メディア」タブで動画または音声ファイルを追加してください。字幕はメディアに合わせて時刻が付けられるため、セグメントや空欄の作業にはメディアが必要です。';
@@ -221,43 +250,73 @@ $string['elang:manage'] = '演習コンテンツを作成・編集する';
 $string['elang:useregex'] = '許容する解答で正規表現を使用する';
 $string['elang:view'] = 'ビデオディクテーションを閲覧する';
 $string['elang:viewreports'] = '受講者レポートを閲覧する';
+$string['error_attemptlimitreached'] = 'この活動で許可された {$a} 回の受験をすべて使いました。';
 $string['error_attemptnotinprogress'] = 'この受験はすでに進行中ではありません。';
+$string['error_contentlimit'] = 'コンテンツが上限を超えています ({$a->what}: 最大 {$a->limit})。';
 $string['error_couldnotobtainlock'] = 'この処理のロックを取得できませんでした。もう一度お試しください。';
 $string['error_draftrevisionmismatch'] = 'この下書きは読み込み後に変更されています。読み込み直してからやり直してください。';
 $string['error_duplicatecuekey'] = '2 つのセグメントがキー「{$a}」を共有しています。各セグメントには一意のキーが必要です。';
 $string['error_duplicategapkey'] = '同じセグメント内の 2 つの空欄がキー「{$a}」を共有しています。各空欄には一意のキーが必要です。';
 $string['error_duplicatehintlevel'] = 'ある空欄のレベル {$a} にヒントが 2 つあります。各レベルは一意である必要があります。';
+$string['error_foreigndraftarea'] = 'このアップロード領域はあなたのものではありません。ファイルをもう一度アップロードしてください。';
 $string['error_gapnotinattemptversion'] = 'この空欄はこの受験の演習バージョンに属していません。';
 $string['error_importnocues'] = 'この内容から字幕を読み取れませんでした。WebVTT または SubRip のファイルでは、各字幕の上に 00:00:01.000 --> 00:00:04.000 のような時刻行があります。';
 $string['error_importnotutf8'] = 'このファイルは正しい UTF-8 ではありません。古い文字コードで保存された可能性があります。テキストエディタで開き、UTF-8 で保存し直してください。';
 $string['error_importtoolarge'] = 'このファイルは {$a->size} です。インポートは最大 {$a->max} まで受け付けます。授業録画の字幕ファイルはこれよりはるかに小さいため、字幕ファイルではない可能性が高いです。';
 $string['error_importtoomanycues'] = 'このファイルには字幕が {$a->count} 件含まれています。インポートは最大 {$a->max} 件まで受け付けます。';
+$string['error_invalidattemptlimit'] = '用意された受験回数から選んでください。';
 $string['error_invalidcuepausemode'] = '字幕の終わりでの一時停止について、表示された選択肢から選んでください。';
+$string['error_invalidcuetime'] = 'セグメントの時刻は 0 から 24 時間までの整数のミリ秒である必要があります。';
 $string['error_invalidgradingalgorithm'] = '評価アルゴリズム「{$a}」は exact でも wordrecognized でもありません。';
+$string['error_invalidhintlevel'] = 'ヒントのレベルは 1 から {$a} までの整数である必要があります。';
 $string['error_invalidhinttype'] = 'ヒントの種類「{$a}」は許可された種類ではありません。';
 $string['error_invalidisregex'] = '表記ゆれの正規表現フラグは 0 または 1 である必要があります。';
+$string['error_invalidlinkurl'] = '空欄のリンクは http:// または https:// で始まる完全なアドレスである必要があります。';
+$string['error_invalidmaxlength'] = '空欄の最大回答長は 0 から {$a} 文字の間である必要があります。';
+$string['error_invalidmediaduration'] = 'メディアの長さは 0 から 86400 秒の間である必要があります。';
+$string['error_invalidmediafile'] = 'アップロードされたファイルは、このアクティビティで再生できる音声または動画のファイルではありません。';
 $string['error_invalidmediakind'] = '選択されたメディアの種類が file、url、provider のいずれでもありません。';
+$string['error_invalidmediamime'] = 'メディアタイプは video/mp4 などの音声または動画のタイプである必要があります。';
 $string['error_invalidpenalty'] = 'ヒントの減点は 0 から 1 の間である必要があります。';
+$string['error_invalidposterfile'] = 'ポスターは JPEG、PNG、GIF または WebP の画像である必要があります。';
 $string['error_invalidproviderref'] = '「{$a}」はこの提供元で認識できる動画 ID またはリンクではありません。';
 $string['error_invalidregexpattern'] = '「{$a}」は正しい正規表現ではありません。';
 $string['error_invalidsolutionavailability'] = '受講者が解答入りの書き起こしを見られる時期について、表示された選択肢から選んでください。';
+$string['error_invalidsolutionrelease'] = '用意された公開方法から選んでください。';
 $string['error_invalidsourceurl'] = 'http:// または https:// で始まる完全なアドレス、あるいは YouTube か Vimeo のリンクを入力してください。';
 $string['error_invalidsubtitleposition'] = '字幕の表示位置について、表示された選択肢から選んでください。';
+$string['error_invalidtext'] = 'コンテンツに空のキー、または有効な UTF-8 ではないテキストが含まれています。';
 $string['error_invalidv1cuejson'] = 'バージョン 1 のこのセグメントを処理できませんでした。';
+$string['error_mediacombination'] = '保存されたメディアに、異なる種類のメディアの設定が混在しています。';
+$string['error_mediafiletoolarge'] = 'ファイルが許可されたサイズ {$a} を超えています。';
 $string['error_negativegapoffset'] = '空欄の位置と長さを負の値にすることはできません。';
 $string['error_noaccesstoattempt'] = 'この受験にアクセスする権限がありません。';
 $string['error_nomorehints'] = 'この空欄にこれ以上のヒントはありません。';
 $string['error_nopublishedversion'] = 'この演習にはまだ公開されたコンテンツがありません。';
+$string['error_postrequired'] = 'この操作はページ上の専用ボタンからのみ実行できます。';
+$string['error_regextoocostly'] = '正規表現 \'{$a}\' のチェックに時間がかかりすぎる可能性があります。(a+)+ のような入れ子の繰り返しを避けるなどして単純にしてください。';
 $string['error_responsetoolong'] = '解答が長すぎます。この空欄の上限は {$a} 文字です。';
 $string['error_solutionnotavailable'] = 'この活動では解答入りの書き起こしを利用できません。';
+$string['error_solutionreleasenolimit'] = '受験回数が制限されている場合にのみ、解答の公開を最後の受験まで待つことができます。';
 $string['error_staleattemptstate'] = 'この受験の表示は最新ではありません。現在の状態を読み込み直してからやり直してください。';
+$string['error_toomanymediafiles'] = '1 つのバージョンに含められるのは、メディアファイル 1 つとポスター画像 1 つだけです。';
 $string['error_transcriptnotavailable'] = 'この活動にダウンロードできる書き起こしはありません。';
 $string['error_unknowngaprule'] = '空欄のルール種別「{$a}」は不明です。';
 $string['error_unknownmediaprovider'] = '「{$a}」はサポートされているメディア提供元ではありません。';
+$string['error_v1alreadyapproved'] = '活動 {$a} の移行はすでに承認されています。';
+$string['error_v1decommissionblocked'] = 'バージョン 1 の旧データの削除はブロックされています: {$a}';
+$string['error_v1findingsnotaccepted'] = '検証で {$a} 件の相違が見つかりました。例外として明示的に受け入れてから承認してください。';
+$string['error_v1lifecyclebusy'] = 'バージョン 1 の移行の別の手順が現在実行中です。しばらくしてからもう一度お試しください。';
+$string['error_v1nolegacydata'] = 'このサイトにはバージョン 1 の旧データはもう残っていません。';
+$string['error_v1notmigrated'] = '活動 {$a} は移行済みのバージョン 1 の活動ではありません。';
+$string['error_v1stalereview'] = '活動 {$a} の移行は検証後に変更されたか、一度も検証されていません。もう一度検証し、承認する前に新しい結果を確認してください。';
 $string['error_versionnotadraft'] = '編集できるのは下書き状態のバージョンだけです。';
 $string['error_versionnotfound'] = 'この演習バージョンはすでに存在しません。';
 $string['error_versionnotpublishable'] = 'このバージョンは公開できません: {$a}';
-$string['export_audienceaftersubmission'] = '受講者は受験を終了した後にダウンロードできます';
+$string['event_v1decommissionapproved'] = 'バージョン 1 の旧データの削除が承認されました';
+$string['event_v1migrationapproved'] = 'バージョン 1 の移行が承認されました';
+$string['export_audienceafterlastattempt'] = '受講者はすべての受験を使い切った後にダウンロードできます';
+$string['export_audienceaftersubmission'] = '受講者は現在の版で受験を終えた後にダウンロードできます';
 $string['export_audiencealways'] = '受講者はいつでもダウンロードできます';
 $string['export_audiencestaff'] = '権限のある教員のみ。受講者には表示されません';
 $string['export_docx'] = 'Word 形式 (DOCX) でダウンロード';
@@ -278,6 +337,7 @@ $string['exporttranscript'] = '書き起こしをエクスポートする';
 $string['filearea_media'] = 'メディア';
 $string['filearea_poster'] = 'サムネイル画像';
 $string['gradingheading'] = '解答の評価';
+$string['gradingriskwarning'] = '受験の余地が残っているうちに受講者が解答を入手できる場合、評点は終了した受験のうち最良のものなので、解答を見ながら評点を上げることができます。評定する活動では受験回数を制限し、解答は最後に許可された受験の後に公開してください。練習では、これは意図されたものです。';
 $string['import_badtiming'] = '時刻行を読み取れませんでした: {$a}';
 $string['import_emptytranscript'] = 'テキストのないセグメントをスキップしました。';
 $string['import_warnlinetoolong'] = 'ブロック {$a->block} をスキップしました: {$a->max} 文字を超える行が含まれており、字幕行ではありません。';
@@ -287,6 +347,16 @@ $string['jarothresholdrange'] = 'しきい値は 0 から 1 の間である必�
 $string['language'] = 'コンテンツの言語';
 $string['language_help'] = '演習コンテンツの言語を選びます。大文字小文字の扱いや翻字を含め、解答の照合方法を決めます。言語ごとの処理を行わない場合は「汎用 (指定なし)」を選んでください。新しいコンテンツバージョンはこの設定から始まります。';
 $string['language_none'] = '汎用 (指定なし)';
+$string['limitname_answers'] = '空欄ごとの許容回答';
+$string['limitname_characters'] = '文字';
+$string['limitname_contentchars'] = 'バージョン全体のテキスト文字数';
+$string['limitname_cues'] = 'セグメント';
+$string['limitname_gaps'] = '空欄';
+$string['limitname_gapspercue'] = 'セグメントごとの空欄';
+$string['limitname_hints'] = '空欄ごとのヒント';
+$string['limitname_regexanswers'] = 'バージョン全体の正規表現の解答数';
+$string['limitname_totalanswers'] = 'バージョン全体の許容解答数';
+$string['limitname_totalhints'] = 'バージョン全体のヒント数';
 $string['media_cuenote'] = 'メディアを変更しても既存の字幕と空欄は保持されます。時刻は自動調整されないため、その後エディタで確認してください。';
 $string['media_current'] = '現在のメディア';
 $string['media_heading'] = 'メディア';
@@ -302,6 +372,8 @@ $string['media_sourceurl_help'] = 'ファイルをアップロードする代わ
 提供元の動画は提供元自身のフレーム内で再生され、そのフレームは再生位置を通知しません。そのため、このような演習では字幕を常にメディアの下に表示し、字幕の終わりで停止することはありません。
 
 **データの送信先について。** YouTube や Vimeo のフレームは、受講者一人ひとりのブラウザをその企業に接続し、企業は受講者の IP アドレスと端末情報を受け取ります。初期状態では、演習はその前に同意を求めます。所属機関が独自のメディアサーバー (Opencast、Panopto、Kaltura など) を運用している場合は、そこからファイルの直接アドレスを貼り付けてください。通常のメディア URL として扱われ、選択した字幕位置と一時停止の設定が保たれ、第三者は関与しません。';
+$string['migratev1_acceptfindings'] = '{$a} 件の相違を確認し、例外として受け入れます。';
+$string['migratev1_activityheading'] = '活動 {$a}';
 $string['migratev1_approvalheading'] = '移行済み、確認待ち';
 $string['migratev1_approvebutton'] = 'この移行を承認する';
 $string['migratev1_approved'] = 'ビデオディクテーション {$a} を承認済みとして記録しました。';
@@ -311,25 +383,35 @@ $string['migratev1_colcues'] = 'セグメント';
 $string['migratev1_colgaps'] = '空欄';
 $string['migratev1_colissues'] = '問題';
 $string['migratev1_collearners'] = '受講者';
-$string['migratev1_confirmdecommission'] = 'この操作はバージョン 1 の旧テーブルと elang.options 列を完全に削除します。取り消すことはできません。続行しますか?';
+$string['migratev1_confirmdecommission'] = 'バージョン 1 の旧テーブルと elang.options の削除を承認しますか? このプラグインの次回のアップグレードで元に戻せない形で削除されます。それまでは承認を取り消せます。テーブルとともに削除される、もう存在しない活動の旧データの行: {$a}。';
 $string['migratev1_confirmmigrate'] = 'この操作は、上記の各活動についてバージョン 2 のデータを書き込むバックグラウンドタスクを登録します。バージョン 1 のテーブルと elang.options はそのまま残ります。続行しますか?';
-$string['migratev1_decommissionblocked'] = '削除はまだ実行できません。以下の一覧をご覧ください。';
-$string['migratev1_decommissionblockedintro'] = '削除は次の条件が満たされるまで実行できません:';
-$string['migratev1_decommissionbutton'] = 'バージョン 1 の旧データを削除する';
-$string['migratev1_decommissioned'] = 'バージョン 1 の旧データを削除しました。';
-$string['migratev1_decommissionheading'] = 'バージョン 1 データの廃止';
-$string['migratev1_decommissionready'] = 'バージョン 1 のすべての活動が移行され、承認されました。旧テーブルと elang.options を削除できます。この操作は取り消せません。';
+$string['migratev1_decommissionapproved'] = 'バージョン 1 の旧データの削除を承認しました。このプラグインの次回のアップグレードで実行されます。';
+$string['migratev1_decommissionblocked'] = 'バージョン 1 の旧データの削除はまだブロックされています。下の一覧を参照してください。';
+$string['migratev1_decommissionblockedintro'] = 'バージョン 1 の旧データの削除は、次の状態になるまでブロックされます:';
+$string['migratev1_decommissionbutton'] = 'バージョン 1 の旧データの削除を承認する';
+$string['migratev1_decommissioned'] = 'バージョン 1 の旧データは {$a} に削除されました。';
+$string['migratev1_decommissionheading'] = 'バージョン 1 の旧データの削除';
+$string['migratev1_decommissionready'] = 'バージョン 1 のすべての活動が移行され、承認されています。バージョン 1 の旧テーブルと elang.options の削除を承認できます。このプラグインの次回のアップグレードで元に戻せない形で実行されます。';
+$string['migratev1_decommissionrevokebutton'] = '承認を取り消す';
+$string['migratev1_decommissionrevoked'] = 'バージョン 1 の旧データ削除の承認を取り消しました。';
+$string['migratev1_decommissionscheduled'] = '{$a} に削除が承認されました。このプラグインの次回のアップグレードで実行されます。';
+$string['migratev1_decommissionstale'] = '{$a} に削除が承認されましたが、その後バージョン 1 の活動の集合が変わりました。この承認は実行されません。取り消してからもう一度承認してください。';
 $string['migratev1_heading'] = 'バージョン 1 の活動を移行する';
+$string['migratev1_legacyleft'] = 'このサイトに残るバージョン 1 の旧構造: {$a}';
 $string['migratev1_migratebutton'] = 'これらの活動を移行する';
 $string['migratev1_noissues'] = 'なし';
 $string['migratev1_nonepending'] = '移行待ちのバージョン 1 の活動はありません。';
 $string['migratev1_nonependingapproval'] = '確認待ちの移行済み活動はありません。';
 $string['migratev1_notablespresent'] = 'このサイトにバージョン 1 の旧テーブルは見つかりませんでした。移行するものはありません。';
+$string['migratev1_notverified'] = 'まだ検証されていません。';
 $string['migratev1_parseerrorcount'] = '処理できなかったセグメント: {$a}';
 $string['migratev1_pendingheading'] = '未移行';
 $string['migratev1_queued'] = '移行タスクを登録しました。次回の cron 実行時、または admin/cli/adhoc_task.php --execute ですぐに実行されます。';
+$string['migratev1_reviewstale'] = '移行は前回の検証後に変更されています。承認する前にもう一度検証してください。';
+$string['migratev1_verified'] = '活動 {$a} の移行を検証しました。以下の結果を確認してください。';
 $string['migratev1_verifiedclean'] = '検証済み: 移行されたデータはバージョン 1 の元データと相違なく一致しています。';
 $string['migratev1_verifieddiscrepancies'] = '検証でバージョン 1 の元データとの相違が見つかりました: {$a}';
+$string['migratev1_verifybutton'] = '検証する';
 $string['migratev1_verifyfailed'] = 'この活動を検証できませんでした: {$a}';
 $string['modulename'] = 'ビデオディクテーション';
 $string['modulename_help'] = 'ビデオディクテーションの活動では、受講者が動画を見たり聞いたりしながら、時刻付き字幕の空欄を埋めます。
@@ -442,6 +524,7 @@ $string['report_noattempts'] = '受験はまだありません。';
 $string['report_nogaps'] = 'この受験が行われたバージョンに空欄はありません。';
 $string['report_nomatchingattempts'] = 'これらのフィルタに一致する受験はありません。';
 $string['report_noresponse'] = '未解答';
+$string['report_noscope'] = 'このアクティビティで受験を閲覧できるグループのメンバーではないため、受験は表示されません。';
 $string['report_response'] = '解答';
 $string['report_result'] = '結果';
 $string['report_result_empty'] = '未入力';
@@ -462,17 +545,41 @@ $string['report_user'] = '受講者';
 $string['report_view'] = '表示する';
 $string['reports'] = 'レポート';
 $string['resetattempts'] = 'すべての受講者の受験と解答を削除する';
+$string['restore_learnerdataskipped'] = '復元されなかった学習者の記録: {$a->count}。{$a->reason}';
+$string['restore_reason_content'] = 'コンテンツがコンテンツの規則 (上限、時刻、位置、減点または正規表現) に違反しています。';
+$string['restore_reason_duplicatekey'] = 'コンテンツに重複したセグメントキー、空欄キーまたはヒントレベルが含まれています。';
+$string['restore_reason_extradraft'] = '1 つのアクティビティに持てる下書きは 1 つだけです。';
+$string['restore_reason_foreigngap'] = '回答された空欄は、この受験のバージョンに属していません。';
+$string['restore_reason_inconsistentattempt'] = '受験のカウンターがそのバージョンと一致しません。';
+$string['restore_reason_media'] = 'メディアがメディアの規則を満たしていません。';
+$string['restore_reason_notpublishable'] = 'このバージョンは公開済みとマークされていますが、公開できません。';
+$string['restore_reason_regex'] = 'コンテンツは正規表現の回答を使用していますが、あなたはこのアクティビティで正規表現を使用する権限がありません。';
+$string['restore_reason_structure'] = 'データの形式が正しくありません。';
+$string['restore_reason_unmappeduser'] = '学習者は復元の対象に含まれていません。';
+$string['restore_reason_unmappedversion'] = '受験の練習問題バージョンが復元されませんでした。';
+$string['restore_scalemissing'] = '「{$a}」の評定に使う尺度がバックアップに含まれていません。アクティビティは評定なしで復元されました。設定で評定タイプを選択してください。';
+$string['restore_unpublished'] = 'アクティビティ「{$a}」は公開バージョンなしで復元されました。バージョンが公開されると学習者に表示されます。';
+$string['restore_versionrejected'] = 'バージョン {$a->version} は復元されませんでした。{$a->reason}';
 $string['solutionavailability'] = '受講者向けの解答入り書き起こし';
 $string['solutionavailability_aftersubmission'] = '受験を終了した後';
 $string['solutionavailability_always'] = 'いつでも';
 $string['solutionavailability_help'] = '受講者が、すべての空欄の解答が表示された完全な書き起こしをダウンロードできる時期です。
 
 * 表示しない — 教員のみがダウンロードできます。
-* 受験を終了した後 — 受講者はこの活動で受験を終えるとダウンロードできます。
+* 受験を終了した後 — 受講者は演習の現在の版で受験を終えるとダウンロードできます。「解答を公開するタイミング」も参照してください。
 * いつでも — 受講者は解答前でもダウンロードできます。
 
 権限のある教員は、この設定にかかわらず常にダウンロードできます。';
 $string['solutionavailability_never'] = '表示しない';
+$string['solutionrelease'] = '解答を公開するタイミング';
+$string['solutionrelease_final'] = '最後に許可された受験の後';
+$string['solutionrelease_finished'] = 'いずれかの受験の終了後';
+$string['solutionrelease_help'] = '受講者が受験後に完全なトランスクリプトを入手できる場合に適用されます。
+
+* いずれかの受験の終了後 — 受講者が現在の版で受験を終えるとすぐ。練習向き: 解答を読んで再挑戦することが意図されています。
+* 最後に許可された受験の後 — 受講者が許可されたすべての受験を使い切り、進行中の受験もない場合のみ。そのため以後の受験はありえません。評定向きで、受験回数の制限が必要です。
+
+演習の以前の版での受験によって、新しい版の解答が公開されることはありません。';
 $string['subplugintype_elangscript'] = '文字体系ハンドラ';
 $string['subplugintype_elangscript_plural'] = '文字体系ハンドラ';
 $string['subtitleposition'] = '字幕の表示';
@@ -507,6 +614,7 @@ $string['verify_missingattempt'] = 'ユーザー {$a}: 移行された受験が�
 $string['verify_missingcue'] = 'セグメント {$a}: 移行されたセグメントがありません。';
 $string['verify_missinggap'] = '空欄 {$a}: 移行された空欄がありません。';
 $string['verify_missinghint'] = '空欄 {$a}: バージョン 1 ではここでヒントが許可されていましたが、移行されていません。';
+$string['verify_nosource'] = 'この活動のバージョン 1 の移行元の行はもう存在しないため、何も比較できませんでした。';
 $string['verify_orphancue'] = 'セグメント {$a}: 対応するバージョン 1 のセグメントが見つかりません。';
 $string['verify_orphangap'] = '空欄 {$a}: 対応するバージョン 1 の空欄が見つかりません。';
 $string['verify_rangemismatch'] = '空欄 {$a}: 文字範囲がバージョン 1 の元データと一致しません。';

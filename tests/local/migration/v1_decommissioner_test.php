@@ -16,13 +16,15 @@
 
 namespace mod_elang\local\migration;
 
+use mod_elang\fixtures\v1_decommission_fixture;
 use mod_elang\fixtures\v1_legacy_schema;
 
 /**
- * Tests for v1_decommissioner: it must never drop anything while an
- * activity is unmigrated or unapproved, and once nothing blocks it, it
- * removes exactly the legacy tables and elang.options — nothing else,
- * and in particular never the sign-off audit fields.
+ * Tests for the approval side of v1_decommissioner (#37): an approval is an
+ * explicit, withdrawable record, possible only while nothing blocks it, and
+ * it never drops anything; a stale approval or a running migration step
+ * postpones the upgrade's run. The execution itself is covered by
+ * v1_decommission_upgrade_test.
  *
  * @package    mod_elang
  * @copyright  2026 Ralf Erlebach
@@ -32,156 +34,103 @@ use mod_elang\fixtures\v1_legacy_schema;
 final class v1_decommissioner_test extends \advanced_testcase {
     public static function setUpBeforeClass(): void {
         require_once(__DIR__ . '/../../fixtures/v1_legacy_schema.php');
+        require_once(__DIR__ . '/../../fixtures/v1_decommission_fixture.php');
         parent::setUpBeforeClass();
     }
 
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        // Sign-off and retirement run real transactions, locks and DDL; the
+        // reset must not depend on rolling back an enclosing transaction.
+        $this->preventResetByRollback();
     }
 
     protected function tearDown(): void {
-        global $DB;
-
-        // The decommission() method removes elang.options with a DROP
-        // COLUMN statement. On MySQL/MariaDB that DDL auto-commits and is
-        // NOT reverted by resetAfterTest(), which resets table data only,
-        // never the schema (a real, install.xml-declared table is involved
-        // here, not one of this fixture's own legacy tables). Left alone,
-        // the column would stay gone for every following test in the whole
-        // process — the real (native V2) elang table would then reject any
-        // insert naming options with "Unknown column 'options'", so this
-        // one test would break the entire remaining run. On PostgreSQL the
-        // same DROP is transactional and never leaks, making this restore a
-        // no-op there. Re-add the field exactly as db/install.xml declares
-        // it (nullable text, positioned after jarothreshold) so the
-        // restored schema matches the baseline the next reset validates
-        // against.
-        $dbman = $DB->get_manager();
-        $elangtable = new \xmldb_table('elang');
-        $optionsfield = new \xmldb_field('options', XMLDB_TYPE_TEXT, null, null, null, null, null, 'jarothreshold');
-        if (!$dbman->field_exists($elangtable, $optionsfield)) {
-            $dbman->add_field($elangtable, $optionsfield);
-        }
-
-        v1_legacy_schema::drop_tables();
-
+        v1_decommission_fixture::restore_schema();
         parent::tearDown();
     }
 
     /**
-     * Nothing to decommission at all (no V1 tables present): no blockers,
-     * safe to call decommission() as a no-op.
+     * With no legacy structure at all there is nothing to approve, and the
+     * upgrade step does nothing.
      *
      * @return void
      */
-    public function test_no_v1_tables_means_no_blockers_and_a_harmless_noop(): void {
+    public function test_without_legacy_data_there_is_nothing_to_approve(): void {
+        v1_decommission_fixture::drop_options();
+        $this->assertSame([], v1_decommission_fixture::left());
         $this->assertSame([], v1_decommissioner::blockers());
-
-        $result = v1_decommissioner::decommission();
-
-        $this->assertSame([], $result->droppedtables);
-        $this->assertSame([], $result->droppedfields);
+        try {
+            v1_decommissioner::approve(2);
+            $this->fail('approval without legacy data');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error_v1nolegacydata', $e->errorcode);
+        }
+        $this->assertSame('noapproval', v1_decommissioner::run_from_upgrade()->reason);
     }
 
     /**
-     * An activity that has not been migrated yet blocks decommissioning.
+     * Unmigrated and unapproved activities and a queued migration block the
+     * approval; nothing is recorded.
      *
      * @return void
      */
-    public function test_an_unmigrated_activity_blocks_decommissioning(): void {
+    public function test_pending_unapproved_and_queued_work_blocks_the_approval(): void {
         v1_legacy_schema::create_tables();
         v1_legacy_schema::insert_sample_activity();
 
-        $blockers = v1_decommissioner::blockers();
-        $this->assertNotEmpty($blockers);
-        $this->assertStringContainsString('not yet migrated', implode(' ', $blockers));
+        $refused = function (string $expected) {
+            $blockers = v1_decommissioner::blockers();
+            $this->assertStringContainsString($expected, implode(' ', $blockers));
+            try {
+                v1_decommissioner::approve(2);
+                $this->fail('approval despite: ' . $expected);
+            } catch (\moodle_exception $e) {
+                $this->assertSame('error_v1decommissionblocked', $e->errorcode);
+            }
+            $this->assertNull(v1_decommissioner::approval());
+        };
 
-        $this->expectException(\coding_exception::class);
-        v1_decommissioner::decommission();
-    }
-
-    /**
-     * A migrated but not-yet-approved activity blocks decommissioning too
-     * — being migrated is not enough on its own.
-     *
-     * @return void
-     */
-    public function test_a_migrated_but_unapproved_activity_blocks_decommissioning(): void {
-        v1_legacy_schema::create_tables();
-        v1_legacy_schema::insert_sample_activity();
+        $refused('not yet migrated');
         (new v1_migrator())->migrate_activity(1);
-
-        $blockers = v1_decommissioner::blockers();
-        $this->assertNotEmpty($blockers);
-        $this->assertStringContainsString('not yet approved', implode(' ', $blockers));
-
-        $this->expectException(\coding_exception::class);
-        v1_decommissioner::decommission();
+        $refused('not yet approved');
+        $review = v1_signoff::record_verification(1);
+        $refused('not yet approved');
+        v1_signoff::approve(1, 2, $review->digest);
+        \mod_elang\task\migrate_v1_activities_task::queue();
+        $refused('migration task is queued');
     }
 
     /**
-     * Once every activity is migrated AND approved, decommissioning
-     * proceeds: the four legacy tables and elang.options are gone, but the
-     * sign-off audit fields survive, and the migrated V2 data (cues, gaps,
-     * attempts, responses) is completely untouched.
+     * An approval does not cover activities that changed after it: the run
+     * is postponed and drops nothing until the approval is renewed. (A
+     * lifecycle step holding the lock postpones it too; that needs a second
+     * process and is in v1_lifecycle_lock_test.)
      *
      * @return void
      */
-    public function test_decommissions_once_everything_is_migrated_and_approved(): void {
+    public function test_a_stale_approval_postpones_the_run(): void {
         global $DB;
 
         v1_legacy_schema::create_tables();
         v1_legacy_schema::insert_sample_activity();
-        (new v1_migrator())->migrate_activity(1);
-        v1_signoff::approve(1, 42);
+        v1_decommission_fixture::approve_sample();
+        v1_decommissioner::approve(2);
 
-        $this->assertSame([], v1_decommissioner::blockers());
+        // Another V1 row appears with a state of its own after the approval.
+        $course = $this->getDataGenerator()->create_course();
+        $other = $this->getDataGenerator()->create_module('elang', ['course' => $course->id]);
+        $DB->set_field('elang', 'v1state', v1_lifecycle::STATE_NOCONTENT, ['id' => $other->id]);
+        $this->assertFalse(v1_decommissioner::status()->approvalcurrent);
+        $this->assertSame('stale', v1_decommissioner::run_from_upgrade()->reason);
+        $this->assertCount(5, v1_decommission_fixture::left());
 
-        $result = v1_decommissioner::decommission();
-
-        $this->assertEqualsCanonicalizing(
-            ['elang_cues', 'elang_users', 'elang_help', 'elang_check'],
-            $result->droppedtables
-        );
-        $this->assertSame(['elang.options'], $result->droppedfields);
-
-        $dbman = $DB->get_manager();
-        foreach (['elang_cues', 'elang_users', 'elang_help', 'elang_check'] as $name) {
-            $this->assertFalse($dbman->table_exists(new \xmldb_table($name)), "$name should no longer exist");
-        }
-        $this->assertFalse(
-            $dbman->field_exists(new \xmldb_table('elang'), new \xmldb_field('options')),
-            'elang.options should no longer exist'
-        );
-
-        // The audit trail and the migrated V2 data both survive.
-        $elang = $DB->get_record('elang', ['id' => 1], '*', MUST_EXIST);
-        $this->assertSame(42, (int) $elang->migrationapproveduserid);
-        $this->assertNotEmpty($elang->migrationapprovedtime);
-        $this->assertSame(9, $DB->count_records('elang_cue'));
-        $this->assertSame(9, $DB->count_records('elang_gap'));
-        $this->assertSame(1, $DB->count_records('elang_attempt'));
-        $this->assertSame(3, $DB->count_records('elang_response'));
-    }
-
-    /**
-     * Calling decommission() a second time, after the legacy tables are
-     * already gone, is a harmless no-op rather than an error — there is
-     * nothing left to block it, and nothing left to drop.
-     *
-     * @return void
-     */
-    public function test_decommissioning_twice_is_a_harmless_noop(): void {
-        v1_legacy_schema::create_tables();
-        v1_legacy_schema::insert_sample_activity();
-        (new v1_migrator())->migrate_activity(1);
-        v1_signoff::approve(1, 42);
-
-        v1_decommissioner::decommission();
-        $result = v1_decommissioner::decommission();
-
-        $this->assertSame([], $result->droppedtables);
-        $this->assertSame([], $result->droppedfields);
+        v1_decommissioner::revoke();
+        $this->assertNull(v1_decommissioner::approval());
+        $this->assertSame('noapproval', v1_decommissioner::run_from_upgrade()->reason);
+        v1_decommissioner::approve(2);
+        $this->assertTrue(v1_decommissioner::status()->approvalcurrent);
+        $this->assertTrue(v1_decommissioner::run_from_upgrade()->executed);
     }
 }

@@ -59,7 +59,7 @@ class transcript_page implements renderable, templatable {
      * @param int $cmid The course module id
      * @param bool $canworksheet Whether the masked worksheet may be downloaded
      * @param bool $cansolution Whether the solution transcript may be downloaded
-     * @param string $solutionavailability never | aftersubmission | always
+     * @param string $solutionavailability never | aftersubmission | afterlastattempt | always (see audience())
      * @param bool $haspublished Whether a published version exists
      */
     public function __construct(
@@ -118,6 +118,26 @@ class transcript_page implements renderable, templatable {
     }
 
     /**
+     * The solution audience of an activity: its solutionavailability, with
+     * 'aftersubmission' narrowed to 'afterlastattempt' when the solution waits
+     * for the last allowed attempt (#39).
+     *
+     * @param \stdClass $elang The activity record
+     * @return string never | aftersubmission | afterlastattempt | always
+     */
+    public static function audience(\stdClass $elang): string {
+        $availability = (string) ($elang->solutionavailability ?? 'never');
+        if (
+            $availability === 'aftersubmission'
+                && ($elang->solutionrelease ?? '') === \mod_elang\local\domain\attempt_policy::RELEASE_FINAL
+        ) {
+            return 'afterlastattempt';
+        }
+
+        return $availability;
+    }
+
+    /**
      * Describe who may take the solution transcript.
      *
      * The audience is not fixed any more: an activity may hand the solution to
@@ -132,6 +152,8 @@ class transcript_page implements renderable, templatable {
                 return get_string('export_audiencealways', 'mod_elang');
             case 'aftersubmission':
                 return get_string('export_audienceaftersubmission', 'mod_elang');
+            case 'afterlastattempt':
+                return get_string('export_audienceafterlastattempt', 'mod_elang');
             default:
                 return get_string('export_audiencestaff', 'mod_elang');
         }

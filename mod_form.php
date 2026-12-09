@@ -129,16 +129,11 @@ class mod_elang_mod_form extends moodleform_mod {
         $mform->setDefault('allowtranscriptdownload', 0);
         $mform->addHelpButton('allowtranscriptdownload', 'allowtranscriptdownload', 'mod_elang');
 
-        $mform->addElement('select', 'solutionavailability', get_string('solutionavailability', 'mod_elang'), [
-            'never' => get_string('solutionavailability_never', 'mod_elang'),
-            'aftersubmission' => get_string('solutionavailability_aftersubmission', 'mod_elang'),
-            'always' => get_string('solutionavailability_always', 'mod_elang'),
-        ]);
-        $mform->setType('solutionavailability', PARAM_ALPHA);
-        $mform->setDefault('solutionavailability', 'never');
-        $mform->addHelpButton('solutionavailability', 'solutionavailability', 'mod_elang');
+        $this->add_solution_elements();
 
         $this->standard_grading_coursemodule_elements();
+
+        $this->add_grading_risk_warning();
 
         $this->standard_coursemodule_elements();
         $this->add_action_buttons();
@@ -175,6 +170,94 @@ class mod_elang_mod_form extends moodleform_mod {
         $allowed = ['never', 'aftersubmission', 'always'];
         if (isset($data['solutionavailability']) && !in_array($data['solutionavailability'], $allowed, true)) {
             $errors['solutionavailability'] = get_string('error_invalidsolutionavailability', 'mod_elang');
+        }
+
+        $errors = array_merge($errors, $this->validate_attempt_policy($data));
+
+        return $errors;
+    }
+
+    /**
+     * Add when learners get the solution, the attempt limit and the solution
+     * release setting (#39).
+     *
+     * Practice and graded use are different policies: how many attempts
+     * count, and whether the solution waits for the last one.
+     *
+     * @return void
+     */
+    private function add_solution_elements(): void {
+        $mform = $this->_form;
+
+        $mform->addElement('select', 'solutionavailability', get_string('solutionavailability', 'mod_elang'), [
+            'never' => get_string('solutionavailability_never', 'mod_elang'),
+            'aftersubmission' => get_string('solutionavailability_aftersubmission', 'mod_elang'),
+            'always' => get_string('solutionavailability_always', 'mod_elang'),
+        ]);
+        $mform->setType('solutionavailability', PARAM_ALPHA);
+        $mform->setDefault('solutionavailability', 'never');
+        $mform->addHelpButton('solutionavailability', 'solutionavailability', 'mod_elang');
+
+        $limits = [];
+        foreach (\mod_elang\local\domain\attempt_policy::LIMITS as $limit) {
+            $limits[$limit] = $limit === 0 ? get_string('attemptlimit_unlimited', 'mod_elang') : (string) $limit;
+        }
+        $mform->addElement('select', 'attemptlimit', get_string('attemptlimit', 'mod_elang'), $limits);
+        $mform->setType('attemptlimit', PARAM_INT);
+        $mform->setDefault('attemptlimit', 0);
+        $mform->addHelpButton('attemptlimit', 'attemptlimit', 'mod_elang');
+
+        $mform->addElement('select', 'solutionrelease', get_string('solutionrelease', 'mod_elang'), [
+            \mod_elang\local\domain\attempt_policy::RELEASE_FINISHED => get_string('solutionrelease_finished', 'mod_elang'),
+            \mod_elang\local\domain\attempt_policy::RELEASE_FINAL => get_string('solutionrelease_final', 'mod_elang'),
+        ]);
+        $mform->setType('solutionrelease', PARAM_ALPHA);
+        $mform->setDefault('solutionrelease', \mod_elang\local\domain\attempt_policy::RELEASE_FINISHED);
+        $mform->addHelpButton('solutionrelease', 'solutionrelease', 'mod_elang');
+        $mform->hideIf('solutionrelease', 'solutionavailability', 'neq', 'aftersubmission');
+    }
+
+    /**
+     * Add the warning shown while the settings would let a learner read the
+     * solution and then raise the grade with another attempt. view.php
+     * repeats the exact check (attempt_policy::grading_at_risk()) for staff.
+     *
+     * @return void
+     */
+    private function add_grading_risk_warning(): void {
+        $mform = $this->_form;
+
+        $mform->addElement('static', 'gradingriskwarning', '', html_writer::div(
+            get_string('gradingriskwarning', 'mod_elang'),
+            'alert alert-warning'
+        ));
+        $mform->hideIf('gradingriskwarning', 'solutionavailability', 'eq', 'never');
+        $mform->hideIf('gradingriskwarning', 'solutionrelease', 'eq', \mod_elang\local\domain\attempt_policy::RELEASE_FINAL);
+        $mform->hideIf('gradingriskwarning', 'grade[modgrade_type]', 'eq', 'none');
+    }
+
+    /**
+     * Validate the attempt limit and the solution release (#39).
+     *
+     * @param array $data The submitted form data
+     * @return array Errors keyed by element name
+     */
+    private function validate_attempt_policy(array $data): array {
+        $errors = [];
+        $policy = \mod_elang\local\domain\attempt_policy::class;
+        if (isset($data['attemptlimit']) && !in_array((int) $data['attemptlimit'], $policy::LIMITS, true)) {
+            $errors['attemptlimit'] = get_string('error_invalidattemptlimit', 'mod_elang');
+        }
+        if (isset($data['solutionrelease']) && !in_array($data['solutionrelease'], $policy::releases(), true)) {
+            $errors['solutionrelease'] = get_string('error_invalidsolutionrelease', 'mod_elang');
+        }
+        // Waiting for the last attempt needs a last attempt.
+        if (
+            ($data['solutionavailability'] ?? '') === 'aftersubmission'
+                && ($data['solutionrelease'] ?? '') === $policy::RELEASE_FINAL
+                && (int) ($data['attemptlimit'] ?? 0) === 0
+        ) {
+            $errors['solutionrelease'] = get_string('error_solutionreleasenolimit', 'mod_elang');
         }
 
         return $errors;

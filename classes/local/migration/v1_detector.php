@@ -28,9 +28,9 @@ namespace mod_elang\local\migration;
  * that includes a nullable `options` column purely so V1's JSON blob
  * survives from schema upgrade to data migration; the table's mere
  * existence is still never a usable signal on its own (every elang row has
- * one), so "pending" is decided from `options` being present and
- * `currentversionid` still being empty on the SAME row, not from a second
- * table. `elang_cues` (plural, V1-only, distinct from V2's singular
+ * one). Whether an activity is pending is its recorded state
+ * (v1_lifecycle, elang.v1state), set by the upgrade from the options blob
+ * and the legacy rows and changed only by the migration itself. `elang_cues` (plural, V1-only, distinct from V2's singular
  * `elang_cue`) is the signal for whether V1 legacy content exists at all —. 1 ("Grundsatz: Die Migration wird an der
  * Existenz der Legacy-Tabellen festgemacht, nicht an Versionsnummern").
  *
@@ -60,77 +60,39 @@ final class v1_detector {
      * @return bool True when the condition holds, false otherwise.
      */
     public static function v1_tables_present(): bool {
-        global $DB;
+        // Any of the four, each detected on its own: after a partly completed
+        // decommissioning elang_cues may be gone while another table is left.
+        $inventory = v1_lifecycle::legacy_inventory();
+        unset($inventory['elang.options']);
 
-        $dbman = $DB->get_manager();
-
-        return $dbman->table_exists(new \xmldb_table('elang_cues'));
+        return in_array(true, $inventory, true);
     }
 
     /**
-     * The elang.id of every V1 activity that still has legacy content
-     * (at least one elang_cues row) and has not yet been migrated.
-     *
-     * "Not yet migrated" is necessarily approximate at this stage: without
-     * the progress-tracking schema a real migration task will introduce,
-     * the only signal available is the same elang row's own
-     * currentversionid still being empty. That is a reasonable dry-run
-     * heuristic, not the authoritative check the actual migration step will
-     * need (a resumable task must not silently re-migrate an activity whose
-     * publish step succeeded but whose own progress marker was never
-     * written, for instance) — see the class docblock.
+     * The elang.id of every V1 activity waiting to be migrated: state
+     * "pending" in v1_lifecycle, which the upgrade gives every V1 row with
+     * legacy content and no migrated version, and which the migration
+     * changes in the same transaction as it publishes.
      *
      * @param int $limit The maximum number of ids to return, or 0 for all
+     * @param int $afterid Only ids above this one (a cursor through the pending set), 0 for all
      * @return int[] Sorted, unique elang ids
      */
-    public static function pending_activity_ids(int $limit = 0): array {
-        global $DB;
-
-        if (!self::v1_tables_present()) {
-            return [];
-        }
-
-        // Resolve the pending set in a single query: every distinct V1 activity
-        // that has cues but whose V2 activity row is missing or has no published
-        // current version yet. A false/empty currentversionid means "not yet
-        // migrated"; a missing elang row (LEFT JOIN null) is unexpected on a real
-        // site but treated as pending rather than fatal. The optional $limit is
-        // applied in the database so the scheduled task's block size bounds the
-        // work of finding pending activities, not just the work of migrating
-        // them.
-        $sql = "SELECT DISTINCT c.id_elang
-                  FROM {elang_cues} c
-             LEFT JOIN {elang} e ON e.id = c.id_elang
-                 WHERE e.id IS NULL OR e.currentversionid IS NULL OR e.currentversionid = 0
-              ORDER BY c.id_elang";
-
-        $records = $DB->get_records_sql($sql, null, 0, $limit > 0 ? $limit : 0);
-
-        return array_map('intval', array_column($records, 'id_elang'));
+    public static function pending_activity_ids(int $limit = 0, int $afterid = 0): array {
+        // The pending set is the recorded state (v1_lifecycle), the same one
+        // the sign-off lists, the status and the decommission blockers read.
+        // $afterid lets a run walk the set as a cursor, so an activity that
+        // fails validation is passed over rather than retried in every block.
+        return v1_lifecycle::ids_in_states([v1_lifecycle::STATE_PENDING], $limit, $afterid);
     }
 
     /**
-     * Count the pending V1 activities without materialising their ids, so a
-     * block-processing task can report overall progress ("migrating N of M")
-     * without loading the whole pending set into memory.
+     * Count the pending V1 activities without materialising their ids.
      *
      * @return int The number of V1 activities not yet migrated to V2
      */
     public static function count_pending_activities(): int {
-        global $DB;
-
-        if (!self::v1_tables_present()) {
-            return 0;
-        }
-
-        $sql = "SELECT COUNT(1) FROM (
-                    SELECT DISTINCT c.id_elang
-                      FROM {elang_cues} c
-                 LEFT JOIN {elang} e ON e.id = c.id_elang
-                     WHERE e.id IS NULL OR e.currentversionid IS NULL OR e.currentversionid = 0
-                ) pending";
-
-        return (int) $DB->count_records_sql($sql);
+        return v1_lifecycle::count_in_states([v1_lifecycle::STATE_PENDING]);
     }
 
     /**
@@ -156,7 +118,7 @@ final class v1_detector {
         // pending activity and materialised every one of them, which does not
         // survive a large site. Take a bounded block of activities, then read the
         // activities, their cues and their learner counts in one query each.
-        $elangids = self::pending_activity_ids($limit);
+        $elangids = v1_lifecycle::has_legacy_table('elang_cues') ? self::pending_activity_ids($limit) : [];
         if (empty($elangids)) {
             return $report;
         }

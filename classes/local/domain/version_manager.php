@@ -69,6 +69,30 @@ class version_manager {
     private const LOCK_TIMEOUT = 5;
 
     /**
+     * Return the current draft for an activity without creating one.
+     *
+     * Pages use this on GET so that merely opening the editor or the media
+     * page never writes; a draft is created only by an explicit POST.
+     *
+     * @param int $elangid The activity id
+     * @return \stdClass|null The newest draft, or null when there is none
+     */
+    public function get_draft(int $elangid): ?\stdClass {
+        global $DB;
+
+        $drafts = $DB->get_records(
+            'elang_version',
+            ['elangid' => $elangid, 'status' => self::STATUS_DRAFT],
+            'id DESC',
+            '*',
+            0,
+            1
+        );
+
+        return $drafts ? reset($drafts) : null;
+    }
+
+    /**
      * Return the current draft for an activity, creating one if none exists.
      *
      * @param int $elangid The activity id
@@ -135,9 +159,58 @@ class version_manager {
             return null;
         }
 
-        $version = $DB->get_record('elang_version', ['id' => $currentversionid]);
+        // The pointer is only trusted when it names a published version of
+        // this very activity. Anything else — a version of another activity
+        // left behind by a broken restore, a draft, an archived version, a
+        // deleted row — is treated as "nothing published": learners get no
+        // exercise rather than someone else's.
+        $version = $DB->get_record('elang_version', [
+            'id' => $currentversionid,
+            'elangid' => $elangid,
+            'status' => self::STATUS_PUBLISHED,
+        ]);
+        if (!$version) {
+            debugging(
+                "mod_elang: activity $elangid points at version $currentversionid, which is not its published version; "
+                    . 'treating the activity as unpublished',
+                DEBUG_DEVELOPER
+            );
+            return null;
+        }
 
-        return $version ?: null;
+        return $version;
+    }
+
+    /**
+     * Whether an attempt is pinned to a version of its own activity.
+     *
+     * Attempts are only ever started on the published version and a restore
+     * keeps only attempts whose version it mapped into the same activity, so
+     * this holds for every attempt the plugin wrote. It is checked again where
+     * an attempt's content is read, so that a row damaged outside the plugin
+     * (a hand-edited table, a broken import) yields nothing rather than
+     * another activity's transcript or solutions.
+     *
+     * @param \stdClass $attempt An elang_attempt record
+     * @return bool True when the version belongs to the attempt's activity and is not a draft
+     */
+    public static function attempt_version_is_own(\stdClass $attempt): bool {
+        global $DB;
+
+        $own = $DB->record_exists_select(
+            'elang_version',
+            'id = :versionid AND elangid = :elangid AND status <> :draft',
+            ['versionid' => (int) $attempt->versionid, 'elangid' => (int) $attempt->elangid, 'draft' => self::STATUS_DRAFT]
+        );
+        if (!$own) {
+            debugging(
+                "mod_elang: attempt {$attempt->id} of activity {$attempt->elangid} is pinned to version "
+                    . "{$attempt->versionid}, which is not a version of that activity; refusing to read it",
+                DEBUG_DEVELOPER
+            );
+        }
+
+        return $own;
     }
 
     /**
@@ -199,44 +272,35 @@ class version_manager {
      * transition per version, not an operation that can be repeated or run
      * against an unexpected state.
      *
-     * When $validate is true the draft's content is checked first (see
-     * version_validator) and publishing is refused with the collected problems
-     * if it is not coherent. The authoring layer passes true; V1 migration
-     * leaves it false, migrating imperfect legacy data as-is and reporting
-     * issues through v1_verifier instead.
+     * There is no way to publish without validation. Every caller — the
+     * authoring web service, the version-1 migration, test fixtures — goes
+     * through the same three checks: the storable invariants
+     * (content_validator), publishability (version_validator) and the media
+     * policy (media_policy). A refused publish changes nothing: the draft stays
+     * a draft and the activity keeps the version it had.
      *
      * @param int $versionid The elang_version id to publish
      * @param int|null $userid Id to record as usermodified; defaults to the current user
-     * @param bool $validate Whether to reject the draft if its content is not publishable
      * @return \stdClass The published elang_version record
+     * @throws \moodle_exception error_versionnotpublishable or a content/media error when the draft may not be published
      */
-    public function publish(int $versionid, ?int $userid = null, bool $validate = false): \stdClass {
+    public function publish(int $versionid, ?int $userid = null): \stdClass {
         global $DB, $USER;
 
         $version = $DB->get_record('elang_version', ['id' => $versionid], '*', MUST_EXIST);
 
-        return $this->with_activity_lock((int) $version->elangid, function () use ($DB, $USER, $versionid, $userid, $validate) {
+        return $this->with_activity_lock((int) $version->elangid, function () use ($DB, $USER, $versionid, $userid) {
             // Publishing archives the previous version, promotes this one and
             // repoints the activity. Half of that is a broken activity: an
             // archived previous version with nothing published in its place
             // leaves learners with no exercise at all.
-            return $this->in_transaction(function () use ($DB, $USER, $versionid, $userid, $validate) {
+            return $this->in_transaction(function () use ($DB, $USER, $versionid, $userid) {
                 $version = $DB->get_record('elang_version', ['id' => $versionid], '*', MUST_EXIST);
                 if ($version->status !== self::STATUS_DRAFT) {
                     throw new \coding_exception('Only a draft version can be published');
                 }
 
-                if ($validate) {
-                    $problems = (new version_validator())->validate($versionid);
-                    if (!empty($problems)) {
-                        throw new \moodle_exception(
-                            'error_versionnotpublishable',
-                            'mod_elang',
-                            '',
-                            implode(' ', $problems)
-                        );
-                    }
-                }
+                $this->assert_publishable($version);
 
                 $previous = $this->get_published($version->elangid);
                 if ($previous && (int) $previous->id !== (int) $version->id) {
@@ -256,6 +320,29 @@ class version_manager {
     }
 
     /**
+     * Throw unless a version may be given to learners: storable content,
+     * publishable content and a medium the policy allows.
+     *
+     * Also used by restore for the version a backup marks as current.
+     *
+     * @param \stdClass $version The elang_version record
+     * @return void
+     * @throws \moodle_exception With the first or collected problems
+     */
+    public function assert_publishable(\stdClass $version): void {
+        content_validator::assert_storable($this->load_version_content((int) $version->id));
+
+        $problems = (new version_validator())->validate((int) $version->id);
+        if (!empty($problems)) {
+            throw new \moodle_exception('error_versionnotpublishable', 'mod_elang', '', implode(' ', $problems));
+        }
+
+        $cm = get_coursemodule_from_instance('elang', $version->elangid, 0, false, IGNORE_MISSING);
+        $contextid = $cm ? (int) \context_module::instance($cm->id)->id : 0;
+        media_policy::assert_version_media($version, $contextid);
+    }
+
+    /**
      * Replace a draft version's content wholesale with the supplied cues,
      * gaps, accepted answers and hints, and bump its revision counter.
      *
@@ -269,9 +356,10 @@ class version_manager {
      * the other change. $expectedrevision of -1 (the default) saves
      * unconditionally. Version-stable cuekey/gapkey identities are taken as
      * given from the payload; the editor generates them for new content and
-     * echoes them back for existing content. No content validation happens
-     * here — a half-finished draft is a legitimate save; validity is only
-     * required at publish time (see publish() / version_validator).
+     * echoes them back for existing content. Only the storable invariants are
+     * checked here (content_validator): a half-finished draft is a legitimate
+     * save, so publishability is only required at publish time (see publish()
+     * / version_validator).
      *
      * @param int $versionid The draft elang_version id to overwrite
      * @param array $cues The full cue list, each with nested gaps/answers/hints
@@ -301,7 +389,7 @@ class version_manager {
                     // their new — and a rejected payload is the ordinary case
                     // here, not an exceptional one. The transaction remains the
                     // backstop for a genuine database failure during the insert.
-                    self::validate_content_shape($cues);
+                    content_validator::assert_storable($cues);
 
                     $this->delete_version_content($versionid);
                     $this->insert_version_content($versionid, $cues);
@@ -369,7 +457,7 @@ class version_manager {
                         // Checked before anything is removed, for the same
                         // reason the wholesale save does it: a rejected payload
                         // must leave the draft as it was.
-                        self::validate_content_shape($cues);
+                        content_validator::assert_storable($cues);
 
                         $touched = array_map(static fn($cue) => (string) $cue['cuekey'], $cues);
                         $remove = array_values(array_unique(array_map('strval', $removedcuekeys)));
@@ -394,6 +482,12 @@ class version_manager {
                         if (!empty($cues)) {
                             $this->insert_version_content($versionid, $cues);
                         }
+
+                        // The delta was valid on its own; the version as a
+                        // whole must still be inside the limits. The counts are
+                        // the only rules a delta can break across cues (keys
+                        // are unique by index), so only they are re-checked.
+                        $this->assert_version_size($versionid);
 
                         $version->revision = (int) $version->revision + 1;
                         $version->usermodified = (int) $USER->id;
@@ -472,6 +566,45 @@ class version_manager {
     }
 
     /**
+     * Remove a version completely: its attempts and their responses, its
+     * content, its media and poster files, and the version row itself.
+     *
+     * Only restore uses this, to take out a version the backup carried but the
+     * content or media policy refuses. A published version is never removed
+     * here unless the activity no longer points at it.
+     *
+     * @param int $versionid The version to remove
+     * @param int $contextid The activity context holding its files, 0 if none
+     * @return void
+     */
+    public function discard_version(int $versionid, int $contextid): void {
+        global $DB;
+
+        $this->in_transaction(function () use ($DB, $versionid, $contextid) {
+            if (
+                (int) $DB->get_field_sql(
+                    'SELECT COUNT(1) FROM {elang} e JOIN {elang_version} v ON v.elangid = e.id
+                  WHERE v.id = ? AND e.currentversionid = v.id',
+                    [$versionid]
+                ) > 0
+            ) {
+                throw new \coding_exception('The current version of an activity cannot be discarded');
+            }
+            $attemptids = $DB->get_fieldset_select('elang_attempt', 'id', 'versionid = ?', [$versionid]);
+            if (!empty($attemptids)) {
+                [$in, $params] = $DB->get_in_or_equal($attemptids);
+                $DB->delete_records_select('elang_response', "attemptid $in", $params);
+                $DB->delete_records_select('elang_attempt', "id $in", $params);
+            }
+            $this->delete_version_content($versionid);
+            if ($contextid) {
+                $this->clear_version_files($contextid, $versionid);
+            }
+            $DB->delete_records('elang_version', ['id' => $versionid]);
+        });
+    }
+
+    /**
      * Insert a full cue list (with nested gaps, accepted answers and hints)
      * into a version from the shaped array the external layer provides. A gap's
      * maxlength of 0 and empty linkurl are stored as NULL, matching how the
@@ -483,8 +616,6 @@ class version_manager {
      */
     private function insert_version_content(int $versionid, array $cues): void {
         global $DB;
-
-        self::validate_content_shape($cues);
 
         foreach ($cues as $cue) {
             $cueid = $DB->insert_record('elang_cue', (object) [
@@ -534,90 +665,54 @@ class version_manager {
     }
 
     /**
-     * Enforce the domain invariants of an incoming cue list before any of it is
-     * written. The external layer's PARAM_* filters only guarantee scalar
-     * types, so a hand-crafted request could otherwise store a hint penalty
-     * outside [0, 1] (which would push a response score above 1), an isregex
-     * flag other than 0 or 1, an uncompilable regex variant that never matches,
-     * or an unknown hint type or grading algorithm. Rejecting them here keeps
-     * the stored content within the range the grading engine is defined for.
+     * Throw when a version as stored exceeds the version budget: cues, gaps,
+     * answer variants, hints, regex variants or characters of text. Run after a
+     * delta save, whose payload alone cannot show what the rest of the version
+     * already holds.
      *
-     * @param array $cues The cue list, each with nested gaps/answers/hints
-     * @return void No return value.
-     * @throws \moodle_exception When any value falls outside its allowed domain
+     * @param int $versionid The version
+     * @return void
+     * @throws \moodle_exception error_contentlimit
      */
-    private static function validate_content_shape(array $cues): void {
-        $knownalgorithms = [
-            \mod_elang\local\grading\answer_evaluator::ALGORITHM_EXACT,
-            \mod_elang\local\grading\answer_evaluator::ALGORITHM_WORDRECOGNIZED,
-        ];
-        $knownhinttypes = ['text', 'firstletter', 'wordlength', 'partial', 'solution', 'translation'];
+    private function assert_version_size(int $versionid): void {
+        global $DB;
 
-        // The identity keys and hint levels are backed by UNIQUE database
-        // indexes (versionid-cuekey, cueid-gapkey, gapid-level). Without these
-        // guards a payload with a repeated key or level would surface as a raw
-        // dml_write_exception mid-insert; catching it here turns it into a clear
-        // message and keeps the save transaction from aborting on a DB error.
-        $seencuekeys = [];
-        foreach ($cues as $cue) {
-            $cuekey = (string) $cue['cuekey'];
-            if (isset($seencuekeys[$cuekey])) {
-                throw new \moodle_exception('error_duplicatecuekey', 'mod_elang', '', $cuekey);
-            }
-            $seencuekeys[$cuekey] = true;
-
-            $seengapkeys = [];
-            foreach ($cue['gaps'] ?? [] as $gap) {
-                $gapkey = (string) $gap['gapkey'];
-                if (isset($seengapkeys[$gapkey])) {
-                    throw new \moodle_exception('error_duplicategapkey', 'mod_elang', '', $gapkey);
-                }
-                $seengapkeys[$gapkey] = true;
-
-                if ((int) $gap['charstart'] < 0 || (int) $gap['charlength'] < 0) {
-                    throw new \moodle_exception('error_negativegapoffset', 'mod_elang');
-                }
-
-                if (!in_array($gap['gradingalgorithm'], $knownalgorithms, true)) {
-                    throw new \moodle_exception(
-                        'error_invalidgradingalgorithm',
-                        'mod_elang',
-                        '',
-                        $gap['gradingalgorithm']
-                    );
-                }
-
-                foreach ($gap['answers'] ?? [] as $answer) {
-                    $isregex = (int) $answer['isregex'];
-                    if ($isregex !== 0 && $isregex !== 1) {
-                        throw new \moodle_exception('error_invalidisregex', 'mod_elang');
-                    }
-                    if (
-                        $isregex === 1
-                        && !\mod_elang\local\grading\answer_evaluator::is_valid_regex((string) $answer['answer'])
-                    ) {
-                        throw new \moodle_exception('error_invalidregexpattern', 'mod_elang', '', $answer['answer']);
-                    }
-                }
-
-                $seenlevels = [];
-                foreach ($gap['hints'] ?? [] as $hint) {
-                    $level = (int) $hint['level'];
-                    if (isset($seenlevels[$level])) {
-                        throw new \moodle_exception('error_duplicatehintlevel', 'mod_elang', '', $level);
-                    }
-                    $seenlevels[$level] = true;
-
-                    $penalty = (float) $hint['penalty'];
-                    if (!is_finite($penalty) || $penalty < 0.0 || $penalty > 1.0) {
-                        throw new \moodle_exception('error_invalidpenalty', 'mod_elang');
-                    }
-                    if (!in_array($hint['hinttype'], $knownhinttypes, true)) {
-                        throw new \moodle_exception('error_invalidhinttype', 'mod_elang', '', $hint['hinttype']);
-                    }
-                }
-            }
+        $len = fn(string $field) => 'COALESCE(SUM(' . $DB->sql_length('COALESCE(' . $field . ", '')") . '), 0)';
+        $cue = $DB->get_record_sql(
+            'SELECT COUNT(c.id) AS n, ' . $len('c.transcript') . ' + ' . $len('c.cuekey') . ' AS chars
+               FROM {elang_cue} c WHERE c.versionid = ?',
+            [$versionid]
+        );
+        $gap = $DB->get_record_sql(
+            'SELECT COUNT(g.id) AS n, ' . $len('g.solution') . ' + ' . $len('g.gapkey') . ' + ' . $len('g.linkurl') . ' AS chars
+               FROM {elang_gap} g JOIN {elang_cue} c ON c.id = g.cueid WHERE c.versionid = ?',
+            [$versionid]
+        );
+        $answer = $DB->get_record_sql(
+            'SELECT COUNT(a.id) AS n, COALESCE(SUM(a.isregex), 0) AS regex, ' . $len('a.answer') . ' AS chars
+               FROM {elang_gapanswer} a JOIN {elang_gap} g ON g.id = a.gapid JOIN {elang_cue} c ON c.id = g.cueid
+              WHERE c.versionid = ?',
+            [$versionid]
+        );
+        $hint = $DB->get_record_sql(
+            'SELECT COUNT(h.id) AS n, ' . $len('h.hinttext') . ' AS chars
+               FROM {elang_gaphint} h JOIN {elang_gap} g ON g.id = h.gapid JOIN {elang_cue} c ON c.id = g.cueid
+              WHERE c.versionid = ?',
+            [$versionid]
+        );
+        if ((int) $cue->n > content_validator::MAX_CUES) {
+            throw new \moodle_exception('error_contentlimit', 'mod_elang', '', (object) [
+                'limit' => content_validator::MAX_CUES,
+                'what' => get_string('limitname_cues', 'mod_elang'),
+            ]);
         }
+        content_validator::assert_totals([
+            'gaps' => (int) $gap->n,
+            'totalanswers' => (int) $answer->n,
+            'totalhints' => (int) $hint->n,
+            'regexanswers' => (int) $answer->regex,
+            'contentchars' => (int) $cue->chars + (int) $gap->chars + (int) $answer->chars + (int) $hint->chars,
+        ]);
     }
 
     /**
@@ -642,21 +737,21 @@ class version_manager {
     public function set_draft_media(int $versionid, array $media): \stdClass {
         global $DB;
 
-        $kind = (string) $media['kind'];
-        if (!in_array($kind, ['file', 'url', 'provider', ''], true)) {
-            throw new \moodle_exception('error_invalidmediakind', 'mod_elang');
-        }
+        // The policy runs first and on every channel (form, web service,
+        // migration): what it returns is the only medium that can be stored.
+        $normalised = media_policy::normalise($media);
+        $kind = $normalised['kind'];
 
         $version = $DB->get_record('elang_version', ['id' => $versionid], '*', MUST_EXIST);
 
         return $this->with_activity_lock(
             (int) $version->elangid,
-            function () use ($DB, $versionid, $media, $kind) {
+            function () use ($DB, $versionid, $media, $normalised, $kind) {
                 // The stored columns and the file areas describe one medium
                 // between them. A run that saved the files and then failed to
                 // update the columns would leave a version claiming one kind of
                 // medium while holding another.
-                return $this->in_transaction(function () use ($DB, $versionid, $media, $kind) {
+                return $this->in_transaction(function () use ($DB, $versionid, $media, $normalised, $kind) {
                     $version = $DB->get_record('elang_version', ['id' => $versionid], '*', MUST_EXIST);
                     if ($version->status !== self::STATUS_DRAFT) {
                         throw new \moodle_exception('error_versionnotadraft', 'mod_elang');
@@ -665,47 +760,53 @@ class version_manager {
                     $cm = get_coursemodule_from_instance('elang', $version->elangid, 0, false, MUST_EXIST);
                     $contextid = (int) \context_module::instance($cm->id)->id;
 
-                    // Start from a clean slate, then fill in only what the chosen
-                    // kind needs.
-                    $version->mediakind = null;
-                    $version->mediaurl = null;
-                    $version->mediaprovider = null;
-                    $version->mediaproviderref = null;
-                    $version->mediamime = ((string) ($media['mime'] ?? '')) !== '' ? $media['mime'] : null;
-                    $version->mediaduration = (int) ($media['duration'] ?? 0) > 0 ? (int) $media['duration'] : null;
+                    $version->mediakind = $kind !== '' ? $kind : null;
+                    $version->mediaurl = $normalised['url'];
+                    $version->mediaprovider = $normalised['provider'];
+                    $version->mediaproviderref = $normalised['providerref'];
+                    $version->mediamime = $normalised['mime'];
+                    $version->mediaduration = $normalised['duration'];
 
                     if ($kind === 'file') {
+                        // Checked before anything is copied: a draft holding an
+                        // HTML page renamed to .mp4, two files, or more than the
+                        // course allows never reaches the version's areas.
+                        $maxbytes = media_policy::max_bytes((int) $cm->course);
+                        $mediadraftid = (int) ($media['mediadraftitemid'] ?? 0);
+                        $posterdraftid = (int) ($media['posterdraftitemid'] ?? 0);
+                        $mediatype = media_policy::check_draft_files($mediadraftid, $posterdraftid, $maxbytes);
+
                         file_save_draft_area_files(
-                            (int) ($media['mediadraftitemid'] ?? 0),
+                            $mediadraftid,
                             $contextid,
                             'mod_elang',
                             'media',
-                            $versionid
+                            $versionid,
+                            media_policy::media_file_options($maxbytes)
                         );
                         file_save_draft_area_files(
-                            (int) ($media['posterdraftitemid'] ?? 0),
+                            $posterdraftid,
                             $contextid,
                             'mod_elang',
                             'poster',
-                            $versionid
+                            $versionid,
+                            media_policy::poster_file_options($maxbytes)
                         );
 
                         $mediafiles = get_file_storage()->get_area_files($contextid, 'mod_elang', 'media', $versionid, 'id', false);
-                        $version->mediakind = !empty($mediafiles) ? 'file' : null;
-                    } else if ($kind === 'url') {
-                        $this->clear_version_files($contextid, $versionid);
-                        $version->mediakind = 'url';
-                        $version->mediaurl = ((string) ($media['url'] ?? '')) !== '' ? $media['url'] : null;
-                    } else if ($kind === 'provider') {
-                        $this->clear_version_files($contextid, $versionid);
-                        $version->mediakind = 'provider';
-                        $version->mediaprovider = ((string) ($media['provider'] ?? '')) !== '' ? $media['provider'] : null;
-                        $version->mediaproviderref = ((string) ($media['providerref'] ?? '')) !== '' ? $media['providerref'] : null;
+                        if (empty($mediafiles)) {
+                            // An emptied upload means no medium; a poster on
+                            // its own is not a medium either.
+                            $this->clear_version_files($contextid, $versionid);
+                            $version->mediakind = null;
+                            $version->mediamime = null;
+                            $version->mediaduration = null;
+                        } else {
+                            $version->mediamime = $mediatype ?? media_policy::content_type(reset($mediafiles));
+                        }
                     } else {
-                        // No medium at all: clear the files and every media column.
+                        // URL, provider and no medium carry no files at all.
                         $this->clear_version_files($contextid, $versionid);
-                        $version->mediamime = null;
-                        $version->mediaduration = null;
                     }
 
                     $DB->update_record('elang_version', $version);

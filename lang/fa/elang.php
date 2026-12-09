@@ -48,6 +48,30 @@ $string['allowtranscriptdownload_help'] = 'هنگامی که روشن باشد،
 
 به‌صورت پیش‌فرض خاموش است. کادر آموزشی دارای اجازه همیشه می‌تواند رونوشت را دانلود کند، جدا از این تنظیم.';
 $string['allowtranscriptdownload_label'] = 'شرکت‌کنندگان می‌توانند برگهٔ کار را دانلود کنند';
+$string['attemptlimit'] = 'تلاش‌های مجاز';
+$string['attemptlimit_help'] = 'هر شرکت‌کننده چند تلاش می‌تواند آغاز کند. هر تلاش آغازشده شمرده می‌شود، حتی تلاش رهاشده. نمره بهترین تلاش پایان‌یافته است.
+
+نامحدود برای تمرین مناسب است. در فعالیت نمره‌دار تلاش‌ها را محدود کنید و آزادکردن پاسخ را فقط پس از آخرین تلاش در نظر بگیرید.';
+$string['attemptlimit_unlimited'] = 'نامحدود';
+$string['cli_decommission_aborted'] = 'لغو شد، چیزی ثبت نشد.';
+$string['cli_decommission_blocked'] = 'حذف داده‌های قدیمی نسخهٔ ۱ مسدود است:';
+$string['cli_decommission_checkonly'] = 'فقط بررسی، چیزی ثبت نشد.';
+$string['cli_decommission_confirm'] = 'حذف تأیید شود؟ در این صورت ارتقای بعدی این افزونه داده‌های قدیمی نسخهٔ ۱ را به‌طور برگشت‌ناپذیر حذف می‌کند. برای ادامه "yes" را تایپ کنید:';
+$string['cli_decommission_help'] = 'حذف داده‌های قدیمی نسخهٔ ۱ از mod_elang.
+
+این اسکریپت فقط تصمیم را ثبت می‌کند. جدول‌های elang_cues، elang_users،
+elang_help، elang_check و ستون elang.options را ارتقای بعدی این افزونه
+حذف می‌کند، و تنها اگر در آن زمان چیزی مانع نشود.
+
+Options:
+  --check    نمایش آنچه باقی مانده و آنچه مانع حذف است؛ چیزی ثبت نمی‌شود.
+  --approve  ثبت تأیید، اگر چیزی مانع نباشد.
+  --yes      پرسش نکن (همراه با --approve).
+  --revoke   پس‌گرفتن یک تأیید ثبت‌شده.
+  -h, --help همین راهنما.';
+$string['cli_decommission_left'] = 'ساختارهای قدیمی نسخهٔ ۱ در این سایت: {$a}';
+$string['cli_decommission_noapproval'] = 'هیچ تأییدی ثبت نشده بود.';
+$string['cli_decommission_orphans'] = 'ردیف‌های قدیمی فعالیت‌هایی که دیگر وجود ندارند (همراه با جدول‌هایشان حذف می‌شوند): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'به پایان رساندن یک تلاش';
 $string['completionfinishattempt'] = 'شرکت‌کننده باید یک تلاش را به پایان برساند';
 $string['cuepausemode'] = 'توقف در پایان زیرنویس';
@@ -61,6 +85,9 @@ $string['cuepausemode_help'] = 'اینکه رسانه در پایان زیرنو
 هیچ‌یک از دو حالت نخست در زیرنویسی که همهٔ جاهای خالی‌اش پر شده نمی‌ایستد: آن کار به پایان رسیده است و ایستادن در آنجا کلیدفشاری بی‌اثر می‌طلبد. این یعنی گذر دوم از تمرین تنها جایی می‌ایستد که هنوز چیزی کم است.';
 $string['cuepausemode_nostop'] = 'هرگز متوقف نشود';
 $string['cuepausemode_stop'] = 'در هر زیرنویس بی‌پاسخ متوقف شود';
+$string['decommission_blocker_pending'] = 'فعالیت‌های نسخهٔ ۱ که هنوز کوچ داده نشده‌اند: {$a->count} (شناسه‌ها: {$a->examples})';
+$string['decommission_blocker_queued'] = 'یک کار کوچ نسخهٔ ۱ در صف است یا در حال اجراست.';
+$string['decommission_blocker_unapproved'] = 'فعالیت‌های کوچ‌داده‌شده‌ای که هنوز تأیید نشده‌اند: {$a->count} (شناسه‌ها: {$a->examples})';
 $string['editcontent'] = 'ویرایش محتوا';
 $string['editor_addcue'] = 'افزودن بخش';
 $string['editor_addgap'] = 'ساختن جای خالی از متن انتخاب‌شده';
@@ -75,6 +102,7 @@ $string['editor_autosaved'] = 'همهٔ تغییرات ذخیره شد.';
 $string['editor_autosaveerror'] = 'ذخیرهٔ خودکار انجام نشد — با دکمهٔ «ذخیره» دوباره تلاش کنید.';
 $string['editor_captureend'] = 'تعیین پایان از روی پخش';
 $string['editor_capturestart'] = 'تعیین آغاز از روی پخش';
+$string['editor_createdraft'] = 'ساختن پیش‌نویس تازه';
 $string['editor_cueactions'] = 'کارهای بخش';
 $string['editor_cuecount'] = 'بخش‌ها: {$a}';
 $string['editor_cuenotsaved'] = 'ذخیره نشد';
@@ -150,6 +178,7 @@ $string['editor_mediaurl'] = 'نشانی مستقیم رسانه';
 $string['editor_nocues'] = 'هنوز بخشی نیست. یکی بیفزایید یا زیرنویس درون‌ریزی کنید.';
 $string['editor_nocueselected'] = 'برای ویرایش، بخشی را از فهرست برگزینید.';
 $string['editor_nocuesmatch'] = 'هیچ بخشی با این جست‌وجو همخوان نیست.';
+$string['editor_nodraftnotice'] = 'پیش‌نویسی برای ویرایش نیست. پیش‌نویس تازه به‌صورت رونوشتی از نسخهٔ منتشرشده آغاز می‌شود و یادگیرندگان تا انتشار پیش‌نویس همچنان نسخهٔ منتشرشده را می‌بینند.';
 $string['editor_nogaps'] = 'بدون جای خالی';
 $string['editor_nomedia'] = 'هیچ';
 $string['editor_nomedianotice'] = 'نخست پروندهٔ ویدیو یا صدا را در زبانهٔ «رسانه» بیفزایید. زیرنویس‌ها بر پایهٔ رسانه زمان‌بندی می‌شوند، پس ویرایشگر پیش از کار با بخش‌ها و جاهای خالی به آن نیاز دارد.';
@@ -212,43 +241,73 @@ $string['elang:manage'] = 'ساختن و ویرایش محتوای تمرین‌
 $string['elang:useregex'] = 'به‌کارگیری عبارت باقاعده در پاسخ‌های پذیرفته‌شده';
 $string['elang:view'] = 'دیدن دیکتهٔ ویدیویی';
 $string['elang:viewreports'] = 'دیدن گزارش‌های شرکت‌کنندگان';
+$string['error_attemptlimitreached'] = 'شما همهٔ {$a} تلاش مجاز این فعالیت را به کار برده‌اید.';
 $string['error_attemptnotinprogress'] = 'این تلاش دیگر در جریان نیست.';
+$string['error_contentlimit'] = 'محتوا از یک حد فراتر می‌رود ({$a->what}: دست‌بالا {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'برای این کار قفلی به دست نیامد. دوباره تلاش کنید.';
 $string['error_draftrevisionmismatch'] = 'این پیش‌نویس از زمانی که آن را بارگذاری کردید تغییر کرده است. دوباره بارگذاری کنید و از نو تلاش کنید.';
 $string['error_duplicatecuekey'] = 'دو بخش کلید «{$a}» را با هم دارند؛ هر بخش به کلیدی یکتا نیاز دارد.';
 $string['error_duplicategapkey'] = 'دو جای خالی در یک بخش کلید «{$a}» را با هم دارند؛ هر جای خالی به کلیدی یکتا نیاز دارد.';
 $string['error_duplicatehintlevel'] = 'یک جای خالی در سطح {$a} دو راهنمایی دارد؛ هر سطح باید یکتا باشد.';
+$string['error_foreigndraftarea'] = 'ناحیه بارگذاری متعلق به شما نیست. پرونده را دوباره بارگذاری کنید.';
 $string['error_gapnotinattemptversion'] = 'این جای خالی به نسخهٔ تمرین این تلاش وابسته نیست.';
 $string['error_importnocues'] = 'از این محتوا هیچ زیرنویسی خوانده نشد. پروندهٔ ‏WebVTT یا ‏SubRip بالای هر زیرنویس خطی زمانی مانند 00:00:01.000 --> 00:00:04.000 دارد.';
 $string['error_importnotutf8'] = 'این پرونده ‏UTF-8 معتبر نیست. به احتمال زیاد با کدگذاری قدیمی‌تری ذخیره شده — آن را در یک ویرایشگر متن باز کنید و دوباره با ‏UTF-8 ذخیره کنید.';
 $string['error_importtoolarge'] = 'این پرونده {$a->size} است؛ درون‌ریزی دست‌بالا {$a->max} می‌پذیرد. پروندهٔ زیرنویس یک ضبط کلاس بسیار کوچک‌تر است، پس به‌احتمال زیاد این پروندهٔ زیرنویس نیست.';
 $string['error_importtoomanycues'] = 'این پرونده {$a->count} زیرنویس دارد؛ درون‌ریزی دست‌بالا {$a->max} می‌پذیرد.';
+$string['error_invalidattemptlimit'] = 'یکی از تعدادهای پیشنهادی تلاش را برگزینید.';
 $string['error_invalidcuepausemode'] = 'برای توقف در پایان زیرنویس یکی از گزینه‌های پیشنهادی را برگزینید.';
+$string['error_invalidcuetime'] = 'زمان‌های بخش‌ها باید میلی‌ثانیه‌های درست میان ۰ تا ۲۴ ساعت باشند.';
 $string['error_invalidgradingalgorithm'] = 'الگوریتم ارزیابی «{$a}» نه ‏exact است و نه ‏wordrecognized.';
+$string['error_invalidhintlevel'] = 'سطح‌های راهنمایی باید عددهای درست از ۱ تا {$a} باشند.';
 $string['error_invalidhinttype'] = 'نوع راهنمایی «{$a}» از نوع‌های مجاز نیست.';
 $string['error_invalidisregex'] = 'نشانهٔ عبارت باقاعده برای یک گونه باید ۰ یا ۱ باشد.';
+$string['error_invalidlinkurl'] = 'پیوند جای خالی باید نشانی کاملی باشد که با ‏http:// یا ‏https:// آغاز شود.';
+$string['error_invalidmaxlength'] = 'بیشینهٔ درازای پاسخ یک جای خالی باید میان ۰ و {$a} نویسه باشد.';
+$string['error_invalidmediaduration'] = 'مدت رسانه باید میان ۰ و ۸۶۴۰۰ ثانیه باشد.';
+$string['error_invalidmediafile'] = 'پروندهٔ بارگذاری‌شده پروندهٔ صوتی یا ویدیویی‌ای نیست که این فعالیت بتواند پخش کند.';
 $string['error_invalidmediakind'] = 'نوع رسانهٔ برگزیده نه ‏file است، نه ‏url و نه ‏provider.';
+$string['error_invalidmediamime'] = 'نوع رسانه باید یک نوع صوتی یا ویدیویی مانند ‏video/mp4 باشد.';
 $string['error_invalidpenalty'] = 'کسر امتیاز راهنمایی باید میان ۰ و ۱ باشد.';
+$string['error_invalidposterfile'] = 'پوستر باید تصویری با قالب ‏JPEG، ‏PNG، ‏GIF یا ‏WebP باشد.';
 $string['error_invalidproviderref'] = '«{$a}» شناسه یا پیوند شناخته‌شدهٔ ویدیو برای این فراهم‌کننده نیست.';
 $string['error_invalidregexpattern'] = '«{$a}» عبارت باقاعدهٔ معتبری نیست.';
 $string['error_invalidsolutionavailability'] = 'برای اینکه شرکت‌کنندگان چه هنگام رونوشت همراه با پاسخ‌ها را ببینند، یکی از گزینه‌های پیشنهادی را برگزینید.';
+$string['error_invalidsolutionrelease'] = 'یکی از گزینه‌های پیشنهادی آزادسازی را برگزینید.';
 $string['error_invalidsourceurl'] = 'نشانی کاملی که با ‏http:// یا ‏https:// آغاز شود، یا پیوند ‏YouTube یا ‏Vimeo وارد کنید.';
 $string['error_invalidsubtitleposition'] = 'برای جایگاه نمایش زیرنویس‌ها یکی از گزینه‌های پیشنهادی را برگزینید.';
+$string['error_invalidtext'] = 'محتوا کلیدی تهی یا متنی دارد که ‏UTF-8 معتبر نیست.';
 $string['error_invalidv1cuejson'] = 'این بخش از نسخهٔ ۱ پردازش نشد.';
+$string['error_mediacombination'] = 'رسانهٔ ذخیره‌شده تنظیمات گونه‌های مختلف رسانه را در هم آمیخته است.';
+$string['error_mediafiletoolarge'] = 'پرونده از اندازهٔ مجاز {$a} بزرگ‌تر است.';
 $string['error_negativegapoffset'] = 'جایگاه و طول جای خالی نباید منفی باشد.';
 $string['error_noaccesstoattempt'] = 'شما به این تلاش دسترسی ندارید.';
 $string['error_nomorehints'] = 'برای این جای خالی راهنمایی دیگری نیست.';
 $string['error_nopublishedversion'] = 'این تمرین هنوز محتوای منتشرشده ندارد.';
+$string['error_postrequired'] = 'این کار تنها با دکمهٔ خودش در صفحه انجام‌پذیر است.';
+$string['error_regextoocostly'] = 'بررسی عبارت باقاعدهٔ ‏\'{$a}\' ممکن است بیش از اندازه طول بکشد. آن را ساده کنید، برای نمونه با پرهیز از تکرارهای تودرتو مانند ‏(a+)+.';
 $string['error_responsetoolong'] = 'پاسخ شما بسیار بلند است. بیشینه برای این جای خالی {$a} نویسه است.';
 $string['error_solutionnotavailable'] = 'رونوشت همراه با پاسخ‌ها در این فعالیت برای شما در دسترس نیست.';
+$string['error_solutionreleasenolimit'] = 'پاسخ فقط وقتی می‌تواند منتظر آخرین تلاش بماند که تعداد تلاش‌ها محدود باشد.';
 $string['error_staleattemptstate'] = 'نمای شما از این تلاش به‌روز نیست. وضعیت کنونی را دوباره بارگذاری کنید و از نو تلاش کنید.';
+$string['error_toomanymediafiles'] = 'هر نسخه تنها می‌تواند یک پروندهٔ رسانه و یک تصویر پوستر داشته باشد.';
 $string['error_transcriptnotavailable'] = 'در این فعالیت رونوشتی برای دانلود نیست.';
 $string['error_unknowngaprule'] = 'نوع ناشناختهٔ قاعدهٔ جاهای خالی «{$a}».';
 $string['error_unknownmediaprovider'] = '«{$a}» از فراهم‌کننده‌های رسانه‌ای پشتیبانی‌شده نیست.';
+$string['error_v1alreadyapproved'] = 'کوچ فعالیت {$a} پیش‌تر تأیید شده است.';
+$string['error_v1decommissionblocked'] = 'حذف داده‌های قدیمی نسخهٔ ۱ مسدود است: {$a}';
+$string['error_v1findingsnotaccepted'] = 'راستی‌آزمایی {$a} اختلاف یافت. تنها پس از پذیرش صریح آن‌ها به‌عنوان استثنا تأیید کنید.';
+$string['error_v1lifecyclebusy'] = 'گام دیگری از کوچ نسخهٔ ۱ هم‌اکنون در حال اجراست. کمی بعد دوباره تلاش کنید.';
+$string['error_v1nolegacydata'] = 'دیگر هیچ دادهٔ قدیمی نسخهٔ ۱ در این سایت باقی نمانده است.';
+$string['error_v1notmigrated'] = 'فعالیت {$a} یک فعالیت کوچ‌دادهٔ نسخهٔ ۱ نیست.';
+$string['error_v1stalereview'] = 'کوچ فعالیت {$a} از زمان راستی‌آزمایی تغییر کرده است یا هرگز راستی‌آزمایی نشده است. آن را دوباره راستی‌آزمایی کنید و پیش از تأیید، نتیجهٔ تازه را بررسی کنید.';
 $string['error_versionnotadraft'] = 'تنها نسخه‌ای که در وضعیت پیش‌نویس است ویرایش‌پذیر است.';
 $string['error_versionnotfound'] = 'این نسخهٔ تمرین دیگر وجود ندارد.';
 $string['error_versionnotpublishable'] = 'این نسخه منتشرشدنی نیست: {$a}';
-$string['export_audienceaftersubmission'] = 'شرکت‌کنندگان پس از به پایان رساندن یک تلاش می‌توانند آن را دانلود کنند';
+$string['event_v1decommissionapproved'] = 'حذف داده‌های قدیمی نسخهٔ ۱ تأیید شد';
+$string['event_v1migrationapproved'] = 'کوچ نسخهٔ ۱ تأیید شد';
+$string['export_audienceafterlastattempt'] = 'شرکت‌کنندگان پس از به کار بردن همهٔ تلاش‌هایشان می‌توانند آن را دانلود کنند';
+$string['export_audienceaftersubmission'] = 'شرکت‌کنندگان پس از به پایان رساندن تلاشی روی نسخهٔ کنونی می‌توانند آن را دانلود کنند';
 $string['export_audiencealways'] = 'شرکت‌کنندگان هر زمان می‌توانند آن را دانلود کنند';
 $string['export_audiencestaff'] = 'تنها کادر آموزشی دارای اجازه — به شرکت‌کنندگان ارائه نمی‌شود';
 $string['export_docx'] = 'دانلود به شکل ‏Word ‏(DOCX)';
@@ -269,6 +328,7 @@ $string['exporttranscript'] = 'برون‌ریزی رونوشت';
 $string['filearea_media'] = 'رسانه';
 $string['filearea_poster'] = 'تصویر پوستر';
 $string['gradingheading'] = 'ارزیابی پاسخ‌ها';
+$string['gradingriskwarning'] = 'اگر شرکت‌کنندگان بتوانند پاسخ را دریافت کنند در حالی که هنوز تلاش‌های دیگری ممکن است، می‌توانند با پاسخ در دست نمرهٔ خود را بالا ببرند، زیرا نمره بهترین تلاش پایان‌یافته است. در فعالیت نمره‌دار تلاش‌ها را محدود کنید و پاسخ را فقط پس از آخرین تلاش مجاز آزاد کنید؛ برای تمرین این مقصود است.';
 $string['import_badtiming'] = 'خط زمانی خوانده نشد: {$a}';
 $string['import_emptytranscript'] = 'بخشی بدون متن نادیده گرفته شد.';
 $string['import_warnlinetoolong'] = 'بلوک {$a->block} نادیده گرفته شد: خطی بلندتر از {$a->max} نویسه دارد که خط زیرنویس نیست.';
@@ -278,6 +338,16 @@ $string['jarothresholdrange'] = 'آستانه باید میان ۰ و ۱ باش�
 $string['language'] = 'زبان محتوا';
 $string['language_help'] = 'زبان محتوای تمرین را برگزینید. این زبان تعیین می‌کند پاسخ‌ها چگونه مقایسه شوند، از جمله بزرگی و کوچکی حروف و حرف‌نویسی. اگر پردازش ویژهٔ زبان نمی‌خواهید، «عمومی (تعیین‌نشده)» را برگزینید. نسخه‌های تازهٔ محتوا از این تنظیم آغاز می‌کنند.';
 $string['language_none'] = 'عمومی (تعیین‌نشده)';
+$string['limitname_answers'] = 'پاسخ‌های پذیرفته برای هر جای خالی';
+$string['limitname_characters'] = 'نویسه‌ها';
+$string['limitname_contentchars'] = 'نویسه متن در کل نسخه';
+$string['limitname_cues'] = 'بخش‌ها';
+$string['limitname_gaps'] = 'جاهای خالی';
+$string['limitname_gapspercue'] = 'جاهای خالی هر بخش';
+$string['limitname_hints'] = 'راهنمایی‌های هر جای خالی';
+$string['limitname_regexanswers'] = 'پاسخ با عبارت باقاعده در کل نسخه';
+$string['limitname_totalanswers'] = 'پاسخ پذیرفته‌شده در کل نسخه';
+$string['limitname_totalhints'] = 'راهنمایی در کل نسخه';
 $string['media_cuenote'] = 'هنگام تغییر رسانه، زیرنویس‌ها و جاهای خالی موجود نگه داشته می‌شوند. زمان‌بندی آنها تنظیم نمی‌شود، پس پس از آن در ویرایشگر بررسی‌شان کنید.';
 $string['media_current'] = 'رسانهٔ کنونی';
 $string['media_heading'] = 'رسانه';
@@ -293,6 +363,8 @@ $string['media_sourceurl_help'] = 'به‌جای بارگذاری پرونده،
 ویدیوی فراهم‌کننده در قاب خود فراهم‌کننده پخش می‌شود و آن قاب زمان پخش را گزارش نمی‌دهد. چنین تمرینی همیشه زیرنویس‌ها را زیر رسانه نشان می‌دهد و در پایان زیرنویس نمی‌ایستد.
 
 **داده‌ها به کجا می‌روند.** قاب ‏YouTube یا ‏Vimeo مرورگر هر شرکت‌کننده را به آن شرکت پیوند می‌دهد و آن شرکت نشانی ‏IP و داده‌های دستگاه او را دریافت می‌کند. به‌صورت پیش‌فرض تمرین پیش از آن می‌پرسد. اگر نهاد شما سرور رسانه‌ای خود را دارد — ‏Opencast، ‏Panopto، ‏Kaltura یا مانند آن — به‌جایش نشانی مستقیم پرونده را از آنجا بچسبانید: همچون نشانی رسانهٔ معمولی رفتار می‌شود، جایگاه زیرنویس و تنظیم توقفی را که برگزیده‌اید نگه می‌دارد و هیچ سوی سومی در کار نیست.';
+$string['migratev1_acceptfindings'] = '{$a} اختلاف را بررسی کرده‌ام و آن‌ها را به‌عنوان استثنا می‌پذیرم.';
+$string['migratev1_activityheading'] = 'فعالیت {$a}';
 $string['migratev1_approvalheading'] = 'کوچانده‌شده، در انتظار بررسی';
 $string['migratev1_approvebutton'] = 'تأیید این کوچ';
 $string['migratev1_approved'] = 'دیکتهٔ ویدیویی {$a} تأییدشده نشانه‌گذاری شد.';
@@ -302,25 +374,35 @@ $string['migratev1_colcues'] = 'بخش‌ها';
 $string['migratev1_colgaps'] = 'جاهای خالی';
 $string['migratev1_colissues'] = 'مشکل‌ها';
 $string['migratev1_collearners'] = 'شرکت‌کنندگان';
-$string['migratev1_confirmdecommission'] = 'این کار جدول‌های کهنهٔ نسخهٔ ۱ و ستون ‏elang.options را به‌گونه‌ای بازگشت‌ناپذیر حذف می‌کند. بازگشتی در کار نیست. ادامه می‌دهید؟';
+$string['migratev1_confirmdecommission'] = 'حذف جدول‌های قدیمی نسخهٔ ۱ و elang.options تأیید شود؟ ارتقای بعدی این افزونه آن‌ها را به‌طور برگشت‌ناپذیر حذف می‌کند؛ تا آن زمان می‌توان تأیید را پس گرفت. ردیف‌های قدیمی فعالیت‌هایی که دیگر وجود ندارند و همراه با جدول‌هایشان حذف می‌شوند: {$a}.';
 $string['migratev1_confirmmigrate'] = 'این کار وظیفه‌ای پس‌زمینه‌ای در صف می‌گذارد که برای هر فعالیت بالا داده‌های نسخهٔ ۲ را می‌نویسد. جدول‌های نسخهٔ ۱ و ‏elang.options دست‌نخورده می‌مانند. ادامه می‌دهید؟';
-$string['migratev1_decommissionblocked'] = 'حذف هنوز بسته است؛ فهرست زیر را ببینید.';
-$string['migratev1_decommissionblockedintro'] = 'حذف تا این هنگام بسته است:';
-$string['migratev1_decommissionbutton'] = 'حذف داده‌های کهنهٔ نسخهٔ ۱';
-$string['migratev1_decommissioned'] = 'داده‌های کهنهٔ نسخهٔ ۱ حذف شد.';
-$string['migratev1_decommissionheading'] = 'از کار انداختن داده‌های نسخهٔ ۱';
-$string['migratev1_decommissionready'] = 'همهٔ فعالیت‌های نسخهٔ ۱ کوچانده و تأیید شده‌اند. جدول‌های کهنه و ‏elang.options اکنون حذف‌شدنی‌اند. این کار بازگشت‌ناپذیر است.';
+$string['migratev1_decommissionapproved'] = 'حذف داده‌های قدیمی نسخهٔ ۱ تأیید شد. ارتقای بعدی این افزونه آن را انجام می‌دهد.';
+$string['migratev1_decommissionblocked'] = 'حذف داده‌های قدیمی نسخهٔ ۱ هنوز مسدود است؛ فهرست زیر را ببینید.';
+$string['migratev1_decommissionblockedintro'] = 'حذف داده‌های قدیمی نسخهٔ ۱ مسدود است تا زمانی که:';
+$string['migratev1_decommissionbutton'] = 'تأیید حذف داده‌های قدیمی نسخهٔ ۱';
+$string['migratev1_decommissioned'] = 'داده‌های قدیمی نسخهٔ ۱ در {$a} حذف شدند.';
+$string['migratev1_decommissionheading'] = 'حذف داده‌های قدیمی نسخهٔ ۱';
+$string['migratev1_decommissionready'] = 'همهٔ فعالیت‌های نسخهٔ ۱ کوچ داده و تأیید شده‌اند. می‌توانید حذف جدول‌های قدیمی نسخهٔ ۱ و elang.options را تأیید کنید؛ ارتقای بعدی این افزونه آن را به‌طور برگشت‌ناپذیر انجام می‌دهد.';
+$string['migratev1_decommissionrevokebutton'] = 'پس‌گرفتن تأیید';
+$string['migratev1_decommissionrevoked'] = 'تأیید حذف داده‌های قدیمی نسخهٔ ۱ پس گرفته شد.';
+$string['migratev1_decommissionscheduled'] = 'حذف در {$a} تأیید شد. ارتقای بعدی این افزونه آن را انجام می‌دهد.';
+$string['migratev1_decommissionstale'] = 'حذف در {$a} تأیید شد، اما مجموعهٔ فعالیت‌های نسخهٔ ۱ از آن زمان تغییر کرده است. این تأیید اجرا نمی‌شود؛ آن را پس بگیرید و دوباره تأیید کنید.';
 $string['migratev1_heading'] = 'کوچاندن فعالیت‌های نسخهٔ ۱';
+$string['migratev1_legacyleft'] = 'ساختارهای قدیمی نسخهٔ ۱ در این سایت: {$a}';
 $string['migratev1_migratebutton'] = 'کوچاندن این فعالیت‌ها';
 $string['migratev1_noissues'] = 'هیچ';
 $string['migratev1_nonepending'] = 'هیچ فعالیت نسخهٔ ۱ در انتظار کوچ نیست.';
 $string['migratev1_nonependingapproval'] = 'هیچ فعالیت کوچانده‌شده‌ای در انتظار بررسی نیست.';
 $string['migratev1_notablespresent'] = 'در این سایت جدول کهنه‌ای از نسخهٔ ۱ یافت نشد. چیزی برای کوچاندن نیست.';
+$string['migratev1_notverified'] = 'هنوز راستی‌آزمایی نشده است.';
 $string['migratev1_parseerrorcount'] = 'بخش‌هایی که پردازش نشدند: {$a}';
 $string['migratev1_pendingheading'] = 'هنوز کوچانده‌نشده';
 $string['migratev1_queued'] = 'وظیفهٔ کوچ در صف گذاشته شد. در اجرای بعدی ‏cron یا بی‌درنگ با ‏admin/cli/adhoc_task.php --execute اجرا می‌شود.';
+$string['migratev1_reviewstale'] = 'کوچ از آخرین راستی‌آزمایی تغییر کرده است. پیش از تأیید، آن را دوباره راستی‌آزمایی کنید.';
+$string['migratev1_verified'] = 'کوچ فعالیت {$a} راستی‌آزمایی شد. نتیجه را در زیر بررسی کنید.';
 $string['migratev1_verifiedclean'] = 'بررسی‌شده: داده‌های کوچانده‌شده بی‌هیچ اختلافی با خاستگاه نسخهٔ ۱ همخوان‌اند.';
 $string['migratev1_verifieddiscrepancies'] = 'بررسی، اختلاف‌هایی نسبت به خاستگاه نسخهٔ ۱ یافت: {$a}';
+$string['migratev1_verifybutton'] = 'راستی‌آزمایی';
 $string['migratev1_verifyfailed'] = 'این فعالیت بررسی نشد: {$a}';
 $string['modulename'] = 'دیکتهٔ ویدیویی';
 $string['modulename_help'] = 'فعالیت دیکتهٔ ویدیویی به شرکت‌کنندگان امکان می‌دهد هنگام دیدن یا شنیدن ویدیو، جاهای خالی زیرنویس‌های زمان‌دار را پر کنند.
@@ -433,6 +515,7 @@ $string['report_noattempts'] = 'هنوز تلاشی نیست.';
 $string['report_nogaps'] = 'نسخه‌ای که این تلاش بر آن انجام شده جای خالی ندارد.';
 $string['report_nomatchingattempts'] = 'هیچ تلاشی با این پالایه‌ها همخوان نیست.';
 $string['report_noresponse'] = 'بی‌پاسخ';
+$string['report_noscope'] = 'شما در این فعالیت عضو هیچ گروهی نیستید که اجازهٔ دیدن تلاش‌های آن را داشته باشید؛ بنابراین هیچ تلاشی نمایش داده نمی‌شود.';
 $string['report_response'] = 'پاسخ';
 $string['report_result'] = 'نتیجه';
 $string['report_result_empty'] = 'خالی';
@@ -453,17 +536,41 @@ $string['report_user'] = 'شرکت‌کننده';
 $string['report_view'] = 'دیدن';
 $string['reports'] = 'گزارش‌ها';
 $string['resetattempts'] = 'حذف همهٔ تلاش‌ها و پاسخ‌های شرکت‌کنندگان';
+$string['restore_learnerdataskipped'] = 'رکوردهای یادگیرندگان که بازیابی نشدند: {$a->count}. {$a->reason}';
+$string['restore_reason_content'] = 'محتوا قاعده‌های محتوا را می‌شکند (حدها، زمان‌ها، جایگاه‌ها، کسرها یا عبارت‌های باقاعده).';
+$string['restore_reason_duplicatekey'] = 'محتوا کلید بخش، کلید جای خالی یا سطح راهنمایی تکراری دارد.';
+$string['restore_reason_extradraft'] = 'هر فعالیت تنها یک پیش‌نویس می‌تواند داشته باشد.';
+$string['restore_reason_foreigngap'] = 'جای خالیِ پاسخ‌داده‌شده به نسخهٔ این تلاش تعلق ندارد.';
+$string['restore_reason_inconsistentattempt'] = 'شمارنده‌های تلاش با نسخهٔ آن هم‌خوانی ندارند.';
+$string['restore_reason_media'] = 'رسانه با قاعده‌های رسانه هم‌خوانی ندارد.';
+$string['restore_reason_notpublishable'] = 'نسخه منتشرشده نشانه‌گذاری شده اما منتشرشدنی نیست.';
+$string['restore_reason_regex'] = 'محتوا از پاسخ‌هایی با عبارت باقاعده بهره می‌برد که شما اجازهٔ به‌کاربردنشان را در این فعالیت ندارید.';
+$string['restore_reason_structure'] = 'داده‌ها نادرست‌اند.';
+$string['restore_reason_unmappeduser'] = 'یادگیرنده در بازیابی گنجانده نشده است.';
+$string['restore_reason_unmappedversion'] = 'نسخهٔ تمرینِ این تلاش بازیابی نشد.';
+$string['restore_scalemissing'] = 'مقیاسی که برای نمره‌دهی «{$a}» به کار می‌رود در نسخهٔ پشتیبان نیست. فعالیت بدون نمره‌دهی بازیابی شد؛ در تنظیمات آن گونهٔ نمره را برگزینید.';
+$string['restore_unpublished'] = 'فعالیت «{$a}» بدون نسخهٔ منتشرشده بازیابی شد. یادگیرندگان آن را به محض انتشار یک نسخه خواهند دید.';
+$string['restore_versionrejected'] = 'نسخهٔ {$a->version} بازیابی نشد. {$a->reason}';
 $string['solutionavailability'] = 'رونوشت همراه با پاسخ‌ها برای شرکت‌کنندگان';
 $string['solutionavailability_aftersubmission'] = 'پس از به پایان رسیدن تلاش';
 $string['solutionavailability_always'] = 'هر زمان';
 $string['solutionavailability_help'] = 'اینکه شرکت‌کنندگان چه هنگام می‌توانند رونوشت کامل را با پاسخ هر جای خالی دانلود کنند.
 
 * هرگز — تنها مدرسان می‌توانند آن را دانلود کنند.
-* پس از به پایان رسیدن تلاش — شرکت‌کننده پس از به پایان رساندن تلاشی در این فعالیت می‌تواند آن را دانلود کند.
+* پس از به پایان رسیدن تلاش — شرکت‌کننده پس از به پایان رساندن تلاشی روی نسخهٔ کنونی تمرین می‌تواند آن را دانلود کند؛ همچنین «آزادکردن پاسخ پس از» را ببینید.
 * هر زمان — شرکت‌کننده حتی پیش از پاسخ‌دادن هم می‌تواند آن را دانلود کند.
 
 کادر آموزشی دارای اجازه همیشه می‌تواند آن را دانلود کند، جدا از این تنظیم.';
 $string['solutionavailability_never'] = 'هرگز';
+$string['solutionrelease'] = 'آزادکردن پاسخ پس از';
+$string['solutionrelease_final'] = 'آخرین تلاش مجاز';
+$string['solutionrelease_finished'] = 'هر تلاش پایان‌یافته';
+$string['solutionrelease_help'] = 'زمانی اعمال می‌شود که شرکت‌کنندگان پس از تلاش خود متن کامل را دریافت کنند.
+
+* هر تلاش پایان‌یافته — به‌محض اینکه شرکت‌کننده تلاشی روی نسخهٔ کنونی را به پایان برساند. مناسب تمرین: خواندن پاسخ و تلاش دوباره مقصود است.
+* آخرین تلاش مجاز — فقط وقتی شرکت‌کننده همهٔ تلاش‌های مجاز را به کار برده و تلاش در جریانی ندارد، تا تلاش دیگری نتواند پس از آن بیاید. مناسب نمره‌دهی؛ تعداد محدودی تلاش لازم است.
+
+تلاش روی نسخهٔ پیشین تمرین هرگز پاسخ نسخهٔ جدیدتر را آزاد نمی‌کند.';
 $string['subplugintype_elangscript'] = 'پردازندهٔ خط';
 $string['subplugintype_elangscript_plural'] = 'پردازنده‌های خط';
 $string['subtitleposition'] = 'نمایش زیرنویس‌ها';
@@ -498,6 +605,7 @@ $string['verify_missingattempt'] = 'کاربر {$a}: تلاشی کوچانده�
 $string['verify_missingcue'] = 'بخش {$a}: بخش کوچانده‌شده نیست.';
 $string['verify_missinggap'] = 'جای خالی {$a}: جای خالی کوچانده‌شده نیست.';
 $string['verify_missinghint'] = 'جای خالی {$a}: نسخهٔ ۱ اینجا راهنمایی را روا می‌دانست، اما هیچ راهنمایی‌ای کوچانده نشد.';
+$string['verify_nosource'] = 'ردیف‌های مبدأ نسخهٔ ۱ این فعالیت دیگر وجود ندارند، بنابراین چیزی برای مقایسه نبود.';
 $string['verify_orphancue'] = 'بخش {$a}: بخش هم‌ارزی از نسخهٔ ۱ یافت نشد.';
 $string['verify_orphangap'] = 'جای خالی {$a}: جای خالی هم‌ارزی از نسخهٔ ۱ یافت نشد.';
 $string['verify_rangemismatch'] = 'جای خالی {$a}: بازهٔ نویسه‌ای با خاستگاه نسخهٔ ۱ همخوان نیست.';

@@ -308,6 +308,10 @@ final class lang_strings_test extends \basic_testcase {
         'court',
         'Student One',
         'dQw4w9WgXcQ',
+        // Learner names from report_groups.feature, asserted on to prove whose
+        // attempts a teacher can or cannot see.
+        'Anna Alpha',
+        'Bert Beta',
         // Moodle core.
         'Save changes',
         'Course 1',

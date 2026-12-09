@@ -43,7 +43,7 @@ class backup_elang_activity_structure_step extends backup_activity_structure_ste
         $elang = new backup_nested_element('elang', ['id'], [
             'name', 'intro', 'introformat', 'language', 'currentversionid', 'grade',
             'completionfinishattempt', 'jarothreshold', 'subtitleposition', 'cuepausemode',
-            'allowtranscriptdownload', 'solutionavailability',
+            'allowtranscriptdownload', 'solutionavailability', 'attemptlimit', 'solutionrelease',
             'options', 'timecreated', 'timemodified',
             'migrationapproveduserid', 'migrationapprovedtime',
         ]);
@@ -118,7 +118,10 @@ class backup_elang_activity_structure_step extends backup_activity_structure_ste
             $response->set_source_table('elang_response', ['attemptid' => backup::VAR_PARENTID], 'id ASC');
         }
 
-        // Define id annotations.
+        // Define id annotations. A negative grade is minus a scale id; core's
+        // annotation handles the sign, so the scale travels with the backup
+        // and restore can map it onto the destination's copy.
+        $elang->annotate_ids('scale', 'grade');
         $elang->annotate_ids('user', 'migrationapproveduserid');
         $version->annotate_ids('user', 'usermodified');
         $attempt->annotate_ids('user', 'userid');

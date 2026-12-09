@@ -36,6 +36,12 @@
  */
 
 // phpcs:disable moodle.Files.MoodleInternal.MoodleInternalGlobalState
+// A git checkout puts tools/ under the web root. Reached over HTTP this script
+// must do nothing — not even list templates.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 
 $dir = $argv[1] ?? dirname(__DIR__) . '/templates';
 

@@ -34,6 +34,7 @@ lang/en/      -export-ignore
 .gitattributes export-ignore
 .gitignore     export-ignore
 .phpcsignore   export-ignore
+.phpmd-baseline.xml export-ignore
 
 # Test media. Four short clips in four aspect ratios, generated once so the
 # canvas tests have something with real dimensions to measure — a video element
@@ -41,3 +42,27 @@ lang/en/      -export-ignore
 # is supposed to prove cannot happen. They belong to the checkout, not to a
 # site: about 58 KB that no installation would ever read.
 tests/fixtures/media/ export-ignore
+
+# CI-only coverage tooling (pcov request recorder, report merger, path
+# helpers). It runs in the CI web server and on the runner, never on a site.
+tests/coverage/ export-ignore
+
+# Development and CI tooling that seeds or drives a test site (#41): the
+# Playwright suite and its seed, the load scenarios and their seed, and the
+# 1.3.5 migration seed/assertions. The workflows take them from the checkout,
+# never from the archive, and no site needs them. The PHPUnit and Behat tests
+# stay, as Moodle expects — except the two multi-process tests below, which
+# leave together with the child processes they start.
+tests/playwright/ export-ignore
+tests/load/       export-ignore
+tests/migration/  export-ignore
+
+# Second processes of the concurrency tests, and the two tests that start them:
+# CLI entry points that drive the PHPUnit site. CI runs them from the checkout;
+# the release does not ship them (#41).
+tests/fixtures/hold_learner_lock.php         export-ignore
+tests/fixtures/learner_operation.php         export-ignore
+tests/fixtures/phpunit_child_bootstrap.php   export-ignore
+tests/local/domain/attempt_lock_test.php         export-ignore
+tests/local/domain/attempt_interleaving_test.php export-ignore
+tests/local/migration/v1_lifecycle_lock_test.php export-ignore

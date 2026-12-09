@@ -57,6 +57,25 @@ $string['allowtranscriptdownload_help'] = '有効にすると、受講者はす�
 
 初期状態では無効です。権限のある教員は、この設定にかかわらず常に書き起こしをダウンロードできます。';
 $string['allowtranscriptdownload_label'] = '受講者はワークシートをダウンロードできます';
+$string['cli_decommission_aborted'] = '中止しました。何も記録されていません。';
+$string['cli_decommission_blocked'] = 'バージョン 1 の旧データの削除はブロックされています:';
+$string['cli_decommission_checkonly'] = '確認のみ。何も記録されていません。';
+$string['cli_decommission_confirm'] = '削除を承認しますか? このプラグインの次回のアップグレードで、バージョン 1 の旧データが元に戻せない形で削除されます。続行するには "yes" と入力してください:';
+$string['cli_decommission_help'] = 'mod_elang のバージョン 1 の旧データを削除します。
+
+このスクリプトは決定を記録するだけです。テーブル elang_cues、elang_users、
+elang_help、elang_check と列 elang.options は、このプラグインの次回の
+アップグレードが削除します。その時点で何もブロックしていない場合に限ります。
+
+Options:
+  --check    残っているものと削除をブロックしているものを表示します。何も記録しません。
+  --approve  何もブロックしていなければ承認を記録します。
+  --yes      確認しません (--approve と併用)。
+  --revoke   記録済みの承認を取り消します。
+  -h, --help このヘルプ。';
+$string['cli_decommission_left'] = 'このサイトに残るバージョン 1 の旧構造: {$a}';
+$string['cli_decommission_noapproval'] = '記録された承認はありませんでした。';
+$string['cli_decommission_orphans'] = 'もう存在しない活動の旧データの行 (テーブルとともに削除されます): {$a}';
 $string['completiondetail_completionfinishattempt'] = '受験を終了する';
 $string['completionfinishattempt'] = '受講者は受験を終了する必要があります';
 $string['cuepausemode'] = '字幕の終わりでの一時停止';
@@ -70,6 +89,9 @@ $string['cuepausemode_help'] = '字幕の終わりでメディアを停止する
 はじめの 2 つは、いずれも空欄がすべて埋まった字幕では停止しません。そこはすでに終わった作業であり、停止しても意味のないキー操作を求めることになるからです。そのため、演習の 2 周目は、まだ足りない箇所でだけ停止します。';
 $string['cuepausemode_nostop'] = '停止しない';
 $string['cuepausemode_stop'] = '未回答の字幕ごとに停止する';
+$string['decommission_blocker_pending'] = 'まだ移行されていないバージョン 1 の活動: {$a->count} 件 (ID: {$a->examples})';
+$string['decommission_blocker_queued'] = 'バージョン 1 の移行タスクが待機中または実行中です。';
+$string['decommission_blocker_unapproved'] = 'まだ承認されていない移行済みの活動: {$a->count} 件 (ID: {$a->examples})';
 $string['editcontent'] = 'コンテンツを編集する';
 $string['editor_addcue'] = 'セグメントを追加する';
 $string['editor_addgap'] = '選択範囲から空欄を作成する';
@@ -272,9 +294,18 @@ $string['error_toomanymediafiles'] = '1 つのバージョンに含められる�
 $string['error_transcriptnotavailable'] = 'この活動にダウンロードできる書き起こしはありません。';
 $string['error_unknowngaprule'] = '空欄のルール種別「{$a}」は不明です。';
 $string['error_unknownmediaprovider'] = '「{$a}」はサポートされているメディア提供元ではありません。';
+$string['error_v1alreadyapproved'] = '活動 {$a} の移行はすでに承認されています。';
+$string['error_v1decommissionblocked'] = 'バージョン 1 の旧データの削除はブロックされています: {$a}';
+$string['error_v1findingsnotaccepted'] = '検証で {$a} 件の相違が見つかりました。例外として明示的に受け入れてから承認してください。';
+$string['error_v1lifecyclebusy'] = 'バージョン 1 の移行の別の手順が現在実行中です。しばらくしてからもう一度お試しください。';
+$string['error_v1nolegacydata'] = 'このサイトにはバージョン 1 の旧データはもう残っていません。';
+$string['error_v1notmigrated'] = '活動 {$a} は移行済みのバージョン 1 の活動ではありません。';
+$string['error_v1stalereview'] = '活動 {$a} の移行は検証後に変更されたか、一度も検証されていません。もう一度検証し、承認する前に新しい結果を確認してください。';
 $string['error_versionnotadraft'] = '編集できるのは下書き状態のバージョンだけです。';
 $string['error_versionnotfound'] = 'この演習バージョンはすでに存在しません。';
 $string['error_versionnotpublishable'] = 'このバージョンは公開できません: {$a}';
+$string['event_v1decommissionapproved'] = 'バージョン 1 の旧データの削除が承認されました';
+$string['event_v1migrationapproved'] = 'バージョン 1 の移行が承認されました';
 $string['export_audienceaftersubmission'] = '受講者は受験を終了した後にダウンロードできます';
 $string['export_audiencealways'] = '受講者はいつでもダウンロードできます';
 $string['export_audiencestaff'] = '権限のある教員のみ。受講者には表示されません';
@@ -330,6 +361,8 @@ $string['media_sourceurl_help'] = 'ファイルをアップロードする代わ
 提供元の動画は提供元自身のフレーム内で再生され、そのフレームは再生位置を通知しません。そのため、このような演習では字幕を常にメディアの下に表示し、字幕の終わりで停止することはありません。
 
 **データの送信先について。** YouTube や Vimeo のフレームは、受講者一人ひとりのブラウザをその企業に接続し、企業は受講者の IP アドレスと端末情報を受け取ります。初期状態では、演習はその前に同意を求めます。所属機関が独自のメディアサーバー (Opencast、Panopto、Kaltura など) を運用している場合は、そこからファイルの直接アドレスを貼り付けてください。通常のメディア URL として扱われ、選択した字幕位置と一時停止の設定が保たれ、第三者は関与しません。';
+$string['migratev1_acceptfindings'] = '{$a} 件の相違を確認し、例外として受け入れます。';
+$string['migratev1_activityheading'] = '活動 {$a}';
 $string['migratev1_approvalheading'] = '移行済み、確認待ち';
 $string['migratev1_approvebutton'] = 'この移行を承認する';
 $string['migratev1_approved'] = 'ビデオディクテーション {$a} を承認済みとして記録しました。';
@@ -339,25 +372,35 @@ $string['migratev1_colcues'] = 'セグメント';
 $string['migratev1_colgaps'] = '空欄';
 $string['migratev1_colissues'] = '問題';
 $string['migratev1_collearners'] = '受講者';
-$string['migratev1_confirmdecommission'] = 'この操作はバージョン 1 の旧テーブルと elang.options 列を完全に削除します。取り消すことはできません。続行しますか?';
+$string['migratev1_confirmdecommission'] = 'バージョン 1 の旧テーブルと elang.options の削除を承認しますか? このプラグインの次回のアップグレードで元に戻せない形で削除されます。それまでは承認を取り消せます。テーブルとともに削除される、もう存在しない活動の旧データの行: {$a}。';
 $string['migratev1_confirmmigrate'] = 'この操作は、上記の各活動についてバージョン 2 のデータを書き込むバックグラウンドタスクを登録します。バージョン 1 のテーブルと elang.options はそのまま残ります。続行しますか?';
-$string['migratev1_decommissionblocked'] = '削除はまだ実行できません。以下の一覧をご覧ください。';
-$string['migratev1_decommissionblockedintro'] = '削除は次の条件が満たされるまで実行できません:';
-$string['migratev1_decommissionbutton'] = 'バージョン 1 の旧データを削除する';
-$string['migratev1_decommissioned'] = 'バージョン 1 の旧データを削除しました。';
-$string['migratev1_decommissionheading'] = 'バージョン 1 データの廃止';
-$string['migratev1_decommissionready'] = 'バージョン 1 のすべての活動が移行され、承認されました。旧テーブルと elang.options を削除できます。この操作は取り消せません。';
+$string['migratev1_decommissionapproved'] = 'バージョン 1 の旧データの削除を承認しました。このプラグインの次回のアップグレードで実行されます。';
+$string['migratev1_decommissionblocked'] = 'バージョン 1 の旧データの削除はまだブロックされています。下の一覧を参照してください。';
+$string['migratev1_decommissionblockedintro'] = 'バージョン 1 の旧データの削除は、次の状態になるまでブロックされます:';
+$string['migratev1_decommissionbutton'] = 'バージョン 1 の旧データの削除を承認する';
+$string['migratev1_decommissioned'] = 'バージョン 1 の旧データは {$a} に削除されました。';
+$string['migratev1_decommissionheading'] = 'バージョン 1 の旧データの削除';
+$string['migratev1_decommissionready'] = 'バージョン 1 のすべての活動が移行され、承認されています。バージョン 1 の旧テーブルと elang.options の削除を承認できます。このプラグインの次回のアップグレードで元に戻せない形で実行されます。';
+$string['migratev1_decommissionrevokebutton'] = '承認を取り消す';
+$string['migratev1_decommissionrevoked'] = 'バージョン 1 の旧データ削除の承認を取り消しました。';
+$string['migratev1_decommissionscheduled'] = '{$a} に削除が承認されました。このプラグインの次回のアップグレードで実行されます。';
+$string['migratev1_decommissionstale'] = '{$a} に削除が承認されましたが、その後バージョン 1 の活動の集合が変わりました。この承認は実行されません。取り消してからもう一度承認してください。';
 $string['migratev1_heading'] = 'バージョン 1 の活動を移行する';
+$string['migratev1_legacyleft'] = 'このサイトに残るバージョン 1 の旧構造: {$a}';
 $string['migratev1_migratebutton'] = 'これらの活動を移行する';
 $string['migratev1_noissues'] = 'なし';
 $string['migratev1_nonepending'] = '移行待ちのバージョン 1 の活動はありません。';
 $string['migratev1_nonependingapproval'] = '確認待ちの移行済み活動はありません。';
 $string['migratev1_notablespresent'] = 'このサイトにバージョン 1 の旧テーブルは見つかりませんでした。移行するものはありません。';
+$string['migratev1_notverified'] = 'まだ検証されていません。';
 $string['migratev1_parseerrorcount'] = '処理できなかったセグメント: {$a}';
 $string['migratev1_pendingheading'] = '未移行';
 $string['migratev1_queued'] = '移行タスクを登録しました。次回の cron 実行時、または admin/cli/adhoc_task.php --execute ですぐに実行されます。';
+$string['migratev1_reviewstale'] = '移行は前回の検証後に変更されています。承認する前にもう一度検証してください。';
+$string['migratev1_verified'] = '活動 {$a} の移行を検証しました。以下の結果を確認してください。';
 $string['migratev1_verifiedclean'] = '検証済み: 移行されたデータはバージョン 1 の元データと相違なく一致しています。';
 $string['migratev1_verifieddiscrepancies'] = '検証でバージョン 1 の元データとの相違が見つかりました: {$a}';
+$string['migratev1_verifybutton'] = '検証する';
 $string['migratev1_verifyfailed'] = 'この活動を検証できませんでした: {$a}';
 $string['modulename'] = 'ビデオディクテーション';
 $string['modulename_help'] = 'ビデオディクテーションの活動では、受講者が動画を見たり聞いたりしながら、時刻付き字幕の空欄を埋めます。
@@ -551,6 +594,7 @@ $string['verify_missingattempt'] = 'ユーザー {$a}: 移行された受験が�
 $string['verify_missingcue'] = 'セグメント {$a}: 移行されたセグメントがありません。';
 $string['verify_missinggap'] = '空欄 {$a}: 移行された空欄がありません。';
 $string['verify_missinghint'] = '空欄 {$a}: バージョン 1 ではここでヒントが許可されていましたが、移行されていません。';
+$string['verify_nosource'] = 'この活動のバージョン 1 の移行元の行はもう存在しないため、何も比較できませんでした。';
 $string['verify_orphancue'] = 'セグメント {$a}: 対応するバージョン 1 のセグメントが見つかりません。';
 $string['verify_orphangap'] = '空欄 {$a}: 対応するバージョン 1 の空欄が見つかりません。';
 $string['verify_rangemismatch'] = '空欄 {$a}: 文字範囲がバージョン 1 の元データと一致しません。';

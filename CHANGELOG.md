@@ -11,6 +11,68 @@ in the historical `ChangeLog` file of the 1.x repository and is not continued he
 
 ## [Unreleased]
 
+## [2.1.0] — 2026-12-08 (2026120802)
+
+### Migration/Privacy — version 1 provenance and sign-off no longer depend on a person (#36)
+Whether an activity comes from version 1 is now stored (`elang.v1state`:
+`pending`, `nocontent`, `migrated`, `verified`, `approved`; `NULL` for every
+native version 2 activity) instead of being guessed from `currentversionid` and
+the approver id. Lists, counts, the status, the sign-off, the verifier and the
+removal blockers all read the same states (`v1_lifecycle`), so they cannot
+disagree; native version 2 activities are never listed, verified or approved,
+published or not. A sign-off refers to exactly what was reviewed: verifying
+stores a SHA-256 digest of the migrated version, the version 1 source rows and
+the number of differences, and approving needs that digest, recomputed in the
+same transaction — a stale or never reviewed state is refused. Differences can
+still be approved, but only as an explicit exception, and their number is kept.
+State, digest, approver and time are written in one transaction and logged as
+`v1_migration_approved`. Who approved is now only who: `NULL` nobody, `0` a
+person no longer known after a privacy deletion, `> 0` that person; the
+decision itself survives the deletion. Restoring a backup is a copy, not a
+local migration: it carries no version 1 provenance and no approver. The
+upgrade takes over an earlier sign-off only where the legacy source is still
+there, a fresh verification is clean and the approver still exists; everything
+else has to be approved again.
+
+### Data safety — the version 1 legacy data is removed by the upgrade only (#37)
+The administration page and `cli/decommission_v1.php` no longer drop anything.
+They record an explicit, withdrawable approval (who, when, for exactly which
+approved set; event `v1_decommission_approved`), possible only while nothing
+blocks it: no pending or unapproved version 1 activity and no queued or running
+migration task. Every plugin upgrade then calls
+`v1_decommissioner::run_from_upgrade()`, so an approval given after a site's
+last upgrade is carried out by its next one and a site without approval keeps
+its data. Under the lock that migration and sign-off share, it checks the
+blockers again and compares the approved set with the current one immediately
+before the first DDL statement, then removes `elang_check`, `elang_help`,
+`elang_users`, `elang_cues` and `elang.options`, each only if still there. A run
+interrupted after any step finishes with the next upgrade and ends on the schema
+`install.xml` declares. The four legacy tables and the column are each detected
+on their own. `cli/decommission_v1.php` now has `--check`, `--approve [--yes]`
+and `--revoke`; `docs/dev/v1-legacy-exit.md` describes the lifecycle, backup
+and recovery. `v1_lifecycle_lock_test` proves the shared lock with a real
+second process and, like `attempt_lock_test`, is not part of the release
+archive.
+
+### Security — approval and removal requests are regression-tested (#40)
+Verifying, approving a migration, approving and withdrawing the removal of the
+legacy data: GET and HEAD change nothing, a POST without or with a wrong
+`sesskey` or with a digest other than the reviewed one is refused, teachers are
+refused, native version 2 activities are refused, and the page's own buttons
+work (`write_entry_points.feature`).
+
+### Tests — the load-test seed works again, the load workflows are hardened (#52)
+`tests/load/seed_large.php` publishes a valid MP4 padded to its size instead of
+zero bytes, which the media policy (#44) rightly refused, and fails loudly. The
+k6 and JMeter workflows share `.github/scripts/load-site.sh`, take their inputs
+only through validated environment variables, run with read-only permissions,
+and take a token for an external site from a secret instead of a dispatch input.
+A preflight checks that the medium is served, also as a range request, before
+any measurement.
+
+### Language
+40 new or changed strings, in all 26 full language packs.
+
 ## [2.1.0] — 2026-12-08 (2026120801)
 
 ### Security — one validator for every way content is written (#33, #38, #45)

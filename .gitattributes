@@ -65,3 +65,4 @@ tests/fixtures/learner_operation.php         export-ignore
 tests/fixtures/phpunit_child_bootstrap.php   export-ignore
 tests/local/domain/attempt_lock_test.php         export-ignore
 tests/local/domain/attempt_interleaving_test.php export-ignore
+tests/local/migration/v1_lifecycle_lock_test.php export-ignore

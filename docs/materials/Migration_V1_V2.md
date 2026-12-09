@@ -417,6 +417,15 @@ wurde und mindestens ein Release dazwischen liegt.
 Steuerung über eine Adminseite (Status, Trockenlauf, Start, Bericht) **und** ein
 CLI-Skript für große Installationen und Wartungsfenster.
 
+**Update 08.12.2026 (2.1.0, #36/#37) — ersetzt die beiden folgenden Absätze.**
+Freigabe und Ausführung sind getrennt: Adminseite und `cli/decommission_v1.php`
+zeichnen nur noch eine ausdrückliche, widerrufbare Freigabe auf; die DDL läuft
+ausschließlich im Plugin-Upgrade (`v1_decommissioner::run_from_upgrade()` am
+Ende jedes `xmldb_elang_upgrade`), unter der Lifecycle-Sperre und nach erneuter
+Prüfung der Blocker und der freigegebenen Menge. Die Herkunft steht in
+`elang.v1state`, die Freigabe referenziert den geprüften Digest.
+`decommission()` gibt es nicht mehr. Maßgeblich ist `docs/dev/v1-legacy-exit.md`.
+
 **Update 24.07.2026 — Schritt 5 (Abbau) implementiert.**
 `classes/local/migration/v1_decommissioner.php::decommission()` entfernt
 `elang_cues`/`elang_users`/`elang_help`/`elang_check` und `elang.options`

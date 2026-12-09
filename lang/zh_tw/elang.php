@@ -52,6 +52,25 @@ $string['allowtranscriptdownload_help'] = '開啟後，參與者可以把隱藏�
 
 預設為關閉。有權限的教學人員一律可以下載逐字稿，與此設定無關。';
 $string['allowtranscriptdownload_label'] = '參與者可以下載練習單';
+$string['cli_decommission_aborted'] = '已中止，未記錄任何內容。';
+$string['cli_decommission_blocked'] = '移除版本 1 舊資料遭到封鎖：';
+$string['cli_decommission_checkonly'] = '僅檢查，未記錄任何內容。';
+$string['cli_decommission_confirm'] = '要核准移除嗎？屆時本外掛的下一次升級將無法復原地移除版本 1 舊資料。輸入 "yes" 繼續：';
+$string['cli_decommission_help'] = '移除 mod_elang 的版本 1 舊資料。
+
+此指令碼只記錄決定。資料表 elang_cues、elang_users、elang_help、elang_check
+和欄位 elang.options 由本外掛的下一次升級移除，且僅在屆時沒有任何封鎖
+因素時才會移除。
+
+Options:
+  --check    顯示剩餘內容和封鎖移除的因素；不記錄任何內容。
+  --approve  如果沒有封鎖因素，則記錄核准。
+  --yes      不詢問（與 --approve 一起使用）。
+  --revoke   撤回已記錄的核准。
+  -h, --help 本說明。';
+$string['cli_decommission_left'] = '本網站上的版本 1 舊結構：{$a}';
+$string['cli_decommission_noapproval'] = '沒有已記錄的核准。';
+$string['cli_decommission_orphans'] = '已不存在的活動的舊資料列（隨其資料表一起移除）：{$a}';
 $string['completiondetail_completionfinishattempt'] = '完成一次嘗試';
 $string['completionfinishattempt'] = '參與者必須完成一次嘗試';
 $string['cuepausemode'] = '字幕結束時暫停';
@@ -65,6 +84,9 @@ $string['cuepausemode_help'] = '媒體是否在字幕結束處停下。
 前兩種都不會在空格已全部填好的字幕處停下：那是已完成的工作，停在那裡只會要求一次毫無作用的按鍵。這也表示第二遍做練習時，只會在仍有缺漏的地方停下。';
 $string['cuepausemode_nostop'] = '從不停止';
 $string['cuepausemode_stop'] = '在每段未作答的字幕處停止';
+$string['decommission_blocker_pending'] = '尚未移轉的版本 1 活動：{$a->count} 個（ID：{$a->examples}）';
+$string['decommission_blocker_queued'] = '有一個版本 1 移轉工作正在排隊或執行中。';
+$string['decommission_blocker_unapproved'] = '尚未核准的已移轉活動：{$a->count} 個（ID：{$a->examples}）';
 $string['editcontent'] = '編輯內容';
 $string['editor_addcue'] = '新增片段';
 $string['editor_addgap'] = '用所選文字建立空格';
@@ -267,9 +289,18 @@ $string['error_toomanymediafiles'] = '一個版本只能包含一個媒體檔案
 $string['error_transcriptnotavailable'] = '此活動沒有可下載的逐字稿。';
 $string['error_unknowngaprule'] = '未知的空格規則類型「{$a}」。';
 $string['error_unknownmediaprovider'] = '「{$a}」不屬於支援的媒體提供者。';
+$string['error_v1alreadyapproved'] = '活動 {$a} 的移轉已經核准。';
+$string['error_v1decommissionblocked'] = '移除版本 1 舊資料遭到封鎖：{$a}';
+$string['error_v1findingsnotaccepted'] = '驗證發現了 {$a} 處差異。只有在明確將其視為例外接受後才能核准。';
+$string['error_v1lifecyclebusy'] = '版本 1 移轉的另一個步驟正在執行。請稍後再試。';
+$string['error_v1nolegacydata'] = '本網站已沒有版本 1 的舊資料。';
+$string['error_v1notmigrated'] = '活動 {$a} 不是已移轉的版本 1 活動。';
+$string['error_v1stalereview'] = '活動 {$a} 的移轉在驗證後已變更，或從未驗證過。請重新驗證，並在核准前檢視新結果。';
 $string['error_versionnotadraft'] = '只有處於草稿狀態的版本才能編輯。';
 $string['error_versionnotfound'] = '此練習版本已不存在。';
 $string['error_versionnotpublishable'] = '此版本無法發布：{$a}';
+$string['event_v1decommissionapproved'] = '移除版本 1 舊資料已核准';
+$string['event_v1migrationapproved'] = '版本 1 移轉已核准';
 $string['export_audienceaftersubmission'] = '參與者完成一次嘗試後可以下載';
 $string['export_audiencealways'] = '參與者隨時可以下載';
 $string['export_audiencestaff'] = '僅限有權限的教學人員，不提供給參與者';
@@ -325,6 +356,8 @@ $string['media_sourceurl_help'] = '貼上影片網址，而不是上傳檔案—
 提供者的影片會在提供者自己的框架中播放，而該框架不會回報播放時間。因此這類練習一律把字幕顯示在媒體下方，也不會在字幕結束處停下。
 
 **資料會送到哪裡。** YouTube 或 Vimeo 的框架會讓每位參與者的瀏覽器連到該公司，該公司因此取得參與者的 IP 位址與裝置資訊。預設情況下，練習會先徵求同意。如果你所屬機構自建媒體伺服器（Opencast、Panopto、Kaltura 或類似系統），請改為貼上其中檔案的直接網址：它會被當作一般媒體網址處理，保留你選擇的字幕位置與暫停設定，也不會有第三方介入。';
+$string['migratev1_acceptfindings'] = '我已檢視這 {$a} 處差異，並將其視為例外接受。';
+$string['migratev1_activityheading'] = '活動 {$a}';
 $string['migratev1_approvalheading'] = '已移轉，待查核';
 $string['migratev1_approvebutton'] = '核准這次移轉';
 $string['migratev1_approved'] = '影片聽寫 {$a} 已標記為已核准。';
@@ -334,25 +367,35 @@ $string['migratev1_colcues'] = '片段';
 $string['migratev1_colgaps'] = '空格';
 $string['migratev1_colissues'] = '問題';
 $string['migratev1_collearners'] = '參與者';
-$string['migratev1_confirmdecommission'] = '此操作會無法復原地刪除版本 1 的舊資料表與 elang.options 欄位。無法復原。要繼續嗎？';
+$string['migratev1_confirmdecommission'] = '要核准移除版本 1 舊資料表和 elang.options 嗎？本外掛的下一次升級將無法復原地移除它們；在此之前可以撤回核准。隨其資料表一起移除的、已不存在的活動的舊資料列：{$a}。';
 $string['migratev1_confirmmigrate'] = '此操作會排入一個背景工作，為上列每個活動寫入版本 2 的資料。版本 1 的資料表與 elang.options 維持不變。要繼續嗎？';
-$string['migratev1_decommissionblocked'] = '刪除仍被阻擋，請看下面的清單。';
-$string['migratev1_decommissionblockedintro'] = '在滿足以下條件之前，刪除會被阻擋：';
-$string['migratev1_decommissionbutton'] = '刪除版本 1 的舊資料';
-$string['migratev1_decommissioned'] = '版本 1 的舊資料已刪除。';
-$string['migratev1_decommissionheading'] = '停用版本 1 的資料';
-$string['migratev1_decommissionready'] = '版本 1 的所有活動都已移轉並獲核准。現在可以刪除舊資料表與 elang.options。此操作無法復原。';
+$string['migratev1_decommissionapproved'] = '已核准移除版本 1 舊資料。將由本外掛的下一次升級執行。';
+$string['migratev1_decommissionblocked'] = '移除版本 1 舊資料仍遭到封鎖；請參閱下方清單。';
+$string['migratev1_decommissionblockedintro'] = '在符合以下條件之前，移除版本 1 舊資料遭到封鎖：';
+$string['migratev1_decommissionbutton'] = '核准移除版本 1 舊資料';
+$string['migratev1_decommissioned'] = '版本 1 舊資料已於 {$a} 移除。';
+$string['migratev1_decommissionheading'] = '移除版本 1 舊資料';
+$string['migratev1_decommissionready'] = '所有版本 1 活動均已移轉並核准。您可以核准移除版本 1 舊資料表和 elang.options；本外掛的下一次升級將無法復原地執行移除。';
+$string['migratev1_decommissionrevokebutton'] = '撤回核准';
+$string['migratev1_decommissionrevoked'] = '移除版本 1 舊資料的核准已撤回。';
+$string['migratev1_decommissionscheduled'] = '已於 {$a} 核准移除。將由本外掛的下一次升級執行。';
+$string['migratev1_decommissionstale'] = '已於 {$a} 核准移除，但此後版本 1 活動的集合已有變更。此核准不會執行；請撤回後重新核准。';
 $string['migratev1_heading'] = '移轉版本 1 的活動';
+$string['migratev1_legacyleft'] = '本網站上的版本 1 舊結構：{$a}';
 $string['migratev1_migratebutton'] = '移轉這些活動';
 $string['migratev1_noissues'] = '無';
 $string['migratev1_nonepending'] = '沒有等待移轉的版本 1 活動。';
 $string['migratev1_nonependingapproval'] = '沒有等待查核的已移轉活動。';
 $string['migratev1_notablespresent'] = '在本網站找不到版本 1 的舊資料表，沒有需要移轉的內容。';
+$string['migratev1_notverified'] = '尚未驗證。';
 $string['migratev1_parseerrorcount'] = '無法處理的片段：{$a}';
 $string['migratev1_pendingheading'] = '尚未移轉';
 $string['migratev1_queued'] = '移轉工作已排入佇列。它會在下一次 cron 執行時執行，或透過 admin/cli/adhoc_task.php --execute 立即執行。';
+$string['migratev1_reviewstale'] = '移轉在上次驗證後已變更。請在核准前重新驗證。';
+$string['migratev1_verified'] = '活動 {$a} 的移轉已驗證。請檢視下方結果。';
 $string['migratev1_verifiedclean'] = '已查核：移轉後的資料與版本 1 的原始資料完全一致，沒有差異。';
 $string['migratev1_verifieddiscrepancies'] = '查核發現與版本 1 原始資料有差異：{$a}';
+$string['migratev1_verifybutton'] = '驗證';
 $string['migratev1_verifyfailed'] = '無法查核此活動：{$a}';
 $string['modulename'] = '影片聽寫';
 $string['modulename_help'] = '影片聽寫活動讓參與者一邊觀看或聆聽影片，一邊填寫帶時間碼字幕中的空格。
@@ -546,6 +589,7 @@ $string['verify_missingattempt'] = '使用者 {$a}：預期有已移轉的嘗試
 $string['verify_missingcue'] = '片段 {$a}：缺少已移轉的片段。';
 $string['verify_missinggap'] = '空格 {$a}：缺少已移轉的空格。';
 $string['verify_missinghint'] = '空格 {$a}：版本 1 在此允許提示，但沒有移轉任何提示。';
+$string['verify_nosource'] = '此活動的版本 1 來源資料列已不存在，因此無法進行比對。';
 $string['verify_orphancue'] = '片段 {$a}：找不到對應的版本 1 片段。';
 $string['verify_orphangap'] = '空格 {$a}：找不到對應的版本 1 空格。';
 $string['verify_rangemismatch'] = '空格 {$a}：字元範圍與版本 1 的原始資料不一致。';

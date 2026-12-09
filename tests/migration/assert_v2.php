@@ -311,6 +311,25 @@ check(
     $DB->record_exists_select('elang', 'id = ? AND migrationapproveduserid IS NULL', [$elangid]),
     'Die Migration ist noch nicht abgenommen (Abnahme ist ein bewusster Schritt)'
 );
+$v1state = $DB->get_field('elang', 'v1state', ['id' => $elangid]);
+check(
+    $v1state === 'migrated',
+    'Die Aktivitaet traegt ihre V1-Herkunft und wartet auf Pruefung und Freigabe (v1state = migrated)',
+    var_export($v1state, true)
+);
+
+// Nothing approved the removal of the legacy data, so the upgrade kept it.
+$dbman = $DB->get_manager();
+foreach (['elang_cues', 'elang_users', 'elang_help', 'elang_check'] as $legacytable) {
+    check(
+        $dbman->table_exists(new xmldb_table($legacytable)),
+        "Die V1-Tabelle $legacytable steht noch (ohne Freigabe wird nichts abgebaut)"
+    );
+}
+check(
+    $dbman->field_exists(new xmldb_table('elang'), new xmldb_field('options')),
+    'Die V1-Spalte elang.options steht noch (ohne Freigabe wird nichts abgebaut)'
+);
 
 echo "\n";
 if ($failures > 0) {

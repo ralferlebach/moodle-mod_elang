@@ -101,3 +101,8 @@ anderer Antwort) werden deterministisch durchgespielt; geprüft werden
 gepinnte Version, Antwort-Lücke, Zähler, Bewertungsbuch und Abschluss. Weil
 alle Operationen dieselbe Sperre nehmen, entspricht jede nebenläufige
 Ausführung einer dieser Abfolgen. Läuft in der CI auf PostgreSQL und MariaDB.
+
+Derselbe Helfer hält auch die Sperre `v1_lifecycle`, die Migration,
+Verifikation, Freigabe und Abbau der Version-1-Altdaten teilen
+(`tests/local/migration/v1_lifecycle_lock_test.php`,
+`docs/dev/v1-legacy-exit.md`).

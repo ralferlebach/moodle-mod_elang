@@ -49,6 +49,25 @@ $string['allowtranscriptdownload_help'] = 'Quan està activat, els participants 
 
 Per defecte està desactivat. El personal docent amb permís pot baixar la transcripció sempre, sigui quin sigui aquest paràmetre.';
 $string['allowtranscriptdownload_label'] = 'Els participants poden baixar el full de treball';
+$string['cli_decommission_aborted'] = 'Cancel·lat, no s\'ha registrat res.';
+$string['cli_decommission_blocked'] = 'L\'eliminació de les dades antigues de la versió 1 està bloquejada:';
+$string['cli_decommission_checkonly'] = 'Només comprovació, no s\'ha registrat res.';
+$string['cli_decommission_confirm'] = 'Voleu aprovar l\'eliminació? La propera actualització d\'aquest connector eliminarà aleshores les dades antigues de la versió 1 de manera irreversible. Escriviu "yes" per continuar:';
+$string['cli_decommission_help'] = 'Elimina les dades antigues de la versió 1 de mod_elang.
+
+Aquest script només registra la decisió. Les taules elang_cues, elang_users,
+elang_help, elang_check i la columna elang.options les elimina la propera
+actualització d\'aquest connector, i només si aleshores res no ho bloqueja.
+
+Options:
+  --check    Mostra què queda i què bloqueja l\'eliminació; no registra res.
+  --approve  Registra l\'aprovació si res no ho bloqueja.
+  --yes      No ho preguntis (amb --approve).
+  --revoke   Retira una aprovació registrada.
+  -h, --help Aquesta ajuda.';
+$string['cli_decommission_left'] = 'Estructures antigues de la versió 1 en aquest lloc: {$a}';
+$string['cli_decommission_noapproval'] = 'No hi havia cap aprovació registrada.';
+$string['cli_decommission_orphans'] = 'Files antigues d\'activitats que ja no existeixen (s\'eliminen amb les seves taules): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Acabar un intent';
 $string['completionfinishattempt'] = 'El participant ha d\'acabar un intent';
 $string['cuepausemode'] = 'Pausa al final del subtítol';
@@ -62,6 +81,9 @@ $string['cuepausemode_help'] = 'Si el mitjà s\'atura al final d\'un subtítol.
 Cap dels dos primers no s\'atura en un subtítol amb tots els buits omplerts: això és feina acabada, i aturar-s\'hi demanaria una pulsació de tecla sense cap efecte. Això vol dir també que una segona passada per l\'exercici només s\'atura on encara falta alguna cosa.';
 $string['cuepausemode_nostop'] = 'No aturar mai';
 $string['cuepausemode_stop'] = 'Aturar-se a cada subtítol sense resposta';
+$string['decommission_blocker_pending'] = '{$a->count} activitat/s de la versió 1 encara no migrada/es (identificadors: {$a->examples})';
+$string['decommission_blocker_queued'] = 'Hi ha una tasca de migració de la versió 1 a la cua o en execució.';
+$string['decommission_blocker_unapproved'] = '{$a->count} activitat/s migrada/es encara no aprovada/es (identificadors: {$a->examples})';
 $string['editcontent'] = 'Edita el contingut';
 $string['editor_addcue'] = 'Afegeix un segment';
 $string['editor_addgap'] = 'Crea un buit a partir de la selecció';
@@ -264,9 +286,18 @@ $string['error_toomanymediafiles'] = 'Una versió només pot contenir un fitxer 
 $string['error_transcriptnotavailable'] = 'En aquesta activitat no hi ha cap transcripció per baixar.';
 $string['error_unknowngaprule'] = 'Tipus de regla de buits desconegut «{$a}».';
 $string['error_unknownmediaprovider'] = '«{$a}» no és cap dels proveïdors de mitjans admesos.';
+$string['error_v1alreadyapproved'] = 'La migració de l\'activitat {$a} ja s\'ha aprovat.';
+$string['error_v1decommissionblocked'] = 'L\'eliminació de les dades antigues de la versió 1 està bloquejada: {$a}';
+$string['error_v1findingsnotaccepted'] = 'La verificació ha trobat {$a} diferència/es. Aproveu-la només després d\'acceptar-les explícitament com a excepció.';
+$string['error_v1lifecyclebusy'] = 'Ara mateix s\'està executant un altre pas de la migració de la versió 1. Torneu-ho a provar d\'aquí a un moment.';
+$string['error_v1nolegacydata'] = 'En aquest lloc ja no queden dades antigues de la versió 1.';
+$string['error_v1notmigrated'] = 'L\'activitat {$a} no és una activitat migrada de la versió 1.';
+$string['error_v1stalereview'] = 'La migració de l\'activitat {$a} ha canviat des que es va verificar, o no s\'ha verificat mai. Torneu-la a verificar i reviseu el resultat nou abans d\'aprovar-la.';
 $string['error_versionnotadraft'] = 'Només es pot editar una versió en estat d\'esborrany.';
 $string['error_versionnotfound'] = 'Aquesta versió de l\'exercici ja no existeix.';
 $string['error_versionnotpublishable'] = 'Aquesta versió no es pot publicar: {$a}';
+$string['event_v1decommissionapproved'] = 'Eliminació de les dades antigues de la versió 1 aprovada';
+$string['event_v1migrationapproved'] = 'Migració de la versió 1 aprovada';
 $string['export_audienceaftersubmission'] = 'Els participants la poden baixar un cop hagin acabat un intent';
 $string['export_audiencealways'] = 'Els participants la poden baixar en qualsevol moment';
 $string['export_audiencestaff'] = 'Només personal docent amb permís: no s\'ofereix als participants';
@@ -322,6 +353,8 @@ Una adreça introduïda aquí substitueix el fitxer pujat. Deixa-la buida per fe
 El vídeo d\'un proveïdor es reprodueix dins del marc del mateix proveïdor, que no informa del temps de reproducció. Un exercici així mostra sempre els subtítols sota el mitjà i no s\'atura mai al final d\'un subtítol.
 
 **On van les dades.** Un marc de YouTube o Vimeo connecta el navegador de cada participant amb aquella empresa, que rep així la seva adreça IP i les dades del dispositiu. Per defecte, l\'exercici ho demana abans. Si la teva institució té un servidor multimèdia propi —Opencast, Panopto, Kaltura o semblant—, enganxa-hi l\'adreça directa del fitxer: es tracta com una adreça de mitjà normal, conserva la posició dels subtítols i el paràmetre de pausa que hagis triat, i no hi intervé cap tercer.';
+$string['migratev1_acceptfindings'] = 'He revisat les {$a} diferència/es i les accepto com a excepció.';
+$string['migratev1_activityheading'] = 'Activitat {$a}';
 $string['migratev1_approvalheading'] = 'Migrades, pendents de revisió';
 $string['migratev1_approvebutton'] = 'Aprova aquesta migració';
 $string['migratev1_approved'] = 'El dictat en vídeo {$a} s\'ha marcat com a aprovat.';
@@ -331,25 +364,35 @@ $string['migratev1_colcues'] = 'Segments';
 $string['migratev1_colgaps'] = 'Buits';
 $string['migratev1_colissues'] = 'Problemes';
 $string['migratev1_collearners'] = 'Participants';
-$string['migratev1_confirmdecommission'] = 'Aquesta operació suprimeix DE MANERA IRREVERSIBLE les taules antigues de la versió 1 i la columna elang.options. No es pot desfer. Vols continuar?';
+$string['migratev1_confirmdecommission'] = 'Voleu aprovar l\'eliminació de les taules antigues de la versió 1 i d\'elang.options? La propera actualització d\'aquest connector les eliminarà de manera irreversible; fins aleshores l\'aprovació es pot retirar. Files antigues d\'activitats que ja no existeixen, eliminades amb les seves taules: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Aquesta operació posa a la cua una tasca en segon pla que escriu les dades de la versió 2 per a cada activitat de la llista anterior. Les taules de la versió 1 i elang.options queden intactes. Vols continuar?';
-$string['migratev1_decommissionblocked'] = 'La supressió encara està bloquejada; mira la llista de sota.';
-$string['migratev1_decommissionblockedintro'] = 'La supressió està bloquejada fins que:';
-$string['migratev1_decommissionbutton'] = 'Suprimeix les dades antigues de la versió 1';
-$string['migratev1_decommissioned'] = 'S\'han suprimit les dades antigues de la versió 1.';
-$string['migratev1_decommissionheading'] = 'Retirada de les dades de la versió 1';
-$string['migratev1_decommissionready'] = 'Totes les activitats de la versió 1 s\'han migrat i aprovat. Ara es poden suprimir les taules antigues i elang.options. Aquesta operació és irreversible.';
+$string['migratev1_decommissionapproved'] = 'S\'ha aprovat l\'eliminació de les dades antigues de la versió 1. La durà a terme la propera actualització d\'aquest connector.';
+$string['migratev1_decommissionblocked'] = 'L\'eliminació de les dades antigues de la versió 1 encara està bloquejada; vegeu la llista següent.';
+$string['migratev1_decommissionblockedintro'] = 'L\'eliminació de les dades antigues de la versió 1 està bloquejada fins que:';
+$string['migratev1_decommissionbutton'] = 'Aprova l\'eliminació de les dades antigues de la versió 1';
+$string['migratev1_decommissioned'] = 'Les dades antigues de la versió 1 es van eliminar el {$a}.';
+$string['migratev1_decommissionheading'] = 'Elimina les dades antigues de la versió 1';
+$string['migratev1_decommissionready'] = 'Totes les activitats de la versió 1 s\'han migrat i aprovat. Podeu aprovar l\'eliminació de les taules antigues de la versió 1 i d\'elang.options; la propera actualització d\'aquest connector la durà a terme de manera irreversible.';
+$string['migratev1_decommissionrevokebutton'] = 'Retira l\'aprovació';
+$string['migratev1_decommissionrevoked'] = 'S\'ha retirat l\'aprovació per eliminar les dades antigues de la versió 1.';
+$string['migratev1_decommissionscheduled'] = 'Eliminació aprovada el {$a}. La durà a terme la propera actualització d\'aquest connector.';
+$string['migratev1_decommissionstale'] = 'Eliminació aprovada el {$a}, però el conjunt d\'activitats de la versió 1 ha canviat des d\'aleshores. L\'aprovació no es durà a terme; retireu-la i torneu a aprovar.';
 $string['migratev1_heading'] = 'Migra les activitats de la versió 1';
+$string['migratev1_legacyleft'] = 'Estructures antigues de la versió 1 en aquest lloc: {$a}';
 $string['migratev1_migratebutton'] = 'Migra aquestes activitats';
 $string['migratev1_noissues'] = 'Cap';
 $string['migratev1_nonepending'] = 'No hi ha activitats de la versió 1 pendents de migrar.';
 $string['migratev1_nonependingapproval'] = 'No hi ha activitats migrades pendents de revisió.';
 $string['migratev1_notablespresent'] = 'En aquest lloc no s\'han trobat taules antigues de la versió 1. No hi ha res a migrar.';
+$string['migratev1_notverified'] = 'Encara no s\'ha verificat.';
 $string['migratev1_parseerrorcount'] = 'Segments que no s\'han pogut processar: {$a}';
 $string['migratev1_pendingheading'] = 'Encara sense migrar';
 $string['migratev1_queued'] = 'La tasca de migració s\'ha posat a la cua. S\'executarà en la propera passada del cron, o de seguida amb admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'La migració ha canviat des de l\'última verificació. Torneu-la a verificar abans d\'aprovar-la.';
+$string['migratev1_verified'] = 'La migració de l\'activitat {$a} s\'ha verificat. Reviseu el resultat a continuació.';
 $string['migratev1_verifiedclean'] = 'Verificat: les dades migrades coincideixen amb l\'origen de la versió 1 sense discrepàncies.';
 $string['migratev1_verifieddiscrepancies'] = 'La verificació ha trobat discrepàncies respecte a l\'origen de la versió 1: {$a}';
+$string['migratev1_verifybutton'] = 'Verifica';
 $string['migratev1_verifyfailed'] = 'No s\'ha pogut verificar aquesta activitat: {$a}';
 $string['modulename'] = 'Dictat en vídeo';
 $string['modulename_help'] = 'L\'activitat dictat en vídeo permet als participants omplir buits en subtítols sincronitzats mentre miren o escolten un vídeo.
@@ -543,6 +586,7 @@ $string['verify_missingattempt'] = 'Usuari {$a}: s\'esperava un intent migrat, n
 $string['verify_missingcue'] = 'Segment {$a}: falta el segment migrat.';
 $string['verify_missinggap'] = 'Buit {$a}: falta el buit migrat.';
 $string['verify_missinghint'] = 'Buit {$a}: la versió 1 permetia ajuda aquí, però no s\'ha migrat cap pista.';
+$string['verify_nosource'] = 'Les files d\'origen de la versió 1 d\'aquesta activitat ja no hi són, de manera que no s\'ha pogut comparar res.';
 $string['verify_orphancue'] = 'Segment {$a}: no s\'ha trobat cap segment corresponent de la versió 1.';
 $string['verify_orphangap'] = 'Buit {$a}: no s\'ha trobat cap buit corresponent de la versió 1.';
 $string['verify_rangemismatch'] = 'Buit {$a}: l\'interval de caràcters no coincideix amb l\'origen de la versió 1.';

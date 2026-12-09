@@ -51,6 +51,25 @@ $string['allowtranscriptdownload_help'] = 'Kun tämä on käytössä, osallistuj
 
 Oletuksena se on pois käytöstä. Opetushenkilöstö, jolla on oikeus, voi ladata tekstivastineen aina tästä asetuksesta riippumatta.';
 $string['allowtranscriptdownload_label'] = 'Osallistujat saavat ladata tehtäväpohjan';
+$string['cli_decommission_aborted'] = 'Keskeytetty, mitään ei tallennettu.';
+$string['cli_decommission_blocked'] = 'Version 1 vanhojen tietojen poisto on estetty:';
+$string['cli_decommission_checkonly'] = 'Vain tarkistus, mitään ei tallennettu.';
+$string['cli_decommission_confirm'] = 'Hyväksytäänkö poisto? Tämän lisäosan seuraava päivitys poistaa silloin version 1 vanhat tiedot peruuttamattomasti. Jatka kirjoittamalla "yes":';
+$string['cli_decommission_help'] = 'Poista mod_elang-lisäosan version 1 vanhat tiedot.
+
+Tämä komentosarja tallentaa vain päätöksen. Taulut elang_cues, elang_users,
+elang_help, elang_check ja sarakkeen elang.options poistaa tämän lisäosan
+seuraava päivitys, ja vain jos mikään ei silloin estä sitä.
+
+Options:
+  --check    Näytä, mitä on jäljellä ja mikä estää poiston; älä tallenna mitään.
+  --approve  Tallenna hyväksyntä, jos mikään ei estä.
+  --yes      Älä kysy (yhdessä --approve kanssa).
+  --revoke   Peru tallennettu hyväksyntä.
+  -h, --help Tämä ohje.';
+$string['cli_decommission_left'] = 'Version 1 vanhat rakenteet tällä sivustolla: {$a}';
+$string['cli_decommission_noapproval'] = 'Hyväksyntää ei ollut tallennettu.';
+$string['cli_decommission_orphans'] = 'Vanhat rivit aktiviteeteista, joita ei enää ole (poistetaan taulujensa mukana): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Suorita yritys loppuun';
 $string['completionfinishattempt'] = 'Osallistujan on suoritettava yritys loppuun';
 $string['cuepausemode'] = 'Tauko tekstityksen lopussa';
@@ -64,6 +83,9 @@ $string['cuepausemode_help'] = 'Pysähtyykö media tekstityksen loppuun.
 Kumpikaan kahdesta ensimmäisestä ei pysähdy tekstitykseen, jonka kaikki aukot on täytetty: se on valmista työtä, ja pysähtyminen siihen vaatisi näppäinpainalluksen ilman vaikutusta. Se tarkoittaa myös, että harjoituksen toinen läpikäynti pysähtyy vain siellä, missä jotakin vielä puuttuu.';
 $string['cuepausemode_nostop'] = 'Älä pysähdy koskaan';
 $string['cuepausemode_stop'] = 'Pysähdy jokaisen vastaamattoman tekstityksen kohdalla';
+$string['decommission_blocker_pending'] = 'Vielä siirtämättömiä version 1 aktiviteetteja: {$a->count} (tunnisteet: {$a->examples})';
+$string['decommission_blocker_queued'] = 'Version 1 siirtotehtävä on jonossa tai käynnissä.';
+$string['decommission_blocker_unapproved'] = 'Vielä hyväksymättömiä siirrettyjä aktiviteetteja: {$a->count} (tunnisteet: {$a->examples})';
 $string['editcontent'] = 'Muokkaa sisältöä';
 $string['editor_addcue'] = 'Lisää segmentti';
 $string['editor_addgap'] = 'Tee valinnasta aukko';
@@ -266,9 +288,18 @@ $string['error_toomanymediafiles'] = 'Versiossa voi olla vain yksi mediatiedosto
 $string['error_transcriptnotavailable'] = 'Tässä aktiviteetissa ei ole ladattavaa tekstivastinetta.';
 $string['error_unknowngaprule'] = 'Tuntematon aukkosäännön tyyppi ”{$a}”.';
 $string['error_unknownmediaprovider'] = '”{$a}” ei ole yksi tuetuista mediapalveluntarjoajista.';
+$string['error_v1alreadyapproved'] = 'Aktiviteetin {$a} siirto on jo hyväksytty.';
+$string['error_v1decommissionblocked'] = 'Version 1 vanhojen tietojen poisto on estetty: {$a}';
+$string['error_v1findingsnotaccepted'] = 'Tarkistus löysi {$a} poikkeama(a). Hyväksy vasta, kun olet nimenomaisesti hyväksynyt ne poikkeukseksi.';
+$string['error_v1lifecyclebusy'] = 'Version 1 siirron toinen vaihe on parhaillaan käynnissä. Yritä hetken kuluttua uudelleen.';
+$string['error_v1nolegacydata'] = 'Tällä sivustolla ei ole enää version 1 vanhoja tietoja.';
+$string['error_v1notmigrated'] = 'Aktiviteetti {$a} ei ole siirretty version 1 aktiviteetti.';
+$string['error_v1stalereview'] = 'Aktiviteetin {$a} siirto on muuttunut tarkistuksen jälkeen, tai sitä ei ole koskaan tarkistettu. Tarkista se uudelleen ja käy uusi tulos läpi ennen hyväksymistä.';
 $string['error_versionnotadraft'] = 'Vain luonnostilassa olevaa versiota voi muokata.';
 $string['error_versionnotfound'] = 'Tätä harjoituksen versiota ei ole enää olemassa.';
 $string['error_versionnotpublishable'] = 'Tätä versiota ei voi julkaista: {$a}';
+$string['event_v1decommissionapproved'] = 'Version 1 vanhojen tietojen poisto hyväksytty';
+$string['event_v1migrationapproved'] = 'Version 1 siirto hyväksytty';
 $string['export_audienceaftersubmission'] = 'Osallistujat voivat ladata sen suoritettuaan yrityksen loppuun';
 $string['export_audiencealways'] = 'Osallistujat voivat ladata sen milloin tahansa';
 $string['export_audiencestaff'] = 'Vain opetushenkilöstö, jolla on oikeus — ei osallistujien käytettävissä';
@@ -324,6 +355,8 @@ Tähän annettu osoite korvaa lähetetyn tiedoston. Jätä se tyhjäksi, jos hal
 Palveluntarjoajan videon toistaa tarjoaja omassa kehyksessään, joka ei kerro toistoaikaansa. Tällainen harjoitus näyttää tekstitykset aina median alla eikä pysähdy koskaan tekstityksen loppuun.
 
 **Minne tiedot menevät.** YouTube- tai Vimeo-kehys yhdistää jokaisen osallistujan selaimen kyseiseen yritykseen, joka saa näin osallistujan IP-osoitteen ja laitetiedot. Oletuksena harjoitus kysyy sitä ennen. Jos organisaatiollasi on oma mediapalvelin — Opencast, Panopto, Kaltura tai vastaava — liitä sen sijaan tiedoston suora osoite sieltä: sitä käsitellään tavallisena median URL-osoitteena, se säilyttää valitsemasi tekstitysten sijainnin ja taukoasetuksen, eikä kolmatta osapuolta ole mukana.';
+$string['migratev1_acceptfindings'] = 'Olen käynyt läpi {$a} poikkeama(a) ja hyväksyn ne poikkeukseksi.';
+$string['migratev1_activityheading'] = 'Aktiviteetti {$a}';
 $string['migratev1_approvalheading'] = 'Siirretty, odottaa tarkistusta';
 $string['migratev1_approvebutton'] = 'Hyväksy tämä siirto';
 $string['migratev1_approved'] = 'Videosanelu {$a} on merkitty hyväksytyksi.';
@@ -333,25 +366,35 @@ $string['migratev1_colcues'] = 'Segmentit';
 $string['migratev1_colgaps'] = 'Aukot';
 $string['migratev1_colissues'] = 'Ongelmat';
 $string['migratev1_collearners'] = 'Osallistujat';
-$string['migratev1_confirmdecommission'] = 'Tämä poistaa PERUUTTAMATTOMASTI version 1 vanhat taulut ja elang.options-sarakkeen. Toimintoa ei voi kumota. Jatketaanko?';
+$string['migratev1_confirmdecommission'] = 'Hyväksytäänkö version 1 vanhojen taulujen ja elang.options-sarakkeen poisto? Tämän lisäosan seuraava päivitys poistaa ne peruuttamattomasti; siihen asti hyväksynnän voi perua. Vanhat rivit aktiviteeteista, joita ei enää ole, poistetaan taulujensa mukana: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Tämä asettaa jonoon taustatehtävän, joka kirjoittaa version 2 tiedot jokaiselle yllä luetellulle aktiviteetille. Version 1 taulut ja elang.options jäävät koskemattomiksi. Jatketaanko?';
-$string['migratev1_decommissionblocked'] = 'Poisto on yhä estetty; katso luettelo alta.';
-$string['migratev1_decommissionblockedintro'] = 'Poisto on estetty, kunnes:';
-$string['migratev1_decommissionbutton'] = 'Poista version 1 vanhat tiedot';
-$string['migratev1_decommissioned'] = 'Version 1 vanhat tiedot on poistettu.';
-$string['migratev1_decommissionheading'] = 'Version 1 tietojen käytöstä poisto';
-$string['migratev1_decommissionready'] = 'Kaikki version 1 aktiviteetit on siirretty ja hyväksytty. Vanhat taulut ja elang.options voidaan nyt poistaa. Toimintoa ei voi kumota.';
+$string['migratev1_decommissionapproved'] = 'Version 1 vanhojen tietojen poisto on hyväksytty. Tämän lisäosan seuraava päivitys suorittaa sen.';
+$string['migratev1_decommissionblocked'] = 'Version 1 vanhojen tietojen poisto on yhä estetty; katso luettelo alla.';
+$string['migratev1_decommissionblockedintro'] = 'Version 1 vanhojen tietojen poisto on estetty, kunnes:';
+$string['migratev1_decommissionbutton'] = 'Hyväksy version 1 vanhojen tietojen poisto';
+$string['migratev1_decommissioned'] = 'Version 1 vanhat tiedot poistettiin {$a}.';
+$string['migratev1_decommissionheading'] = 'Poista version 1 vanhat tiedot';
+$string['migratev1_decommissionready'] = 'Kaikki version 1 aktiviteetit on siirretty ja hyväksytty. Voit hyväksyä version 1 vanhojen taulujen ja elang.options-sarakkeen poiston; tämän lisäosan seuraava päivitys suorittaa sen peruuttamattomasti.';
+$string['migratev1_decommissionrevokebutton'] = 'Peru hyväksyntä';
+$string['migratev1_decommissionrevoked'] = 'Version 1 vanhojen tietojen poiston hyväksyntä on peruttu.';
+$string['migratev1_decommissionscheduled'] = 'Poisto hyväksytty {$a}. Tämän lisäosan seuraava päivitys suorittaa sen.';
+$string['migratev1_decommissionstale'] = 'Poisto hyväksytty {$a}, mutta version 1 aktiviteettien joukko on sen jälkeen muuttunut. Hyväksyntää ei suoriteta; peru se ja hyväksy uudelleen.';
 $string['migratev1_heading'] = 'Siirrä version 1 aktiviteetit';
+$string['migratev1_legacyleft'] = 'Version 1 vanhat rakenteet tällä sivustolla: {$a}';
 $string['migratev1_migratebutton'] = 'Siirrä nämä aktiviteetit';
 $string['migratev1_noissues'] = 'Ei mitään';
 $string['migratev1_nonepending'] = 'Yksikään version 1 aktiviteetti ei odota siirtoa.';
 $string['migratev1_nonependingapproval'] = 'Yksikään siirretty aktiviteetti ei odota tarkistusta.';
 $string['migratev1_notablespresent'] = 'Tältä sivustolta ei löytynyt version 1 vanhoja tauluja. Siirrettävää ei ole.';
+$string['migratev1_notverified'] = 'Ei vielä tarkistettu.';
 $string['migratev1_parseerrorcount'] = 'Segmentit, joita ei voitu käsitellä: {$a}';
 $string['migratev1_pendingheading'] = 'Ei vielä siirretty';
 $string['migratev1_queued'] = 'Siirtotehtävä on asetettu jonoon. Se suoritetaan seuraavalla cron-ajolla tai heti komennolla admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'Siirto on muuttunut viimeisen tarkistuksen jälkeen. Tarkista se uudelleen ennen hyväksymistä.';
+$string['migratev1_verified'] = 'Aktiviteetin {$a} siirto on tarkistettu. Käy tulos läpi alla.';
 $string['migratev1_verifiedclean'] = 'Tarkistettu: siirretyt tiedot vastaavat version 1 lähdettä ilman poikkeamia.';
 $string['migratev1_verifieddiscrepancies'] = 'Tarkistus löysi poikkeamia version 1 lähteeseen nähden: {$a}';
+$string['migratev1_verifybutton'] = 'Tarkista';
 $string['migratev1_verifyfailed'] = 'Tätä aktiviteettia ei voitu tarkistaa: {$a}';
 $string['modulename'] = 'Videosanelu';
 $string['modulename_help'] = 'Videosanelu-aktiviteetissa osallistujat täyttävät aukkoja aikakoodatuissa tekstityksissä katsellessaan tai kuunnellessaan videota.
@@ -545,6 +588,7 @@ $string['verify_missingattempt'] = 'Käyttäjä {$a}: odotettiin siirrettyä yri
 $string['verify_missingcue'] = 'Segmentti {$a}: siirretty segmentti puuttuu.';
 $string['verify_missinggap'] = 'Aukko {$a}: siirretty aukko puuttuu.';
 $string['verify_missinghint'] = 'Aukko {$a}: versio 1 salli tässä vihjeen, mutta yhtään ei siirretty.';
+$string['verify_nosource'] = 'Tämän aktiviteetin version 1 lähderivejä ei enää ole, joten mitään ei voitu verrata.';
 $string['verify_orphancue'] = 'Segmentti {$a}: vastaavaa version 1 segmenttiä ei löytynyt.';
 $string['verify_orphangap'] = 'Aukko {$a}: vastaavaa version 1 aukkoa ei löytynyt.';
 $string['verify_rangemismatch'] = 'Aukko {$a}: merkkiväli ei vastaa version 1 lähdettä.';

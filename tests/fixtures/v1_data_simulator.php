@@ -128,6 +128,9 @@ final class v1_data_simulator {
             $this->inject_edge_cases($this->summary->elangids[0]);
         }
 
+        // As the 2026120802 upgrade step does on a real site.
+        v1_legacy_schema::classify();
+
         return $this->summary;
     }
 

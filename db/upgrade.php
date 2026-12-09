@@ -516,5 +516,48 @@ function xmldb_elang_upgrade(int $oldversion): bool {
         upgrade_mod_savepoint(true, 2026090102, 'elang');
     }
 
+    if ($oldversion < 2026120802) {
+        // V1 provenance and migration state, apart from the approver (#36).
+        $table = new xmldb_table('elang');
+        $fields = [
+            new xmldb_field('v1state', XMLDB_TYPE_CHAR, '16', null, null, null, null, 'migrationapprovedtime'),
+            new xmldb_field('v1digest', XMLDB_TYPE_CHAR, '64', null, null, null, null, 'v1state'),
+            new xmldb_field('v1discrepancies', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'v1digest'),
+            new xmldb_field('v1approveddigest', XMLDB_TYPE_CHAR, '64', null, null, null, null, 'v1discrepancies'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+        $index = new xmldb_index('v1state', XMLDB_INDEX_NOTUNIQUE, ['v1state']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+
+        // Every V1 row gets its state from what can be proved about it:
+        // pending, nocontent, migrated, verified or approved. Earlier sign-offs
+        // are taken over only where the legacy source is still there, a fresh
+        // verification is clean and the approver still exists; the rest wait
+        // for a new sign-off. Rows that already have a state are kept, so a
+        // repeated run changes nothing.
+        \mod_elang\local\migration\v1_lifecycle::classify();
+
+        upgrade_mod_savepoint(true, 2026120802, 'elang');
+    }
+
+    // Retiring the V1 legacy data (#37). Not tied to one version: every
+    // plugin upgrade reaches this, so an approval recorded after a site's last
+    // upgrade is carried out with its next one, and a site without an
+    // approval keeps its data. The call re-checks the blockers and the
+    // approved set under the lifecycle lock, and each of its steps is skipped
+    // once done, so an interrupted run completes at the next upgrade.
+    $decommission = \mod_elang\local\migration\v1_decommissioner::run_from_upgrade();
+    if ($decommission->executed) {
+        mtrace('mod_elang: version 1 legacy data removed (' . implode(', ', $decommission->dropped) . ').');
+    } else if (in_array($decommission->reason, ['blocked', 'stale', 'busy'], true)) {
+        mtrace("mod_elang: approved removal of version 1 legacy data not carried out ({$decommission->reason}).");
+    }
+
     return true;
 }

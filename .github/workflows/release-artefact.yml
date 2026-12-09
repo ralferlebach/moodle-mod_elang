@@ -353,7 +353,7 @@ jobs:
           # the second processes of the concurrency tests and the tests that
           # start them.
           tooling='elang/(tests/(playwright|load|migration|coverage)/|tools/|\.github/)'
-          childprocs='elang/tests/(fixtures/(hold_learner_lock|learner_operation|phpunit_child_bootstrap)|local/domain/attempt_(lock|interleaving)_test)\.php'
+          childprocs='elang/tests/(fixtures/(hold_learner_lock|learner_operation|phpunit_child_bootstrap)|local/domain/attempt_(lock|interleaving)_test|local/migration/v1_lifecycle_lock_test)\.php'
           if unzip -l "${{ steps.zip.outputs.name }}" | grep -E "$tooling|$childprocs"; then
             echo "Das Archiv enthaelt Entwicklungs- oder CI-Werkzeuge."
             exit 1

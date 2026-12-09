@@ -54,6 +54,25 @@ $string['allowtranscriptdownload_help'] = '켜면 참여자가 모든 빈칸을 
 
 기본값은 꺼짐입니다. 권한이 있는 교수진은 이 설정과 관계없이 언제나 대본을 내려받을 수 있습니다.';
 $string['allowtranscriptdownload_label'] = '참여자가 학습지를 내려받을 수 있습니다';
+$string['cli_decommission_aborted'] = '중단했으며 아무것도 기록하지 않았습니다.';
+$string['cli_decommission_blocked'] = '버전 1 이전 데이터의 제거가 차단되었습니다:';
+$string['cli_decommission_checkonly'] = '확인만 했으며 아무것도 기록하지 않았습니다.';
+$string['cli_decommission_confirm'] = '제거를 승인하시겠습니까? 그러면 이 플러그인의 다음 업그레이드가 버전 1 이전 데이터를 되돌릴 수 없게 제거합니다. 계속하려면 "yes"를 입력하세요:';
+$string['cli_decommission_help'] = 'mod_elang의 버전 1 이전 데이터를 제거합니다.
+
+이 스크립트는 결정만 기록합니다. 테이블 elang_cues, elang_users,
+elang_help, elang_check와 열 elang.options는 이 플러그인의 다음
+업그레이드가 제거하며, 그때 아무것도 차단하지 않을 때만 제거합니다.
+
+Options:
+  --check    남은 것과 제거를 차단하는 것을 보여 줍니다. 아무것도 기록하지 않습니다.
+  --approve  아무것도 차단하지 않으면 승인을 기록합니다.
+  --yes      묻지 않습니다(--approve와 함께).
+  --revoke   기록된 승인을 철회합니다.
+  -h, --help 이 도움말.';
+$string['cli_decommission_left'] = '이 사이트의 버전 1 이전 구조: {$a}';
+$string['cli_decommission_noapproval'] = '기록된 승인이 없었습니다.';
+$string['cli_decommission_orphans'] = '더 이상 존재하지 않는 활동의 이전 행(테이블과 함께 제거됨): {$a}';
 $string['completiondetail_completionfinishattempt'] = '시도 완료하기';
 $string['completionfinishattempt'] = '참여자는 시도를 완료해야 합니다';
 $string['cuepausemode'] = '자막이 끝날 때 일시정지';
@@ -67,6 +86,9 @@ $string['cuepausemode_help'] = '자막이 끝날 때 미디어를 멈출지 정�
 앞의 두 가지 모두 빈칸이 모두 채워진 자막에서는 멈추지 않습니다. 이미 끝난 작업이며, 거기에서 멈추면 아무 효과 없는 키 입력을 요구하게 되기 때문입니다. 따라서 연습 문제를 두 번째로 훑을 때는 아직 빠진 곳에서만 멈춥니다.';
 $string['cuepausemode_nostop'] = '멈추지 않음';
 $string['cuepausemode_stop'] = '답하지 않은 자막마다 멈춤';
+$string['decommission_blocker_pending'] = '아직 이전되지 않은 버전 1 활동: {$a->count}개 (ID: {$a->examples})';
+$string['decommission_blocker_queued'] = '버전 1 이전 작업이 대기 중이거나 실행 중입니다.';
+$string['decommission_blocker_unapproved'] = '아직 승인되지 않은 이전된 활동: {$a->count}개 (ID: {$a->examples})';
 $string['editcontent'] = '콘텐츠 편집';
 $string['editor_addcue'] = '세그먼트 추가';
 $string['editor_addgap'] = '선택 영역으로 빈칸 만들기';
@@ -269,9 +291,18 @@ $string['error_toomanymediafiles'] = '한 버전에는 미디어 파일 하나�
 $string['error_transcriptnotavailable'] = '이 활동에는 내려받을 수 있는 대본이 없습니다.';
 $string['error_unknowngaprule'] = '알 수 없는 빈칸 규칙 유형 “{$a}”.';
 $string['error_unknownmediaprovider'] = '“{$a}”은(는) 지원되는 미디어 제공자가 아닙니다.';
+$string['error_v1alreadyapproved'] = '활동 {$a}의 이전은 이미 승인되었습니다.';
+$string['error_v1decommissionblocked'] = '버전 1 이전 데이터의 제거가 차단되었습니다: {$a}';
+$string['error_v1findingsnotaccepted'] = '검증에서 차이 {$a}개를 찾았습니다. 이를 예외로 명시적으로 수락한 뒤에만 승인하세요.';
+$string['error_v1lifecyclebusy'] = '버전 1 이전의 다른 단계가 지금 실행 중입니다. 잠시 후 다시 시도하세요.';
+$string['error_v1nolegacydata'] = '이 사이트에는 더 이상 버전 1의 이전 데이터가 남아 있지 않습니다.';
+$string['error_v1notmigrated'] = '활동 {$a}은(는) 이전된 버전 1 활동이 아닙니다.';
+$string['error_v1stalereview'] = '활동 {$a}의 이전이 검증 이후 변경되었거나 한 번도 검증되지 않았습니다. 다시 검증하고 승인하기 전에 새 결과를 검토하세요.';
 $string['error_versionnotadraft'] = '초안 상태인 버전만 편집할 수 있습니다.';
 $string['error_versionnotfound'] = '이 연습 문제 버전은 더 이상 존재하지 않습니다.';
 $string['error_versionnotpublishable'] = '이 버전은 게시할 수 없습니다: {$a}';
+$string['event_v1decommissionapproved'] = '버전 1 이전 데이터 제거 승인됨';
+$string['event_v1migrationapproved'] = '버전 1 이전 승인됨';
 $string['export_audienceaftersubmission'] = '참여자는 시도를 완료한 뒤 내려받을 수 있습니다';
 $string['export_audiencealways'] = '참여자는 언제든지 내려받을 수 있습니다';
 $string['export_audiencestaff'] = '권한이 있는 교수진만 가능하며 참여자에게는 제공되지 않습니다';
@@ -327,6 +358,8 @@ $string['media_sourceurl_help'] = '파일을 올리는 대신 동영상 주소�
 제공자 동영상은 제공자 자신의 프레임에서 재생되며, 그 프레임은 재생 위치를 알려 주지 않습니다. 그래서 이런 연습 문제는 자막을 항상 미디어 아래에 표시하고 자막 끝에서 멈추지 않습니다.
 
 **데이터가 어디로 가는지.** YouTube나 Vimeo 프레임은 참여자 한 사람 한 사람의 브라우저를 그 회사에 연결하며, 회사는 참여자의 IP 주소와 기기 정보를 받습니다. 기본값에서는 연습 문제가 그에 앞서 동의를 구합니다. 소속 기관이 자체 미디어 서버 (Opencast, Panopto, Kaltura 등)를 운영한다면 거기에서 파일의 직접 주소를 붙여넣으세요. 일반 미디어 URL로 처리되어 선택한 자막 위치와 일시정지 설정이 유지되며 제삼자가 개입하지 않습니다.';
+$string['migratev1_acceptfindings'] = '차이 {$a}개를 검토했으며 예외로 수락합니다.';
+$string['migratev1_activityheading'] = '활동 {$a}';
 $string['migratev1_approvalheading'] = '이전됨, 확인 대기';
 $string['migratev1_approvebutton'] = '이 이전을 승인';
 $string['migratev1_approved'] = '비디오 받아쓰기 {$a}을(를) 승인됨으로 표시했습니다.';
@@ -336,25 +369,35 @@ $string['migratev1_colcues'] = '세그먼트';
 $string['migratev1_colgaps'] = '빈칸';
 $string['migratev1_colissues'] = '문제';
 $string['migratev1_collearners'] = '참여자';
-$string['migratev1_confirmdecommission'] = '이 작업은 버전 1의 예전 테이블과 elang.options 열을 되돌릴 수 없게 삭제합니다. 취소할 수 없습니다. 계속하시겠습니까?';
+$string['migratev1_confirmdecommission'] = '버전 1 이전 테이블과 elang.options의 제거를 승인하시겠습니까? 이 플러그인의 다음 업그레이드가 이를 되돌릴 수 없게 제거합니다. 그때까지는 승인을 철회할 수 있습니다. 테이블과 함께 제거되는, 더 이상 존재하지 않는 활동의 이전 행: {$a}.';
 $string['migratev1_confirmmigrate'] = '이 작업은 위에 나열된 각 활동에 대해 버전 2 데이터를 쓰는 백그라운드 작업을 대기열에 넣습니다. 버전 1의 테이블과 elang.options는 그대로 유지됩니다. 계속하시겠습니까?';
-$string['migratev1_decommissionblocked'] = '삭제가 아직 막혀 있습니다. 아래 목록을 확인하세요.';
-$string['migratev1_decommissionblockedintro'] = '삭제는 다음 조건이 충족될 때까지 막혀 있습니다:';
-$string['migratev1_decommissionbutton'] = '버전 1의 예전 데이터 삭제';
-$string['migratev1_decommissioned'] = '버전 1의 예전 데이터를 삭제했습니다.';
-$string['migratev1_decommissionheading'] = '버전 1 데이터 폐기';
-$string['migratev1_decommissionready'] = '버전 1의 모든 활동이 이전되고 승인되었습니다. 예전 테이블과 elang.options를 이제 삭제할 수 있습니다. 이 작업은 되돌릴 수 없습니다.';
+$string['migratev1_decommissionapproved'] = '버전 1 이전 데이터의 제거가 승인되었습니다. 이 플러그인의 다음 업그레이드에서 실행됩니다.';
+$string['migratev1_decommissionblocked'] = '버전 1 이전 데이터의 제거가 아직 차단되어 있습니다. 아래 목록을 참조하세요.';
+$string['migratev1_decommissionblockedintro'] = '다음 조건이 충족될 때까지 버전 1 이전 데이터의 제거가 차단됩니다:';
+$string['migratev1_decommissionbutton'] = '버전 1 이전 데이터 제거 승인';
+$string['migratev1_decommissioned'] = '버전 1 이전 데이터가 {$a}에 제거되었습니다.';
+$string['migratev1_decommissionheading'] = '버전 1 이전 데이터 제거';
+$string['migratev1_decommissionready'] = '모든 버전 1 활동이 이전되고 승인되었습니다. 버전 1 이전 테이블과 elang.options의 제거를 승인할 수 있으며, 이 플러그인의 다음 업그레이드가 이를 되돌릴 수 없게 실행합니다.';
+$string['migratev1_decommissionrevokebutton'] = '승인 철회';
+$string['migratev1_decommissionrevoked'] = '버전 1 이전 데이터 제거에 대한 승인이 철회되었습니다.';
+$string['migratev1_decommissionscheduled'] = '{$a}에 제거가 승인되었습니다. 이 플러그인의 다음 업그레이드에서 실행됩니다.';
+$string['migratev1_decommissionstale'] = '{$a}에 제거가 승인되었지만 그 뒤 버전 1 활동의 집합이 바뀌었습니다. 이 승인은 실행되지 않습니다. 철회한 뒤 다시 승인하세요.';
 $string['migratev1_heading'] = '버전 1 활동 이전';
+$string['migratev1_legacyleft'] = '이 사이트의 버전 1 이전 구조: {$a}';
 $string['migratev1_migratebutton'] = '이 활동들을 이전';
 $string['migratev1_noissues'] = '없음';
 $string['migratev1_nonepending'] = '이전을 기다리는 버전 1 활동이 없습니다.';
 $string['migratev1_nonependingapproval'] = '확인을 기다리는 이전된 활동이 없습니다.';
 $string['migratev1_notablespresent'] = '이 사이트에서 버전 1의 예전 테이블을 찾지 못했습니다. 이전할 것이 없습니다.';
+$string['migratev1_notverified'] = '아직 검증되지 않았습니다.';
 $string['migratev1_parseerrorcount'] = '처리하지 못한 세그먼트: {$a}';
 $string['migratev1_pendingheading'] = '아직 이전되지 않음';
 $string['migratev1_queued'] = '이전 작업을 대기열에 넣었습니다. 다음 cron 실행 때 또는 admin/cli/adhoc_task.php --execute로 바로 실행됩니다.';
+$string['migratev1_reviewstale'] = '마지막 검증 이후 이전이 변경되었습니다. 승인하기 전에 다시 검증하세요.';
+$string['migratev1_verified'] = '활동 {$a}의 이전을 검증했습니다. 아래 결과를 검토하세요.';
 $string['migratev1_verifiedclean'] = '확인 완료: 이전된 데이터가 버전 1 원본과 차이 없이 일치합니다.';
 $string['migratev1_verifieddiscrepancies'] = '확인 결과 버전 1 원본과 차이가 있습니다: {$a}';
+$string['migratev1_verifybutton'] = '검증';
 $string['migratev1_verifyfailed'] = '이 활동을 확인하지 못했습니다: {$a}';
 $string['modulename'] = '비디오 받아쓰기';
 $string['modulename_help'] = '비디오 받아쓰기 활동에서는 참여자가 동영상을 보거나 들으면서 시각이 매겨진 자막의 빈칸을 채웁니다.
@@ -548,6 +591,7 @@ $string['verify_missingattempt'] = '사용자 {$a}: 이전된 시도가 예상�
 $string['verify_missingcue'] = '세그먼트 {$a}: 이전된 세그먼트가 없습니다.';
 $string['verify_missinggap'] = '빈칸 {$a}: 이전된 빈칸이 없습니다.';
 $string['verify_missinghint'] = '빈칸 {$a}: 버전 1에서는 여기에 도움말이 허용되었으나 힌트가 이전되지 않았습니다.';
+$string['verify_nosource'] = '이 활동의 버전 1 원본 행이 더 이상 없어서 아무것도 비교할 수 없었습니다.';
 $string['verify_orphancue'] = '세그먼트 {$a}: 대응하는 버전 1 세그먼트를 찾지 못했습니다.';
 $string['verify_orphangap'] = '빈칸 {$a}: 대응하는 버전 1 빈칸을 찾지 못했습니다.';
 $string['verify_rangemismatch'] = '빈칸 {$a}: 문자 범위가 버전 1 원본과 일치하지 않습니다.';

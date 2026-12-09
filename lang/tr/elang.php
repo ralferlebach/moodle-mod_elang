@@ -50,6 +50,25 @@ $string['allowtranscriptdownload_help'] = 'Bu seçenek açıkken katılımcılar
 
 Varsayılan olarak kapalıdır. Yetkili öğretim kadrosu, bu ayardan bağımsız olarak deşifre metnini her zaman indirebilir.';
 $string['allowtranscriptdownload_label'] = 'Katılımcılar çalışma sayfasını indirebilir';
+$string['cli_decommission_aborted'] = 'İptal edildi, hiçbir şey kaydedilmedi.';
+$string['cli_decommission_blocked'] = 'Sürüm 1 eski verilerinin kaldırılması engellendi:';
+$string['cli_decommission_checkonly'] = 'Yalnızca denetim, hiçbir şey kaydedilmedi.';
+$string['cli_decommission_confirm'] = 'Kaldırma onaylansın mı? Bu durumda bu eklentinin bir sonraki yükseltmesi sürüm 1 eski verilerini geri alınamaz biçimde kaldırır. Devam etmek için "yes" yazın:';
+$string['cli_decommission_help'] = 'mod_elang\'ın sürüm 1 eski verilerini kaldır.
+
+Bu betik yalnızca kararı kaydeder. elang_cues, elang_users, elang_help,
+elang_check tablolarını ve elang.options sütununu bu eklentinin bir sonraki
+yükseltmesi kaldırır; yalnızca o sırada hiçbir şey engellemiyorsa.
+
+Options:
+  --check    Kalanları ve kaldırmayı engelleyenleri göster; hiçbir şey kaydetme.
+  --approve  Hiçbir şey engellemiyorsa onayı kaydet.
+  --yes      Sorma (--approve ile).
+  --revoke   Kaydedilmiş bir onayı geri çek.
+  -h, --help Bu yardım.';
+$string['cli_decommission_left'] = 'Bu sitedeki sürüm 1 eski yapıları: {$a}';
+$string['cli_decommission_noapproval'] = 'Kayıtlı bir onay yoktu.';
+$string['cli_decommission_orphans'] = 'Artık var olmayan etkinliklerin eski satırları (tablolarıyla birlikte kaldırılır): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Bir denemeyi tamamlama';
 $string['completionfinishattempt'] = 'Katılımcı bir denemeyi tamamlamalı';
 $string['cuepausemode'] = 'Altyazı sonunda duraklama';
@@ -63,6 +82,9 @@ $string['cuepausemode_help'] = 'Ortamın bir altyazının sonunda durup durmayac
 İlk ikisinden hiçbiri, tüm boşlukları doldurulmuş bir altyazıda durmaz: o iş bitmiştir ve orada durmak hiçbir etkisi olmayan bir tuşa basmayı gerektirirdi. Bu aynı zamanda, bir alıştırmanın ikinci turunun yalnızca hâlâ eksik olan yerlerde duracağı anlamına gelir.';
 $string['cuepausemode_nostop'] = 'Hiç durma';
 $string['cuepausemode_stop'] = 'Yanıtlanmamış her altyazıda dur';
+$string['decommission_blocker_pending'] = 'Henüz taşınmamış sürüm 1 etkinlikleri: {$a->count} (kimlikler: {$a->examples})';
+$string['decommission_blocker_queued'] = 'Bir sürüm 1 taşıma görevi kuyrukta veya çalışıyor.';
+$string['decommission_blocker_unapproved'] = 'Henüz onaylanmamış taşınmış etkinlikler: {$a->count} (kimlikler: {$a->examples})';
 $string['editcontent'] = 'İçeriği düzenle';
 $string['editor_addcue'] = 'Segment ekle';
 $string['editor_addgap'] = 'Seçimden boşluk oluştur';
@@ -265,9 +287,18 @@ $string['error_toomanymediafiles'] = 'Bir sürüm yalnızca bir ortam dosyası v
 $string['error_transcriptnotavailable'] = 'Bu etkinlikte indirilebilecek bir deşifre metni yok.';
 $string['error_unknowngaprule'] = 'Bilinmeyen boşluk kuralı türü: “{$a}”.';
 $string['error_unknownmediaprovider'] = '“{$a}” desteklenen ortam sağlayıcılarından biri değil.';
+$string['error_v1alreadyapproved'] = '{$a} etkinliğinin taşınması zaten onaylandı.';
+$string['error_v1decommissionblocked'] = 'Sürüm 1 eski verilerinin kaldırılması engellendi: {$a}';
+$string['error_v1findingsnotaccepted'] = 'Doğrulama {$a} fark buldu. Yalnızca bunları açıkça istisna olarak kabul ettikten sonra onaylayın.';
+$string['error_v1lifecyclebusy'] = 'Sürüm 1 taşımasının başka bir adımı şu anda çalışıyor. Birazdan yeniden deneyin.';
+$string['error_v1nolegacydata'] = 'Bu sitede artık sürüm 1\'den kalan eski veri yok.';
+$string['error_v1notmigrated'] = '{$a} etkinliği taşınmış bir sürüm 1 etkinliği değil.';
+$string['error_v1stalereview'] = '{$a} etkinliğinin taşınması doğrulandıktan sonra değişti ya da hiç doğrulanmadı. Yeniden doğrulayın ve onaylamadan önce yeni sonucu inceleyin.';
 $string['error_versionnotadraft'] = 'Yalnızca taslak durumundaki bir sürüm düzenlenebilir.';
 $string['error_versionnotfound'] = 'Alıştırmanın bu sürümü artık yok.';
 $string['error_versionnotpublishable'] = 'Bu sürüm yayımlanamaz: {$a}';
+$string['event_v1decommissionapproved'] = 'Sürüm 1 eski verilerinin kaldırılması onaylandı';
+$string['event_v1migrationapproved'] = 'Sürüm 1 taşıması onaylandı';
 $string['export_audienceaftersubmission'] = 'Katılımcılar bir denemeyi tamamladıktan sonra indirebilir';
 $string['export_audiencealways'] = 'Katılımcılar istedikleri zaman indirebilir';
 $string['export_audiencestaff'] = 'Yalnızca yetkili öğretim kadrosu — katılımcılara sunulmaz';
@@ -323,6 +354,8 @@ Buraya girilen adres, yüklenen dosyanın yerini alır. Yukarıdaki yüklemeyi k
 Sağlayıcı videosu, sağlayıcının kendi çerçevesinde oynatılır ve bu çerçeve oynatma süresini bildirmez. Böyle bir alıştırma altyazıları her zaman ortamın altında gösterir ve altyazı sonunda hiç durmaz.
 
 **Veriler nereye gider.** Bir YouTube veya Vimeo çerçevesi her katılımcının tarayıcısını o şirkete bağlar; şirket böylece katılımcının IP adresini ve aygıt bilgilerini alır. Varsayılan olarak alıştırma bunu yapmadan önce sorar. Kurumunuzun kendi ortam sunucusu varsa — Opencast, Panopto, Kaltura veya benzeri — bunun yerine dosyanın oradaki doğrudan adresini yapıştırın: sıradan bir ortam adresi gibi ele alınır, seçtiğiniz altyazı konumunu ve duraklama ayarını korur ve işin içine üçüncü bir taraf girmez.';
+$string['migratev1_acceptfindings'] = '{$a} farkı inceledim ve bunları istisna olarak kabul ediyorum.';
+$string['migratev1_activityheading'] = '{$a} etkinliği';
 $string['migratev1_approvalheading'] = 'Taşındı, denetim bekliyor';
 $string['migratev1_approvebutton'] = 'Bu taşımayı onayla';
 $string['migratev1_approved'] = '{$a} video dikte onaylandı olarak işaretlendi.';
@@ -332,25 +365,35 @@ $string['migratev1_colcues'] = 'Segmentler';
 $string['migratev1_colgaps'] = 'Boşluklar';
 $string['migratev1_colissues'] = 'Sorunlar';
 $string['migratev1_collearners'] = 'Katılımcılar';
-$string['migratev1_confirmdecommission'] = 'Bu işlem sürüm 1’in eski tablolarını ve elang.options sütununu GERİ ALINAMAZ biçimde siler. Geri alınamaz. Devam edilsin mi?';
+$string['migratev1_confirmdecommission'] = 'Sürüm 1 eski tablolarının ve elang.options\'ın kaldırılması onaylansın mı? Bu eklentinin bir sonraki yükseltmesi bunları geri alınamaz biçimde kaldırır; o zamana kadar onay geri çekilebilir. Tablolarıyla birlikte kaldırılan, artık var olmayan etkinliklerin eski satırları: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Bu işlem, yukarıda listelenen her etkinlik için sürüm 2 verilerini yazan bir arka plan görevini sıraya alır. Sürüm 1’in tabloları ve elang.options dokunulmadan kalır. Devam edilsin mi?';
-$string['migratev1_decommissionblocked'] = 'Silme hâlâ engelleniyor; aşağıdaki listeye bakın.';
-$string['migratev1_decommissionblockedintro'] = 'Silme şunlar gerçekleşene kadar engellidir:';
-$string['migratev1_decommissionbutton'] = 'Sürüm 1’in eski verilerini sil';
-$string['migratev1_decommissioned'] = 'Sürüm 1’in eski verileri silindi.';
-$string['migratev1_decommissionheading'] = 'Sürüm 1 verilerinin kullanımdan kaldırılması';
-$string['migratev1_decommissionready'] = 'Sürüm 1’in tüm etkinlikleri taşındı ve onaylandı. Eski tablolar ve elang.options artık silinebilir. Bu işlem geri alınamaz.';
+$string['migratev1_decommissionapproved'] = 'Sürüm 1 eski verilerinin kaldırılması onaylandı. Bu eklentinin bir sonraki yükseltmesi bunu gerçekleştirecek.';
+$string['migratev1_decommissionblocked'] = 'Sürüm 1 eski verilerinin kaldırılması hâlâ engelli; aşağıdaki listeye bakın.';
+$string['migratev1_decommissionblockedintro'] = 'Sürüm 1 eski verilerinin kaldırılması şunlar sağlanana kadar engelli:';
+$string['migratev1_decommissionbutton'] = 'Sürüm 1 eski verilerinin kaldırılmasını onayla';
+$string['migratev1_decommissioned'] = 'Sürüm 1 eski verileri {$a} tarihinde kaldırıldı.';
+$string['migratev1_decommissionheading'] = 'Sürüm 1 eski verilerini kaldır';
+$string['migratev1_decommissionready'] = 'Tüm sürüm 1 etkinlikleri taşındı ve onaylandı. Sürüm 1 eski tablolarının ve elang.options\'ın kaldırılmasını onaylayabilirsiniz; bu eklentinin bir sonraki yükseltmesi bunu geri alınamaz biçimde gerçekleştirir.';
+$string['migratev1_decommissionrevokebutton'] = 'Onayı geri çek';
+$string['migratev1_decommissionrevoked'] = 'Sürüm 1 eski verilerini kaldırma onayı geri çekildi.';
+$string['migratev1_decommissionscheduled'] = 'Kaldırma {$a} tarihinde onaylandı. Bu eklentinin bir sonraki yükseltmesi bunu gerçekleştirecek.';
+$string['migratev1_decommissionstale'] = 'Kaldırma {$a} tarihinde onaylandı, ancak sürüm 1 etkinliklerinin kümesi o zamandan beri değişti. Onay gerçekleştirilmeyecek; geri çekip yeniden onaylayın.';
 $string['migratev1_heading'] = 'Sürüm 1 etkinliklerini taşı';
+$string['migratev1_legacyleft'] = 'Bu sitedeki sürüm 1 eski yapıları: {$a}';
 $string['migratev1_migratebutton'] = 'Bu etkinlikleri taşı';
 $string['migratev1_noissues'] = 'Yok';
 $string['migratev1_nonepending'] = 'Taşınmayı bekleyen sürüm 1 etkinliği yok.';
 $string['migratev1_nonependingapproval'] = 'Denetim bekleyen taşınmış etkinlik yok.';
 $string['migratev1_notablespresent'] = 'Bu sitede sürüm 1’e ait eski tablo bulunamadı. Taşınacak bir şey yok.';
+$string['migratev1_notverified'] = 'Henüz doğrulanmadı.';
 $string['migratev1_parseerrorcount'] = 'İşlenemeyen segmentler: {$a}';
 $string['migratev1_pendingheading'] = 'Henüz taşınmadı';
 $string['migratev1_queued'] = 'Taşıma görevi sıraya alındı. Bir sonraki cron çalışmasında ya da admin/cli/adhoc_task.php --execute komutuyla hemen çalışır.';
+$string['migratev1_reviewstale'] = 'Taşıma son doğrulamadan bu yana değişti. Onaylamadan önce yeniden doğrulayın.';
+$string['migratev1_verified'] = '{$a} etkinliğinin taşınması doğrulandı. Aşağıdaki sonucu inceleyin.';
 $string['migratev1_verifiedclean'] = 'Doğrulandı: taşınan veriler sürüm 1 kaynağıyla sapma olmadan örtüşüyor.';
 $string['migratev1_verifieddiscrepancies'] = 'Doğrulama, sürüm 1 kaynağına göre sapmalar buldu: {$a}';
+$string['migratev1_verifybutton'] = 'Doğrula';
 $string['migratev1_verifyfailed'] = 'Bu etkinlik doğrulanamadı: {$a}';
 $string['modulename'] = 'Video dikte';
 $string['modulename_help'] = 'Video dikte etkinliği, katılımcıların bir videoyu izlerken veya dinlerken zaman kodlu altyazılardaki boşlukları doldurmasını sağlar.
@@ -544,6 +587,7 @@ $string['verify_missingattempt'] = '{$a} kullanıcısı: taşınmış bir deneme
 $string['verify_missingcue'] = '{$a} segmenti: taşınan segment eksik.';
 $string['verify_missinggap'] = '{$a} boşluğu: taşınan boşluk eksik.';
 $string['verify_missinghint'] = '{$a} boşluğu: sürüm 1 burada yardıma izin veriyordu, ancak hiç ipucu taşınmadı.';
+$string['verify_nosource'] = 'Bu etkinliğin sürüm 1 kaynak satırları artık yok; bu yüzden hiçbir şey karşılaştırılamadı.';
 $string['verify_orphancue'] = '{$a} segmenti: sürüm 1’den karşılık gelen bir segment bulunamadı.';
 $string['verify_orphangap'] = '{$a} boşluğu: sürüm 1’den karşılık gelen bir boşluk bulunamadı.';
 $string['verify_rangemismatch'] = '{$a} boşluğu: karakter aralığı sürüm 1 kaynağıyla örtüşmüyor.';

@@ -160,8 +160,9 @@ final class restore_test extends \advanced_testcase {
         // The unmapped ids are cleared, never reused.
         $this->assertNotEquals($ghostid, (int) $newversion->usermodified);
         $this->assertSame(0, (int) $newversion->usermodified);
-        $this->assertNotEquals($ghostid, (int) $newelang->migrationapproveduserid);
-        $this->assertSame(0, (int) $newelang->migrationapproveduserid);
+        $this->assertNull($newelang->migrationapproveduserid, 'a restored copy carries no sign-off (#36)');
+        $this->assertNull($newelang->migrationapprovedtime);
+        $this->assertNull($newelang->v1state, 'a restored copy is a native V2 activity here');
 
         // The content itself came across regardless.
         $this->assertSame(

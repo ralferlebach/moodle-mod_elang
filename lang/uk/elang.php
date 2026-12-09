@@ -50,6 +50,25 @@ $string['allowtranscriptdownload_help'] = 'Коли увімкнено, учас
 
 Типово вимкнено. Викладачі з відповідним правом можуть завантажити розшифровку завжди, незалежно від цього налаштування.';
 $string['allowtranscriptdownload_label'] = 'Учасники можуть завантажити робочий аркуш';
+$string['cli_decommission_aborted'] = 'Перервано, нічого не записано.';
+$string['cli_decommission_blocked'] = 'Видалення старих даних версії 1 заблоковано:';
+$string['cli_decommission_checkonly'] = 'Лише перевірка, нічого не записано.';
+$string['cli_decommission_confirm'] = 'Схвалити видалення? Тоді наступне оновлення цього плагіна безповоротно видалить старі дані версії 1. Введіть «yes», щоб продовжити:';
+$string['cli_decommission_help'] = 'Видалити старі дані версії 1 модуля mod_elang.
+
+Цей скрипт лише записує рішення. Таблиці elang_cues, elang_users,
+elang_help, elang_check і стовпець elang.options видаляє наступне оновлення
+цього плагіна, і лише якщо тоді ніщо цьому не заважає.
+
+Options:
+  --check    Показати, що залишилося і що блокує видалення; нічого не записувати.
+  --approve  Записати схвалення, якщо ніщо не блокує.
+  --yes      Не питати (з --approve).
+  --revoke   Відкликати записане схвалення.
+  -h, --help Ця довідка.';
+$string['cli_decommission_left'] = 'Старі структури версії 1 на цьому сайті: {$a}';
+$string['cli_decommission_noapproval'] = 'Записаного схвалення не було.';
+$string['cli_decommission_orphans'] = 'Старі рядки діяльностей, яких більше не існує (видаляються разом зі своїми таблицями): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Завершити спробу';
 $string['completionfinishattempt'] = 'Учасник має завершити спробу';
 $string['cuepausemode'] = 'Пауза наприкінці субтитру';
@@ -63,6 +82,9 @@ $string['cuepausemode_help'] = 'Чи зупиняється медіафайл �
 Жоден із перших двох режимів не зупиняється на субтитрі, усі пропуски якого заповнено: це вже зроблена робота, і зупинка там вимагала б натискання клавіші без жодного наслідку. Це також означає, що другий прохід вправою зупиняється лише там, де чогось іще бракує.';
 $string['cuepausemode_nostop'] = 'Ніколи не зупинятися';
 $string['cuepausemode_stop'] = 'Зупинятися на кожному субтитрі без відповіді';
+$string['decommission_blocker_pending'] = 'Ще не перенесені діяльності версії 1: {$a->count} (ідентифікатори: {$a->examples})';
+$string['decommission_blocker_queued'] = 'Завдання перенесення версії 1 стоїть у черзі або виконується.';
+$string['decommission_blocker_unapproved'] = 'Ще не схвалені перенесені діяльності: {$a->count} (ідентифікатори: {$a->examples})';
 $string['editcontent'] = 'Редагувати вміст';
 $string['editor_addcue'] = 'Додати сегмент';
 $string['editor_addgap'] = 'Створити пропуск із виділеного';
@@ -265,9 +287,18 @@ $string['error_toomanymediafiles'] = 'Версія може містити ли�
 $string['error_transcriptnotavailable'] = 'У цій діяльності немає розшифровки для завантаження.';
 $string['error_unknowngaprule'] = 'Невідомий тип правила пропусків «{$a}».';
 $string['error_unknownmediaprovider'] = '«{$a}» не належить до підтримуваних постачальників медіа.';
+$string['error_v1alreadyapproved'] = 'Перенесення діяльності {$a} вже схвалено.';
+$string['error_v1decommissionblocked'] = 'Видалення старих даних версії 1 заблоковано: {$a}';
+$string['error_v1findingsnotaccepted'] = 'Перевірка виявила розбіжності: {$a}. Схвалюйте лише після того, як явно приймете їх як виняток.';
+$string['error_v1lifecyclebusy'] = 'Зараз виконується інший крок перенесення версії 1. Спробуйте ще раз за мить.';
+$string['error_v1nolegacydata'] = 'На цьому сайті більше не залишилося старих даних версії 1.';
+$string['error_v1notmigrated'] = 'Діяльність {$a} не є перенесеною діяльністю версії 1.';
+$string['error_v1stalereview'] = 'Перенесення діяльності {$a} змінилося після перевірки, або його ніколи не перевіряли. Перевірте його ще раз і перегляньте новий результат перед схваленням.';
 $string['error_versionnotadraft'] = 'Редагувати можна лише версію у стані чернетки.';
 $string['error_versionnotfound'] = 'Цієї версії вправи вже не існує.';
 $string['error_versionnotpublishable'] = 'Цю версію не можна опублікувати: {$a}';
+$string['event_v1decommissionapproved'] = 'Видалення старих даних версії 1 схвалено';
+$string['event_v1migrationapproved'] = 'Перенесення версії 1 схвалено';
 $string['export_audienceaftersubmission'] = 'Учасники можуть завантажити це після завершення спроби';
 $string['export_audiencealways'] = 'Учасники можуть завантажити це будь-коли';
 $string['export_audiencestaff'] = 'Лише викладачі з відповідним правом — учасникам не пропонується';
@@ -323,6 +354,8 @@ $string['media_sourceurl_help'] = 'Вставте адресу відео зам
 Відео постачальника відтворюється у власному кадрі постачальника, який не повідомляє час відтворення. Така вправа завжди показує субтитри під медіафайлом і ніколи не зупиняється наприкінці субтитру.
 
 **Куди йдуть дані.** Кадр YouTube або Vimeo з’єднує браузер кожного учасника з цією компанією, і вона отримує IP-адресу та відомості про пристрій. Типово вправа запитує згоди перед цим. Якщо ваш заклад має власний медіасервер — Opencast, Panopto, Kaltura чи подібний — вставте натомість пряму адресу файлу звідти: вона обробляється як звичайна адреса медіа, зберігає вибране розташування субтитрів і налаштування паузи, і жодна третя сторона не залучається.';
+$string['migratev1_acceptfindings'] = 'Я переглянув(ла) розбіжності ({$a}) і приймаю їх як виняток.';
+$string['migratev1_activityheading'] = 'Діяльність {$a}';
 $string['migratev1_approvalheading'] = 'Перенесено, очікує перевірки';
 $string['migratev1_approvebutton'] = 'Схвалити це перенесення';
 $string['migratev1_approved'] = 'Відеодиктант {$a} позначено як схвалений.';
@@ -332,25 +365,35 @@ $string['migratev1_colcues'] = 'Сегменти';
 $string['migratev1_colgaps'] = 'Пропуски';
 $string['migratev1_colissues'] = 'Проблеми';
 $string['migratev1_collearners'] = 'Учасники';
-$string['migratev1_confirmdecommission'] = 'Ця дія НЕЗВОРОТНО вилучає давні таблиці версії 1 та стовпець elang.options. Скасувати неможливо. Продовжити?';
+$string['migratev1_confirmdecommission'] = 'Схвалити видалення старих таблиць версії 1 і elang.options? Наступне оновлення цього плагіна безповоротно їх видалить; до того часу схвалення можна відкликати. Старі рядки діяльностей, яких більше не існує, що видаляються разом зі своїми таблицями: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Ця дія ставить у чергу фонове завдання, яке запише дані версії 2 для кожної діяльності вище. Таблиці версії 1 та elang.options залишаються недоторканими. Продовжити?';
-$string['migratev1_decommissionblocked'] = 'Вилучення все ще заблоковано; див. список нижче.';
-$string['migratev1_decommissionblockedintro'] = 'Вилучення заблоковано, доки:';
-$string['migratev1_decommissionbutton'] = 'Вилучити давні дані версії 1';
-$string['migratev1_decommissioned'] = 'Давні дані версії 1 вилучено.';
-$string['migratev1_decommissionheading'] = 'Виведення даних версії 1 з ужитку';
-$string['migratev1_decommissionready'] = 'Усі діяльності версії 1 перенесено та схвалено. Давні таблиці та elang.options тепер можна вилучити. Цю дію не можна скасувати.';
+$string['migratev1_decommissionapproved'] = 'Видалення старих даних версії 1 схвалено. Його виконає наступне оновлення цього плагіна.';
+$string['migratev1_decommissionblocked'] = 'Видалення старих даних версії 1 досі заблоковано; див. список нижче.';
+$string['migratev1_decommissionblockedintro'] = 'Видалення старих даних версії 1 заблоковано, доки:';
+$string['migratev1_decommissionbutton'] = 'Схвалити видалення старих даних версії 1';
+$string['migratev1_decommissioned'] = 'Старі дані версії 1 видалено {$a}.';
+$string['migratev1_decommissionheading'] = 'Видалити старі дані версії 1';
+$string['migratev1_decommissionready'] = 'Усі діяльності версії 1 перенесено і схвалено. Ви можете схвалити видалення старих таблиць версії 1 і elang.options; наступне оновлення цього плагіна безповоротно його виконає.';
+$string['migratev1_decommissionrevokebutton'] = 'Відкликати схвалення';
+$string['migratev1_decommissionrevoked'] = 'Схвалення видалення старих даних версії 1 відкликано.';
+$string['migratev1_decommissionscheduled'] = 'Видалення схвалено {$a}. Його виконає наступне оновлення цього плагіна.';
+$string['migratev1_decommissionstale'] = 'Видалення схвалено {$a}, але відтоді набір діяльностей версії 1 змінився. Схвалення не буде виконано; відкличте його і схваліть знову.';
 $string['migratev1_heading'] = 'Перенести діяльності версії 1';
+$string['migratev1_legacyleft'] = 'Старі структури версії 1 на цьому сайті: {$a}';
 $string['migratev1_migratebutton'] = 'Перенести ці діяльності';
 $string['migratev1_noissues'] = 'Немає';
 $string['migratev1_nonepending'] = 'Немає діяльностей версії 1, що очікують перенесення.';
 $string['migratev1_nonependingapproval'] = 'Немає перенесених діяльностей, що очікують перевірки.';
 $string['migratev1_notablespresent'] = 'На цьому сайті не знайдено давніх таблиць версії 1. Переносити нічого.';
+$string['migratev1_notverified'] = 'Ще не перевірено.';
 $string['migratev1_parseerrorcount'] = 'Сегменти, які не вдалося опрацювати: {$a}';
 $string['migratev1_pendingheading'] = 'Ще не перенесено';
 $string['migratev1_queued'] = 'Завдання перенесення поставлено в чергу. Воно виконається під час наступного запуску cron або одразу через admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'Перенесення змінилося після останньої перевірки. Перевірте його ще раз перед схваленням.';
+$string['migratev1_verified'] = 'Перенесення діяльності {$a} перевірено. Перегляньте результат нижче.';
 $string['migratev1_verifiedclean'] = 'Перевірено: перенесені дані збігаються з джерелом версії 1 без розбіжностей.';
 $string['migratev1_verifieddiscrepancies'] = 'Перевірка виявила розбіжності з джерелом версії 1: {$a}';
+$string['migratev1_verifybutton'] = 'Перевірити';
 $string['migratev1_verifyfailed'] = 'Не вдалося перевірити цю діяльність: {$a}';
 $string['modulename'] = 'Відеодиктант';
 $string['modulename_help'] = 'Діяльність «Відеодиктант» дає учасникам змогу заповнювати пропуски в субтитрах із часовими позначками, дивлячись або слухаючи відео.
@@ -544,6 +587,7 @@ $string['verify_missingattempt'] = 'Користувач {$a}: очікувал�
 $string['verify_missingcue'] = 'Сегмент {$a}: перенесеного сегмента бракує.';
 $string['verify_missinggap'] = 'Пропуск {$a}: перенесеного пропуску бракує.';
 $string['verify_missinghint'] = 'Пропуск {$a}: версія 1 дозволяла тут підказку, але жодної не перенесено.';
+$string['verify_nosource'] = 'Вихідних рядків версії 1 цієї діяльності більше немає, тож нічого не вдалося порівняти.';
 $string['verify_orphancue'] = 'Сегмент {$a}: відповідного сегмента з версії 1 не знайдено.';
 $string['verify_orphangap'] = 'Пропуск {$a}: відповідного пропуску з версії 1 не знайдено.';
 $string['verify_rangemismatch'] = 'Пропуск {$a}: діапазон символів не збігається з джерелом версії 1.';

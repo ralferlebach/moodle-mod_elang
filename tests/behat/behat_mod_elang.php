@@ -456,12 +456,13 @@ JS;
      * link scanner or a forged form would, and land on the response.
      *
      * Placeholders in the parameters: {cmid} for the activity's module id,
-     * {elangid} for its instance id, {attempt:username} for the newest attempt
+     * {elangid} for its instance id, {digest} for its recorded V1 review digest,
+     * {attempt:username} for the newest attempt
      * of that user. The session key is taken from the page the session is on
      * (a valid one), replaced by a wrong one, or left out.
      *
-     * @When /^I send a (GET|POST) request to "([^"]*)" of elang "([^"]*)" with "([^"]*)" and (a valid|an invalid|no) session key$/
-     * @param string $method GET or POST
+     * @When /^I send a ([A-Z]+) request to "([^"]*)" of elang "([^"]*)" with "([^"]*)" and (a valid|an invalid|no) session key$/
+     * @param string $method GET, HEAD or POST; anything else is a mistake in the feature
      * @param string $page The script below mod/elang, e.g. report.php
      * @param string $name The activity name
      * @param string $params Query-string style parameters with placeholders
@@ -481,23 +482,12 @@ JS;
         if (!method_exists($driver, 'getClient')) {
             throw new ExpectationException('This step needs the non-JavaScript (BrowserKit) driver.', $this->getSession());
         }
-        if (!preg_match('/^[a-z0-9_]+\.php$/', $page)) {
-            throw new \coding_exception('Not a plugin page: ' . $page);
+        if (!in_array($method, ['GET', 'HEAD', 'POST'], true) || !preg_match('/^[a-z0-9_]+\.php$/', $page)) {
+            throw new \coding_exception("Not a request this step sends: $method $page");
         }
 
         $elang = $DB->get_record('elang', ['name' => $name], '*', MUST_EXIST);
-        $cm = get_coursemodule_from_instance('elang', $elang->id, $elang->course, false, MUST_EXIST);
-        parse_str($params, $values);
-        foreach ($values as $key => $value) {
-            $value = str_replace(['{cmid}', '{elangid}'], [(string) $cm->id, (string) $elang->id], (string) $value);
-            if (preg_match('/^\{attempt:(.+)\}$/', $value, $m)) {
-                $userid = $DB->get_field('user', 'id', ['username' => $m[1]], MUST_EXIST);
-                $where = ['elangid' => $elang->id, 'userid' => $userid];
-                $attempts = $DB->get_records('elang_attempt', $where, 'id DESC', 'id', 0, 1);
-                $value = (string) reset($attempts)->id;
-            }
-            $values[$key] = $value;
-        }
+        $values = $this->elang_request_parameters($elang, $params);
 
         if ($sesskey === 'a valid') {
             if (!preg_match('/"sesskey":"([^"]+)"/', $this->getSession()->getPage()->getContent(), $m)) {
@@ -511,8 +501,8 @@ JS;
         $url = $CFG->wwwroot . '/mod/elang/' . $page;
         $client = $driver->getClient();
         $client->followRedirects(false);
-        if ($method === 'GET') {
-            $client->request('GET', $url . '?' . http_build_query($values, '', '&'));
+        if ($method === 'GET' || $method === 'HEAD') {
+            $client->request($method, $url . '?' . http_build_query($values, '', '&'));
         } else {
             $client->request('POST', $url, $values);
         }
@@ -528,6 +518,36 @@ JS;
         // an unexpected exception after this step. The response is kept for
         // the assertion steps below.
         $client->request('GET', $CFG->wwwroot . '/course/view.php?id=' . $elang->course);
+    }
+
+    /**
+     * Resolve the placeholders of a raw request's parameters.
+     *
+     * @param \stdClass $elang The activity record
+     * @param string $params Query-string style parameters with placeholders
+     * @return array The parameters to send
+     */
+    private function elang_request_parameters(\stdClass $elang, string $params): array {
+        global $DB;
+
+        $cm = get_coursemodule_from_instance('elang', $elang->id, $elang->course, false, MUST_EXIST);
+        parse_str($params, $values);
+        foreach ($values as $key => $value) {
+            $value = str_replace(
+                ['{cmid}', '{elangid}', '{digest}'],
+                [(string) $cm->id, (string) $elang->id, (string) $elang->v1digest],
+                (string) $value
+            );
+            if (preg_match('/^\{attempt:(.+)\}$/', $value, $m)) {
+                $userid = $DB->get_field('user', 'id', ['username' => $m[1]], MUST_EXIST);
+                $where = ['elangid' => $elang->id, 'userid' => $userid];
+                $attempts = $DB->get_records('elang_attempt', $where, 'id DESC', 'id', 0, 1);
+                $value = (string) reset($attempts)->id;
+            }
+            $values[$key] = $value;
+        }
+
+        return $values;
     }
 
     /** @var array|null Status and body of the last raw request. */
@@ -686,20 +706,6 @@ JS;
         $actual = (string) $DB->get_field('elang_version', 'mediaurl', ['elangid' => $elangid, 'status' => 'draft']);
         if ($actual !== $url) {
             throw new ExpectationException("The draft medium of '$name' is '$actual', expected '$url'.", $this->getSession());
-        }
-    }
-
-    /**
-     * Check how many V1 migration tasks are queued.
-     *
-     * @Then /^(?P<count>\d+) elang version 1 migration tasks? should be queued$/
-     * @param int $count The expected number
-     * @return void
-     */
-    public function v1_migration_tasks_should_be_queued(int $count): void {
-        $actual = count(\core\task\manager::get_adhoc_tasks(\mod_elang\task\migrate_v1_activities_task::class));
-        if ($actual !== $count) {
-            throw new ExpectationException("$actual migration tasks are queued, expected $count.", $this->getSession());
         }
     }
 }

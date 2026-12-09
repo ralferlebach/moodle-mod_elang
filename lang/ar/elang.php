@@ -44,6 +44,25 @@ $string['allowtranscriptdownload_help'] = 'عند تفعيله، يمكن للم
 
 هذا الخيار معطّل افتراضياً. ويمكن للمعلمين تنزيل النص دائماً بصرف النظر عن هذا الإعداد.';
 $string['allowtranscriptdownload_label'] = 'يمكن للمتعلمين تنزيل ورقة العمل';
+$string['cli_decommission_aborted'] = 'أُلغي، لم يُسجَّل شيء.';
+$string['cli_decommission_blocked'] = 'إزالة البيانات القديمة من الإصدار 1 محظورة:';
+$string['cli_decommission_checkonly'] = 'فحص فقط، لم يُسجَّل شيء.';
+$string['cli_decommission_confirm'] = 'اعتماد الإزالة؟ ستزيل الترقية التالية لهذه الإضافة البيانات القديمة من الإصدار 1 نهائيًا. اكتب "yes" للمتابعة:';
+$string['cli_decommission_help'] = 'إزالة البيانات القديمة من الإصدار 1 لـ mod_elang.
+
+يسجّل هذا السكربت القرار فقط. تُزال الجداول elang_cues و elang_users
+و elang_help و elang_check والعمود elang.options في الترقية التالية
+لهذه الإضافة، وفقط إن لم يحظرها شيء حينها.
+
+Options:
+  --check    عرض ما تبقى وما يحظر الإزالة؛ دون تسجيل أي شيء.
+  --approve  تسجيل الاعتماد إن لم يحظره شيء.
+  --yes      عدم السؤال (مع --approve).
+  --revoke   سحب اعتماد مسجَّل.
+  -h, --help هذه المساعدة.';
+$string['cli_decommission_left'] = 'البنى القديمة من الإصدار 1 على هذا الموقع: {$a}';
+$string['cli_decommission_noapproval'] = 'لم يكن هناك اعتماد مسجَّل.';
+$string['cli_decommission_orphans'] = 'صفوف قديمة لأنشطة لم تعد موجودة (تُزال مع جداولها): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'إنهاء محاولة';
 $string['completionfinishattempt'] = 'على الطالب إنهاء محاولة';
 $string['cuepausemode'] = 'التوقف عند حدود الترجمة المصاحبة';
@@ -57,6 +76,9 @@ $string['cuepausemode_help'] = 'ما إذا كان الوسيط يتوقف عن�
 لا يتوقف أي من الخيارين الأولين عند ترجمة مصاحبة امتلأت كل فراغاتها: فذلك عمل منجَز، والتوقف هناك يطلب ضغطة مفتاح بلا فائدة. وهذا يعني أيضاً أن المرور الثاني على التمرين لا يتوقف إلا حيث ما يزال هناك نقص.';
 $string['cuepausemode_nostop'] = 'عدم التوقف أبداً';
 $string['cuepausemode_stop'] = 'التوقف عند كل ترجمة مصاحبة غير مُجابة';
+$string['decommission_blocker_pending'] = 'أنشطة من الإصدار 1 لم تُهاجَر بعد: {$a->count} (المعرّفات: {$a->examples})';
+$string['decommission_blocker_queued'] = 'مهمة هجرة للإصدار 1 في قائمة الانتظار أو قيد التشغيل.';
+$string['decommission_blocker_unapproved'] = 'أنشطة مُهاجَرة لم تُعتمد بعد: {$a->count} (المعرّفات: {$a->examples})';
 $string['editcontent'] = 'تحرير المحتوى';
 $string['editor_addcue'] = 'إضافة مقطع';
 $string['editor_addgap'] = 'تعليم فراغ من التحديد';
@@ -259,9 +281,18 @@ $string['error_toomanymediafiles'] = 'لا يمكن أن تحتوي النسخة
 $string['error_transcriptnotavailable'] = 'لا يوجد نص متاح لك للتنزيل في هذا النشاط.';
 $string['error_unknowngaprule'] = 'نوع قاعدة الفراغات ‏\'{$a}\' غير معروف.';
 $string['error_unknownmediaprovider'] = '‏\'{$a}\' ليس من مزودي الوسائط المدعومين.';
+$string['error_v1alreadyapproved'] = 'هجرة النشاط {$a} معتمَدة بالفعل.';
+$string['error_v1decommissionblocked'] = 'إزالة البيانات القديمة من الإصدار 1 محظورة: {$a}';
+$string['error_v1findingsnotaccepted'] = 'وجد التحقق {$a} اختلافًا (اختلافات). لا تعتمد إلا بعد قبولها صراحةً كاستثناء.';
+$string['error_v1lifecyclebusy'] = 'خطوة أخرى من هجرة الإصدار 1 قيد التشغيل حاليًا. حاول مرة أخرى بعد قليل.';
+$string['error_v1nolegacydata'] = 'لم تعد هناك بيانات قديمة من الإصدار 1 على هذا الموقع.';
+$string['error_v1notmigrated'] = 'النشاط {$a} ليس نشاطًا مُهاجَرًا من الإصدار 1.';
+$string['error_v1stalereview'] = 'تغيّرت هجرة النشاط {$a} منذ التحقق منها، أو لم يُتحقق منها قط. تحقق منها مجددًا وراجع النتيجة الجديدة قبل الاعتماد.';
 $string['error_versionnotadraft'] = 'يمكن تحرير النسخ المسودة فقط.';
 $string['error_versionnotfound'] = 'لم تعد نسخة التمرين هذه موجودة.';
 $string['error_versionnotpublishable'] = 'تعذر نشر هذه النسخة: {$a}';
+$string['event_v1decommissionapproved'] = 'اعتماد إزالة البيانات القديمة من الإصدار 1';
+$string['event_v1migrationapproved'] = 'اعتماد هجرة الإصدار 1';
 $string['export_audienceaftersubmission'] = 'يمكن للمتعلمين تنزيل هذا بعد إنهاء محاولة';
 $string['export_audiencealways'] = 'يمكن للمتعلمين تنزيل هذا في أي وقت';
 $string['export_audiencestaff'] = 'لهيئة التدريس المخوَّلة فقط — غير متاح للمتعلمين';
@@ -317,6 +348,8 @@ $string['media_sourceurl_help'] = 'الصق عنوان فيديو بدل رفع 
 يُشغَّل فيديو المزود في إطاره الخاص، وهو لا يُبلّغ عن وقت التشغيل. لذا يعرض مثل هذا التمرين الترجمات المصاحبة دائماً أسفل الوسيط ولا يتوقف عند حدود الترجمة المصاحبة.
 
 **إلى أين تذهب البيانات.** يربط إطار ‏YouTube أو ‏Vimeo متصفح كل متعلم بتلك الشركة، فتتلقى عنوان ‏IP الخاص به وبيانات جهازه. يسأل التمرين افتراضياً قبل ذلك. وإن كانت مؤسستك تشغّل خادم وسائط خاصاً بها — ‏Opencast أو ‏Panopto أو ‏Kaltura أو ما شابه — فالصق بدلاً من ذلك العنوان المباشر للملف من هناك: يُعامَل كرابط وسائط عادي، ويحافظ على موضع الترجمة المصاحبة وإعداد التوقف اللذين اخترتهما، ولا يشارك فيه أي طرف ثالث.';
+$string['migratev1_acceptfindings'] = 'راجعتُ الاختلافات ({$a}) وأقبلها كاستثناء.';
+$string['migratev1_activityheading'] = 'النشاط {$a}';
 $string['migratev1_approvalheading'] = 'تمت الهجرة، بانتظار المراجعة';
 $string['migratev1_approvebutton'] = 'اعتماد هذه الهجرة';
 $string['migratev1_approved'] = 'تم وسم الإملاء بالفيديو {$a} كمعتمَد.';
@@ -326,25 +359,35 @@ $string['migratev1_colcues'] = 'المقاطع';
 $string['migratev1_colgaps'] = 'الفراغات';
 $string['migratev1_colissues'] = 'المشكلات';
 $string['migratev1_collearners'] = 'المتعلمون';
-$string['migratev1_confirmdecommission'] = 'هذا يحذف نهائياً جداول الإصدار 1 القديمة وعمود elang.options. لا يمكن التراجع. هل تريد المتابعة؟';
+$string['migratev1_confirmdecommission'] = 'اعتماد إزالة جداول الإصدار 1 القديمة و elang.options؟ ستزيلها الترقية التالية لهذه الإضافة نهائيًا؛ وحتى ذلك الحين يمكن سحب الاعتماد. صفوف قديمة لأنشطة لم تعد موجودة، تُزال مع جداولها: {$a}.';
 $string['migratev1_confirmmigrate'] = 'سيؤدي هذا إلى جدولة مهمة خلفية تكتب بيانات الإصدار 2 لكل نشاط مذكور أعلاه. تبقى جداول الإصدار 1 وعمود elang.options دون تغيير. هل تريد المتابعة؟';
-$string['migratev1_decommissionblocked'] = 'ما يزال الحذف محظوراً؛ انظر القائمة أدناه.';
-$string['migratev1_decommissionblockedintro'] = 'الحذف محظور حتى:';
-$string['migratev1_decommissionbutton'] = 'حذف بيانات الإصدار 1 القديمة';
-$string['migratev1_decommissioned'] = 'حُذفت بيانات الإصدار 1 القديمة.';
-$string['migratev1_decommissionheading'] = 'إيقاف بيانات الإصدار 1';
-$string['migratev1_decommissionready'] = 'تمت هجرة كل أنشطة الإصدار 1 واعتمادها. يمكن الآن حذف جداول الإصدار 1 القديمة وعمود elang.options. هذا إجراء لا رجعة فيه.';
+$string['migratev1_decommissionapproved'] = 'تم اعتماد إزالة البيانات القديمة من الإصدار 1. ستُنفَّذ في الترقية التالية لهذه الإضافة.';
+$string['migratev1_decommissionblocked'] = 'إزالة البيانات القديمة من الإصدار 1 ما زالت محظورة؛ انظر القائمة أدناه.';
+$string['migratev1_decommissionblockedintro'] = 'إزالة البيانات القديمة من الإصدار 1 محظورة إلى أن يتحقق ما يلي:';
+$string['migratev1_decommissionbutton'] = 'اعتماد إزالة البيانات القديمة من الإصدار 1';
+$string['migratev1_decommissioned'] = 'أُزيلت البيانات القديمة من الإصدار 1 في {$a}.';
+$string['migratev1_decommissionheading'] = 'إزالة البيانات القديمة من الإصدار 1';
+$string['migratev1_decommissionready'] = 'تمت هجرة كل أنشطة الإصدار 1 واعتمادها. يمكنك اعتماد إزالة جداول الإصدار 1 القديمة و elang.options؛ وستنفّذها الترقية التالية لهذه الإضافة نهائيًا.';
+$string['migratev1_decommissionrevokebutton'] = 'سحب الاعتماد';
+$string['migratev1_decommissionrevoked'] = 'تم سحب اعتماد إزالة البيانات القديمة من الإصدار 1.';
+$string['migratev1_decommissionscheduled'] = 'اعتُمدت الإزالة في {$a}. ستُنفَّذ في الترقية التالية لهذه الإضافة.';
+$string['migratev1_decommissionstale'] = 'اعتُمدت الإزالة في {$a}، لكن مجموعة أنشطة الإصدار 1 تغيّرت منذ ذلك الحين. لن يُنفَّذ الاعتماد؛ اسحبه واعتمد من جديد.';
 $string['migratev1_heading'] = 'هجرة أنشطة الإصدار 1';
+$string['migratev1_legacyleft'] = 'البنى القديمة من الإصدار 1 على هذا الموقع: {$a}';
 $string['migratev1_migratebutton'] = 'هجرة هذه الأنشطة';
 $string['migratev1_noissues'] = 'لا شيء';
 $string['migratev1_nonepending'] = 'لا توجد أنشطة من الإصدار 1 بانتظار الهجرة.';
 $string['migratev1_nonependingapproval'] = 'لا توجد أنشطة مهاجَرة بانتظار المراجعة.';
 $string['migratev1_notablespresent'] = 'لم يُعثر على جداول قديمة من الإصدار 1 في هذا الموقع. لا يوجد ما يُهاجَر.';
+$string['migratev1_notverified'] = 'لم يُتحقق منها بعد.';
 $string['migratev1_parseerrorcount'] = 'المقاطع التي تعذر تحليلها: {$a}';
 $string['migratev1_pendingheading'] = 'لم تُهاجَر بعد';
 $string['migratev1_queued'] = 'تمت جدولة مهمة الهجرة. ستُنفَّذ في دورة cron التالية، أو فوراً عبر admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'تغيّرت الهجرة منذ آخر تحقق منها. تحقق منها مجددًا قبل الاعتماد.';
+$string['migratev1_verified'] = 'تم التحقق من هجرة النشاط {$a}. راجع النتيجة أدناه.';
 $string['migratev1_verifiedclean'] = 'تم التحقق: البيانات المهاجَرة تطابق مصدر الإصدار 1 دون أي اختلاف.';
 $string['migratev1_verifieddiscrepancies'] = 'وجد التحقق اختلافات مقارنةً بمصدر الإصدار 1: {$a}';
+$string['migratev1_verifybutton'] = 'تحقّق';
 $string['migratev1_verifyfailed'] = 'تعذر التحقق من هذا النشاط: {$a}';
 $string['modulename'] = 'إملاء بالفيديو';
 $string['modulename_help'] = 'يتيح نشاط الإملاء بالفيديو للمتعلمين ملء الفراغات في ترجمات مصاحبة موقَّتة زمنياً أثناء مشاهدة فيديو أو الاستماع إليه.
@@ -538,6 +581,7 @@ $string['verify_missingattempt'] = 'المستخدم {$a}: كانت متوقعة
 $string['verify_missingcue'] = 'المقطع {$a}: المقطع المهاجَر مفقود.';
 $string['verify_missinggap'] = 'الفراغ {$a}: الفراغ المهاجَر مفقود.';
 $string['verify_missinghint'] = 'الفراغ {$a}: سمح الإصدار 1 بالمساعدة هنا، لكن لم تُهاجَر أي تلميحة.';
+$string['verify_nosource'] = 'صفوف المصدر من الإصدار 1 لهذا النشاط لم تعد موجودة، لذا لم يمكن مقارنة أي شيء.';
 $string['verify_orphancue'] = 'المقطع {$a}: لم يُعثر على مقطع مقابل في الإصدار 1.';
 $string['verify_orphangap'] = 'الفراغ {$a}: لم يُعثر على فراغ مقابل في الإصدار 1.';
 $string['verify_rangemismatch'] = 'الفراغ {$a}: مدى الأحرف لا يطابق مصدر الإصدار 1.';

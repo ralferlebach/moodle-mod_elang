@@ -114,9 +114,24 @@ final class v1_migrator {
      *         options to migrate from, or already has a currentversionid
      */
     public function migrate_activity(int $elangid): object {
+        // The lifecycle lock keeps verification, sign-off and decommissioning
+        // from acting on this activity while it is being migrated (#37).
+        return v1_lifecycle::with_lock(fn () => $this->migrate_locked($elangid));
+    }
+
+    /**
+     * Migrate one activity; the caller holds the lifecycle lock.
+     *
+     * @param int $elangid The activity
+     * @return object The migration report
+     */
+    private function migrate_locked(int $elangid): object {
         global $DB;
 
         $elang = $DB->get_record('elang', ['id' => $elangid], '*', MUST_EXIST);
+        if (v1_lifecycle::state($elangid) !== v1_lifecycle::STATE_PENDING) {
+            throw new \coding_exception("elang $elangid is not a pending V1 activity; refusing to migrate");
+        }
         if (!empty($elang->currentversionid)) {
             throw new \coding_exception("elang $elangid already has a published version; refusing to re-migrate");
         }
@@ -165,6 +180,10 @@ final class v1_migrator {
 
             $version = $this->versionmanager->publish($draft->id);
             $this->migrate_learners($elang, $version->id, $cuemap, $gradingalgorithm, $jarothreshold, $report);
+
+            // Same transaction as the content: a version without the state,
+            // or the state without a version, cannot be left behind.
+            $DB->set_field('elang', 'v1state', v1_lifecycle::STATE_MIGRATED, ['id' => $elangid]);
 
             $transaction->allow_commit();
         } catch (\Throwable $e) {

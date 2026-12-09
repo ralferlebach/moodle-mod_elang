@@ -20,7 +20,7 @@ Datenbankzustand vorher/nachher, legitime Oberfläche).
 | `edit.php` | Editor; ohne Entwurf ein Hinweis mit Schaltfläche | Entwurf anlegen (`createdraft=1`) | `elang_require_post()`, `mod/elang:manage` |
 | `media.php` | Formular; ohne Entwurf mit dem veröffentlichten Medium | Medium speichern (legt bei Bedarf den Entwurf an) | Moodle-Formular (POST, Sitzungsschlüssel wird von `moodleform` geprüft), `mod/elang:manage`, `media_policy`; HTTP-Regression: Behat „Saving the medium needs a POST …“ / „… without the authoring capability“ |
 | `transcript.php` | Export herunterladen | — | Lesezugriff, Freigaberegeln in `lib.php` |
-| `admin_migrate_v1.php` | Übersicht, Bestätigungsseiten | Migration einreihen, V1-Aktivität freigeben, V1 stilllegen | `admin_externalpage_setup()` (nur Administration), `elang_require_post()` für jede Aktion |
+| `admin_migrate_v1.php` | Übersicht, Bestätigungsseiten, Prüfergebnis (nur lesend berechnet) | Migration einreihen, Verifikation aufzeichnen, V1-Aktivität gegen den geprüften Digest freigeben, Entfernen der V1-Altdaten freigeben oder zurückziehen (das Entfernen selbst geschieht nur im Upgrade, #37) | `admin_externalpage_setup()` (nur Administration), `elang_require_post()` für jede Aktion; Freigabe zusätzlich: Zustand `verified`, aktueller Digest, Ausnahme für Befunde ausdrücklich |
 | `mod_form.php` | Moodle-Kern (`course/modedit.php`) | Aktivitätseinstellungen | Kern |
 | `settings.php` | Moodle-Kern (Website-Administration) | Einstellungen | Kern |
 | `lib.php` (`mod_elang_pluginfile`) | Datei ausliefern | — | Version gebunden, nur erlaubte Typen |
@@ -64,7 +64,7 @@ zusätzlich Kontext, Recht und das konkrete Objekt (`attempt_helper`,
 | Skript | Schreibt | Schutz |
 |---|---|---|
 | `cli/migrate_v1.php` | `--execute` reiht die V1-Migration ein; `--dry-run` liest nur | `CLI_SCRIPT`, genau eine der beiden Optionen, Rückfrage außer mit `--yes` |
-| `cli/decommission_v1.php` | `--execute` entfernt die V1-Tabellen, wenn nichts blockiert; `--check` liest nur | `CLI_SCRIPT`, genau eine der beiden Optionen, Rückfrage außer mit `--yes` |
+| `cli/decommission_v1.php` | `--approve` zeichnet die Freigabe zum Entfernen der V1-Altdaten auf (kein DDL), `--revoke` zieht sie zurück, `--check` liest nur | `CLI_SCRIPT`, genau eine Option, Rückfrage außer mit `--yes`; das Entfernen führt nur das nächste Plugin-Upgrade aus |
 
 `migrate_v1_activities_task` (Ad-hoc, eingereiht über die Administrationsseite
 oder `cli/migrate_v1.php`), Privacy-API (Kern), Sicherung/Wiederherstellung (Kern-UI, siehe

@@ -55,9 +55,12 @@ geprüft in `tests/backup/restore_integrity_test.php`,
    Regeln stehen in `classes/local/domain/restored_attempts.php`. Nicht
    zugeordnete Lernende werden
    dokumentiert ausgelassen — ein Versuch ohne Person ergibt keinen Sinn, und
-   eine fremde Benutzer-ID wird nie übernommen. Gleiches gilt für Autor
-   (`usermodified`) und V1-Freigabe (`migrationapproveduserid`): ungemappt
-   heißt 0.
+   eine fremde Benutzer-ID wird nie übernommen. Gleiches gilt für den Autor
+   (`usermodified`): ungemappt heißt 0. Die V1-Herkunft wird dagegen nie
+   übernommen: Eine Wiederherstellung ist eine Kopie, keine lokale Migration.
+   `options`, `v1state`, `v1digest`, `v1discrepancies`, `v1approveddigest`,
+   `migrationapproveduserid` und `migrationapprovedtime` bleiben leer
+   (`docs/dev/v1-legacy-exit.md`).
 5. **Status-Invarianten.** Höchstens eine veröffentlichte Version (die, auf
    die der Zeiger zeigt; andere als „veröffentlicht" markierte werden
    archiviert) und höchstens ein Entwurf.

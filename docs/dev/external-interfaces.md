@@ -646,7 +646,7 @@ required) and call `require_login()` with the course and course module. Two page
 | `/mod/elang/media.php` | `mod/elang:manage` | form fields of the media form | Sets the draft's medium: uploaded file, direct URL, or provider reference (YouTube, Vimeo), under the media policy. Opening the page changes no activity data (it only prepares the user's own temporary file-picker area); saving — a POST with a valid `sesskey`, checked by the Moodle form — creates the draft if there is none. |
 | `/mod/elang/report.php` | `mod/elang:viewreports` | `attemptid` (int), `page` (int), `fuser` (int, person filter), `fstate` (`inprogress`, `finished` or `abandoned`; anything else is ignored), `ffrom`, `fto` (timestamps), `fattempt` (int), `tsort` (whitelisted column key), `tdir` (`ASC`/`DESC`), `dataformat` (export, see §4), `action=delete` with `attemptid`, `confirm`, `sesskey` | Attempt overview, attempt detail, export, delete. Every list, count, total, person filter, export and detail is limited to the groups the viewer may see (`report_scope`); in separate-groups mode a viewer without a group sees nobody. Export needs `mod/elang:exportreports`. Delete needs `mod/elang:deleteattempts` and a **POST** with `confirm=1` and a valid `sesskey` in the body; a GET only shows the confirmation page, and a GET carrying `confirm` is refused (`error_postrequired`). The gradebook is updated inside the learner lock. |
 | `/mod/elang/transcript.php` | `mod/elang:exporttranscript` (page entry, for everyone) | `format` (`pdf`, `txt`, `docx`, `odt`; anything else shows the page), `solution` (bool) | Transcript download, see §4. |
-| `/mod/elang/admin_migrate_v1.php` | site administration (`moodle/site:config` via `admin_externalpage_setup`) | `action` (`migrate`, `approve`, `decommission`), `elangid` (int), `confirm` (bool), `sesskey` | Migration of version 1.x data: start the migration, sign off migrated activities, remove the old tables. Every action is POST only with a valid `sesskey` in the body (`error_postrequired` otherwise); GET shows the overview and the confirmation pages. |
+| `/mod/elang/admin_migrate_v1.php` | site administration (`moodle/site:config` via `admin_externalpage_setup`) | `action` (`migrate`, `verify`, `approve`, `decommission`, `revokedecommission`), `elangid` (int), `digest` (the reviewed digest, with `approve`), `acceptfindings` (bool, with `approve`), `confirm` (bool), `sesskey` | Version 1.x data: start the migration, verify a migrated activity, approve exactly the reviewed state (stale or never reviewed digests are refused, differences need `acceptfindings`), approve or withdraw the removal of the legacy data. Approving the removal records a decision only; the next plugin upgrade carries it out (`docs/dev/v1-legacy-exit.md`). Every action is POST only with a valid `sesskey` in the body (`error_postrequired` otherwise); GET shows the overview and the confirmation page. Native version 2 activities are refused (`error_v1notmigrated`). |
 
 Site settings (`settings.php`): `mod_elang/allowedlanguages` (which exercise
 languages authors may choose) and `mod_elang/providerconsent` (whether the
@@ -729,7 +729,7 @@ web server.
 | Script | Options | Effect |
 |---|---|---|
 | `cli/migrate_v1.php` | `--dry-run` \| `--execute` (exactly one), `--blocksize=<n>` (activities per task run), `--yes` (no prompt), `-h` | Reports or queues the migration of version 1.x activities (adhoc task). |
-| `cli/decommission_v1.php` | `--check` \| `--execute` (exactly one), `--yes`, `-h` | Reports what blocks removing the version 1.x tables, or removes them when nothing does. |
+| `cli/decommission_v1.php` | `--check` \| `--approve` \| `--revoke` (exactly one), `--yes` (with `--approve`), `-h` | Reports what is left and what blocks removing the version 1.x legacy data, records the approval to remove it when nothing does, or withdraws that approval. Drops nothing itself: the next plugin upgrade carries out a recorded approval. |
 
 Exit code 0 on success, non-zero with a message otherwise.
 
@@ -745,7 +745,7 @@ The plugin implements these core APIs; their contracts are Moodle's.
 | Course overview | `classes/courseformat/overview.php` | Activity overview in the course. |
 | Backup and restore | `backup/moodle2/` | Activity settings and versions; attempts and responses only with user data. Restore fails closed — pointer only from mapping, content/media/regex checks, scales remapped: [restore.md](restore.md). |
 | Privacy (GDPR) | `classes/privacy/provider.php` | Exports and deletes attempts and responses per user and per context; declares the third-party video providers. |
-| Events | `classes/event/` | `course_module_viewed`, `course_module_instance_list_viewed`. |
+| Events | `classes/event/` | `course_module_viewed`, `course_module_instance_list_viewed`, `v1_migration_approved` (a version 1.x migration was approved; module context, `other`: `digest`, `discrepancies`), `v1_decommission_approved` (the removal of the version 1.x legacy data was approved; system context, `other`: `digest`, `orphanrows`). |
 | Navigation | `lib.php` (`elang_extend_settings_navigation`) | Activity mode tabs, driven by capabilities. |
 
 ## 7. Third-party providers

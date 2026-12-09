@@ -133,12 +133,14 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
         $this->oldcurrentversionid = empty($data->currentversionid) ? null : (int) $data->currentversionid;
         $data->currentversionid = null;
 
-        // Never fall back to the source site's numeric user id: on another
-        // installation that same number belongs to a different person, which
-        // would silently attribute the sign-off to them. Unmapped means unknown.
-        $data->migrationapproveduserid = empty($data->migrationapproveduserid)
-            ? 0
-            : (int) $this->get_mappingid('user', $data->migrationapproveduserid);
+        // A restored activity is a V2 copy on this site, whatever happened to
+        // the original: its V1 migration, if any, took place elsewhere and has
+        // no legacy source here (#36). It therefore gets no V1 state, no
+        // sign-off and no options blob — no approver id is carried over, mapped
+        // or not, and nothing can make the copy look like a local migration.
+        unset($data->options, $data->v1state, $data->v1digest, $data->v1discrepancies, $data->v1approveddigest);
+        $data->migrationapproveduserid = null;
+        $data->migrationapprovedtime = null;
 
         // Core convention: a negative grade is minus a scale id. The scale is
         // in the backup (annotated) and mapped onto the destination's copy.

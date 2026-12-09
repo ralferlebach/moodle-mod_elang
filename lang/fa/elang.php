@@ -48,6 +48,25 @@ $string['allowtranscriptdownload_help'] = 'هنگامی که روشن باشد،
 
 به‌صورت پیش‌فرض خاموش است. کادر آموزشی دارای اجازه همیشه می‌تواند رونوشت را دانلود کند، جدا از این تنظیم.';
 $string['allowtranscriptdownload_label'] = 'شرکت‌کنندگان می‌توانند برگهٔ کار را دانلود کنند';
+$string['cli_decommission_aborted'] = 'لغو شد، چیزی ثبت نشد.';
+$string['cli_decommission_blocked'] = 'حذف داده‌های قدیمی نسخهٔ ۱ مسدود است:';
+$string['cli_decommission_checkonly'] = 'فقط بررسی، چیزی ثبت نشد.';
+$string['cli_decommission_confirm'] = 'حذف تأیید شود؟ در این صورت ارتقای بعدی این افزونه داده‌های قدیمی نسخهٔ ۱ را به‌طور برگشت‌ناپذیر حذف می‌کند. برای ادامه "yes" را تایپ کنید:';
+$string['cli_decommission_help'] = 'حذف داده‌های قدیمی نسخهٔ ۱ از mod_elang.
+
+این اسکریپت فقط تصمیم را ثبت می‌کند. جدول‌های elang_cues، elang_users،
+elang_help، elang_check و ستون elang.options را ارتقای بعدی این افزونه
+حذف می‌کند، و تنها اگر در آن زمان چیزی مانع نشود.
+
+Options:
+  --check    نمایش آنچه باقی مانده و آنچه مانع حذف است؛ چیزی ثبت نمی‌شود.
+  --approve  ثبت تأیید، اگر چیزی مانع نباشد.
+  --yes      پرسش نکن (همراه با --approve).
+  --revoke   پس‌گرفتن یک تأیید ثبت‌شده.
+  -h, --help همین راهنما.';
+$string['cli_decommission_left'] = 'ساختارهای قدیمی نسخهٔ ۱ در این سایت: {$a}';
+$string['cli_decommission_noapproval'] = 'هیچ تأییدی ثبت نشده بود.';
+$string['cli_decommission_orphans'] = 'ردیف‌های قدیمی فعالیت‌هایی که دیگر وجود ندارند (همراه با جدول‌هایشان حذف می‌شوند): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'به پایان رساندن یک تلاش';
 $string['completionfinishattempt'] = 'شرکت‌کننده باید یک تلاش را به پایان برساند';
 $string['cuepausemode'] = 'توقف در پایان زیرنویس';
@@ -61,6 +80,9 @@ $string['cuepausemode_help'] = 'اینکه رسانه در پایان زیرنو
 هیچ‌یک از دو حالت نخست در زیرنویسی که همهٔ جاهای خالی‌اش پر شده نمی‌ایستد: آن کار به پایان رسیده است و ایستادن در آنجا کلیدفشاری بی‌اثر می‌طلبد. این یعنی گذر دوم از تمرین تنها جایی می‌ایستد که هنوز چیزی کم است.';
 $string['cuepausemode_nostop'] = 'هرگز متوقف نشود';
 $string['cuepausemode_stop'] = 'در هر زیرنویس بی‌پاسخ متوقف شود';
+$string['decommission_blocker_pending'] = 'فعالیت‌های نسخهٔ ۱ که هنوز کوچ داده نشده‌اند: {$a->count} (شناسه‌ها: {$a->examples})';
+$string['decommission_blocker_queued'] = 'یک کار کوچ نسخهٔ ۱ در صف است یا در حال اجراست.';
+$string['decommission_blocker_unapproved'] = 'فعالیت‌های کوچ‌داده‌شده‌ای که هنوز تأیید نشده‌اند: {$a->count} (شناسه‌ها: {$a->examples})';
 $string['editcontent'] = 'ویرایش محتوا';
 $string['editor_addcue'] = 'افزودن بخش';
 $string['editor_addgap'] = 'ساختن جای خالی از متن انتخاب‌شده';
@@ -263,9 +285,18 @@ $string['error_toomanymediafiles'] = 'هر نسخه تنها می‌تواند �
 $string['error_transcriptnotavailable'] = 'در این فعالیت رونوشتی برای دانلود نیست.';
 $string['error_unknowngaprule'] = 'نوع ناشناختهٔ قاعدهٔ جاهای خالی «{$a}».';
 $string['error_unknownmediaprovider'] = '«{$a}» از فراهم‌کننده‌های رسانه‌ای پشتیبانی‌شده نیست.';
+$string['error_v1alreadyapproved'] = 'کوچ فعالیت {$a} پیش‌تر تأیید شده است.';
+$string['error_v1decommissionblocked'] = 'حذف داده‌های قدیمی نسخهٔ ۱ مسدود است: {$a}';
+$string['error_v1findingsnotaccepted'] = 'راستی‌آزمایی {$a} اختلاف یافت. تنها پس از پذیرش صریح آن‌ها به‌عنوان استثنا تأیید کنید.';
+$string['error_v1lifecyclebusy'] = 'گام دیگری از کوچ نسخهٔ ۱ هم‌اکنون در حال اجراست. کمی بعد دوباره تلاش کنید.';
+$string['error_v1nolegacydata'] = 'دیگر هیچ دادهٔ قدیمی نسخهٔ ۱ در این سایت باقی نمانده است.';
+$string['error_v1notmigrated'] = 'فعالیت {$a} یک فعالیت کوچ‌دادهٔ نسخهٔ ۱ نیست.';
+$string['error_v1stalereview'] = 'کوچ فعالیت {$a} از زمان راستی‌آزمایی تغییر کرده است یا هرگز راستی‌آزمایی نشده است. آن را دوباره راستی‌آزمایی کنید و پیش از تأیید، نتیجهٔ تازه را بررسی کنید.';
 $string['error_versionnotadraft'] = 'تنها نسخه‌ای که در وضعیت پیش‌نویس است ویرایش‌پذیر است.';
 $string['error_versionnotfound'] = 'این نسخهٔ تمرین دیگر وجود ندارد.';
 $string['error_versionnotpublishable'] = 'این نسخه منتشرشدنی نیست: {$a}';
+$string['event_v1decommissionapproved'] = 'حذف داده‌های قدیمی نسخهٔ ۱ تأیید شد';
+$string['event_v1migrationapproved'] = 'کوچ نسخهٔ ۱ تأیید شد';
 $string['export_audienceaftersubmission'] = 'شرکت‌کنندگان پس از به پایان رساندن یک تلاش می‌توانند آن را دانلود کنند';
 $string['export_audiencealways'] = 'شرکت‌کنندگان هر زمان می‌توانند آن را دانلود کنند';
 $string['export_audiencestaff'] = 'تنها کادر آموزشی دارای اجازه — به شرکت‌کنندگان ارائه نمی‌شود';
@@ -321,6 +352,8 @@ $string['media_sourceurl_help'] = 'به‌جای بارگذاری پرونده،
 ویدیوی فراهم‌کننده در قاب خود فراهم‌کننده پخش می‌شود و آن قاب زمان پخش را گزارش نمی‌دهد. چنین تمرینی همیشه زیرنویس‌ها را زیر رسانه نشان می‌دهد و در پایان زیرنویس نمی‌ایستد.
 
 **داده‌ها به کجا می‌روند.** قاب ‏YouTube یا ‏Vimeo مرورگر هر شرکت‌کننده را به آن شرکت پیوند می‌دهد و آن شرکت نشانی ‏IP و داده‌های دستگاه او را دریافت می‌کند. به‌صورت پیش‌فرض تمرین پیش از آن می‌پرسد. اگر نهاد شما سرور رسانه‌ای خود را دارد — ‏Opencast، ‏Panopto، ‏Kaltura یا مانند آن — به‌جایش نشانی مستقیم پرونده را از آنجا بچسبانید: همچون نشانی رسانهٔ معمولی رفتار می‌شود، جایگاه زیرنویس و تنظیم توقفی را که برگزیده‌اید نگه می‌دارد و هیچ سوی سومی در کار نیست.';
+$string['migratev1_acceptfindings'] = '{$a} اختلاف را بررسی کرده‌ام و آن‌ها را به‌عنوان استثنا می‌پذیرم.';
+$string['migratev1_activityheading'] = 'فعالیت {$a}';
 $string['migratev1_approvalheading'] = 'کوچانده‌شده، در انتظار بررسی';
 $string['migratev1_approvebutton'] = 'تأیید این کوچ';
 $string['migratev1_approved'] = 'دیکتهٔ ویدیویی {$a} تأییدشده نشانه‌گذاری شد.';
@@ -330,25 +363,35 @@ $string['migratev1_colcues'] = 'بخش‌ها';
 $string['migratev1_colgaps'] = 'جاهای خالی';
 $string['migratev1_colissues'] = 'مشکل‌ها';
 $string['migratev1_collearners'] = 'شرکت‌کنندگان';
-$string['migratev1_confirmdecommission'] = 'این کار جدول‌های کهنهٔ نسخهٔ ۱ و ستون ‏elang.options را به‌گونه‌ای بازگشت‌ناپذیر حذف می‌کند. بازگشتی در کار نیست. ادامه می‌دهید؟';
+$string['migratev1_confirmdecommission'] = 'حذف جدول‌های قدیمی نسخهٔ ۱ و elang.options تأیید شود؟ ارتقای بعدی این افزونه آن‌ها را به‌طور برگشت‌ناپذیر حذف می‌کند؛ تا آن زمان می‌توان تأیید را پس گرفت. ردیف‌های قدیمی فعالیت‌هایی که دیگر وجود ندارند و همراه با جدول‌هایشان حذف می‌شوند: {$a}.';
 $string['migratev1_confirmmigrate'] = 'این کار وظیفه‌ای پس‌زمینه‌ای در صف می‌گذارد که برای هر فعالیت بالا داده‌های نسخهٔ ۲ را می‌نویسد. جدول‌های نسخهٔ ۱ و ‏elang.options دست‌نخورده می‌مانند. ادامه می‌دهید؟';
-$string['migratev1_decommissionblocked'] = 'حذف هنوز بسته است؛ فهرست زیر را ببینید.';
-$string['migratev1_decommissionblockedintro'] = 'حذف تا این هنگام بسته است:';
-$string['migratev1_decommissionbutton'] = 'حذف داده‌های کهنهٔ نسخهٔ ۱';
-$string['migratev1_decommissioned'] = 'داده‌های کهنهٔ نسخهٔ ۱ حذف شد.';
-$string['migratev1_decommissionheading'] = 'از کار انداختن داده‌های نسخهٔ ۱';
-$string['migratev1_decommissionready'] = 'همهٔ فعالیت‌های نسخهٔ ۱ کوچانده و تأیید شده‌اند. جدول‌های کهنه و ‏elang.options اکنون حذف‌شدنی‌اند. این کار بازگشت‌ناپذیر است.';
+$string['migratev1_decommissionapproved'] = 'حذف داده‌های قدیمی نسخهٔ ۱ تأیید شد. ارتقای بعدی این افزونه آن را انجام می‌دهد.';
+$string['migratev1_decommissionblocked'] = 'حذف داده‌های قدیمی نسخهٔ ۱ هنوز مسدود است؛ فهرست زیر را ببینید.';
+$string['migratev1_decommissionblockedintro'] = 'حذف داده‌های قدیمی نسخهٔ ۱ مسدود است تا زمانی که:';
+$string['migratev1_decommissionbutton'] = 'تأیید حذف داده‌های قدیمی نسخهٔ ۱';
+$string['migratev1_decommissioned'] = 'داده‌های قدیمی نسخهٔ ۱ در {$a} حذف شدند.';
+$string['migratev1_decommissionheading'] = 'حذف داده‌های قدیمی نسخهٔ ۱';
+$string['migratev1_decommissionready'] = 'همهٔ فعالیت‌های نسخهٔ ۱ کوچ داده و تأیید شده‌اند. می‌توانید حذف جدول‌های قدیمی نسخهٔ ۱ و elang.options را تأیید کنید؛ ارتقای بعدی این افزونه آن را به‌طور برگشت‌ناپذیر انجام می‌دهد.';
+$string['migratev1_decommissionrevokebutton'] = 'پس‌گرفتن تأیید';
+$string['migratev1_decommissionrevoked'] = 'تأیید حذف داده‌های قدیمی نسخهٔ ۱ پس گرفته شد.';
+$string['migratev1_decommissionscheduled'] = 'حذف در {$a} تأیید شد. ارتقای بعدی این افزونه آن را انجام می‌دهد.';
+$string['migratev1_decommissionstale'] = 'حذف در {$a} تأیید شد، اما مجموعهٔ فعالیت‌های نسخهٔ ۱ از آن زمان تغییر کرده است. این تأیید اجرا نمی‌شود؛ آن را پس بگیرید و دوباره تأیید کنید.';
 $string['migratev1_heading'] = 'کوچاندن فعالیت‌های نسخهٔ ۱';
+$string['migratev1_legacyleft'] = 'ساختارهای قدیمی نسخهٔ ۱ در این سایت: {$a}';
 $string['migratev1_migratebutton'] = 'کوچاندن این فعالیت‌ها';
 $string['migratev1_noissues'] = 'هیچ';
 $string['migratev1_nonepending'] = 'هیچ فعالیت نسخهٔ ۱ در انتظار کوچ نیست.';
 $string['migratev1_nonependingapproval'] = 'هیچ فعالیت کوچانده‌شده‌ای در انتظار بررسی نیست.';
 $string['migratev1_notablespresent'] = 'در این سایت جدول کهنه‌ای از نسخهٔ ۱ یافت نشد. چیزی برای کوچاندن نیست.';
+$string['migratev1_notverified'] = 'هنوز راستی‌آزمایی نشده است.';
 $string['migratev1_parseerrorcount'] = 'بخش‌هایی که پردازش نشدند: {$a}';
 $string['migratev1_pendingheading'] = 'هنوز کوچانده‌نشده';
 $string['migratev1_queued'] = 'وظیفهٔ کوچ در صف گذاشته شد. در اجرای بعدی ‏cron یا بی‌درنگ با ‏admin/cli/adhoc_task.php --execute اجرا می‌شود.';
+$string['migratev1_reviewstale'] = 'کوچ از آخرین راستی‌آزمایی تغییر کرده است. پیش از تأیید، آن را دوباره راستی‌آزمایی کنید.';
+$string['migratev1_verified'] = 'کوچ فعالیت {$a} راستی‌آزمایی شد. نتیجه را در زیر بررسی کنید.';
 $string['migratev1_verifiedclean'] = 'بررسی‌شده: داده‌های کوچانده‌شده بی‌هیچ اختلافی با خاستگاه نسخهٔ ۱ همخوان‌اند.';
 $string['migratev1_verifieddiscrepancies'] = 'بررسی، اختلاف‌هایی نسبت به خاستگاه نسخهٔ ۱ یافت: {$a}';
+$string['migratev1_verifybutton'] = 'راستی‌آزمایی';
 $string['migratev1_verifyfailed'] = 'این فعالیت بررسی نشد: {$a}';
 $string['modulename'] = 'دیکتهٔ ویدیویی';
 $string['modulename_help'] = 'فعالیت دیکتهٔ ویدیویی به شرکت‌کنندگان امکان می‌دهد هنگام دیدن یا شنیدن ویدیو، جاهای خالی زیرنویس‌های زمان‌دار را پر کنند.
@@ -542,6 +585,7 @@ $string['verify_missingattempt'] = 'کاربر {$a}: تلاشی کوچانده�
 $string['verify_missingcue'] = 'بخش {$a}: بخش کوچانده‌شده نیست.';
 $string['verify_missinggap'] = 'جای خالی {$a}: جای خالی کوچانده‌شده نیست.';
 $string['verify_missinghint'] = 'جای خالی {$a}: نسخهٔ ۱ اینجا راهنمایی را روا می‌دانست، اما هیچ راهنمایی‌ای کوچانده نشد.';
+$string['verify_nosource'] = 'ردیف‌های مبدأ نسخهٔ ۱ این فعالیت دیگر وجود ندارند، بنابراین چیزی برای مقایسه نبود.';
 $string['verify_orphancue'] = 'بخش {$a}: بخش هم‌ارزی از نسخهٔ ۱ یافت نشد.';
 $string['verify_orphangap'] = 'جای خالی {$a}: جای خالی هم‌ارزی از نسخهٔ ۱ یافت نشد.';
 $string['verify_rangemismatch'] = 'جای خالی {$a}: بازهٔ نویسه‌ای با خاستگاه نسخهٔ ۱ همخوان نیست.';

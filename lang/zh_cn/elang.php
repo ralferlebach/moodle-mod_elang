@@ -51,6 +51,25 @@ $string['allowtranscriptdownload_help'] = '开启后，参与者可以把隐藏�
 
 默认为关闭。有权限的教学人员始终可以下载文字稿，与此设置无关。';
 $string['allowtranscriptdownload_label'] = '参与者可以下载练习纸';
+$string['cli_decommission_aborted'] = '已中止，未记录任何内容。';
+$string['cli_decommission_blocked'] = '删除版本 1 旧数据被阻止：';
+$string['cli_decommission_checkonly'] = '仅检查，未记录任何内容。';
+$string['cli_decommission_confirm'] = '批准删除吗？届时本插件的下一次升级将不可逆地删除版本 1 旧数据。输入 "yes" 继续：';
+$string['cli_decommission_help'] = '删除 mod_elang 的版本 1 旧数据。
+
+此脚本只记录决定。表 elang_cues、elang_users、elang_help、elang_check
+和列 elang.options 由本插件的下一次升级删除，且仅在届时没有任何阻止
+因素时才会删除。
+
+Options:
+  --check    显示剩余内容和阻止删除的因素；不记录任何内容。
+  --approve  如果没有阻止因素，则记录批准。
+  --yes      不询问（与 --approve 一起使用）。
+  --revoke   撤回已记录的批准。
+  -h, --help 本帮助。';
+$string['cli_decommission_left'] = '本站点上的版本 1 旧结构：{$a}';
+$string['cli_decommission_noapproval'] = '没有已记录的批准。';
+$string['cli_decommission_orphans'] = '已不存在的活动的旧数据行（随其表一起删除）：{$a}';
 $string['completiondetail_completionfinishattempt'] = '完成一次尝试';
 $string['completionfinishattempt'] = '参与者必须完成一次尝试';
 $string['cuepausemode'] = '字幕结束时暂停';
@@ -64,6 +83,9 @@ $string['cuepausemode_help'] = '媒体是否在字幕结束处停下。
 前两种都不会在空格已全部填好的字幕处停下：那是已完成的工作，停在那里只会要求一次毫无作用的按键。这也意味着第二遍做练习时，只会在仍有缺漏的地方停下。';
 $string['cuepausemode_nostop'] = '从不停止';
 $string['cuepausemode_stop'] = '在每条未作答的字幕处停止';
+$string['decommission_blocker_pending'] = '尚未迁移的版本 1 活动：{$a->count} 个（ID：{$a->examples}）';
+$string['decommission_blocker_queued'] = '有一个版本 1 迁移任务正在排队或运行。';
+$string['decommission_blocker_unapproved'] = '尚未批准的已迁移活动：{$a->count} 个（ID：{$a->examples}）';
 $string['editcontent'] = '编辑内容';
 $string['editor_addcue'] = '添加片段';
 $string['editor_addgap'] = '用所选文字创建空格';
@@ -266,9 +288,18 @@ $string['error_toomanymediafiles'] = '一个版本只能包含一个媒体文件
 $string['error_transcriptnotavailable'] = '此活动没有可下载的文字稿。';
 $string['error_unknowngaprule'] = '未知的空格规则类型“{$a}”。';
 $string['error_unknownmediaprovider'] = '“{$a}”不属于受支持的媒体提供方。';
+$string['error_v1alreadyapproved'] = '活动 {$a} 的迁移已经批准。';
+$string['error_v1decommissionblocked'] = '删除版本 1 旧数据被阻止：{$a}';
+$string['error_v1findingsnotaccepted'] = '验证发现了 {$a} 处差异。只有在明确将其作为例外接受后才能批准。';
+$string['error_v1lifecyclebusy'] = '版本 1 迁移的另一个步骤正在运行。请稍后再试。';
+$string['error_v1nolegacydata'] = '本站点已没有版本 1 的旧数据。';
+$string['error_v1notmigrated'] = '活动 {$a} 不是已迁移的版本 1 活动。';
+$string['error_v1stalereview'] = '活动 {$a} 的迁移在验证后已更改，或从未验证过。请重新验证，并在批准前查看新结果。';
 $string['error_versionnotadraft'] = '只有处于草稿状态的版本才能编辑。';
 $string['error_versionnotfound'] = '此练习版本已不存在。';
 $string['error_versionnotpublishable'] = '此版本无法发布：{$a}';
+$string['event_v1decommissionapproved'] = '删除版本 1 旧数据已批准';
+$string['event_v1migrationapproved'] = '版本 1 迁移已批准';
 $string['export_audienceaftersubmission'] = '参与者完成一次尝试后可以下载';
 $string['export_audiencealways'] = '参与者随时可以下载';
 $string['export_audiencestaff'] = '仅限有权限的教学人员，不向参与者提供';
@@ -324,6 +355,8 @@ $string['media_sourceurl_help'] = '粘贴视频地址，而不是上传文件—
 提供方的视频在提供方自己的框架内播放，而该框架不会报告播放时间。因此这类练习始终把字幕显示在媒体下方，且不会在字幕结束处停下。
 
 **数据流向何处。** YouTube 或 Vimeo 的框架会把每位参与者的浏览器连到该公司，该公司由此获得参与者的 IP 地址和设备信息。默认情况下，练习会先征求同意。如果你所在机构自建媒体服务器（Opencast、Panopto、Kaltura 或类似系统），请改为粘贴其中文件的直接地址：它会被当作普通媒体网址处理，保留你选择的字幕位置和暂停设置，且不涉及第三方。';
+$string['migratev1_acceptfindings'] = '我已查看这 {$a} 处差异，并将其作为例外接受。';
+$string['migratev1_activityheading'] = '活动 {$a}';
 $string['migratev1_approvalheading'] = '已迁移，待核查';
 $string['migratev1_approvebutton'] = '批准此次迁移';
 $string['migratev1_approved'] = '视频听写 {$a} 已标记为已批准。';
@@ -333,25 +366,35 @@ $string['migratev1_colcues'] = '片段';
 $string['migratev1_colgaps'] = '空格';
 $string['migratev1_colissues'] = '问题';
 $string['migratev1_collearners'] = '参与者';
-$string['migratev1_confirmdecommission'] = '此操作将不可撤销地删除版本 1 的旧数据表和 elang.options 列。无法撤销。是否继续？';
+$string['migratev1_confirmdecommission'] = '批准删除版本 1 旧表和 elang.options 吗？本插件的下一次升级将不可逆地删除它们；在此之前可以撤回批准。随其表一起删除的、已不存在的活动的旧数据行：{$a}。';
 $string['migratev1_confirmmigrate'] = '此操作会排入一个后台任务，为上面列出的每个活动写入版本 2 的数据。版本 1 的数据表和 elang.options 保持不变。是否继续？';
-$string['migratev1_decommissionblocked'] = '删除仍被阻止，请查看下面的列表。';
-$string['migratev1_decommissionblockedintro'] = '在满足以下条件之前，删除被阻止：';
-$string['migratev1_decommissionbutton'] = '删除版本 1 的旧数据';
-$string['migratev1_decommissioned'] = '版本 1 的旧数据已删除。';
-$string['migratev1_decommissionheading'] = '停用版本 1 的数据';
-$string['migratev1_decommissionready'] = '版本 1 的所有活动都已迁移并获批准。现在可以删除旧数据表和 elang.options。此操作无法撤销。';
+$string['migratev1_decommissionapproved'] = '已批准删除版本 1 旧数据。将由本插件的下一次升级执行。';
+$string['migratev1_decommissionblocked'] = '删除版本 1 旧数据仍被阻止；请参阅下方列表。';
+$string['migratev1_decommissionblockedintro'] = '在满足以下条件之前，删除版本 1 旧数据被阻止：';
+$string['migratev1_decommissionbutton'] = '批准删除版本 1 旧数据';
+$string['migratev1_decommissioned'] = '版本 1 旧数据已于 {$a} 删除。';
+$string['migratev1_decommissionheading'] = '删除版本 1 旧数据';
+$string['migratev1_decommissionready'] = '所有版本 1 活动均已迁移并批准。您可以批准删除版本 1 旧表和 elang.options；本插件的下一次升级将不可逆地执行删除。';
+$string['migratev1_decommissionrevokebutton'] = '撤回批准';
+$string['migratev1_decommissionrevoked'] = '删除版本 1 旧数据的批准已撤回。';
+$string['migratev1_decommissionscheduled'] = '已于 {$a} 批准删除。将由本插件的下一次升级执行。';
+$string['migratev1_decommissionstale'] = '已于 {$a} 批准删除，但此后版本 1 活动的集合发生了变化。该批准不会执行；请撤回后重新批准。';
 $string['migratev1_heading'] = '迁移版本 1 的活动';
+$string['migratev1_legacyleft'] = '本站点上的版本 1 旧结构：{$a}';
 $string['migratev1_migratebutton'] = '迁移这些活动';
 $string['migratev1_noissues'] = '无';
 $string['migratev1_nonepending'] = '没有等待迁移的版本 1 活动。';
 $string['migratev1_nonependingapproval'] = '没有等待核查的已迁移活动。';
 $string['migratev1_notablespresent'] = '在本站点未找到版本 1 的旧数据表，没有需要迁移的内容。';
+$string['migratev1_notverified'] = '尚未验证。';
 $string['migratev1_parseerrorcount'] = '无法处理的片段：{$a}';
 $string['migratev1_pendingheading'] = '尚未迁移';
 $string['migratev1_queued'] = '迁移任务已排入队列。它会在下一次 cron 运行时执行，或通过 admin/cli/adhoc_task.php --execute 立即执行。';
+$string['migratev1_reviewstale'] = '迁移在上次验证后已更改。请在批准前重新验证。';
+$string['migratev1_verified'] = '活动 {$a} 的迁移已验证。请查看下方结果。';
 $string['migratev1_verifiedclean'] = '已核查：迁移后的数据与版本 1 的原始数据完全一致，没有差异。';
 $string['migratev1_verifieddiscrepancies'] = '核查发现与版本 1 原始数据存在差异：{$a}';
+$string['migratev1_verifybutton'] = '验证';
 $string['migratev1_verifyfailed'] = '无法核查此活动：{$a}';
 $string['modulename'] = '视频听写';
 $string['modulename_help'] = '视频听写活动让参与者一边观看或收听视频，一边填写带时间码字幕中的空格。
@@ -545,6 +588,7 @@ $string['verify_missingattempt'] = '用户 {$a}：预期有已迁移的尝试，
 $string['verify_missingcue'] = '片段 {$a}：缺少已迁移的片段。';
 $string['verify_missinggap'] = '空格 {$a}：缺少已迁移的空格。';
 $string['verify_missinghint'] = '空格 {$a}：版本 1 在此允许提示，但没有迁移任何提示。';
+$string['verify_nosource'] = '此活动的版本 1 源数据行已不存在，因此无法进行比较。';
 $string['verify_orphancue'] = '片段 {$a}：未找到对应的版本 1 片段。';
 $string['verify_orphangap'] = '空格 {$a}：未找到对应的版本 1 空格。';
 $string['verify_rangemismatch'] = '空格 {$a}：字符范围与版本 1 的原始数据不一致。';

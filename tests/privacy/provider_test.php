@@ -147,7 +147,9 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $context = \context_module::instance($cm->id);
 
         $DB->set_field('elang', 'migrationapproveduserid', $admin->id, ['id' => $elang->id]);
-        $DB->set_field('elang', 'migrationapprovedtime', time(), ['id' => $elang->id]);
+        $DB->set_field('elang', 'migrationapprovedtime', 1700000000, ['id' => $elang->id]);
+        $DB->set_field('elang', 'v1state', 'approved', ['id' => $elang->id]);
+        $DB->set_field('elang', 'v1approveddigest', str_repeat('d', 64), ['id' => $elang->id]);
 
         $contextlist = provider::get_contexts_for_userid((int) $admin->id);
         // Cast both sides: contextlist ids can come back as strings (see the
@@ -164,6 +166,20 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
             [$context->id]
         );
         provider::delete_data_for_user($approved);
+        $fields = 'migrationapproveduserid, migrationapprovedtime, v1state, v1approveddigest';
+        $after = $DB->get_record('elang', ['id' => $elang->id], $fields);
+        // The person goes; the non-personal decision stays (#36): 0 = approved by
+        // someone no longer known, the state and the reviewed digest unchanged.
+        $this->assertSame(0, (int) $after->migrationapproveduserid);
+        $this->assertSame(1700000000, (int) $after->migrationapprovedtime);
+        $this->assertSame('approved', $after->v1state);
+        $this->assertSame(str_repeat('d', 64), $after->v1approveddigest);
+        $this->assertTrue(\mod_elang\local\migration\v1_signoff::is_approved((int) $elang->id));
+
+        // Bulk deletion (all users in the context) keeps the decision too.
+        $DB->set_field('elang', 'migrationapproveduserid', $admin->id, ['id' => $elang->id]);
+        provider::delete_data_for_all_users_in_context($context);
+        $this->assertSame('approved', $DB->get_field('elang', 'v1state', ['id' => $elang->id]));
         $this->assertSame(0, (int) $DB->get_field('elang', 'migrationapproveduserid', ['id' => $elang->id]));
     }
 

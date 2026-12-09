@@ -56,6 +56,11 @@ namespace mod_elang\fixtures;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class v1_legacy_schema {
+    /** @var string V1's options blob of the sample activity. */
+    private const SAMPLE_OPTIONS = '{"showlanguage":true,"repeatedunderscore":10,"titlelength":100,"limit":"10",'
+                . '"left":20,"top":20,"size":16,"usetransliteration":false,"usecasesensitive":true,'
+                . '"jaroDistance":"1","completion_gapfilled":0,"completion_gapcompleted":0}';
+
     /** @var string[] Legacy-only table names created by create_tables(), in creation order. */
     private const TABLES = ['elang_cues', 'elang_users', 'elang_help', 'elang_check'];
 
@@ -219,9 +224,21 @@ final class v1_legacy_schema {
      * pointing at a specific elang_cues.id, for example) that this fixture
      * depends on to match the original sample data exactly.
      *
+     * @param int $elangid The activity id (an existing row only receives the options blob)
+     * @param int $courseid The course of a newly inserted row
+     * @param int $userid The learner of the progress rows
      * @return void
      */
-    public static function insert_sample_activity(): void {
+    public static function insert_sample_activity(int $elangid = 1, int $courseid = 2, int $userid = 2): void {
+        global $DB;
+
+        // Behat turns an activity it created into a V1 one: the row exists
+        // already and only receives V1's options blob.
+        if ($DB->record_exists('elang', ['id' => $elangid])) {
+            $DB->set_field('elang', 'options', self::SAMPLE_OPTIONS, ['id' => $elangid]);
+            self::insert_sample_content($elangid, $userid);
+            return;
+        }
         // Columns grade, completionfinishattempt, jarothreshold and
         // currentversionid are deliberately absent below: the first three
         // have real schema DEFAULTs (100/0/1) that the database applies on
@@ -230,19 +247,27 @@ final class v1_legacy_schema {
         // migrated" state this fixture is meant to represent — see the
         // class docblock.
         self::insert_row('elang', (object) [
-            'id' => 1,
-            'course' => 2,
+            'id' => $elangid,
+            'course' => $courseid,
             'name' => 'Test',
             'intro' => '',
             'introformat' => 1,
             'timecreated' => 1784841437,
             'timemodified' => 1784875496,
             'language' => 'en-GB',
-            'options' => '{"showlanguage":true,"repeatedunderscore":10,"titlelength":100,"limit":"10",'
-                . '"left":20,"top":20,"size":16,"usetransliteration":false,"usecasesensitive":true,'
-                . '"jaroDistance":"1","completion_gapfilled":0,"completion_gapcompleted":0}',
+            'options' => self::SAMPLE_OPTIONS,
         ]);
+        self::insert_sample_content($elangid, $userid);
+    }
 
+    /**
+     * The legacy rows of the sample activity, for any activity id and learner.
+     *
+     * @param int $elangid The activity the rows belong to
+     * @param int $userid The learner of the progress rows
+     * @return void
+     */
+    public static function insert_sample_content(int $elangid, int $userid): void {
         $cues = [
             [10, 1, 1, 0, 2500, 'Welcome to the ... Subtitle File!',
                 '[{"type":"text","content":"Welcome to the "},'
@@ -287,10 +312,10 @@ final class v1_legacy_schema {
                 . '{"type":"input","content":"subtitles","order":8,"help":false},'
                 . '{"type":"text","content":" to your videos!"}]', ],
         ];
-        foreach ($cues as [$id, $idelang, $number, $begin, $end, $title, $json]) {
+        foreach ($cues as [$id, , $number, $begin, $end, $title, $json]) {
             self::insert_row('elang_cues', (object) [
                 'id' => $id,
-                'id_elang' => $idelang,
+                'id_elang' => $elangid,
                 'number' => $number,
                 'begin' => $begin,
                 'end' => $end,
@@ -304,16 +329,28 @@ final class v1_legacy_schema {
             [2, 1, 11, 2, '{"1":{"help":false,"content":"demonstration"}}'],
             [3, 1, 12, 2, '{"1":{"help":true,"content":""}}'],
         ];
-        foreach ($users as [$id, $idelang, $idcue, $iduser, $json]) {
+        foreach ($users as [$id, , $idcue, , $json]) {
             self::insert_row('elang_users', (object) [
                 'id' => $id,
-                'id_elang' => $idelang,
+                'id_elang' => $elangid,
                 'id_cue' => $idcue,
-                'id_user' => $iduser,
+                'id_user' => $userid,
                 'json' => $json,
             ]);
         }
 
+        self::insert_sample_reports($elangid);
+
+        self::classify();
+    }
+
+    /**
+     * Fill elang_help and elang_check of the sample activity.
+     *
+     * @param int $elangid The activity
+     * @return void
+     */
+    private static function insert_sample_reports(int $elangid): void {
         // Neither elang_help nor elang_check carries a user reference — see
         // Migration_V1_V2.md chapter 3, corrected 2026-07-24: these cannot be
         // migrated per-user, only used as an aggregate report note.
@@ -321,10 +358,10 @@ final class v1_legacy_schema {
             [1, 1, 1, 0, 'Example'],
             [2, 1, 3, 2, 'files'],
         ];
-        foreach ($help as [$id, $idelang, $cue, $guess, $info]) {
+        foreach ($help as [$id, , $cue, $guess, $info]) {
             self::insert_row('elang_help', (object) [
                 'id' => $id,
-                'id_elang' => $idelang,
+                'id_elang' => $elangid,
                 'cue' => $cue,
                 'guess' => $guess,
                 'info' => $info,
@@ -337,15 +374,30 @@ final class v1_legacy_schema {
             [3, 1, 2, 1, 'demonstration', 'demonstration'],
             [4, 1, 3, 2, 'files', 'files'],
         ];
-        foreach ($check as [$id, $idelang, $cue, $guess, $info, $user]) {
+        foreach ($check as [$id, , $cue, $guess, $info, $user]) {
             self::insert_row('elang_check', (object) [
                 'id' => $id,
-                'id_elang' => $idelang,
+                'id_elang' => $elangid,
                 'cue' => $cue,
                 'guess' => $guess,
                 'info' => $info,
                 'user' => $user,
             ]);
+        }
+    }
+
+    /**
+     * Give the inserted V1 rows their lifecycle state, as the 2026120802
+     * upgrade step does on a real site. Does nothing on a V1-shaped schema
+     * (no v1state column yet): there the real upgrade classifies.
+     *
+     * @return void
+     */
+    public static function classify(): void {
+        global $DB;
+
+        if ($DB->get_manager()->field_exists(new \xmldb_table('elang'), new \xmldb_field('v1state'))) {
+            \mod_elang\local\migration\v1_lifecycle::classify();
         }
     }
 }

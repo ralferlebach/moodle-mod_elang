@@ -44,6 +44,25 @@ $string['allowtranscriptdownload_help'] = 'När detta är påslaget kan deltagar
 
 Det är avstängt som standard. Lärare kan alltid ladda ned transkriptionen, oavsett den här inställningen.';
 $string['allowtranscriptdownload_label'] = 'Deltagare får ladda ned arbetsbladet';
+$string['cli_decommission_aborted'] = 'Avbrutet, ingenting registrerades.';
+$string['cli_decommission_blocked'] = 'Borttagningen av de gamla data från version 1 är blockerad:';
+$string['cli_decommission_checkonly'] = 'Endast kontroll, ingenting registrerades.';
+$string['cli_decommission_confirm'] = 'Godkänna borttagningen? Nästa uppgradering av det här tillägget tar då bort de gamla data från version 1 oåterkalleligt. Skriv "yes" för att fortsätta:';
+$string['cli_decommission_help'] = 'Ta bort de gamla data från version 1 av mod_elang.
+
+Det här skriptet registrerar bara beslutet. Tabellerna elang_cues, elang_users,
+elang_help, elang_check och kolumnen elang.options tas bort av nästa
+uppgradering av det här tillägget, och bara om ingenting blockerar den då.
+
+Options:
+  --check    Visa vad som är kvar och vad som blockerar borttagningen; registrera ingenting.
+  --approve  Registrera godkännandet om ingenting blockerar.
+  --yes      Fråga inte (med --approve).
+  --revoke   Dra tillbaka ett registrerat godkännande.
+  -h, --help Den här hjälpen.';
+$string['cli_decommission_left'] = 'Gamla strukturer från version 1 på den här webbplatsen: {$a}';
+$string['cli_decommission_noapproval'] = 'Inget godkännande var registrerat.';
+$string['cli_decommission_orphans'] = 'Gamla rader från aktiviteter som inte längre finns (tas bort tillsammans med sina tabeller): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Slutföra ett försök';
 $string['completionfinishattempt'] = 'Deltagaren måste slutföra ett försök';
 $string['cuepausemode'] = 'Paus vid undertextgränser';
@@ -57,6 +76,9 @@ $string['cuepausemode_help'] = 'Om mediet stannar i slutet av en undertext.
 Ingen av de två första stannar vid en undertext vars luckor alla är ifyllda: det är färdigt arbete, och att stanna där skulle kräva en tangenttryckning utan verkan. Det betyder också att en andra genomgång av en övning bara stannar där något fortfarande saknas.';
 $string['cuepausemode_nostop'] = 'Stanna aldrig';
 $string['cuepausemode_stop'] = 'Stanna vid varje obesvarad undertext';
+$string['decommission_blocker_pending'] = 'Version 1-aktiviteter som ännu inte migrerats: {$a->count} (id: {$a->examples})';
+$string['decommission_blocker_queued'] = 'En migreringsuppgift för version 1 står i kö eller körs.';
+$string['decommission_blocker_unapproved'] = 'Migrerade aktiviteter som ännu inte godkänts: {$a->count} (id: {$a->examples})';
 $string['editcontent'] = 'Redigera innehåll';
 $string['editor_addcue'] = 'Lägg till segment';
 $string['editor_addgap'] = 'Skapa lucka från markeringen';
@@ -259,9 +281,18 @@ $string['error_toomanymediafiles'] = 'En version kan bara innehålla en mediefil
 $string['error_transcriptnotavailable'] = 'Det finns ingen transkription att ladda ned i den här aktiviteten.';
 $string['error_unknowngaprule'] = 'Okänd typ av luckregel ”{$a}”.';
 $string['error_unknownmediaprovider'] = '”{$a}” är inte en av de medieleverantörer som stöds.';
+$string['error_v1alreadyapproved'] = 'Migreringen av aktiviteten {$a} är redan godkänd.';
+$string['error_v1decommissionblocked'] = 'Borttagningen av de gamla data från version 1 är blockerad: {$a}';
+$string['error_v1findingsnotaccepted'] = 'Verifieringen hittade {$a} avvikelse(r). Godkänn först när du uttryckligen har accepterat dem som ett undantag.';
+$string['error_v1lifecyclebusy'] = 'Ett annat steg i migreringen från version 1 körs just nu. Försök igen om en stund.';
+$string['error_v1nolegacydata'] = 'Det finns inga gamla data från version 1 kvar på den här webbplatsen.';
+$string['error_v1notmigrated'] = 'Aktiviteten {$a} är inte en migrerad version 1-aktivitet.';
+$string['error_v1stalereview'] = 'Migreringen av aktiviteten {$a} har ändrats sedan den verifierades, eller så har den aldrig verifierats. Verifiera den igen och granska det nya resultatet innan du godkänner.';
 $string['error_versionnotadraft'] = 'Endast en version som är utkast kan redigeras.';
 $string['error_versionnotfound'] = 'Den här övningsversionen finns inte längre.';
 $string['error_versionnotpublishable'] = 'Den här versionen kan inte publiceras: {$a}';
+$string['event_v1decommissionapproved'] = 'Borttagning av gamla data från version 1 godkänd';
+$string['event_v1migrationapproved'] = 'Migrering från version 1 godkänd';
 $string['export_audienceaftersubmission'] = 'Deltagare kan ladda ned detta när de har slutfört ett försök';
 $string['export_audiencealways'] = 'Deltagare kan ladda ned detta när som helst';
 $string['export_audiencestaff'] = 'Endast undervisande personal med behörighet — erbjuds inte deltagare';
@@ -317,6 +348,8 @@ En adress som anges här ersätter en uppladdad fil. Lämna den tom för att anv
 En leverantörsvideo spelas i leverantörens egen ram, som inte rapporterar sin uppspelningstid. En sådan övning visar alltid undertexterna under mediet och stannar aldrig vid undertextgränser.
 
 **Vart uppgifterna går.** En YouTube- eller Vimeo-ram ansluter varje deltagares webbläsare till det företaget, som då får deltagarens IP-adress och enhetsuppgifter. Som standard frågar övningen innan den gör det. Om din institution driver en egen mediaserver — Opencast, Panopto, Kaltura eller liknande — klistra då in filens direkta adress därifrån i stället: den behandlas som en vanlig medieadress, behåller undertextpositionen och pausinställningen du valt, och ingen tredje part är inblandad.';
+$string['migratev1_acceptfindings'] = 'Jag har granskat de {$a} avvikelserna och accepterar dem som ett undantag.';
+$string['migratev1_activityheading'] = 'Aktivitet {$a}';
 $string['migratev1_approvalheading'] = 'Migrerade, väntar på granskning';
 $string['migratev1_approvebutton'] = 'Godkänn den här migreringen';
 $string['migratev1_approved'] = 'Videodiktamen {$a} har markerats som godkänd.';
@@ -326,25 +359,35 @@ $string['migratev1_colcues'] = 'Segment';
 $string['migratev1_colgaps'] = 'Luckor';
 $string['migratev1_colissues'] = 'Problem';
 $string['migratev1_collearners'] = 'Deltagare';
-$string['migratev1_confirmdecommission'] = 'Detta tar OÅTERKALLELIGT bort version 1:s äldre tabeller och elang.options. Det går inte att ångra. Fortsätta?';
+$string['migratev1_confirmdecommission'] = 'Godkänna borttagning av de gamla tabellerna från version 1 och elang.options? Nästa uppgradering av det här tillägget tar bort dem oåterkalleligt; fram till dess kan godkännandet dras tillbaka. Gamla rader från aktiviteter som inte längre finns, borttagna tillsammans med sina tabeller: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Detta köar en bakgrundsuppgift som skriver nya version 2-data för varje aktivitet ovan. Version 1:s tabeller och elang.options lämnas orörda. Fortsätta?';
-$string['migratev1_decommissionblocked'] = 'Borttagningen är fortfarande blockerad; se listan nedan.';
-$string['migratev1_decommissionblockedintro'] = 'Borttagningen är blockerad tills:';
-$string['migratev1_decommissionbutton'] = 'Ta bort äldre data från version 1';
-$string['migratev1_decommissioned'] = 'Äldre data från version 1 har tagits bort.';
-$string['migratev1_decommissionheading'] = 'Avveckla data från version 1';
-$string['migratev1_decommissionready'] = 'Varje aktivitet från version 1 har migrerats och godkänts. Version 1:s äldre tabeller och elang.options kan nu tas bort. Detta går inte att ångra.';
+$string['migratev1_decommissionapproved'] = 'Borttagningen av de gamla data från version 1 har godkänts. Den utförs av nästa uppgradering av det här tillägget.';
+$string['migratev1_decommissionblocked'] = 'Borttagningen av de gamla data från version 1 är fortfarande blockerad; se listan nedan.';
+$string['migratev1_decommissionblockedintro'] = 'Borttagningen av de gamla data från version 1 är blockerad tills:';
+$string['migratev1_decommissionbutton'] = 'Godkänn borttagning av de gamla data från version 1';
+$string['migratev1_decommissioned'] = 'De gamla data från version 1 togs bort {$a}.';
+$string['migratev1_decommissionheading'] = 'Ta bort gamla data från version 1';
+$string['migratev1_decommissionready'] = 'Alla version 1-aktiviteter har migrerats och godkänts. Du kan godkänna borttagning av de gamla tabellerna från version 1 och elang.options; nästa uppgradering av det här tillägget utför den oåterkalleligt.';
+$string['migratev1_decommissionrevokebutton'] = 'Dra tillbaka godkännandet';
+$string['migratev1_decommissionrevoked'] = 'Godkännandet att ta bort de gamla data från version 1 har dragits tillbaka.';
+$string['migratev1_decommissionscheduled'] = 'Borttagning godkänd {$a}. Den utförs av nästa uppgradering av det här tillägget.';
+$string['migratev1_decommissionstale'] = 'Borttagning godkänd {$a}, men mängden version 1-aktiviteter har ändrats sedan dess. Godkännandet utförs inte; dra tillbaka det och godkänn igen.';
 $string['migratev1_heading'] = 'Migrera aktiviteter från version 1';
+$string['migratev1_legacyleft'] = 'Gamla strukturer från version 1 på den här webbplatsen: {$a}';
 $string['migratev1_migratebutton'] = 'Migrera dessa aktiviteter';
 $string['migratev1_noissues'] = 'Inga';
 $string['migratev1_nonepending'] = 'Inga aktiviteter från version 1 väntar på migrering.';
 $string['migratev1_nonependingapproval'] = 'Inga migrerade aktiviteter väntar på granskning.';
 $string['migratev1_notablespresent'] = 'Inga äldre tabeller från version 1 hittades på den här webbplatsen. Det finns inget att migrera.';
+$string['migratev1_notverified'] = 'Inte verifierad ännu.';
 $string['migratev1_parseerrorcount'] = 'Segment som inte kunde tolkas: {$a}';
 $string['migratev1_pendingheading'] = 'Ännu inte migrerade';
 $string['migratev1_queued'] = 'Migreringsuppgiften har köats. Den körs vid nästa cron-körning, eller direkt via admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'Migreringen har ändrats sedan den senaste verifieringen. Verifiera den igen innan du godkänner.';
+$string['migratev1_verified'] = 'Migreringen av aktiviteten {$a} har verifierats. Granska resultatet nedan.';
 $string['migratev1_verifiedclean'] = 'Verifierat: de migrerade uppgifterna stämmer med källan från version 1 utan avvikelser.';
 $string['migratev1_verifieddiscrepancies'] = 'Verifieringen hittade avvikelser mot källan från version 1: {$a}';
+$string['migratev1_verifybutton'] = 'Verifiera';
 $string['migratev1_verifyfailed'] = 'Kunde inte verifiera den här aktiviteten: {$a}';
 $string['modulename'] = 'Videodiktamen';
 $string['modulename_help'] = 'Aktiviteten videodiktamen låter deltagare fylla i luckor i tidskodade undertexter medan de tittar på eller lyssnar till en video.
@@ -538,6 +581,7 @@ $string['verify_missingattempt'] = 'Användare {$a}: ett migrerat försök förv
 $string['verify_missingcue'] = 'Segment {$a}: det migrerade segmentet saknas.';
 $string['verify_missinggap'] = 'Lucka {$a}: den migrerade luckan saknas.';
 $string['verify_missinghint'] = 'Lucka {$a}: version 1 tillät hjälp här, men ingen ledtråd migrerades.';
+$string['verify_nosource'] = 'Den här aktivitetens källrader från version 1 finns inte längre, så ingenting kunde jämföras.';
 $string['verify_orphancue'] = 'Segment {$a}: inget motsvarande segment från version 1 hittades.';
 $string['verify_orphangap'] = 'Lucka {$a}: ingen motsvarande lucka från version 1 hittades.';
 $string['verify_rangemismatch'] = 'Lucka {$a}: teckenintervallet stämmer inte med källan från version 1.';

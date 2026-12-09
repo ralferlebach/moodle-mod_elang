@@ -41,7 +41,8 @@ if (PHP_SAPI !== 'cli' || count($argv) !== 3) {
     exit(2);
 }
 [, $lockname, $barrierdir] = $argv;
-if (!preg_match('/^attempt_learner_\d+_\d+$/', $lockname) || !is_dir($barrierdir)) {
+// A learner lock, or the V1 lifecycle lock (#36/#37 tests).
+if (!preg_match('/^(attempt_learner_\d+_\d+|v1_lifecycle)$/', $lockname) || !is_dir($barrierdir)) {
     fwrite(STDERR, "Refusing: unexpected lock name or missing barrier directory\n");
     exit(2);
 }

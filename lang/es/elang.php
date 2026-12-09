@@ -48,6 +48,25 @@ $string['allowtranscriptdownload_help'] = 'Cuando está activado, los estudiante
 
 Está desactivado por omisión. Los profesores pueden descargar la transcripción siempre, sea cual sea este ajuste.';
 $string['allowtranscriptdownload_label'] = 'Los estudiantes pueden descargar la hoja de trabajo';
+$string['cli_decommission_aborted'] = 'Cancelado, no se registró nada.';
+$string['cli_decommission_blocked'] = 'La eliminación de los datos heredados de la versión 1 está bloqueada:';
+$string['cli_decommission_checkonly'] = 'Solo comprobación, no se registró nada.';
+$string['cli_decommission_confirm'] = '¿Aprobar la eliminación? La próxima actualización de este plugin eliminará entonces los datos heredados de la versión 1 de forma irreversible. Escriba "yes" para continuar:';
+$string['cli_decommission_help'] = 'Eliminar los datos heredados de la versión 1 de mod_elang.
+
+Este script solo registra la decisión. Las tablas elang_cues, elang_users,
+elang_help, elang_check y la columna elang.options las elimina la próxima
+actualización de este plugin, y solo si entonces nada lo bloquea.
+
+Options:
+  --check    Mostrar qué queda y qué bloquea la eliminación; no registrar nada.
+  --approve  Registrar la aprobación si nada lo bloquea.
+  --yes      No preguntar (con --approve).
+  --revoke   Retirar una aprobación registrada.
+  -h, --help Esta ayuda.';
+$string['cli_decommission_left'] = 'Estructuras heredadas de la versión 1 en este sitio: {$a}';
+$string['cli_decommission_noapproval'] = 'No había ninguna aprobación registrada.';
+$string['cli_decommission_orphans'] = 'Filas heredadas de actividades que ya no existen (se eliminan con sus tablas): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Finalizar un intento';
 $string['completionfinishattempt'] = 'El estudiante debe finalizar un intento';
 $string['cuepausemode'] = 'Pausa en los límites de los subtítulos';
@@ -61,6 +80,9 @@ $string['cuepausemode_help'] = 'Si el medio se detiene al final de un subtítulo
 Ninguna de las dos primeras se detiene en un subtítulo cuyos huecos estén todos rellenos: eso es trabajo terminado, y detenerse ahí pediría una pulsación de tecla sin efecto. Esto significa también que un segundo recorrido por un ejercicio solo se detiene donde todavía falta algo.';
 $string['cuepausemode_nostop'] = 'No detenerse nunca';
 $string['cuepausemode_stop'] = 'Detenerse en cada subtítulo sin responder';
+$string['decommission_blocker_pending'] = '{$a->count} actividad(es) de la versión 1 aún sin migrar (ids: {$a->examples})';
+$string['decommission_blocker_queued'] = 'Hay una tarea de migración de la versión 1 en cola o en ejecución.';
+$string['decommission_blocker_unapproved'] = '{$a->count} actividad(es) migrada(s) aún sin aprobar (ids: {$a->examples})';
 $string['editcontent'] = 'Editar contenido';
 $string['editor_addcue'] = 'Añadir segmento';
 $string['editor_addgap'] = 'Crear hueco a partir de la selección';
@@ -263,9 +285,18 @@ $string['error_toomanymediafiles'] = 'Una versión solo puede contener un archiv
 $string['error_transcriptnotavailable'] = 'No hay ninguna transcripción disponible para descargar en esta actividad.';
 $string['error_unknowngaprule'] = 'Tipo de regla de huecos desconocido «{$a}».';
 $string['error_unknownmediaprovider'] = '«{$a}» no es uno de los proveedores de medios admitidos.';
+$string['error_v1alreadyapproved'] = 'La migración de la actividad {$a} ya está aprobada.';
+$string['error_v1decommissionblocked'] = 'La eliminación de los datos heredados de la versión 1 está bloqueada: {$a}';
+$string['error_v1findingsnotaccepted'] = 'La verificación encontró {$a} diferencia(s). Apruebe solo después de aceptarlas explícitamente como excepción.';
+$string['error_v1lifecyclebusy'] = 'Ahora mismo se está ejecutando otro paso de la migración de la versión 1. Vuelva a intentarlo en un momento.';
+$string['error_v1nolegacydata'] = 'En este sitio ya no quedan datos heredados de la versión 1.';
+$string['error_v1notmigrated'] = 'La actividad {$a} no es una actividad migrada de la versión 1.';
+$string['error_v1stalereview'] = 'La migración de la actividad {$a} ha cambiado desde que se verificó, o nunca se verificó. Verifíquela de nuevo y revise el nuevo resultado antes de aprobarla.';
 $string['error_versionnotadraft'] = 'Solo se puede editar una versión que sea borrador.';
 $string['error_versionnotfound'] = 'Esa versión del ejercicio ya no existe.';
 $string['error_versionnotpublishable'] = 'Esta versión no se puede publicar: {$a}';
+$string['event_v1decommissionapproved'] = 'Eliminación de los datos heredados de la versión 1 aprobada';
+$string['event_v1migrationapproved'] = 'Migración de la versión 1 aprobada';
 $string['export_audienceaftersubmission'] = 'Los estudiantes pueden descargarlo una vez finalizado un intento';
 $string['export_audiencealways'] = 'Los estudiantes pueden descargarlo en cualquier momento';
 $string['export_audiencestaff'] = 'Solo personal docente con permiso — no se ofrece a los estudiantes';
@@ -321,6 +352,8 @@ Una dirección introducida aquí sustituye al fichero subido. Déjela vacía par
 Un vídeo de proveedor se reproduce en el marco del propio proveedor, que no informa de su tiempo de reproducción. Un ejercicio así muestra siempre los subtítulos debajo del medio y nunca se detiene en los límites de los subtítulos.
 
 **Adónde van los datos.** Un marco de YouTube o Vimeo conecta el navegador de cada estudiante con esa empresa, que recibe entonces su dirección IP y los datos de su dispositivo. Por omisión, el ejercicio pregunta antes de hacerlo. Si su institución dispone de su propio servidor de medios — Opencast, Panopto, Kaltura o similar — pegue en su lugar la dirección directa del fichero desde allí: se trata como una dirección de medio normal, conserva la posición de los subtítulos y el ajuste de pausa que haya elegido, y no interviene ningún tercero.';
+$string['migratev1_acceptfindings'] = 'He revisado las {$a} diferencia(s) y las acepto como excepción.';
+$string['migratev1_activityheading'] = 'Actividad {$a}';
 $string['migratev1_approvalheading'] = 'Migradas, pendientes de revisión';
 $string['migratev1_approvebutton'] = 'Aprobar esta migración';
 $string['migratev1_approved'] = 'El dictado en vídeo {$a} se ha marcado como aprobado.';
@@ -330,25 +363,35 @@ $string['migratev1_colcues'] = 'Segmentos';
 $string['migratev1_colgaps'] = 'Huecos';
 $string['migratev1_colissues'] = 'Incidencias';
 $string['migratev1_collearners'] = 'Estudiantes';
-$string['migratev1_confirmdecommission'] = 'Esto elimina DE FORMA IRREVERSIBLE las tablas heredadas de la versión 1 y elang.options. No hay vuelta atrás. ¿Continuar?';
+$string['migratev1_confirmdecommission'] = '¿Aprobar la eliminación de las tablas heredadas de la versión 1 y de elang.options? La próxima actualización de este plugin las eliminará de forma irreversible; hasta entonces la aprobación se puede retirar. Filas heredadas de actividades que ya no existen, eliminadas con sus tablas: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Esto pondrá en cola una tarea en segundo plano que escribirá los datos de la versión 2 para cada actividad de la lista anterior. Las tablas de la versión 1 y elang.options quedan intactas. ¿Continuar?';
-$string['migratev1_decommissionblocked'] = 'La eliminación sigue bloqueada; vea la lista siguiente.';
-$string['migratev1_decommissionblockedintro'] = 'La eliminación está bloqueada hasta que:';
-$string['migratev1_decommissionbutton'] = 'Eliminar los datos heredados de la versión 1';
-$string['migratev1_decommissioned'] = 'Se han eliminado los datos heredados de la versión 1.';
-$string['migratev1_decommissionheading'] = 'Retirar los datos de la versión 1';
-$string['migratev1_decommissionready'] = 'Todas las actividades de la versión 1 se han migrado y aprobado. Las tablas heredadas y elang.options ya pueden eliminarse. Esta operación es irreversible.';
+$string['migratev1_decommissionapproved'] = 'Se ha aprobado la eliminación de los datos heredados de la versión 1. La llevará a cabo la próxima actualización de este plugin.';
+$string['migratev1_decommissionblocked'] = 'La eliminación de los datos heredados de la versión 1 sigue bloqueada; vea la lista siguiente.';
+$string['migratev1_decommissionblockedintro'] = 'La eliminación de los datos heredados de la versión 1 está bloqueada hasta que:';
+$string['migratev1_decommissionbutton'] = 'Aprobar la eliminación de los datos heredados de la versión 1';
+$string['migratev1_decommissioned'] = 'Los datos heredados de la versión 1 se eliminaron el {$a}.';
+$string['migratev1_decommissionheading'] = 'Eliminar los datos heredados de la versión 1';
+$string['migratev1_decommissionready'] = 'Todas las actividades de la versión 1 se han migrado y aprobado. Puede aprobar la eliminación de las tablas heredadas de la versión 1 y de elang.options; la próxima actualización de este plugin la llevará a cabo de forma irreversible.';
+$string['migratev1_decommissionrevokebutton'] = 'Retirar la aprobación';
+$string['migratev1_decommissionrevoked'] = 'Se ha retirado la aprobación para eliminar los datos heredados de la versión 1.';
+$string['migratev1_decommissionscheduled'] = 'Eliminación aprobada el {$a}. La llevará a cabo la próxima actualización de este plugin.';
+$string['migratev1_decommissionstale'] = 'Eliminación aprobada el {$a}, pero el conjunto de actividades de la versión 1 ha cambiado desde entonces. La aprobación no se llevará a cabo; retírela y apruebe de nuevo.';
 $string['migratev1_heading'] = 'Migrar las actividades de la versión 1';
+$string['migratev1_legacyleft'] = 'Estructuras heredadas de la versión 1 en este sitio: {$a}';
 $string['migratev1_migratebutton'] = 'Migrar estas actividades';
 $string['migratev1_noissues'] = 'Ninguna';
 $string['migratev1_nonepending'] = 'No hay actividades de la versión 1 pendientes de migrar.';
 $string['migratev1_nonependingapproval'] = 'No hay actividades migradas pendientes de revisión.';
 $string['migratev1_notablespresent'] = 'No se han encontrado tablas heredadas de la versión 1 en este sitio. No hay nada que migrar.';
+$string['migratev1_notverified'] = 'Aún no verificada.';
 $string['migratev1_parseerrorcount'] = 'Segmentos que no se han podido analizar: {$a}';
 $string['migratev1_pendingheading'] = 'Todavía sin migrar';
 $string['migratev1_queued'] = 'La tarea de migración se ha puesto en cola. Se ejecutará en la siguiente pasada del cron, o de inmediato mediante admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'La migración ha cambiado desde su última verificación. Verifíquela de nuevo antes de aprobarla.';
+$string['migratev1_verified'] = 'La migración de la actividad {$a} se ha verificado. Revise el resultado a continuación.';
 $string['migratev1_verifiedclean'] = 'Verificado: los datos migrados coinciden con el origen de la versión 1 sin discrepancias.';
 $string['migratev1_verifieddiscrepancies'] = 'La verificación ha encontrado discrepancias respecto al origen de la versión 1: {$a}';
+$string['migratev1_verifybutton'] = 'Verificar';
 $string['migratev1_verifyfailed'] = 'No se ha podido verificar esta actividad: {$a}';
 $string['modulename'] = 'Dictado en vídeo';
 $string['modulename_help'] = 'La actividad de dictado en vídeo permite a los estudiantes rellenar huecos en subtítulos sincronizados mientras ven o escuchan un vídeo.
@@ -542,6 +585,7 @@ $string['verify_missingattempt'] = 'Usuario {$a}: se esperaba un intento migrado
 $string['verify_missingcue'] = 'Segmento {$a}: falta el segmento migrado.';
 $string['verify_missinggap'] = 'Hueco {$a}: falta el hueco migrado.';
 $string['verify_missinghint'] = 'Hueco {$a}: la versión 1 permitía ayuda aquí, pero no se ha migrado ninguna pista.';
+$string['verify_nosource'] = 'Las filas de origen de la versión 1 de esta actividad ya no existen, así que no se pudo comparar nada.';
 $string['verify_orphancue'] = 'Segmento {$a}: no se ha encontrado ningún segmento correspondiente de la versión 1.';
 $string['verify_orphangap'] = 'Hueco {$a}: no se ha encontrado ningún hueco correspondiente de la versión 1.';
 $string['verify_rangemismatch'] = 'Hueco {$a}: el intervalo de caracteres no coincide con el origen de la versión 1.';

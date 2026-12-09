@@ -49,6 +49,25 @@ $string['allowtranscriptdownload_help'] = 'Når dette er slått på, kan deltake
 
 Det er slått av som standard. Undervisere med tillatelse kan alltid laste ned transkripsjonen, uansett denne innstillingen.';
 $string['allowtranscriptdownload_label'] = 'Deltakere kan laste ned arbeidsarket';
+$string['cli_decommission_aborted'] = 'Avbrutt, ingenting ble registrert.';
+$string['cli_decommission_blocked'] = 'Fjerningen av de gamle dataene fra versjon 1 er blokkert:';
+$string['cli_decommission_checkonly'] = 'Bare kontroll, ingenting ble registrert.';
+$string['cli_decommission_confirm'] = 'Godkjenne fjerningen? Neste oppgradering av denne utvidelsen fjerner da de gamle dataene fra versjon 1 ugjenkallelig. Skriv "yes" for å fortsette:';
+$string['cli_decommission_help'] = 'Fjern de gamle dataene fra versjon 1 av mod_elang.
+
+Dette skriptet registrerer bare beslutningen. Tabellene elang_cues, elang_users,
+elang_help, elang_check og kolonnen elang.options fjernes av neste
+oppgradering av denne utvidelsen, og bare hvis ingenting blokkerer den da.
+
+Options:
+  --check    Vis hva som er igjen og hva som blokkerer fjerningen; registrer ingenting.
+  --approve  Registrer godkjenningen hvis ingenting blokkerer.
+  --yes      Ikke spør (med --approve).
+  --revoke   Trekk tilbake en registrert godkjenning.
+  -h, --help Denne hjelpen.';
+$string['cli_decommission_left'] = 'Gamle strukturer fra versjon 1 på dette nettstedet: {$a}';
+$string['cli_decommission_noapproval'] = 'Ingen godkjenning var registrert.';
+$string['cli_decommission_orphans'] = 'Gamle rader fra aktiviteter som ikke lenger finnes (fjernes sammen med tabellene sine): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Fullføre et forsøk';
 $string['completionfinishattempt'] = 'Deltakeren må fullføre et forsøk';
 $string['cuepausemode'] = 'Pause ved slutten av en undertekst';
@@ -62,6 +81,9 @@ $string['cuepausemode_help'] = 'Om mediet stopper ved slutten av en undertekst.
 Ingen av de to første stopper ved en undertekst der alle hullene er fylt ut: det er ferdig arbeid, og en stopp der ville kreve et tastetrykk uten virkning. Det betyr også at en andre gjennomgang av en øvelse bare stopper der noe fortsatt mangler.';
 $string['cuepausemode_nostop'] = 'Stopp aldri';
 $string['cuepausemode_stop'] = 'Stopp ved hver ubesvart undertekst';
+$string['decommission_blocker_pending'] = 'Versjon 1-aktiviteter som ennå ikke er migrert: {$a->count} (ID-er: {$a->examples})';
+$string['decommission_blocker_queued'] = 'En migreringsoppgave for versjon 1 står i kø eller kjører.';
+$string['decommission_blocker_unapproved'] = 'Migrerte aktiviteter som ennå ikke er godkjent: {$a->count} (ID-er: {$a->examples})';
 $string['editcontent'] = 'Rediger innhold';
 $string['editor_addcue'] = 'Legg til segment';
 $string['editor_addgap'] = 'Lag et hull fra markeringen';
@@ -264,9 +286,18 @@ $string['error_toomanymediafiles'] = 'En versjon kan bare inneholde én mediefil
 $string['error_transcriptnotavailable'] = 'Det finnes ingen transkripsjon å laste ned i denne aktiviteten.';
 $string['error_unknowngaprule'] = 'Ukjent type regel for hull «{$a}».';
 $string['error_unknownmediaprovider'] = '«{$a}» er ikke en av de støttede medieleverandørene.';
+$string['error_v1alreadyapproved'] = 'Migreringen av aktiviteten {$a} er allerede godkjent.';
+$string['error_v1decommissionblocked'] = 'Fjerningen av de gamle dataene fra versjon 1 er blokkert: {$a}';
+$string['error_v1findingsnotaccepted'] = 'Verifiseringen fant {$a} avvik. Godkjenn først når du uttrykkelig har akseptert dem som et unntak.';
+$string['error_v1lifecyclebusy'] = 'Et annet trinn i migreringen fra versjon 1 kjører akkurat nå. Prøv igjen om et øyeblikk.';
+$string['error_v1nolegacydata'] = 'Det er ikke flere gamle data fra versjon 1 på dette nettstedet.';
+$string['error_v1notmigrated'] = 'Aktiviteten {$a} er ikke en migrert versjon 1-aktivitet.';
+$string['error_v1stalereview'] = 'Migreringen av aktiviteten {$a} er endret siden den ble verifisert, eller den er aldri blitt verifisert. Verifiser den på nytt, og gå gjennom det nye resultatet før du godkjenner.';
 $string['error_versionnotadraft'] = 'Bare en versjon med status utkast kan redigeres.';
 $string['error_versionnotfound'] = 'Denne versjonen av øvelsen finnes ikke lenger.';
 $string['error_versionnotpublishable'] = 'Denne versjonen kan ikke publiseres: {$a}';
+$string['event_v1decommissionapproved'] = 'Fjerning av gamle data fra versjon 1 godkjent';
+$string['event_v1migrationapproved'] = 'Migrering fra versjon 1 godkjent';
 $string['export_audienceaftersubmission'] = 'Deltakere kan laste den ned når de har fullført et forsøk';
 $string['export_audiencealways'] = 'Deltakere kan laste den ned når som helst';
 $string['export_audiencestaff'] = 'Bare undervisere med tillatelse — ikke tilgjengelig for deltakere';
@@ -322,6 +353,8 @@ En adresse som oppgis her, erstatter en opplastet fil. La den stå tom for å br
 En leverandørvideo spilles av i leverandørens egen ramme, som ikke melder fra om avspillingstiden. En slik øvelse viser alltid undertekstene under mediet og stopper aldri ved slutten av en undertekst.
 
 **Hvor dataene havner.** En YouTube- eller Vimeo-ramme kobler hver deltakers nettleser til det selskapet, som dermed mottar IP-adressen og enhetsopplysningene. Som standard spør øvelsen først. Har institusjonen din en egen medieserver — Opencast, Panopto, Kaltura eller liknende — lim heller inn filens direkte adresse derfra: den behandles som en vanlig medie-URL, beholder undertekstplasseringen og pauseinnstillingen du har valgt, og ingen tredjepart er involvert.';
+$string['migratev1_acceptfindings'] = 'Jeg har gått gjennom de {$a} avvikene og aksepterer dem som et unntak.';
+$string['migratev1_activityheading'] = 'Aktivitet {$a}';
 $string['migratev1_approvalheading'] = 'Migrert, venter på kontroll';
 $string['migratev1_approvebutton'] = 'Godkjenn denne migreringen';
 $string['migratev1_approved'] = 'Videodiktatet {$a} er merket som godkjent.';
@@ -331,25 +364,35 @@ $string['migratev1_colcues'] = 'Segmenter';
 $string['migratev1_colgaps'] = 'Hull';
 $string['migratev1_colissues'] = 'Problemer';
 $string['migratev1_collearners'] = 'Deltakere';
-$string['migratev1_confirmdecommission'] = 'Dette sletter UGJENKALLELIG de gamle tabellene fra versjon 1 og elang.options. Det kan ikke angres. Fortsette?';
+$string['migratev1_confirmdecommission'] = 'Godkjenne fjerning av de gamle tabellene fra versjon 1 og elang.options? Neste oppgradering av denne utvidelsen fjerner dem ugjenkallelig; inntil da kan godkjenningen trekkes tilbake. Gamle rader fra aktiviteter som ikke lenger finnes, fjernet sammen med tabellene sine: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Dette setter en bakgrunnsoppgave i kø som skriver versjon 2-data for hver aktivitet nevnt ovenfor. Tabellene fra versjon 1 og elang.options røres ikke. Fortsette?';
-$string['migratev1_decommissionblocked'] = 'Slettingen er fortsatt blokkert; se listen nedenfor.';
-$string['migratev1_decommissionblockedintro'] = 'Slettingen er blokkert til:';
-$string['migratev1_decommissionbutton'] = 'Slett de gamle dataene fra versjon 1';
-$string['migratev1_decommissioned'] = 'De gamle dataene fra versjon 1 er slettet.';
-$string['migratev1_decommissionheading'] = 'Utfasing av data fra versjon 1';
-$string['migratev1_decommissionready'] = 'Alle aktiviteter fra versjon 1 er migrert og godkjent. De gamle tabellene og elang.options kan nå slettes. Dette kan ikke angres.';
+$string['migratev1_decommissionapproved'] = 'Fjerningen av de gamle dataene fra versjon 1 er godkjent. Den utføres av neste oppgradering av denne utvidelsen.';
+$string['migratev1_decommissionblocked'] = 'Fjerningen av de gamle dataene fra versjon 1 er fortsatt blokkert; se listen nedenfor.';
+$string['migratev1_decommissionblockedintro'] = 'Fjerningen av de gamle dataene fra versjon 1 er blokkert inntil:';
+$string['migratev1_decommissionbutton'] = 'Godkjenn fjerning av de gamle dataene fra versjon 1';
+$string['migratev1_decommissioned'] = 'De gamle dataene fra versjon 1 ble fjernet {$a}.';
+$string['migratev1_decommissionheading'] = 'Fjern gamle data fra versjon 1';
+$string['migratev1_decommissionready'] = 'Alle versjon 1-aktiviteter er migrert og godkjent. Du kan godkjenne fjerning av de gamle tabellene fra versjon 1 og elang.options; neste oppgradering av denne utvidelsen utfører det ugjenkallelig.';
+$string['migratev1_decommissionrevokebutton'] = 'Trekk tilbake godkjenningen';
+$string['migratev1_decommissionrevoked'] = 'Godkjenningen til å fjerne de gamle dataene fra versjon 1 er trukket tilbake.';
+$string['migratev1_decommissionscheduled'] = 'Fjerning godkjent {$a}. Den utføres av neste oppgradering av denne utvidelsen.';
+$string['migratev1_decommissionstale'] = 'Fjerning godkjent {$a}, men mengden versjon 1-aktiviteter er endret siden. Godkjenningen blir ikke utført; trekk den tilbake og godkjenn på nytt.';
 $string['migratev1_heading'] = 'Migrer aktiviteter fra versjon 1';
+$string['migratev1_legacyleft'] = 'Gamle strukturer fra versjon 1 på dette nettstedet: {$a}';
 $string['migratev1_migratebutton'] = 'Migrer disse aktivitetene';
 $string['migratev1_noissues'] = 'Ingen';
 $string['migratev1_nonepending'] = 'Ingen aktiviteter fra versjon 1 venter på migrering.';
 $string['migratev1_nonependingapproval'] = 'Ingen migrerte aktiviteter venter på kontroll.';
 $string['migratev1_notablespresent'] = 'Det ble ikke funnet gamle tabeller fra versjon 1 på dette nettstedet. Det er ingenting å migrere.';
+$string['migratev1_notverified'] = 'Ikke verifisert ennå.';
 $string['migratev1_parseerrorcount'] = 'Segmenter som ikke kunne behandles: {$a}';
 $string['migratev1_pendingheading'] = 'Ennå ikke migrert';
 $string['migratev1_queued'] = 'Migreringsoppgaven er satt i kø. Den kjøres ved neste cron-kjøring, eller straks via admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'Migreringen er endret siden siste verifisering. Verifiser den på nytt før du godkjenner.';
+$string['migratev1_verified'] = 'Migreringen av aktiviteten {$a} er verifisert. Gå gjennom resultatet nedenfor.';
 $string['migratev1_verifiedclean'] = 'Kontrollert: de migrerte dataene stemmer med kilden fra versjon 1 uten avvik.';
 $string['migratev1_verifieddiscrepancies'] = 'Kontrollen fant avvik fra kilden i versjon 1: {$a}';
+$string['migratev1_verifybutton'] = 'Verifiser';
 $string['migratev1_verifyfailed'] = 'Denne aktiviteten kunne ikke kontrolleres: {$a}';
 $string['modulename'] = 'Videodiktat';
 $string['modulename_help'] = 'Aktiviteten videodiktat lar deltakere fylle ut hull i tidskodede undertekster mens de ser eller lytter til en video.
@@ -543,6 +586,7 @@ $string['verify_missingattempt'] = 'Bruker {$a}: et migrert forsøk var forvente
 $string['verify_missingcue'] = 'Segment {$a}: det migrerte segmentet mangler.';
 $string['verify_missinggap'] = 'Hull {$a}: det migrerte hullet mangler.';
 $string['verify_missinghint'] = 'Hull {$a}: versjon 1 tillot hjelp her, men ingen hint ble migrert.';
+$string['verify_nosource'] = 'Kilderadene fra versjon 1 for denne aktiviteten finnes ikke lenger, så ingenting kunne sammenlignes.';
 $string['verify_orphancue'] = 'Segment {$a}: fant ikke noe tilsvarende segment fra versjon 1.';
 $string['verify_orphangap'] = 'Hull {$a}: fant ikke noe tilsvarende hull fra versjon 1.';
 $string['verify_rangemismatch'] = 'Hull {$a}: tegnområdet stemmer ikke med kilden fra versjon 1.';

@@ -54,6 +54,25 @@ $string['allowtranscriptdownload_help'] = 'Gdy ta opcja jest włączona, uczestn
 
 Domyślnie jest wyłączona. Uprawniona kadra dydaktyczna może pobrać transkrypcję zawsze, niezależnie od tego ustawienia.';
 $string['allowtranscriptdownload_label'] = 'Uczestnicy mogą pobrać kartę pracy';
+$string['cli_decommission_aborted'] = 'Przerwano, nic nie zapisano.';
+$string['cli_decommission_blocked'] = 'Usunięcie starych danych wersji 1 jest zablokowane:';
+$string['cli_decommission_checkonly'] = 'Tylko sprawdzenie, nic nie zapisano.';
+$string['cli_decommission_confirm'] = 'Zatwierdzić usunięcie? Następna aktualizacja tej wtyczki nieodwracalnie usunie wtedy stare dane wersji 1. Wpisz „yes", aby kontynuować:';
+$string['cli_decommission_help'] = 'Usuń stare dane wersji 1 modułu mod_elang.
+
+Ten skrypt tylko zapisuje decyzję. Tabele elang_cues, elang_users,
+elang_help, elang_check i kolumnę elang.options usuwa następna aktualizacja
+tej wtyczki, i to tylko wtedy, gdy nic jej wówczas nie blokuje.
+
+Options:
+  --check    Pokaż, co zostało i co blokuje usunięcie; nic nie zapisuj.
+  --approve  Zapisz zatwierdzenie, jeśli nic nie blokuje.
+  --yes      Nie pytaj (z --approve).
+  --revoke   Wycofaj zapisane zatwierdzenie.
+  -h, --help Ta pomoc.';
+$string['cli_decommission_left'] = 'Stare struktury wersji 1 na tej witrynie: {$a}';
+$string['cli_decommission_noapproval'] = 'Nie było zapisanego zatwierdzenia.';
+$string['cli_decommission_orphans'] = 'Stare wiersze działań, które już nie istnieją (usuwane razem z ich tabelami): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Zakończenie podejścia';
 $string['completionfinishattempt'] = 'Uczestnik musi zakończyć podejście';
 $string['cuepausemode'] = 'Pauza na końcu napisu';
@@ -67,6 +86,9 @@ $string['cuepausemode_help'] = 'Czy medium zatrzymuje się na końcu napisu.
 Żaden z dwóch pierwszych trybów nie zatrzymuje się na napisie, w którym wszystkie luki są uzupełnione: to praca skończona, a zatrzymanie się tam wymagałoby naciśnięcia klawisza bez żadnego skutku. Oznacza to również, że drugie przejście przez ćwiczenie zatrzymuje się tylko tam, gdzie czegoś jeszcze brakuje.';
 $string['cuepausemode_nostop'] = 'Nigdy nie zatrzymuj';
 $string['cuepausemode_stop'] = 'Zatrzymaj przy każdym napisie bez odpowiedzi';
+$string['decommission_blocker_pending'] = 'Jeszcze nieprzeniesione działania wersji 1: {$a->count} (identyfikatory: {$a->examples})';
+$string['decommission_blocker_queued'] = 'Zadanie przeniesienia wersji 1 czeka w kolejce lub jest wykonywane.';
+$string['decommission_blocker_unapproved'] = 'Jeszcze niezatwierdzone przeniesione działania: {$a->count} (identyfikatory: {$a->examples})';
 $string['editcontent'] = 'Edytuj treść';
 $string['editor_addcue'] = 'Dodaj segment';
 $string['editor_addgap'] = 'Utwórz lukę z zaznaczenia';
@@ -269,9 +291,18 @@ $string['error_toomanymediafiles'] = 'Wersja może zawierać tylko jeden plik mu
 $string['error_transcriptnotavailable'] = 'W tej aktywności nie ma transkrypcji do pobrania.';
 $string['error_unknowngaprule'] = 'Nieznany typ reguły luk „{$a}”.';
 $string['error_unknownmediaprovider'] = '„{$a}” nie jest jednym z obsługiwanych dostawców mediów.';
+$string['error_v1alreadyapproved'] = 'Przeniesienie działania {$a} zostało już zatwierdzone.';
+$string['error_v1decommissionblocked'] = 'Usunięcie starych danych wersji 1 jest zablokowane: {$a}';
+$string['error_v1findingsnotaccepted'] = 'Weryfikacja wykryła różnice: {$a}. Zatwierdź dopiero po wyraźnym zaakceptowaniu ich jako wyjątku.';
+$string['error_v1lifecyclebusy'] = 'Właśnie trwa inny krok przeniesienia wersji 1. Spróbuj ponownie za chwilę.';
+$string['error_v1nolegacydata'] = 'Na tej witrynie nie ma już żadnych starych danych wersji 1.';
+$string['error_v1notmigrated'] = 'Działanie {$a} nie jest przeniesionym działaniem wersji 1.';
+$string['error_v1stalereview'] = 'Przeniesienie działania {$a} zmieniło się od czasu weryfikacji albo nigdy nie zostało zweryfikowane. Zweryfikuj je ponownie i przed zatwierdzeniem przejrzyj nowy wynik.';
 $string['error_versionnotadraft'] = 'Edytować można tylko wersję o statusie roboczym.';
 $string['error_versionnotfound'] = 'Ta wersja ćwiczenia już nie istnieje.';
 $string['error_versionnotpublishable'] = 'Tej wersji nie można opublikować: {$a}';
+$string['event_v1decommissionapproved'] = 'Usunięcie starych danych wersji 1 zatwierdzone';
+$string['event_v1migrationapproved'] = 'Przeniesienie wersji 1 zatwierdzone';
 $string['export_audienceaftersubmission'] = 'Uczestnicy mogą to pobrać po zakończeniu podejścia';
 $string['export_audiencealways'] = 'Uczestnicy mogą to pobrać w dowolnej chwili';
 $string['export_audiencestaff'] = 'Tylko uprawniona kadra dydaktyczna — niedostępne dla uczestników';
@@ -327,6 +358,8 @@ Adres podany tutaj zastępuje wysłany plik. Pozostaw go pusty, aby użyć pliku
 Wideo dostawcy jest odtwarzane w jego własnej ramce, która nie przekazuje czasu odtwarzania. Takie ćwiczenie zawsze wyświetla napisy pod medium i nigdy nie zatrzymuje się na końcu napisu.
 
 **Dokąd trafiają dane.** Ramka YouTube lub Vimeo łączy przeglądarkę każdego uczestnika z tą firmą, która otrzymuje w ten sposób jego adres IP i dane urządzenia. Domyślnie ćwiczenie pyta o zgodę, zanim to nastąpi. Jeśli Twoja instytucja ma własny serwer multimediów — Opencast, Panopto, Kaltura lub podobny — wklej zamiast tego bezpośredni adres pliku z tego serwera: zostanie potraktowany jak zwykły adres URL medium, zachowa wybrane położenie napisów i ustawienie pauzy, a żadna strona trzecia nie bierze w tym udziału.';
+$string['migratev1_acceptfindings'] = 'Przejrzałem(-am) różnice ({$a}) i akceptuję je jako wyjątek.';
+$string['migratev1_activityheading'] = 'Działanie {$a}';
 $string['migratev1_approvalheading'] = 'Przeniesione, oczekują na weryfikację';
 $string['migratev1_approvebutton'] = 'Zatwierdź to przeniesienie';
 $string['migratev1_approved'] = 'Dyktando wideo {$a} zostało oznaczone jako zatwierdzone.';
@@ -336,25 +369,35 @@ $string['migratev1_colcues'] = 'Segmenty';
 $string['migratev1_colgaps'] = 'Luki';
 $string['migratev1_colissues'] = 'Problemy';
 $string['migratev1_collearners'] = 'Uczestnicy';
-$string['migratev1_confirmdecommission'] = 'Ta operacja NIEODWRACALNIE usuwa dawne tabele wersji 1 oraz elang.options. Nie da się tego cofnąć. Kontynuować?';
+$string['migratev1_confirmdecommission'] = 'Zatwierdzić usunięcie starych tabel wersji 1 i elang.options? Następna aktualizacja tej wtyczki nieodwracalnie je usunie; do tego czasu zatwierdzenie można wycofać. Stare wiersze działań, które już nie istnieją, usuwane razem z ich tabelami: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Ta operacja zakolejkuje zadanie w tle, które zapisze dane wersji 2 dla każdej aktywności wymienionej powyżej. Tabele wersji 1 oraz elang.options pozostają nienaruszone. Kontynuować?';
-$string['migratev1_decommissionblocked'] = 'Usunięcie jest nadal zablokowane; zobacz listę poniżej.';
-$string['migratev1_decommissionblockedintro'] = 'Usunięcie jest zablokowane, dopóki:';
-$string['migratev1_decommissionbutton'] = 'Usuń dawne dane wersji 1';
-$string['migratev1_decommissioned'] = 'Dawne dane wersji 1 zostały usunięte.';
-$string['migratev1_decommissionheading'] = 'Wycofanie danych wersji 1';
-$string['migratev1_decommissionready'] = 'Wszystkie aktywności wersji 1 zostały przeniesione i zatwierdzone. Dawne tabele oraz elang.options można teraz usunąć. Tej operacji nie da się cofnąć.';
+$string['migratev1_decommissionapproved'] = 'Usunięcie starych danych wersji 1 zostało zatwierdzone. Wykona je następna aktualizacja tej wtyczki.';
+$string['migratev1_decommissionblocked'] = 'Usunięcie starych danych wersji 1 jest nadal zablokowane; zobacz listę poniżej.';
+$string['migratev1_decommissionblockedintro'] = 'Usunięcie starych danych wersji 1 jest zablokowane, dopóki:';
+$string['migratev1_decommissionbutton'] = 'Zatwierdź usunięcie starych danych wersji 1';
+$string['migratev1_decommissioned'] = 'Stare dane wersji 1 zostały usunięte {$a}.';
+$string['migratev1_decommissionheading'] = 'Usuń stare dane wersji 1';
+$string['migratev1_decommissionready'] = 'Wszystkie działania wersji 1 zostały przeniesione i zatwierdzone. Możesz zatwierdzić usunięcie starych tabel wersji 1 i elang.options; następna aktualizacja tej wtyczki wykona je nieodwracalnie.';
+$string['migratev1_decommissionrevokebutton'] = 'Wycofaj zatwierdzenie';
+$string['migratev1_decommissionrevoked'] = 'Zatwierdzenie usunięcia starych danych wersji 1 zostało wycofane.';
+$string['migratev1_decommissionscheduled'] = 'Usunięcie zatwierdzone {$a}. Wykona je następna aktualizacja tej wtyczki.';
+$string['migratev1_decommissionstale'] = 'Usunięcie zatwierdzone {$a}, ale zbiór działań wersji 1 od tego czasu się zmienił. Zatwierdzenie nie zostanie wykonane; wycofaj je i zatwierdź ponownie.';
 $string['migratev1_heading'] = 'Przenieś aktywności wersji 1';
+$string['migratev1_legacyleft'] = 'Stare struktury wersji 1 na tej witrynie: {$a}';
 $string['migratev1_migratebutton'] = 'Przenieś te aktywności';
 $string['migratev1_noissues'] = 'Brak';
 $string['migratev1_nonepending'] = 'Żadna aktywność wersji 1 nie oczekuje na przeniesienie.';
 $string['migratev1_nonependingapproval'] = 'Żadna przeniesiona aktywność nie oczekuje na weryfikację.';
 $string['migratev1_notablespresent'] = 'Na tej stronie nie znaleziono dawnych tabel wersji 1. Nie ma nic do przeniesienia.';
+$string['migratev1_notverified'] = 'Jeszcze niezweryfikowane.';
 $string['migratev1_parseerrorcount'] = 'Segmenty, których nie udało się przetworzyć: {$a}';
 $string['migratev1_pendingheading'] = 'Jeszcze nieprzeniesione';
 $string['migratev1_queued'] = 'Zadanie przeniesienia zostało zakolejkowane. Wykona się przy następnym przebiegu crona albo od razu poleceniem admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'Przeniesienie zmieniło się od ostatniej weryfikacji. Zweryfikuj je ponownie przed zatwierdzeniem.';
+$string['migratev1_verified'] = 'Przeniesienie działania {$a} zostało zweryfikowane. Przejrzyj wynik poniżej.';
 $string['migratev1_verifiedclean'] = 'Zweryfikowano: przeniesione dane zgadzają się ze źródłem wersji 1 bez rozbieżności.';
 $string['migratev1_verifieddiscrepancies'] = 'Weryfikacja wykryła rozbieżności wobec źródła wersji 1: {$a}';
+$string['migratev1_verifybutton'] = 'Zweryfikuj';
 $string['migratev1_verifyfailed'] = 'Nie udało się zweryfikować tej aktywności: {$a}';
 $string['modulename'] = 'Dyktando wideo';
 $string['modulename_help'] = 'Aktywność dyktando wideo pozwala uczestnikom uzupełniać luki w napisach z kodem czasowym, oglądając wideo lub go słuchając.
@@ -548,6 +591,7 @@ $string['verify_missingattempt'] = 'Użytkownik {$a}: oczekiwano przeniesionego 
 $string['verify_missingcue'] = 'Segment {$a}: brakuje przeniesionego segmentu.';
 $string['verify_missinggap'] = 'Luka {$a}: brakuje przeniesionej luki.';
 $string['verify_missinghint'] = 'Luka {$a}: wersja 1 dopuszczała tu pomoc, ale nie przeniesiono żadnej podpowiedzi.';
+$string['verify_nosource'] = 'Wiersze źródłowe wersji 1 tego działania już nie istnieją, więc nie było czego porównać.';
 $string['verify_orphancue'] = 'Segment {$a}: nie znaleziono odpowiadającego segmentu z wersji 1.';
 $string['verify_orphangap'] = 'Luka {$a}: nie znaleziono odpowiadającej luki z wersji 1.';
 $string['verify_rangemismatch'] = 'Luka {$a}: zakres znaków nie zgadza się ze źródłem wersji 1.';

@@ -22,8 +22,12 @@
         <FIELD NAME="solutionavailability" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="never" SEQUENCE="false" COMMENT="When learners may download the solution transcript (full text with every gap solution shown): never | aftersubmission | always. 'aftersubmission' means the learner has at least one finished attempt at this activity. Holders of mod/elang:exportsolution are unaffected by this setting; it only ever grants access to learners who do not hold that capability, never removes it from those who do."/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
-        <FIELD NAME="migrationapproveduserid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="The user who reviewed the post-migration verification report and explicitly signed off on it. NULL means not yet reviewed/approved, regardless of whether currentversionid is already set: migration and approval are deliberately separate decisions. Not a declared foreign key to user, enforced in application code rather than the DB layer."/>
-        <FIELD NAME="migrationapprovedtime" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Timestamp for migrationapproveduserid. Both NULL together, both set together — never one without the other."/>
+        <FIELD NAME="migrationapproveduserid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Audit only: who signed off the V1 migration. NULL = no sign-off by a person recorded; 0 = signed off by someone no longer known (deleted, anonymised by the privacy API, not mapped on restore); greater than 0 = that user. Whether an activity is approved is v1state alone, never this field. Not a declared foreign key to user."/>
+        <FIELD NAME="migrationapprovedtime" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="When the sign-off was recorded; set together with migrationapproveduserid and kept when that is anonymised to 0."/>
+        <FIELD NAME="v1state" TYPE="char" LENGTH="16" NOTNULL="false" SEQUENCE="false" COMMENT="V1 provenance and migration state (classes/local/migration/v1_lifecycle.php): NULL = native V2 activity; pending | nocontent | migrated | verified | approved for an activity that came from version 1."/>
+        <FIELD NAME="v1digest" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="SHA-256 of the last recorded verification: migrated version, V1 source and the findings shown (v1_lifecycle::digest())."/>
+        <FIELD NAME="v1discrepancies" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Number of verification findings recorded with v1digest; on approval, the number explicitly accepted."/>
+        <FIELD NAME="v1approveddigest" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="The digest the sign-off referred to. NULL for a sign-off taken over from before 2.1.0 on a site whose legacy tables were already removed."/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
@@ -31,6 +35,7 @@
       </KEYS>
       <INDEXES>
         <INDEX NAME="currentversionid" UNIQUE="false" FIELDS="currentversionid"/>
+        <INDEX NAME="v1state" UNIQUE="false" FIELDS="v1state"/>
       </INDEXES>
     </TABLE>
 

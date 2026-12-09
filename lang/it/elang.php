@@ -51,6 +51,25 @@ $string['allowtranscriptdownload_help'] = 'Quando è attivo, gli studenti posson
 
 È disattivato per impostazione predefinita. Il personale docente autorizzato può scaricare la trascrizione sempre, qualunque sia questa impostazione.';
 $string['allowtranscriptdownload_label'] = 'Gli studenti possono scaricare la scheda di lavoro';
+$string['cli_decommission_aborted'] = 'Interrotto, non è stato registrato nulla.';
+$string['cli_decommission_blocked'] = 'La rimozione dei dati legacy della versione 1 è bloccata:';
+$string['cli_decommission_checkonly'] = 'Solo controllo, non è stato registrato nulla.';
+$string['cli_decommission_confirm'] = 'Approvare la rimozione? Il prossimo aggiornamento di questo plugin rimuoverà allora i dati legacy della versione 1 in modo irreversibile. Digita "yes" per continuare:';
+$string['cli_decommission_help'] = 'Rimuovi i dati legacy della versione 1 di mod_elang.
+
+Questo script registra soltanto la decisione. Le tabelle elang_cues, elang_users,
+elang_help, elang_check e la colonna elang.options sono rimosse dal prossimo
+aggiornamento di questo plugin, e solo se allora nulla lo blocca.
+
+Options:
+  --check    Mostra cosa resta e cosa blocca la rimozione; non registra nulla.
+  --approve  Registra l\'approvazione se nulla la blocca.
+  --yes      Non chiedere conferma (con --approve).
+  --revoke   Ritira un\'approvazione registrata.
+  -h, --help Questo aiuto.';
+$string['cli_decommission_left'] = 'Strutture legacy della versione 1 su questo sito: {$a}';
+$string['cli_decommission_noapproval'] = 'Non era registrata alcuna approvazione.';
+$string['cli_decommission_orphans'] = 'Righe legacy di attività che non esistono più (rimosse con le loro tabelle): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Completare un tentativo';
 $string['completionfinishattempt'] = 'Il partecipante deve completare un tentativo';
 $string['cuepausemode'] = 'Pause alla fine dei sottotitoli';
@@ -64,6 +83,9 @@ $string['cuepausemode_help'] = 'Se il media si ferma alla fine di un sottotitolo
 Nessuna delle prime due si ferma su un sottotitolo i cui spazi sono tutti compilati: quello è lavoro finito, e fermarsi lì chiederebbe una pressione di tasto senza effetto. Significa anche che un secondo passaggio nell\'esercizio si ferma solo dove manca ancora qualcosa.';
 $string['cuepausemode_nostop'] = 'Non fermarsi mai';
 $string['cuepausemode_stop'] = 'Fermarsi a ogni sottotitolo senza risposta';
+$string['decommission_blocker_pending'] = '{$a->count} attività della versione 1 non ancora migrata/e (id: {$a->examples})';
+$string['decommission_blocker_queued'] = 'Un\'attività pianificata di migrazione della versione 1 è in coda o in esecuzione.';
+$string['decommission_blocker_unapproved'] = '{$a->count} attività migrata/e non ancora approvata/e (id: {$a->examples})';
 $string['editcontent'] = 'Modifica il contenuto';
 $string['editor_addcue'] = 'Aggiungi segmento';
 $string['editor_addgap'] = 'Crea uno spazio dalla selezione';
@@ -266,9 +288,18 @@ $string['error_toomanymediafiles'] = 'Una versione può contenere un solo file m
 $string['error_transcriptnotavailable'] = 'In questa attività non è disponibile alcuna trascrizione da scaricare.';
 $string['error_unknowngaprule'] = 'Tipo di regola per gli spazi sconosciuto «{$a}».';
 $string['error_unknownmediaprovider'] = '«{$a}» non è uno dei fornitori di media supportati.';
+$string['error_v1alreadyapproved'] = 'La migrazione dell\'attività {$a} è già stata approvata.';
+$string['error_v1decommissionblocked'] = 'La rimozione dei dati legacy della versione 1 è bloccata: {$a}';
+$string['error_v1findingsnotaccepted'] = 'La verifica ha trovato {$a} differenza/e. Approva solo dopo averle accettate esplicitamente come eccezione.';
+$string['error_v1lifecyclebusy'] = 'Un altro passaggio della migrazione della versione 1 è in esecuzione in questo momento. Riprova tra poco.';
+$string['error_v1nolegacydata'] = 'Su questo sito non sono più presenti dati legacy della versione 1.';
+$string['error_v1notmigrated'] = 'L\'attività {$a} non è un\'attività migrata dalla versione 1.';
+$string['error_v1stalereview'] = 'La migrazione dell\'attività {$a} è cambiata da quando è stata verificata, oppure non è mai stata verificata. Verificala di nuovo ed esamina il nuovo risultato prima di approvarla.';
 $string['error_versionnotadraft'] = 'Si può modificare solo una versione in stato di bozza.';
 $string['error_versionnotfound'] = 'Questa versione dell\'esercizio non esiste più.';
 $string['error_versionnotpublishable'] = 'Questa versione non può essere pubblicata: {$a}';
+$string['event_v1decommissionapproved'] = 'Rimozione dei dati legacy della versione 1 approvata';
+$string['event_v1migrationapproved'] = 'Migrazione della versione 1 approvata';
 $string['export_audienceaftersubmission'] = 'Gli studenti possono scaricarla dopo aver completato un tentativo';
 $string['export_audiencealways'] = 'Gli studenti possono scaricarla in qualsiasi momento';
 $string['export_audiencestaff'] = 'Solo personale docente autorizzato — non disponibile per gli studenti';
@@ -324,6 +355,8 @@ Un indirizzo inserito qui sostituisce il file caricato. Lascialo vuoto per usare
 Un video di un fornitore viene riprodotto nel frame del fornitore stesso, che non comunica il tempo di riproduzione. Un esercizio di questo tipo mostra sempre i sottotitoli sotto il media e non si ferma mai alla fine dei sottotitoli.
 
 **Dove vanno i dati.** Un frame YouTube o Vimeo collega il browser di ogni studente a quell\'azienda, che riceve così il suo indirizzo IP e i dati del dispositivo. Per impostazione predefinita l\'esercizio lo chiede prima di farlo. Se la tua istituzione dispone di un proprio server multimediale — Opencast, Panopto, Kaltura o simili — incolla invece l\'indirizzo diretto del file da lì: viene trattato come un normale URL di media, mantiene la posizione dei sottotitoli e l\'impostazione delle pause che hai scelto, e non è coinvolto alcun terzo.';
+$string['migratev1_acceptfindings'] = 'Ho esaminato le {$a} differenza/e e le accetto come eccezione.';
+$string['migratev1_activityheading'] = 'Attività {$a}';
 $string['migratev1_approvalheading'] = 'Migrate, in attesa di verifica';
 $string['migratev1_approvebutton'] = 'Approva questa migrazione';
 $string['migratev1_approved'] = 'Il dettato video {$a} è stato contrassegnato come approvato.';
@@ -333,25 +366,35 @@ $string['migratev1_colcues'] = 'Segmenti';
 $string['migratev1_colgaps'] = 'Spazi';
 $string['migratev1_colissues'] = 'Problemi';
 $string['migratev1_collearners'] = 'Studenti';
-$string['migratev1_confirmdecommission'] = 'Questa operazione elimina IN MODO IRREVERSIBILE le tabelle legacy della versione 1 e elang.options. Non si può annullare. Continuare?';
+$string['migratev1_confirmdecommission'] = 'Approvare la rimozione delle tabelle legacy della versione 1 e di elang.options? Il prossimo aggiornamento di questo plugin le rimuoverà in modo irreversibile; fino ad allora l\'approvazione può essere ritirata. Righe legacy di attività che non esistono più, rimosse con le loro tabelle: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Questa operazione mette in coda un compito in background che scrive i dati della versione 2 per ogni attività elencata sopra. Le tabelle della versione 1 e elang.options restano intatte. Continuare?';
-$string['migratev1_decommissionblocked'] = 'L\'eliminazione è ancora bloccata; vedi l\'elenco qui sotto.';
-$string['migratev1_decommissionblockedintro'] = 'L\'eliminazione è bloccata finché:';
-$string['migratev1_decommissionbutton'] = 'Elimina i dati legacy della versione 1';
-$string['migratev1_decommissioned'] = 'I dati legacy della versione 1 sono stati eliminati.';
-$string['migratev1_decommissionheading'] = 'Dismissione dei dati della versione 1';
-$string['migratev1_decommissionready'] = 'Tutte le attività della versione 1 sono state migrate e approvate. Le tabelle legacy e elang.options possono ora essere eliminate. L\'operazione è irreversibile.';
+$string['migratev1_decommissionapproved'] = 'La rimozione dei dati legacy della versione 1 è stata approvata. Sarà eseguita dal prossimo aggiornamento di questo plugin.';
+$string['migratev1_decommissionblocked'] = 'La rimozione dei dati legacy della versione 1 è ancora bloccata; vedi l\'elenco qui sotto.';
+$string['migratev1_decommissionblockedintro'] = 'La rimozione dei dati legacy della versione 1 è bloccata finché:';
+$string['migratev1_decommissionbutton'] = 'Approva la rimozione dei dati legacy della versione 1';
+$string['migratev1_decommissioned'] = 'I dati legacy della versione 1 sono stati rimossi il {$a}.';
+$string['migratev1_decommissionheading'] = 'Rimuovi i dati legacy della versione 1';
+$string['migratev1_decommissionready'] = 'Tutte le attività della versione 1 sono state migrate e approvate. Puoi approvare la rimozione delle tabelle legacy della versione 1 e di elang.options; il prossimo aggiornamento di questo plugin la eseguirà in modo irreversibile.';
+$string['migratev1_decommissionrevokebutton'] = 'Ritira l\'approvazione';
+$string['migratev1_decommissionrevoked'] = 'L\'approvazione per rimuovere i dati legacy della versione 1 è stata ritirata.';
+$string['migratev1_decommissionscheduled'] = 'Rimozione approvata il {$a}. Sarà eseguita dal prossimo aggiornamento di questo plugin.';
+$string['migratev1_decommissionstale'] = 'Rimozione approvata il {$a}, ma l\'insieme delle attività della versione 1 è cambiato da allora. L\'approvazione non sarà eseguita; ritirala e approva di nuovo.';
 $string['migratev1_heading'] = 'Migra le attività della versione 1';
+$string['migratev1_legacyleft'] = 'Strutture legacy della versione 1 su questo sito: {$a}';
 $string['migratev1_migratebutton'] = 'Migra queste attività';
 $string['migratev1_noissues'] = 'Nessuno';
 $string['migratev1_nonepending'] = 'Non ci sono attività della versione 1 in attesa di migrazione.';
 $string['migratev1_nonependingapproval'] = 'Non ci sono attività migrate in attesa di verifica.';
 $string['migratev1_notablespresent'] = 'In questo sito non sono state trovate tabelle legacy della versione 1. Non c\'è nulla da migrare.';
+$string['migratev1_notverified'] = 'Non ancora verificata.';
 $string['migratev1_parseerrorcount'] = 'Segmenti che non è stato possibile analizzare: {$a}';
 $string['migratev1_pendingheading'] = 'Non ancora migrate';
 $string['migratev1_queued'] = 'Il compito di migrazione è stato messo in coda. Verrà eseguito al prossimo passaggio del cron, oppure subito tramite admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'La migrazione è cambiata dall\'ultima verifica. Verificala di nuovo prima di approvarla.';
+$string['migratev1_verified'] = 'La migrazione dell\'attività {$a} è stata verificata. Esamina il risultato qui sotto.';
 $string['migratev1_verifiedclean'] = 'Verificato: i dati migrati corrispondono all\'origine della versione 1 senza scostamenti.';
 $string['migratev1_verifieddiscrepancies'] = 'La verifica ha rilevato scostamenti rispetto all\'origine della versione 1: {$a}';
+$string['migratev1_verifybutton'] = 'Verifica';
 $string['migratev1_verifyfailed'] = 'Non è stato possibile verificare questa attività: {$a}';
 $string['modulename'] = 'Dettato video';
 $string['modulename_help'] = 'L\'attività dettato video permette agli studenti di compilare spazi in sottotitoli sincronizzati mentre guardano o ascoltano un video.
@@ -545,6 +588,7 @@ $string['verify_missingattempt'] = 'Utente {$a}: era atteso un tentativo migrato
 $string['verify_missingcue'] = 'Segmento {$a}: il segmento migrato manca.';
 $string['verify_missinggap'] = 'Spazio {$a}: lo spazio migrato manca.';
 $string['verify_missinghint'] = 'Spazio {$a}: la versione 1 consentiva l\'aiuto qui, ma non è stato migrato alcun suggerimento.';
+$string['verify_nosource'] = 'Le righe di origine della versione 1 di questa attività non esistono più, quindi non è stato possibile confrontare nulla.';
 $string['verify_orphancue'] = 'Segmento {$a}: non è stato trovato alcun segmento corrispondente della versione 1.';
 $string['verify_orphangap'] = 'Spazio {$a}: non è stato trovato alcuno spazio corrispondente della versione 1.';
 $string['verify_rangemismatch'] = 'Spazio {$a}: l\'intervallo di caratteri non corrisponde all\'origine della versione 1.';

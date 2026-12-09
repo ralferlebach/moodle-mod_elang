@@ -31,6 +31,25 @@ $string['allowtranscriptdownload_help'] = 'When enabled, learners can download t
 
 This is off by default. Teachers can always download the transcript regardless of this setting.';
 $string['allowtranscriptdownload_label'] = 'Learners may download the worksheet';
+$string['cli_decommission_aborted'] = 'Aborted, nothing was recorded.';
+$string['cli_decommission_blocked'] = 'Removing the version 1 legacy data is blocked:';
+$string['cli_decommission_checkonly'] = 'Check only, nothing was recorded.';
+$string['cli_decommission_confirm'] = 'Approve the removal? The next upgrade of this plugin then removes the version 1 legacy data irreversibly. Type "yes" to continue:';
+$string['cli_decommission_help'] = 'Remove the version 1 legacy data of mod_elang.
+
+This script records the decision only. The tables elang_cues, elang_users,
+elang_help, elang_check and the column elang.options are removed by the next
+upgrade of this plugin, and only if nothing blocks it then.
+
+Options:
+  --check    Show what is left and what blocks the removal; record nothing.
+  --approve  Record the approval, if nothing blocks it.
+  --yes      Do not ask for confirmation (with --approve).
+  --revoke   Withdraw a recorded approval.
+  -h, --help This message.';
+$string['cli_decommission_left'] = 'Version 1 legacy structures on this site: {$a}';
+$string['cli_decommission_noapproval'] = 'No approval was recorded.';
+$string['cli_decommission_orphans'] = 'Legacy rows of activities that no longer exist (removed with their tables): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Finish an attempt';
 $string['completionfinishattempt'] = 'Student must finish an attempt';
 $string['cuepausemode'] = 'Playback at subtitle boundaries';
@@ -44,6 +63,9 @@ $string['cuepausemode_help'] = 'Whether the medium stops at the end of a subtitl
 Neither of the first two stops at a subtitle whose gaps are all filled in: that is finished work, and stopping there would ask for a keypress that achieves nothing. This also means the second run through an exercise stops only where something is still missing.';
 $string['cuepausemode_nostop'] = 'Never stop';
 $string['cuepausemode_stop'] = 'Stop at every unanswered subtitle';
+$string['decommission_blocker_pending'] = '{$a->count} version 1 activity/activities not yet migrated (ids: {$a->examples})';
+$string['decommission_blocker_queued'] = 'A version 1 migration task is queued or running.';
+$string['decommission_blocker_unapproved'] = '{$a->count} migrated activity/activities not yet approved (ids: {$a->examples})';
 $string['editcontent'] = 'Edit content';
 $string['editor_addcue'] = 'Add subtitle';
 $string['editor_addgap'] = 'Mark gap from selection';
@@ -246,9 +268,18 @@ $string['error_toomanymediafiles'] = 'A version can hold only one media file and
 $string['error_transcriptnotavailable'] = 'There is no transcript available for you to download in this activity.';
 $string['error_unknowngaprule'] = 'Unknown gap rule type \'{$a}\'.';
 $string['error_unknownmediaprovider'] = '\'{$a}\' is not one of the supported media providers.';
+$string['error_v1alreadyapproved'] = 'The migration of activity {$a} has already been approved.';
+$string['error_v1decommissionblocked'] = 'Removing the version 1 legacy data is blocked: {$a}';
+$string['error_v1findingsnotaccepted'] = 'The verification found {$a} difference(s). Approve only after explicitly accepting them as an exception.';
+$string['error_v1lifecyclebusy'] = 'Another step of the version 1 migration is running at the moment. Try again in a moment.';
+$string['error_v1nolegacydata'] = 'There is no version 1 legacy data left on this site.';
+$string['error_v1notmigrated'] = 'Activity {$a} is not a migrated version 1 activity.';
+$string['error_v1stalereview'] = 'The migration of activity {$a} has changed since it was verified, or it was never verified. Verify it again and review the new result before approving.';
 $string['error_versionnotadraft'] = 'Only a draft version can be edited.';
 $string['error_versionnotfound'] = 'That exercise version no longer exists.';
 $string['error_versionnotpublishable'] = 'This version cannot be published: {$a}';
+$string['event_v1decommissionapproved'] = 'Removal of version 1 legacy data approved';
+$string['event_v1migrationapproved'] = 'Version 1 migration approved';
 $string['export_audienceaftersubmission'] = 'Learners can download this once they have finished an attempt';
 $string['export_audiencealways'] = 'Learners can download this at any time';
 $string['export_audiencestaff'] = 'Teaching staff with permission only — not available to learners';
@@ -304,6 +335,8 @@ An address entered here replaces an uploaded file. Leave it empty to use the upl
 A provider video is played in the provider\\\'s own frame, which does not report its playback time. Such an exercise always shows the subtitles below the medium and never stops at subtitle boundaries.
 
 **Where the data goes.** A YouTube or Vimeo frame connects each learner\\\'s browser to that company, which then receives their IP address and device details. By default the exercise asks before it does so. If your institution runs its own media server — Opencast, Panopto, Kaltura or similar — paste the direct address of the file from there instead: it is treated as a plain media URL, keeps the subtitle position and pause settings you chose, and no third party is involved.';
+$string['migratev1_acceptfindings'] = 'I have reviewed the {$a} difference(s) and accept them as an exception.';
+$string['migratev1_activityheading'] = 'Activity {$a}';
 $string['migratev1_approvalheading'] = 'Migrated, awaiting review';
 $string['migratev1_approvebutton'] = 'Approve this migration';
 $string['migratev1_approved'] = 'The video dictation {$a} has been marked as approved.';
@@ -313,25 +346,35 @@ $string['migratev1_colcues'] = 'Subtitles';
 $string['migratev1_colgaps'] = 'Gaps';
 $string['migratev1_colissues'] = 'Issues';
 $string['migratev1_collearners'] = 'Learners';
-$string['migratev1_confirmdecommission'] = 'This IRREVERSIBLY drops the version 1 legacy tables and elang.options. There is no undo. Continue?';
+$string['migratev1_confirmdecommission'] = 'Approve removing the version 1 legacy tables and elang.options? The next upgrade of this plugin removes them irreversibly; until then the approval can be withdrawn. Legacy rows of activities that no longer exist, removed with their tables: {$a}.';
 $string['migratev1_confirmmigrate'] = 'This will queue a background task that writes new version 2 data for every activity listed above. The version 1 tables and elang.options are left untouched. Continue?';
-$string['migratev1_decommissionblocked'] = 'Decommissioning is still blocked; see the list below.';
-$string['migratev1_decommissionblockedintro'] = 'Decommissioning is blocked until:';
-$string['migratev1_decommissionbutton'] = 'Drop version 1 legacy data';
-$string['migratev1_decommissioned'] = 'Version 1 legacy data has been dropped.';
-$string['migratev1_decommissionheading'] = 'Decommission version 1 data';
-$string['migratev1_decommissionready'] = 'Every version 1 activity has been migrated and approved. The version 1 legacy tables and elang.options can now be dropped. This is irreversible.';
+$string['migratev1_decommissionapproved'] = 'The removal of the version 1 legacy data has been approved. It will be carried out by the next upgrade of this plugin.';
+$string['migratev1_decommissionblocked'] = 'Removing the version 1 legacy data is still blocked; see the list below.';
+$string['migratev1_decommissionblockedintro'] = 'Removing the version 1 legacy data is blocked until:';
+$string['migratev1_decommissionbutton'] = 'Approve removing the version 1 legacy data';
+$string['migratev1_decommissioned'] = 'The version 1 legacy data was removed on {$a}.';
+$string['migratev1_decommissionheading'] = 'Remove version 1 legacy data';
+$string['migratev1_decommissionready'] = 'Every version 1 activity has been migrated and approved. You can approve removing the version 1 legacy tables and elang.options; the next upgrade of this plugin carries it out irreversibly.';
+$string['migratev1_decommissionrevokebutton'] = 'Withdraw the approval';
+$string['migratev1_decommissionrevoked'] = 'The approval to remove the version 1 legacy data has been withdrawn.';
+$string['migratev1_decommissionscheduled'] = 'Removal approved on {$a}. It will be carried out by the next upgrade of this plugin.';
+$string['migratev1_decommissionstale'] = 'Removal approved on {$a}, but the set of version 1 activities has changed since. The approval will not be carried out; withdraw it and approve again.';
 $string['migratev1_heading'] = 'Migrate version 1 activities';
+$string['migratev1_legacyleft'] = 'Version 1 legacy structures on this site: {$a}';
 $string['migratev1_migratebutton'] = 'Migrate these activities';
 $string['migratev1_noissues'] = 'None';
 $string['migratev1_nonepending'] = 'No version 1 activities are waiting to be migrated.';
 $string['migratev1_nonependingapproval'] = 'No migrated activities are waiting for review.';
 $string['migratev1_notablespresent'] = 'No version 1 legacy tables were found on this site. There is nothing to migrate.';
+$string['migratev1_notverified'] = 'Not verified yet.';
 $string['migratev1_parseerrorcount'] = 'Subtitles that could not be parsed: {$a}';
 $string['migratev1_pendingheading'] = 'Not yet migrated';
 $string['migratev1_queued'] = 'The migration task has been queued. It will run on the next cron pass, or immediately via admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'The migration has changed since its last verification. Verify it again before approving.';
+$string['migratev1_verified'] = 'The migration of activity {$a} has been verified. Review the result below.';
 $string['migratev1_verifiedclean'] = 'Verified: the migrated data matches the version 1 source with no discrepancies.';
 $string['migratev1_verifieddiscrepancies'] = 'Verification found discrepancies against the version 1 source: {$a}';
+$string['migratev1_verifybutton'] = 'Verify';
 $string['migratev1_verifyfailed'] = 'Could not verify this activity: {$a}';
 $string['modulename'] = 'Video dictation';
 $string['modulename_help'] = 'The video dictation activity lets learners fill in gaps in time-coded subtitles while watching or listening to a video.
@@ -525,6 +568,7 @@ $string['verify_missingattempt'] = 'User {$a}: expected a migrated attempt, foun
 $string['verify_missingcue'] = 'Cue {$a}: the migrated cue is missing.';
 $string['verify_missinggap'] = 'Gap {$a}: the migrated gap is missing.';
 $string['verify_missinghint'] = 'Gap {$a}: version 1 allowed help here, but no hint was migrated.';
+$string['verify_nosource'] = 'The version 1 source rows of this activity are no longer present, so nothing could be compared.';
 $string['verify_orphancue'] = 'Cue {$a}: no corresponding version 1 cue was found.';
 $string['verify_orphangap'] = 'Gap {$a}: no corresponding version 1 gap was found.';
 $string['verify_rangemismatch'] = 'Gap {$a}: the character range does not match the version 1 source.';

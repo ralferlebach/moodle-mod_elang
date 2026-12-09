@@ -48,7 +48,8 @@ final class write_entry_points_test extends \basic_testcase {
     private const MUTATIONS = [
         'get_or_create_draft', 'create_draft', 'set_draft_media', 'save_draft_', '->publish(', 'delete_attempt',
         'start_attempt', 'finish_attempt', 'submit_response', 'request_hint', 'v1_signoff::approve',
-        'v1_decommissioner::decommission', 'migrate_v1_activities_task::queue', 'elang_update_grades',
+        'v1_signoff::record_verification', 'v1_decommissioner::approve', 'v1_decommissioner::revoke',
+        'migrate_v1_activities_task::queue', 'elang_update_grades',
     ];
 
     /** @var array Web service => read or write, as declared. */

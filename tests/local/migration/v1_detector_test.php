@@ -102,13 +102,12 @@ final class v1_detector_test extends \advanced_testcase {
         v1_legacy_schema::create_tables();
         v1_legacy_schema::insert_sample_activity();
 
-        $this->assertSame([1], v1_detector::pending_activity_ids(), 'still pending before currentversionid is set');
+        $this->assertSame([1], v1_detector::pending_activity_ids(), 'still pending before the migration');
 
-        // Model the moment data migration finishes: the same elang row the
-        // V1 activity always had (insert_sample_activity() already created
-        // it, complete with the real schema's grade/completionfinishattempt/
-        // jarothreshold defaults) now gets a currentversionid.
-        $DB->set_field('elang', 'currentversionid', 999, ['id' => 1]);
+        // The migration publishes the version and records the state in one
+        // transaction (#36); from then on the activity is no longer pending.
+        (new \mod_elang\local\migration\v1_migrator())->migrate_activity(1);
+        $this->assertNotEmpty($DB->get_field('elang', 'currentversionid', ['id' => 1]));
 
         $this->assertSame([], v1_detector::pending_activity_ids());
         $this->assertSame([], v1_detector::dry_run_report());
@@ -159,6 +158,8 @@ final class v1_detector_test extends \advanced_testcase {
                 ['type' => 'text', 'content' => ' est bleu.'],
             ]),
         ]);
+
+        v1_legacy_schema::classify();
 
         $report = v1_detector::dry_run_report();
         $this->assertCount(1, $report);
@@ -218,8 +219,15 @@ final class v1_detector_test extends \advanced_testcase {
         v1_legacy_schema::insert_sample_activity();
 
         // Seed two more pending V1 activities (id_elang 2 and 3), each just one
-        // cue, alongside the sample activity (id_elang 1).
+        // cue, alongside the sample activity (id_elang 1). A V1 activity is an
+        // elang row with V1's options blob; the upgrade classifies it.
+        global $DB;
+        $options = $DB->get_field('elang', 'options', ['id' => 1]);
         foreach ([[100, 2], [101, 3]] as [$cueid, $idelang]) {
+            v1_legacy_schema::insert_row('elang', (object) [
+                'id' => $idelang, 'course' => 2, 'name' => 'V1 ' . $idelang, 'intro' => '', 'introformat' => 1,
+                'timecreated' => 1, 'timemodified' => 1, 'language' => 'en-GB', 'options' => $options,
+            ]);
             v1_legacy_schema::insert_row('elang_cues', (object) [
                 'id' => $cueid,
                 'id_elang' => $idelang,
@@ -230,6 +238,8 @@ final class v1_detector_test extends \advanced_testcase {
                 'json' => '[{"type":"text","content":"A cue"}]',
             ]);
         }
+
+        v1_legacy_schema::classify();
 
         $this->assertSame(3, v1_detector::count_pending_activities());
         $this->assertSame([1, 2, 3], v1_detector::pending_activity_ids());

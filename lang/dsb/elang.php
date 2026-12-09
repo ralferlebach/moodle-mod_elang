@@ -81,6 +81,25 @@ $string['allowtranscriptdownload_help'] = 'Gaž jo zmóžnjone, mógu wobźělni
 
 Standardnje jo znjemóžnjone. Wucabnicki personal z pšawom móžo transkript pśecej ześěgnuś, njeglědajucy na toś to nastajenje.';
 $string['allowtranscriptdownload_label'] = 'Wobźělniki směju źěłowe łopjeno ześěgnuś';
+$string['cli_decommission_aborted'] = 'Pśetergnjone, nic njejo se zapisało.';
+$string['cli_decommission_blocked'] = 'Wótpóranje starych datow wersije 1 jo blokěrowane:';
+$string['cli_decommission_checkonly'] = 'Jano kontrola, nic njejo se zapisało.';
+$string['cli_decommission_confirm'] = 'Wótpóranje wobkšuśiś? Pśiducy upgrade toś togo tykaca pótom stare daty wersije 1 njewótwołajobnje wótpórajo. Zapódajśo „yes", aby pókšacował:';
+$string['cli_decommission_help'] = 'Stare daty wersije 1 modula mod_elang wótpóraś.
+
+Toś ten skript jano zapisujo rozsud. Tabele elang_cues, elang_users,
+elang_help, elang_check a słup elang.options wótpórajo pśiducy upgrade
+toś togo tykaca, a jano, jolic pótom nic njeblokěrujo.
+
+Options:
+  --check    Pokazaś, což wóstawa a což wótpóranje blokěrujo; nic njezapisaś.
+  --approve  Wobkšuśenje zapisaś, jolic nic njeblokěrujo.
+  --yes      Njepšašaś se (z --approve).
+  --revoke   Zapisane wobkšuśenje slědk śěgnuś.
+  -h, --help Toś ta pomoc.';
+$string['cli_decommission_left'] = 'Stare struktury wersije 1 na toś tom sedle: {$a}';
+$string['cli_decommission_noapproval'] = 'Žedne wobkšuśenje njejo było zapisane.';
+$string['cli_decommission_orphans'] = 'Stare smužki aktiwitow, kótarež wěcej njeeksistěruju (wótpóraju se ze swójimi tabelami): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Wopyt dokóńcyś';
 $string['completionfinishattempt'] = 'Wobźělnik musy wopyt dokóńcyś';
 $string['cuepausemode'] = 'Pśestawka na kóńcu pódtitela';
@@ -94,6 +113,9 @@ $string['cuepausemode_help'] = 'Lěc medium na kóńcu pódtitela zastawa.
 Žeden z prědnyma dwěma modusoma na pódtitelu njezastawa, kótaregož proznotki su wšykne wupołnjone: to jo gótowe źěło, a zastaśe tam by tastowe kliknjenje bźez wustatka žedało. To teke groni, až drugi pśeběg zwucowanja jano tam zastawa, źož hyšći něco felujo.';
 $string['cuepausemode_nostop'] = 'Nigda njezastaś';
 $string['cuepausemode_stop'] = 'Pśi kuždem njewótegronjonem pódtitelu zastaś';
+$string['decommission_blocker_pending'] = 'Hyšći njepśenjasone aktiwity wersije 1: {$a->count} (ID: {$a->examples})';
+$string['decommission_blocker_queued'] = 'Nadawk pśenjasenja wersije 1 caka w rědźe abo běžy.';
+$string['decommission_blocker_unapproved'] = 'Hyšći njewobkšuśone pśenjasone aktiwity: {$a->count} (ID: {$a->examples})';
 $string['editcontent'] = 'Wopśimjeśe wobźěłaś';
 $string['editor_addcue'] = 'Wótrězk pśidaś';
 $string['editor_addgap'] = 'Proznotku z wubranki napóraś';
@@ -296,9 +318,18 @@ $string['error_toomanymediafiles'] = 'Wersija móžo jano jadnu medijowu dataju 
 $string['error_transcriptnotavailable'] = 'W toś tej aktiwiśe žeden transkript za ześěgnjenje njejo.';
 $string['error_unknowngaprule'] = 'Njeznaty typ pšawidła proznotkow „{$a}“.';
 $string['error_unknownmediaprovider'] = '„{$a}“ k pódpěranym medijowym póbitowarjam njesłuša.';
+$string['error_v1alreadyapproved'] = 'Pśenjasenje aktiwity {$a} jo južo wobkšuśone.';
+$string['error_v1decommissionblocked'] = 'Wótpóranje starych datow wersije 1 jo blokěrowane: {$a}';
+$string['error_v1findingsnotaccepted'] = 'Pśeglědowanje jo namakało rozdźěle: {$a}. Wobkšuśćo akle, gaž sćo je wuraznje ako wuwześe akceptěrował.';
+$string['error_v1lifecyclebusy'] = 'Rowno běžy drugi kšac pśenjasenja wersije 1. Wopytajśo pón hyšći raz.';
+$string['error_v1nolegacydata'] = 'Na toś tom sedle njejsu wěcej žedne stare daty wersije 1.';
+$string['error_v1notmigrated'] = 'Aktiwita {$a} njejo pśenjasona aktiwita wersije 1.';
+$string['error_v1stalereview'] = 'Pśenjasenje aktiwity {$a} jo se změniło, wót togo až jo se pśeglědało, abo njejo se nigdy pśeglědało. Pśeglědajśo jo hyšći raz a kontrolěrujśo nowy wuslědk, pjerwjej až wobkšuśijośo.';
 $string['error_versionnotadraft'] = 'Jano wersija w stawje nacerjenja dajo se wobźěłaś.';
 $string['error_versionnotfound'] = 'Toś ta wersija zwucowanja južo njeeksistěrujo.';
 $string['error_versionnotpublishable'] = 'Toś ta wersija njedajo se wózjawiś: {$a}';
+$string['event_v1decommissionapproved'] = 'Wótpóranje starych datow wersije 1 wobkšuśone';
+$string['event_v1migrationapproved'] = 'Pśenjasenje wersije 1 wobkšuśone';
 $string['export_audienceaftersubmission'] = 'Wobźělniki mógu to ześěgnuś, gaž su wopyt dokóńcyli';
 $string['export_audiencealways'] = 'Wobźělniki mógu to kuždy cas ześěgnuś';
 $string['export_audiencestaff'] = 'Jano wucabnicki personal z pšawom — wobźělnikam se njepóbituje';
@@ -354,6 +385,8 @@ Adresa, kótaraž se how zapódawa, narownajo nagratu dataju. Wóstajśo ju proz
 Wideo póbitowarja se we wobłuku samogo póbitowarja wótgrawa, kótaryž cas wótgraśa njezdźěla. Take zwucowanje pokazujo pódtitele pśecej pód medijom a nigda na kóńcu pódtitela njezastawa.
 
 **Źož daty dochadaju.** Wobłuk YouTube abo Vimeo zwězujo wobglědowak kuždego wobźělnika z tym pśedewześim, kótarež tak jogo IP-adresu a daty rěda dostawa. Standardnje se zwucowanje pjerwjej pšaša. Jolic waša institucija swójski medijowy serwer ma — Opencast, Panopto, Kaltura abo pódobny — zasajźćo město togo direktnu adresu dataje wótsud: wóna se ako zwucony URL medija wobchada, wobchowa wubranu poziciju pódtitelow a nastajenje pśestawki, a žeden tśeśi njejo zapśěgnjony.';
+$string['migratev1_acceptfindings'] = 'Som rozdźěle ({$a}) kontrolěrował a akceptěrujom je ako wuwześe.';
+$string['migratev1_activityheading'] = 'Aktiwita {$a}';
 $string['migratev1_approvalheading'] = 'Pśenjasone, caka na kontrolu';
 $string['migratev1_approvebutton'] = 'Toś to pśenjasenje wobkšuśiś';
 $string['migratev1_approved'] = 'Wideodiktat {$a} jo se ako wobkšuśony markěrował.';
@@ -363,25 +396,35 @@ $string['migratev1_colcues'] = 'Wótrězki';
 $string['migratev1_colgaps'] = 'Proznotki';
 $string['migratev1_colissues'] = 'Problemy';
 $string['migratev1_collearners'] = 'Wobźělniki';
-$string['migratev1_confirmdecommission'] = 'Toś ta akcija lašujo NJEWÓTWÓLIWJENJE stare tabele wersije 1 a słupk elang.options. Njedajo se anulěrowaś. Dalej?';
+$string['migratev1_confirmdecommission'] = 'Wótpóranje starych tabelow wersije 1 a elang.options wobkšuśiś? Pśiducy upgrade toś togo tykaca je njewótwołajobnje wótpórajo; až do togo dajo se wobkšuśenje slědk śěgnuś. Stare smužki aktiwitow, kótarež wěcej njeeksistěruju, wótpórane ze swójimi tabelami: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Toś ta akcija staja nadawk do rědownje, kótaryž za kuždu górjejce naliconu aktiwitu daty wersije 2 napišo. Tabele wersije 1 a elang.options wóstanu njedotknjone. Dalej?';
-$string['migratev1_decommissionblocked'] = 'Lašowanje jo dalej zablokěrowane; glejśo lisćinu dołojce.';
-$string['migratev1_decommissionblockedintro'] = 'Lašowanje jo zablokěrowane, dokulaž:';
-$string['migratev1_decommissionbutton'] = 'Stare daty wersije 1 lašowaś';
-$string['migratev1_decommissioned'] = 'Stare daty wersije 1 su lašowane.';
-$string['migratev1_decommissionheading'] = 'Wótstajenje datow wersije 1';
-$string['migratev1_decommissionready'] = 'Wšykne aktiwity wersije 1 su pśenjasone a wobkšuśone. Stare tabele a elang.options daju se něnto lašowaś. Toś ta akcija se njedajo anulěrowaś.';
+$string['migratev1_decommissionapproved'] = 'Wótpóranje starych datow wersije 1 jo wobkšuśone. Pśiducy upgrade toś togo tykaca jo wuwjeźo.';
+$string['migratev1_decommissionblocked'] = 'Wótpóranje starych datow wersije 1 jo hyšći blokěrowane; glejśo lisćinu dołojce.';
+$string['migratev1_decommissionblockedintro'] = 'Wótpóranje starych datow wersije 1 jo blokěrowane, až:';
+$string['migratev1_decommissionbutton'] = 'Wótpóranje starych datow wersije 1 wobkšuśiś';
+$string['migratev1_decommissioned'] = 'Stare daty wersije 1 su se {$a} wótpórali.';
+$string['migratev1_decommissionheading'] = 'Stare daty wersije 1 wótpóraś';
+$string['migratev1_decommissionready'] = 'Wšykne aktiwity wersije 1 su pśenjasone a wobkšuśone. Móžośo wótpóranje starych tabelow wersije 1 a elang.options wobkšuśiś; pśiducy upgrade toś togo tykaca jo njewótwołajobnje wuwjeźo.';
+$string['migratev1_decommissionrevokebutton'] = 'Wobkšuśenje slědk śěgnuś';
+$string['migratev1_decommissionrevoked'] = 'Wobkšuśenje za wótpóranje starych datow wersije 1 jo se slědk śěgnuło.';
+$string['migratev1_decommissionscheduled'] = 'Wótpóranje wobkšuśone {$a}. Pśiducy upgrade toś togo tykaca jo wuwjeźo.';
+$string['migratev1_decommissionstale'] = 'Wótpóranje wobkšuśone {$a}, ale mnogosć aktiwitow wersije 1 jo se wót togo casa změniła. Wobkšuśenje se njewuwjeźo; śěgniśo jo slědk a wobkšuśćo znowego.';
 $string['migratev1_heading'] = 'Aktiwity wersije 1 pśenjasć';
+$string['migratev1_legacyleft'] = 'Stare struktury wersije 1 na toś tom sedle: {$a}';
 $string['migratev1_migratebutton'] = 'Toś te aktiwity pśenjasć';
 $string['migratev1_noissues'] = 'Žedne';
 $string['migratev1_nonepending'] = 'Žedne aktiwity wersije 1 na pśenjasenje njecakaju.';
 $string['migratev1_nonependingapproval'] = 'Žedne pśenjasone aktiwity na kontrolu njecakaju.';
 $string['migratev1_notablespresent'] = 'Na toś tom boku njejsu se stare tabele wersije 1 namakali. Nic za pśenjasenje njejo.';
+$string['migratev1_notverified'] = 'Hyšći njepśeglědane.';
 $string['migratev1_parseerrorcount'] = 'Wótrězki, kótarež njedaju se pśeźěłaś: {$a}';
 $string['migratev1_pendingheading'] = 'Hyšći njepśenjasone';
 $string['migratev1_queued'] = 'Nadawk pśenjasenja jo w rědowni. Wugbajo se pśi pśiducem běgu crona abo ned pśez admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'Pśenjasenje jo se změniło wót slědnego pśeglědowanja. Pśeglědajśo jo hyšći raz, pjerwjej až wobkšuśijośo.';
+$string['migratev1_verified'] = 'Pśenjasenje aktiwity {$a} jo se pśeglědało. Kontrolěrujśo wuslědk dołojce.';
 $string['migratev1_verifiedclean'] = 'Kontrolěrowane: pśenjasone daty ze žrědłom wersije 1 bźez wótchylenjow wótpowěduju.';
 $string['migratev1_verifieddiscrepancies'] = 'Kontrola jo wótchylenja napśeśiwo žrědłoju wersije 1 namakała: {$a}';
+$string['migratev1_verifybutton'] = 'Pśeglědaś';
 $string['migratev1_verifyfailed'] = 'Toś ta aktiwita njedajo se kontrolěrowaś: {$a}';
 $string['modulename'] = 'Wideodiktat';
 $string['modulename_help'] = 'Aktiwita Wideodiktat wobźělnikam zmóžnja, proznotki w casowanych pódtitelach wupołniś, mjaztym až wideo se woglěduju abo słuchaju.
@@ -575,6 +618,7 @@ $string['verify_missingattempt'] = 'Wužywaŕ {$a}: wócakany jo był pśenjason
 $string['verify_missingcue'] = 'Wótrězk {$a}: pśenjasony wótrězk felujo.';
 $string['verify_missinggap'] = 'Proznotka {$a}: pśenjasona proznotka felujo.';
 $string['verify_missinghint'] = 'Proznotka {$a}: wersija 1 jo how pomoc dowóliła, ale žeden pókiw njejo se pśenjasł.';
+$string['verify_nosource'] = 'Žrědłowe smužki wersije 1 toś teje aktiwity južo njeeksistěruju, njejo pótakem było nic k pśirownowanju.';
 $string['verify_orphancue'] = 'Wótrězk {$a}: wótpowědny wótrězk z wersije 1 njejo se namakał.';
 $string['verify_orphangap'] = 'Proznotka {$a}: wótpowědna proznotka z wersije 1 njejo se namakała.';
 $string['verify_rangemismatch'] = 'Proznotka {$a}: wobłuk znamuškow ze žrědłom wersije 1 njewótpowědujo.';

@@ -144,6 +144,8 @@ final class v1_validation_test extends \advanced_testcase {
             'id' => 900, 'id_elang' => 2, 'number' => 1, 'begin' => 0, 'end' => 1000, 'title' => 'x',
             'json' => '[{"type":"text","content":"Le "},{"type":"input","content":"chat","help":true}]',
         ]);
+        // As the upgrade step does for every V1 row on a real site.
+        v1_legacy_schema::classify();
 
         $task = new migrate_v1_activities_task();
         $task->set_custom_data((object) ['blocksize' => 1]);

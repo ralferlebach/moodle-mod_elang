@@ -52,6 +52,25 @@ $string['allowtranscriptdownload_help'] = 'Když je zapnuto, mohou si účastní
 
 Ve výchozím stavu je vypnuto. Oprávnění vyučující si přepis mohou stáhnout vždy, bez ohledu na toto nastavení.';
 $string['allowtranscriptdownload_label'] = 'Účastníci mohou stáhnout pracovní list';
+$string['cli_decommission_aborted'] = 'Přerušeno, nic nebylo zaznamenáno.';
+$string['cli_decommission_blocked'] = 'Odstranění starých dat verze 1 je blokováno:';
+$string['cli_decommission_checkonly'] = 'Pouze kontrola, nic nebylo zaznamenáno.';
+$string['cli_decommission_confirm'] = 'Schválit odstranění? Příští upgrade tohoto modulu pak stará data verze 1 nevratně odstraní. Pro pokračování napište „yes":';
+$string['cli_decommission_help'] = 'Odstranit stará data verze 1 modulu mod_elang.
+
+Tento skript pouze zaznamená rozhodnutí. Tabulky elang_cues, elang_users,
+elang_help, elang_check a sloupec elang.options odstraní příští upgrade
+tohoto modulu, a to jen tehdy, pokud jej v tu chvíli nic neblokuje.
+
+Options:
+  --check    Zobrazit, co zbývá a co odstranění blokuje; nic nezaznamenávat.
+  --approve  Zaznamenat schválení, pokud nic neblokuje.
+  --yes      Neptat se (s --approve).
+  --revoke   Odvolat zaznamenané schválení.
+  -h, --help Tato nápověda.';
+$string['cli_decommission_left'] = 'Staré struktury verze 1 na tomto webu: {$a}';
+$string['cli_decommission_noapproval'] = 'Žádné schválení nebylo zaznamenáno.';
+$string['cli_decommission_orphans'] = 'Staré řádky již neexistujících činností (odstraní se se svými tabulkami): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Dokončit pokus';
 $string['completionfinishattempt'] = 'Účastník musí dokončit pokus';
 $string['cuepausemode'] = 'Pauza na konci titulku';
@@ -65,6 +84,9 @@ $string['cuepausemode_help'] = 'Zda se médium zastaví na konci titulku.
 Ani jeden z prvních dvou režimů se nezastaví u titulku, jehož mezery jsou všechny vyplněné: to je hotová práce a zastavení by si vyžádalo stisk klávesy bez jakéhokoli účinku. Znamená to také, že druhý průchod cvičením se zastaví jen tam, kde ještě něco chybí.';
 $string['cuepausemode_nostop'] = 'Nikdy nezastavovat';
 $string['cuepausemode_stop'] = 'Zastavit u každého nezodpovězeného titulku';
+$string['decommission_blocker_pending'] = 'Dosud nepřevedené činnosti verze 1: {$a->count} (ID: {$a->examples})';
+$string['decommission_blocker_queued'] = 'Úloha převodu verze 1 čeká ve frontě nebo běží.';
+$string['decommission_blocker_unapproved'] = 'Dosud neschválené převedené činnosti: {$a->count} (ID: {$a->examples})';
 $string['editcontent'] = 'Upravit obsah';
 $string['editor_addcue'] = 'Přidat segment';
 $string['editor_addgap'] = 'Vytvořit mezeru z výběru';
@@ -267,9 +289,18 @@ $string['error_toomanymediafiles'] = 'Verze může obsahovat jen jeden mediáln�
 $string['error_transcriptnotavailable'] = 'V této činnosti není ke stažení žádný přepis.';
 $string['error_unknowngaprule'] = 'Neznámý typ pravidla mezer „{$a}“.';
 $string['error_unknownmediaprovider'] = '„{$a}“ není jedním z podporovaných poskytovatelů médií.';
+$string['error_v1alreadyapproved'] = 'Převod činnosti {$a} už byl schválen.';
+$string['error_v1decommissionblocked'] = 'Odstranění starých dat verze 1 je blokováno: {$a}';
+$string['error_v1findingsnotaccepted'] = 'Ověření našlo rozdíly: {$a}. Schvalte až poté, co je výslovně přijmete jako výjimku.';
+$string['error_v1lifecyclebusy'] = 'Právě probíhá jiný krok převodu verze 1. Zkuste to za chvíli znovu.';
+$string['error_v1nolegacydata'] = 'Na tomto webu už nezůstala žádná stará data verze 1.';
+$string['error_v1notmigrated'] = 'Činnost {$a} není převedená činnost verze 1.';
+$string['error_v1stalereview'] = 'Převod činnosti {$a} se od ověření změnil, nebo nebyl nikdy ověřen. Ověřte jej znovu a před schválením zkontrolujte nový výsledek.';
 $string['error_versionnotadraft'] = 'Upravovat lze pouze verzi ve stavu konceptu.';
 $string['error_versionnotfound'] = 'Tato verze cvičení již neexistuje.';
 $string['error_versionnotpublishable'] = 'Tuto verzi nelze publikovat: {$a}';
+$string['event_v1decommissionapproved'] = 'Odstranění starých dat verze 1 schváleno';
+$string['event_v1migrationapproved'] = 'Převod verze 1 schválen';
 $string['export_audienceaftersubmission'] = 'Účastníci si to mohou stáhnout po dokončení pokusu';
 $string['export_audiencealways'] = 'Účastníci si to mohou stáhnout kdykoli';
 $string['export_audiencestaff'] = 'Jen oprávnění vyučující — účastníkům není k dispozici';
@@ -325,6 +356,8 @@ Adresa zadaná zde nahradí nahraný soubor. Ponechte ji prázdnou, chcete-li po
 Video poskytovatele se přehrává v jeho vlastním rámci, který nehlásí čas přehrávání. Takové cvičení vždy zobrazuje titulky pod médiem a nikdy se nezastavuje na konci titulku.
 
 **Kam údaje putují.** Rámec YouTube nebo Vimea spojí prohlížeč každého účastníka s touto společností, která tak obdrží jeho adresu IP a údaje o zařízení. Ve výchozím nastavení se cvičení předtím zeptá. Má-li vaše instituce vlastní mediální server — Opencast, Panopto, Kaltura či podobný — vložte místo toho přímou adresu souboru odtud: bude brána jako běžná adresa URL média, zachová zvolené umístění titulků i nastavení pauzy a nezapojí se žádná třetí strana.';
+$string['migratev1_acceptfindings'] = 'Zkontroloval(a) jsem rozdíly ({$a}) a přijímám je jako výjimku.';
+$string['migratev1_activityheading'] = 'Činnost {$a}';
 $string['migratev1_approvalheading'] = 'Převedeno, čeká na kontrolu';
 $string['migratev1_approvebutton'] = 'Schválit tento převod';
 $string['migratev1_approved'] = 'Videodiktát {$a} byl označen jako schválený.';
@@ -334,25 +367,35 @@ $string['migratev1_colcues'] = 'Segmenty';
 $string['migratev1_colgaps'] = 'Mezery';
 $string['migratev1_colissues'] = 'Problémy';
 $string['migratev1_collearners'] = 'Účastníci';
-$string['migratev1_confirmdecommission'] = 'Tato operace NEVRATNĚ odstraní původní tabulky verze 1 a elang.options. Nelze ji vzít zpět. Pokračovat?';
+$string['migratev1_confirmdecommission'] = 'Schválit odstranění starých tabulek verze 1 a elang.options? Příští upgrade tohoto modulu je nevratně odstraní; do té doby lze schválení odvolat. Staré řádky již neexistujících činností, odstraněné se svými tabulkami: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Tato operace zařadí do fronty úlohu na pozadí, která zapíše data verze 2 pro každou činnost uvedenou výše. Tabulky verze 1 a elang.options zůstanou nedotčené. Pokračovat?';
-$string['migratev1_decommissionblocked'] = 'Odstranění je stále zablokováno; viz seznam níže.';
-$string['migratev1_decommissionblockedintro'] = 'Odstranění je zablokováno, dokud:';
-$string['migratev1_decommissionbutton'] = 'Odstranit původní data verze 1';
-$string['migratev1_decommissioned'] = 'Původní data verze 1 byla odstraněna.';
-$string['migratev1_decommissionheading'] = 'Vyřazení dat verze 1';
-$string['migratev1_decommissionready'] = 'Všechny činnosti verze 1 byly převedeny a schváleny. Původní tabulky a elang.options lze nyní odstranit. Tuto operaci nelze vzít zpět.';
+$string['migratev1_decommissionapproved'] = 'Odstranění starých dat verze 1 bylo schváleno. Provede je příští upgrade tohoto modulu.';
+$string['migratev1_decommissionblocked'] = 'Odstranění starých dat verze 1 je stále blokováno; viz seznam níže.';
+$string['migratev1_decommissionblockedintro'] = 'Odstranění starých dat verze 1 je blokováno, dokud:';
+$string['migratev1_decommissionbutton'] = 'Schválit odstranění starých dat verze 1';
+$string['migratev1_decommissioned'] = 'Stará data verze 1 byla odstraněna {$a}.';
+$string['migratev1_decommissionheading'] = 'Odstranit stará data verze 1';
+$string['migratev1_decommissionready'] = 'Všechny činnosti verze 1 byly převedeny a schváleny. Můžete schválit odstranění starých tabulek verze 1 a elang.options; příští upgrade tohoto modulu je nevratně provede.';
+$string['migratev1_decommissionrevokebutton'] = 'Odvolat schválení';
+$string['migratev1_decommissionrevoked'] = 'Schválení odstranění starých dat verze 1 bylo odvoláno.';
+$string['migratev1_decommissionscheduled'] = 'Odstranění schváleno {$a}. Provede je příští upgrade tohoto modulu.';
+$string['migratev1_decommissionstale'] = 'Odstranění schváleno {$a}, ale množina činností verze 1 se od té doby změnila. Schválení nebude provedeno; odvolejte je a schvalte znovu.';
 $string['migratev1_heading'] = 'Převést činnosti verze 1';
+$string['migratev1_legacyleft'] = 'Staré struktury verze 1 na tomto webu: {$a}';
 $string['migratev1_migratebutton'] = 'Převést tyto činnosti';
 $string['migratev1_noissues'] = 'Žádné';
 $string['migratev1_nonepending'] = 'Na převod nečekají žádné činnosti verze 1.';
 $string['migratev1_nonependingapproval'] = 'Na kontrolu nečekají žádné převedené činnosti.';
 $string['migratev1_notablespresent'] = 'Na těchto stránkách nebyly nalezeny žádné původní tabulky verze 1. Není co převádět.';
+$string['migratev1_notverified'] = 'Zatím neověřeno.';
 $string['migratev1_parseerrorcount'] = 'Segmenty, které se nepodařilo zpracovat: {$a}';
 $string['migratev1_pendingheading'] = 'Zatím nepřevedeno';
 $string['migratev1_queued'] = 'Úloha převodu byla zařazena do fronty. Provede se při dalším běhu cronu, nebo ihned přes admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'Převod se od posledního ověření změnil. Před schválením jej ověřte znovu.';
+$string['migratev1_verified'] = 'Převod činnosti {$a} byl ověřen. Zkontrolujte výsledek níže.';
 $string['migratev1_verifiedclean'] = 'Ověřeno: převedená data odpovídají zdroji verze 1 bez odchylek.';
 $string['migratev1_verifieddiscrepancies'] = 'Ověření našlo odchylky oproti zdroji verze 1: {$a}';
+$string['migratev1_verifybutton'] = 'Ověřit';
 $string['migratev1_verifyfailed'] = 'Tuto činnost se nepodařilo ověřit: {$a}';
 $string['modulename'] = 'Videodiktát';
 $string['modulename_help'] = 'Činnost videodiktát umožňuje účastníkům vyplňovat mezery v časovaných titulcích, zatímco sledují video nebo mu naslouchají.
@@ -546,6 +589,7 @@ $string['verify_missingattempt'] = 'Uživatel {$a}: očekával se převedený po
 $string['verify_missingcue'] = 'Segment {$a}: převedený segment chybí.';
 $string['verify_missinggap'] = 'Mezera {$a}: převedená mezera chybí.';
 $string['verify_missinghint'] = 'Mezera {$a}: verze 1 zde povolovala pomoc, ale žádná nápověda nebyla převedena.';
+$string['verify_nosource'] = 'Zdrojové řádky verze 1 této činnosti už neexistují, nebylo tedy co porovnat.';
 $string['verify_orphancue'] = 'Segment {$a}: nebyl nalezen odpovídající segment z verze 1.';
 $string['verify_orphangap'] = 'Mezera {$a}: nebyla nalezena odpovídající mezera z verze 1.';
 $string['verify_rangemismatch'] = 'Mezera {$a}: rozsah znaků neodpovídá zdroji verze 1.';

@@ -31,6 +31,25 @@ $string['allowtranscriptdownload_help'] = 'Wenn aktiviert, können Lernende das 
 
 Standardmäßig ist das ausgeschaltet. Lehrende können das Transkript unabhängig von dieser Einstellung immer herunterladen.';
 $string['allowtranscriptdownload_label'] = 'Lernende dürfen das Arbeitsblatt herunterladen';
+$string['cli_decommission_aborted'] = 'Abgebrochen, nichts aufgezeichnet.';
+$string['cli_decommission_blocked'] = 'Das Entfernen der Altdaten aus Version 1 ist blockiert:';
+$string['cli_decommission_checkonly'] = 'Nur geprüft, nichts aufgezeichnet.';
+$string['cli_decommission_confirm'] = 'Entfernen freigeben? Das nächste Upgrade dieses Plugins entfernt die Altdaten aus Version 1 dann unwiderruflich. Zum Fortfahren „yes" eingeben:';
+$string['cli_decommission_help'] = 'Altdaten aus Version 1 von mod_elang entfernen.
+
+Dieses Skript zeichnet nur die Entscheidung auf. Die Tabellen elang_cues,
+elang_users, elang_help, elang_check und die Spalte elang.options entfernt das
+nächste Upgrade dieses Plugins, und nur, wenn dann nichts blockiert.
+
+Options:
+  --check    Zeigen, was übrig ist und was das Entfernen blockiert; nichts aufzeichnen.
+  --approve  Die Freigabe aufzeichnen, wenn nichts blockiert.
+  --yes      Nicht nachfragen (mit --approve).
+  --revoke   Eine aufgezeichnete Freigabe zurückziehen.
+  -h, --help Diese Hilfe.';
+$string['cli_decommission_left'] = 'Altstrukturen aus Version 1 auf dieser Website: {$a}';
+$string['cli_decommission_noapproval'] = 'Es war keine Freigabe aufgezeichnet.';
+$string['cli_decommission_orphans'] = 'Altzeilen von nicht mehr vorhandenen Aktivitäten (werden mit ihren Tabellen entfernt): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Einen Versuch abschließen';
 $string['completionfinishattempt'] = 'Teilnehmer/in muss einen Versuch abschließen';
 $string['cuepausemode'] = 'Pausen am Untertitelende';
@@ -44,6 +63,9 @@ $string['cuepausemode_help'] = 'Ob das Medium am Ende eines Untertitels anhält.
 Keine der ersten beiden Einstellungen hält an einem Untertitel an, dessen Lücken alle ausgefüllt sind: das ist erledigte Arbeit, und dort anzuhalten verlangte einen Tastendruck für nichts. Der zweite Durchgang durch eine Übung hält damit nur noch dort, wo etwas fehlt.';
 $string['cuepausemode_nostop'] = 'Nicht anhalten';
 $string['cuepausemode_stop'] = 'An jedem offenen Untertitel anhalten';
+$string['decommission_blocker_pending'] = '{$a->count} Version-1-Aktivität(en) noch nicht migriert (IDs: {$a->examples})';
+$string['decommission_blocker_queued'] = 'Eine Migrationsaufgabe für Version 1 ist eingereiht oder läuft.';
+$string['decommission_blocker_unapproved'] = '{$a->count} migrierte Aktivität(en) noch nicht freigegeben (IDs: {$a->examples})';
 $string['editcontent'] = 'Inhalt bearbeiten';
 $string['editor_addcue'] = 'Untertitel hinzufügen';
 $string['editor_addgap'] = 'Lücke aus Auswahl markieren';
@@ -246,9 +268,18 @@ $string['error_toomanymediafiles'] = 'Eine Version kann nur eine Mediendatei und
 $string['error_transcriptnotavailable'] = 'In dieser Aktivität steht Ihnen kein Transkript zum Herunterladen zur Verfügung.';
 $string['error_unknowngaprule'] = 'Unbekannter Lückenregel-Typ \'{$a}\'.';
 $string['error_unknownmediaprovider'] = '\'{$a}\' gehört nicht zu den unterstützten Medienanbietern.';
+$string['error_v1alreadyapproved'] = 'Die Migration der Aktivität {$a} ist bereits freigegeben.';
+$string['error_v1decommissionblocked'] = 'Das Entfernen der Altdaten aus Version 1 ist blockiert: {$a}';
+$string['error_v1findingsnotaccepted'] = 'Die Verifikation hat {$a} Abweichung(en) gefunden. Geben Sie erst frei, nachdem Sie diese ausdrücklich als Ausnahme akzeptiert haben.';
+$string['error_v1lifecyclebusy'] = 'Gerade läuft ein anderer Schritt der Version-1-Migration. Versuchen Sie es gleich noch einmal.';
+$string['error_v1nolegacydata'] = 'Auf dieser Website sind keine Altdaten aus Version 1 mehr vorhanden.';
+$string['error_v1notmigrated'] = 'Die Aktivität {$a} ist keine migrierte Version-1-Aktivität.';
+$string['error_v1stalereview'] = 'Die Migration der Aktivität {$a} hat sich seit ihrer Verifikation geändert oder wurde nie verifiziert. Verifizieren Sie sie erneut und prüfen Sie das neue Ergebnis, bevor Sie freigeben.';
 $string['error_versionnotadraft'] = 'Nur eine Entwurfsversion kann bearbeitet werden.';
 $string['error_versionnotfound'] = 'Diese Übungsversion existiert nicht mehr.';
 $string['error_versionnotpublishable'] = 'Diese Version kann nicht veröffentlicht werden: {$a}';
+$string['event_v1decommissionapproved'] = 'Entfernen der Altdaten aus Version 1 freigegeben';
+$string['event_v1migrationapproved'] = 'Version-1-Migration freigegeben';
 $string['export_audienceaftersubmission'] = 'Lernende können dies nach einem abgeschlossenen Versuch herunterladen';
 $string['export_audiencealways'] = 'Lernende können dies jederzeit herunterladen';
 $string['export_audiencestaff'] = 'Nur berechtigte Lehrende — für Lernende nicht verfügbar';
@@ -304,6 +335,8 @@ Eine hier eingetragene Adresse ersetzt eine hochgeladene Datei. Lassen Sie das F
 Ein Anbietervideo wird im eingebetteten Player des Anbieters abgespielt, der seine Wiedergabezeit nicht meldet. Eine solche Übung zeigt die Untertitel immer unter dem Medium und hält nie an Untertitelgrenzen an.
 
 **Wohin die Daten gehen.** Ein eingebetteter YouTube- oder Vimeo-Player verbindet den Browser jeder lernenden Person mit diesem Unternehmen, das dabei IP-Adresse und Geräteangaben erhält. Standardmäßig fragt die Übung vorher nach. Wenn Ihre Einrichtung einen eigenen Medienserver betreibt — Opencast, Panopto, Kaltura oder ähnlich —, fügen Sie stattdessen die direkte Adresse der Datei von dort ein: sie gilt als gewöhnliche Medien-URL, behält die von Ihnen gewählte Untertitelposition und Pauseneinstellung, und es ist kein Dritter beteiligt.';
+$string['migratev1_acceptfindings'] = 'Ich habe die {$a} Abweichung(en) geprüft und akzeptiere sie als Ausnahme.';
+$string['migratev1_activityheading'] = 'Aktivität {$a}';
 $string['migratev1_approvalheading'] = 'Migriert, wartet auf Prüfung';
 $string['migratev1_approvebutton'] = 'Diese Migration freigeben';
 $string['migratev1_approved'] = 'Video-Diktat {$a} wurde freigegeben.';
@@ -313,25 +346,35 @@ $string['migratev1_colcues'] = 'Untertitel';
 $string['migratev1_colgaps'] = 'Lücken';
 $string['migratev1_colissues'] = 'Befunde';
 $string['migratev1_collearners'] = 'Lernende';
-$string['migratev1_confirmdecommission'] = 'Dies entfernt UNUMKEHRBAR die Alttabellen aus Version 1 und elang.options. Es gibt kein Zurück. Fortfahren?';
+$string['migratev1_confirmdecommission'] = 'Das Entfernen der Version-1-Alttabellen und von elang.options freigeben? Das nächste Upgrade dieses Plugins entfernt sie unwiderruflich; bis dahin kann die Freigabe zurückgezogen werden. Altzeilen nicht mehr vorhandener Aktivitäten, die mit ihren Tabellen entfernt werden: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Dies reiht einen Hintergrund-Task ein, der für jede oben aufgeführte Aktivität neue Version-2-Daten schreibt. Die Version-1-Tabellen und elang.options bleiben unangetastet. Fortfahren?';
-$string['migratev1_decommissionblocked'] = 'Das Entfernen ist weiterhin blockiert; siehe die Liste unten.';
-$string['migratev1_decommissionblockedintro'] = 'Das Entfernen ist noch blockiert, bis:';
-$string['migratev1_decommissionbutton'] = 'Altdaten aus Version 1 entfernen';
-$string['migratev1_decommissioned'] = 'Altdaten aus Version 1 wurden entfernt.';
+$string['migratev1_decommissionapproved'] = 'Das Entfernen der Altdaten aus Version 1 ist freigegeben. Das nächste Upgrade dieses Plugins führt es aus.';
+$string['migratev1_decommissionblocked'] = 'Das Entfernen der Altdaten aus Version 1 ist noch blockiert; siehe die Liste unten.';
+$string['migratev1_decommissionblockedintro'] = 'Das Entfernen der Altdaten aus Version 1 ist blockiert, bis:';
+$string['migratev1_decommissionbutton'] = 'Entfernen der Altdaten aus Version 1 freigeben';
+$string['migratev1_decommissioned'] = 'Die Altdaten aus Version 1 wurden am {$a} entfernt.';
 $string['migratev1_decommissionheading'] = 'Altdaten aus Version 1 entfernen';
-$string['migratev1_decommissionready'] = 'Jede Version-1-Aktivität wurde migriert und freigegeben. Die Alttabellen aus Version 1 und elang.options können jetzt entfernt werden. Das ist unumkehrbar.';
+$string['migratev1_decommissionready'] = 'Alle Version-1-Aktivitäten sind migriert und freigegeben. Sie können das Entfernen der Version-1-Alttabellen und von elang.options freigeben; das nächste Upgrade dieses Plugins führt es unwiderruflich aus.';
+$string['migratev1_decommissionrevokebutton'] = 'Freigabe zurückziehen';
+$string['migratev1_decommissionrevoked'] = 'Die Freigabe zum Entfernen der Altdaten aus Version 1 wurde zurückgezogen.';
+$string['migratev1_decommissionscheduled'] = 'Entfernen freigegeben am {$a}. Das nächste Upgrade dieses Plugins führt es aus.';
+$string['migratev1_decommissionstale'] = 'Entfernen freigegeben am {$a}, doch die Menge der Version-1-Aktivitäten hat sich seitdem geändert. Die Freigabe wird nicht ausgeführt; ziehen Sie sie zurück und geben Sie erneut frei.';
 $string['migratev1_heading'] = 'Version-1-Aktivitäten migrieren';
+$string['migratev1_legacyleft'] = 'Altstrukturen aus Version 1 auf dieser Website: {$a}';
 $string['migratev1_migratebutton'] = 'Diese Aktivitäten migrieren';
 $string['migratev1_noissues'] = 'Keine';
 $string['migratev1_nonepending'] = 'Es warten keine Version-1-Aktivitäten auf Migration.';
 $string['migratev1_nonependingapproval'] = 'Es warten keine migrierten Aktivitäten auf Prüfung.';
 $string['migratev1_notablespresent'] = 'Auf dieser Seite wurden keine Alttabellen aus Version 1 gefunden. Es gibt nichts zu migrieren.';
+$string['migratev1_notverified'] = 'Noch nicht verifiziert.';
 $string['migratev1_parseerrorcount'] = 'Nicht lesbare Untertitel: {$a}';
 $string['migratev1_pendingheading'] = 'Noch nicht migriert';
 $string['migratev1_queued'] = 'Der Migrations-Task wurde eingereiht. Er läuft beim nächsten Cron-Durchlauf oder sofort über admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'Die Migration hat sich seit ihrer letzten Verifikation geändert. Verifizieren Sie sie erneut, bevor Sie freigeben.';
+$string['migratev1_verified'] = 'Die Migration der Aktivität {$a} wurde verifiziert. Prüfen Sie das Ergebnis unten.';
 $string['migratev1_verifiedclean'] = 'Verifiziert: Die migrierten Daten stimmen ohne Abweichungen mit der Version-1-Quelle überein.';
 $string['migratev1_verifieddiscrepancies'] = 'Die Prüfung fand Abweichungen gegenüber der Quelle aus Version 1: {$a}';
+$string['migratev1_verifybutton'] = 'Verifizieren';
 $string['migratev1_verifyfailed'] = 'Diese Aktivität konnte nicht verifiziert werden: {$a}';
 $string['modulename'] = 'Video-Diktat';
 $string['modulename_help'] = 'Die Aktivität Video-Diktat lässt Lernende Lücken in zeitcodierten Untertiteln ausfüllen, während sie ein Video ansehen oder anhören.
@@ -525,6 +568,7 @@ $string['verify_missingattempt'] = 'Nutzer/in {$a}: ein migrierter Versuch wurde
 $string['verify_missingcue'] = 'Block {$a}: der migrierte Untertitelblock fehlt.';
 $string['verify_missinggap'] = 'Lücke {$a}: die migrierte Lücke fehlt.';
 $string['verify_missinghint'] = 'Lücke {$a}: Version 1 erlaubte hier einen Hinweis, es wurde aber keiner migriert.';
+$string['verify_nosource'] = 'Die Version-1-Quelldaten dieser Aktivität sind nicht mehr vorhanden; es konnte nichts verglichen werden.';
 $string['verify_orphancue'] = 'Block {$a}: kein zugehöriger Block aus Version 1 gefunden.';
 $string['verify_orphangap'] = 'Lücke {$a}: keine zugehörige Lücke aus Version 1 gefunden.';
 $string['verify_rangemismatch'] = 'Lücke {$a}: der Zeichenbereich stimmt nicht mit der Quelle aus Version 1 überein.';

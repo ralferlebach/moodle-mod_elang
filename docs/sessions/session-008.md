@@ -3385,10 +3385,91 @@ Meldung lief auf stdout — und stdout war nach `/tmp/seed.env` umgeleitet.
 ### Verifikation (lokal, beide Workflows wie geschrieben)
 
 ```
-k6      smoke  selfcontained  p95 53,8 ms (Grenze 800), Medium p95 35,5 ms, 0,00 % Fehler, 26 Sitzungen
-JMeter  smoke  selfcontained  30 Samples, 0 Fehler, Avg 48 ms
+k6      smoke  selfcontained  p95 58,8 ms (Grenze 800), Medium p95 34,5 ms, 0,00 % Fehler
+JMeter  smoke  selfcontained  30 Samples, 0 Fehler, Avg 45 ms
 Preflight  50 Untertitel; Medium HTTP 206, bytes 0-65535/2097152
 test-load-site.sh  20/20
+```
+
+Die Zahlen sind die des ausgelieferten Laufs auf `459d3eb`
+(`Inkrement46_Nachweise.zip`); eine erste Fassung dieses Abschnitts nannte
+noch die eines früheren Probelaufs.
+
+## Inkrement 47 — V1-Herkunft, Freigabe mit Digest, Abbau nur im Upgrade (2026120802)
+
+#36, #37 und der Approval-/Decommission-Rest von #40, in dieser Reihenfolge und
+gemeinsam, weil die HTTP-Regressionen an den endgültigen Freigabepfad gehören.
+
+### #36 — Herkunft und Freigabe
+
+- Neue Spalten `v1state`, `v1digest`, `v1discrepancies`, `v1approveddigest`
+  (Index auf `v1state`); Upgrade-Schritt 2026120802 klassifiziert den Bestand
+  (`v1_lifecycle::classify()`): Übernahme einer alten Freigabe nur bei
+  vorhandener Quelle, sauberer Neuverifikation und existierender Person.
+- `v1_lifecycle` ist die einzige Stelle, die Zustände liest; Detector,
+  Signoff, Verifier, Migrator und Blocker benutzen dieselben Mengen.
+- Verifizieren speichert einen SHA-256-Digest (Version, Inhaltshash,
+  Schwelle, `options`, V1-Quellzeilen, Abweichungszahl); Freigeben verlangt
+  ihn und rechnet ihn in derselben Transaktion nach. Abweichungen nur als
+  ausdrückliche Ausnahme. Ereignis `v1_migration_approved`.
+- `migrationapproveduserid`: `NULL` niemand, `0` nach Privacy-Löschung nicht
+  mehr zuzuordnen, `> 0` Person. Die Entscheidung überlebt die Löschung;
+  Restore übernimmt keine Herkunft und keine Person.
+
+### #37 — Abbau
+
+- Adminseite und `cli/decommission_v1.php` (`--check`, `--approve [--yes]`,
+  `--revoke`) zeichnen nur eine Freigabe auf (`v1decommissionapproval`,
+  Ereignis `v1_decommission_approved`). `decommission()` entfällt.
+- `db/upgrade.php` ruft am Ende jedes Upgrades
+  `v1_decommissioner::run_from_upgrade()`: Sperre, erneute Blocker- und
+  Mengenprüfung, dann je Struktur ein idempotenter DROP. Abbruch nach jedem
+  Schritt wird beim nächsten Upgrade fortgesetzt; Endzustand = `install.xml`.
+- Migration, Verifikation, Freigabe und Abbau teilen die Sperre
+  `mod_elang/v1_lifecycle`.
+- Dokumentation: `docs/dev/v1-legacy-exit.md` neu gefasst (Zustände,
+  NULL/0, Digest, Ausführung, Backup/Recovery, Testmatrix).
+
+### #40 — Approval/Decommission-Regressionen
+
+Fünf neue Szenarien in `write_entry_points.feature`: Verifizieren und
+Freigeben (GET, HEAD, POST ohne/falscher `sesskey`, falscher Digest, gültig),
+native V2 abgelehnt, Lehrkraft abgelehnt, Abbau-Freigabe und Widerruf (GET,
+HEAD, POST-Varianten, blockiert/frei; Altstrukturen bleiben stehen) sowie der
+Klickweg über die Schaltflächen der Seite.
+
+Ein Fallstrick dabei: Der Behat-Prozess hält die Plugin-Konfiguration statisch
+im Speicher; eine im Webprozess gespeicherte Freigabe sieht `get_config()` dort
+nicht. Der Prüfschritt liest deshalb `config_plugins` direkt.
+
+### Struktur
+
+- Mehrprozess-Sperrtests in `tests/local/migration/v1_lifecycle_lock_test.php`
+  (wie `attempt_lock_test` nicht im Release-ZIP; `release-artefact.yml` prüft
+  das). Decommission-Tests getrennt in Freigabe (`v1_decommissioner_test`) und
+  Ausführung (`v1_decommission_upgrade_test`), gemeinsame Schritte in
+  `tests/fixtures/v1_decommission_fixture.php` und `course_copy.php`.
+- V1-Behat-Schritte in `tests/behat/behat_mod_elang_v1.php`.
+- Freigabe mit Abweichungen: Das Formular trägt die Zahl der gezeigten
+  Abweichungen; nur genau diese Zahl gilt als Annahme.
+- Keine neuen PHPMD-Baseline-Einträge; ein veralteter (`insert_sample_activity`)
+  entfernt.
+
+### Lieferung und Namen
+
+Ab hier heißen Lieferdateien `<plugintyp>-<pluginname>_<pluginversionsnummer>`
+(`mod-elang_2026120802.*`), und jede Lieferung erhöht die Versionsnummer — auch
+wenn sie nur Tests oder Werkzeuge ändert (Ralf, 08.12.). Inkrement 46 hätte
+danach 2026120802 tragen müssen; seine Änderungen stehen jetzt im
+CHANGELOG-Abschnitt 2026120802. Basis dieser Lieferung ist der gepushte Stand
+`779ef14` (Baum identisch mit dem lokalen `459d3eb`).
+
+### Verifikation (lokal)
+
+```
+PHPUnit  4.5/PG16 657 Tests OK (1 Skip) · 4.5/MariaDB 657 OK (1 Skip) · 5.3/PG17 657 OK
+Behat    4.5 66/66 non-JS, 18/18 JS · 5.3 66/66 non-JS, 18/18 JS
+Statik   phpcs, PHPCompatibility, PHPMD (Baseline unverändert bis auf eine Löschung), Lint
 ```
 
 ---

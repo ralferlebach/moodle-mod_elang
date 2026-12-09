@@ -51,6 +51,25 @@ $string['allowtranscriptdownload_help'] = 'Ha be van kapcsolva, a résztvevők l
 
 Alapértelmezés szerint ki van kapcsolva. Az erre jogosult oktatói munkatársak mindig letölthetik az átiratot, függetlenül ettől a beállítástól.';
 $string['allowtranscriptdownload_label'] = 'A résztvevők letölthetik a munkalapot';
+$string['cli_decommission_aborted'] = 'Megszakítva, semmi sem lett rögzítve.';
+$string['cli_decommission_blocked'] = 'Az 1-es verzió régi adatainak eltávolítása blokkolva van:';
+$string['cli_decommission_checkonly'] = 'Csak ellenőrzés, semmi sem lett rögzítve.';
+$string['cli_decommission_confirm'] = 'Jóváhagyja az eltávolítást? A bővítmény következő frissítése ekkor visszavonhatatlanul eltávolítja az 1-es verzió régi adatait. A folytatáshoz írja be: „yes":';
+$string['cli_decommission_help'] = 'A mod_elang 1-es verziójából származó régi adatok eltávolítása.
+
+Ez a szkript csak a döntést rögzíti. Az elang_cues, elang_users, elang_help,
+elang_check táblákat és az elang.options oszlopot a bővítmény következő
+frissítése távolítja el, és csak akkor, ha akkor semmi sem blokkolja.
+
+Options:
+  --check    Megmutatja, mi maradt és mi blokkolja az eltávolítást; semmit sem rögzít.
+  --approve  Rögzíti a jóváhagyást, ha semmi sem blokkolja.
+  --yes      Nem kérdez rá (a --approve kapcsolóval).
+  --revoke   Visszavon egy rögzített jóváhagyást.
+  -h, --help Ez a súgó.';
+$string['cli_decommission_left'] = 'Az 1-es verzió régi szerkezetei ezen az oldalon: {$a}';
+$string['cli_decommission_noapproval'] = 'Nem volt rögzített jóváhagyás.';
+$string['cli_decommission_orphans'] = 'Már nem létező tevékenységek régi sorai (a tábláikkal együtt törlődnek): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Kísérlet befejezése';
 $string['completionfinishattempt'] = 'A résztvevőnek be kell fejeznie egy kísérletet';
 $string['cuepausemode'] = 'Szünet a felirat végén';
@@ -64,6 +83,9 @@ $string['cuepausemode_help'] = 'Megáll-e a médium a felirat végén.
 Az első kettő egyike sem áll meg olyan feliratnál, amelynek minden kihagyása ki van töltve: az kész munka, és az ottani megállás hatás nélküli billentyűleütést kérne. Ez azt is jelenti, hogy a gyakorlat második átfutása csak ott áll meg, ahol még hiányzik valami.';
 $string['cuepausemode_nostop'] = 'Soha ne álljon meg';
 $string['cuepausemode_stop'] = 'Álljon meg minden megválaszolatlan feliratnál';
+$string['decommission_blocker_pending'] = 'Még nem költöztetett 1-es verziós tevékenységek: {$a->count} (azonosítók: {$a->examples})';
+$string['decommission_blocker_queued'] = 'Egy 1-es verziós költöztetési feladat sorban áll vagy fut.';
+$string['decommission_blocker_unapproved'] = 'Még jóvá nem hagyott költöztetett tevékenységek: {$a->count} (azonosítók: {$a->examples})';
 $string['editcontent'] = 'Tartalom szerkesztése';
 $string['editor_addcue'] = 'Szegmens hozzáadása';
 $string['editor_addgap'] = 'Kihagyás létrehozása a kijelölésből';
@@ -266,9 +288,18 @@ $string['error_toomanymediafiles'] = 'Egy változat csak egy médiafájlt és eg
 $string['error_transcriptnotavailable'] = 'Ebben a tevékenységben nincs letölthető átirat.';
 $string['error_unknowngaprule'] = 'Ismeretlen kihagyási szabálytípus: „{$a}”.';
 $string['error_unknownmediaprovider'] = 'A(z) „{$a}” nem tartozik a támogatott médiaszolgáltatók közé.';
+$string['error_v1alreadyapproved'] = 'A(z) {$a} tevékenység költöztetése már jóvá van hagyva.';
+$string['error_v1decommissionblocked'] = 'Az 1-es verzió régi adatainak eltávolítása blokkolva van: {$a}';
+$string['error_v1findingsnotaccepted'] = 'Az ellenőrzés {$a} eltérést talált. Csak azután hagyja jóvá, hogy ezeket kifejezetten kivételként elfogadta.';
+$string['error_v1lifecyclebusy'] = 'Jelenleg az 1-es verzió költöztetésének egy másik lépése fut. Próbálja újra egy pillanat múlva.';
+$string['error_v1nolegacydata'] = 'Ezen az oldalon már nem maradt az 1-es verzióból származó régi adat.';
+$string['error_v1notmigrated'] = 'A(z) {$a} tevékenység nem költöztetett 1-es verziós tevékenység.';
+$string['error_v1stalereview'] = 'A(z) {$a} tevékenység költöztetése megváltozott az ellenőrzése óta, vagy sosem ellenőrizték. Ellenőrizze újra, és jóváhagyás előtt tekintse át az új eredményt.';
 $string['error_versionnotadraft'] = 'Csak piszkozat állapotú változat szerkeszthető.';
 $string['error_versionnotfound'] = 'A gyakorlat ezen változata már nem létezik.';
 $string['error_versionnotpublishable'] = 'Ez a változat nem tehető közzé: {$a}';
+$string['event_v1decommissionapproved'] = 'Az 1-es verzió régi adatainak eltávolítása jóváhagyva';
+$string['event_v1migrationapproved'] = '1-es verzió költöztetése jóváhagyva';
 $string['export_audienceaftersubmission'] = 'A résztvevők letölthetik, miután befejeztek egy kísérletet';
 $string['export_audiencealways'] = 'A résztvevők bármikor letölthetik';
 $string['export_audiencestaff'] = 'Csak az erre jogosult oktatói munkatársak — a résztvevők számára nem érhető el';
@@ -324,6 +355,8 @@ Az itt megadott cím felülírja a feltöltött fájlt. Hagyja üresen, ha a fen
 A szolgáltatói videót a szolgáltató a saját keretében játssza le, amely nem jelzi a lejátszási időt. Az ilyen gyakorlat mindig a médium alatt mutatja a feliratokat, és sosem áll meg a felirat végén.
 
 **Hová kerülnek az adatok.** A YouTube- vagy Vimeo-keret minden résztvevő böngészőjét összeköti az adott céggel, amely így megkapja a résztvevő IP-címét és eszközadatait. Alapértelmezés szerint a gyakorlat előbb rákérdez. Ha az intézményének saját médiaszervere van — Opencast, Panopto, Kaltura vagy hasonló —, inkább onnan illessze be a fájl közvetlen címét: a rendszer szokásos média-URL-ként kezeli, megőrzi a választott feliratpozíciót és szünetbeállítást, és nem kerül bele harmadik fél.';
+$string['migratev1_acceptfindings'] = 'Áttekintettem a(z) {$a} eltérést, és kivételként elfogadom őket.';
+$string['migratev1_activityheading'] = '{$a} tevékenység';
 $string['migratev1_approvalheading'] = 'Átköltöztetve, ellenőrzésre vár';
 $string['migratev1_approvebutton'] = 'A költöztetés jóváhagyása';
 $string['migratev1_approved'] = 'A(z) {$a} videódiktálás jóváhagyottként lett megjelölve.';
@@ -333,25 +366,35 @@ $string['migratev1_colcues'] = 'Szegmensek';
 $string['migratev1_colgaps'] = 'Kihagyások';
 $string['migratev1_colissues'] = 'Problémák';
 $string['migratev1_collearners'] = 'Résztvevők';
-$string['migratev1_confirmdecommission'] = 'Ez VISSZAVONHATATLANUL törli az 1-es változat régi tábláit és az elang.options oszlopot. A művelet nem vonható vissza. Folytatja?';
+$string['migratev1_confirmdecommission'] = 'Jóváhagyja az 1-es verzió régi tábláinak és az elang.options oszlopnak az eltávolítását? A bővítmény következő frissítése visszavonhatatlanul eltávolítja őket; addig a jóváhagyás visszavonható. Már nem létező tevékenységek régi sorai, amelyek a tábláikkal együtt törlődnek: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Ez sorba állít egy háttérfeladatot, amely a fent felsorolt minden tevékenységhez megírja a 2-es változat adatait. Az 1-es változat táblái és az elang.options érintetlenek maradnak. Folytatja?';
-$string['migratev1_decommissionblocked'] = 'A törlés még mindig le van tiltva; lásd az alábbi listát.';
-$string['migratev1_decommissionblockedintro'] = 'A törlés addig van letiltva, amíg:';
-$string['migratev1_decommissionbutton'] = 'Az 1-es változat régi adatainak törlése';
-$string['migratev1_decommissioned'] = 'Az 1-es változat régi adatai törölve lettek.';
-$string['migratev1_decommissionheading'] = 'Az 1-es változat adatainak kivonása';
-$string['migratev1_decommissionready'] = 'Az 1-es változat minden tevékenysége át lett költöztetve és jóvá lett hagyva. A régi táblák és az elang.options most törölhetők. A művelet nem vonható vissza.';
+$string['migratev1_decommissionapproved'] = 'Az 1-es verzió régi adatainak eltávolítása jóvá van hagyva. A bővítmény következő frissítése hajtja végre.';
+$string['migratev1_decommissionblocked'] = 'Az 1-es verzió régi adatainak eltávolítása még blokkolva van; lásd az alábbi listát.';
+$string['migratev1_decommissionblockedintro'] = 'Az 1-es verzió régi adatainak eltávolítása blokkolva van, amíg:';
+$string['migratev1_decommissionbutton'] = 'Az 1-es verzió régi adatai eltávolításának jóváhagyása';
+$string['migratev1_decommissioned'] = 'Az 1-es verzió régi adatai el lettek távolítva: {$a}.';
+$string['migratev1_decommissionheading'] = 'Az 1-es verzió régi adatainak eltávolítása';
+$string['migratev1_decommissionready'] = 'Minden 1-es verziós tevékenység költöztetve és jóváhagyva. Jóváhagyhatja az 1-es verzió régi tábláinak és az elang.options oszlopnak az eltávolítását; a bővítmény következő frissítése visszavonhatatlanul végrehajtja.';
+$string['migratev1_decommissionrevokebutton'] = 'Jóváhagyás visszavonása';
+$string['migratev1_decommissionrevoked'] = 'Az 1-es verzió régi adatainak eltávolítására adott jóváhagyás vissza lett vonva.';
+$string['migratev1_decommissionscheduled'] = 'Az eltávolítás jóváhagyva: {$a}. A bővítmény következő frissítése hajtja végre.';
+$string['migratev1_decommissionstale'] = 'Az eltávolítás jóváhagyva: {$a}, de az 1-es verziós tevékenységek köre azóta megváltozott. A jóváhagyás nem hajtódik végre; vonja vissza, és hagyja jóvá újra.';
 $string['migratev1_heading'] = 'Az 1-es változat tevékenységeinek átköltöztetése';
+$string['migratev1_legacyleft'] = 'Az 1-es verzió régi szerkezetei ezen az oldalon: {$a}';
 $string['migratev1_migratebutton'] = 'Ezek a tevékenységek átköltöztetése';
 $string['migratev1_noissues'] = 'Nincs';
 $string['migratev1_nonepending'] = 'Nincs átköltöztetésre váró tevékenység az 1-es változatból.';
 $string['migratev1_nonependingapproval'] = 'Nincs ellenőrzésre váró átköltöztetett tevékenység.';
 $string['migratev1_notablespresent'] = 'Ezen az oldalon nem található az 1-es változat régi táblája. Nincs mit átköltöztetni.';
+$string['migratev1_notverified'] = 'Még nincs ellenőrizve.';
 $string['migratev1_parseerrorcount'] = 'Feldolgozhatatlan szegmensek: {$a}';
 $string['migratev1_pendingheading'] = 'Még nincs átköltöztetve';
 $string['migratev1_queued'] = 'Az átköltöztetési feladat sorba lett állítva. A következő cron-futáskor fut le, vagy azonnal az admin/cli/adhoc_task.php --execute paranccsal.';
+$string['migratev1_reviewstale'] = 'A költöztetés megváltozott a legutóbbi ellenőrzése óta. Jóváhagyás előtt ellenőrizze újra.';
+$string['migratev1_verified'] = 'A(z) {$a} tevékenység költöztetése ellenőrizve. Tekintse át az alábbi eredményt.';
 $string['migratev1_verifiedclean'] = 'Ellenőrizve: az átköltöztetett adatok eltérés nélkül megegyeznek az 1-es változat forrásával.';
 $string['migratev1_verifieddiscrepancies'] = 'Az ellenőrzés eltéréseket talált az 1-es változat forrásához képest: {$a}';
+$string['migratev1_verifybutton'] = 'Ellenőrzés';
 $string['migratev1_verifyfailed'] = 'Ezt a tevékenységet nem sikerült ellenőrizni: {$a}';
 $string['modulename'] = 'Videódiktálás';
 $string['modulename_help'] = 'A videódiktálás tevékenységben a résztvevők időkóddal ellátott feliratok kihagyásait töltik ki, miközben videót néznek vagy hallgatnak.
@@ -545,6 +588,7 @@ $string['verify_missingattempt'] = '{$a} felhasználó: átköltöztetett kísé
 $string['verify_missingcue'] = '{$a} szegmens: az átköltöztetett szegmens hiányzik.';
 $string['verify_missinggap'] = '{$a} kihagyás: az átköltöztetett kihagyás hiányzik.';
 $string['verify_missinghint'] = '{$a} kihagyás: az 1-es változat itt engedett tippet, de egy sem lett átköltöztetve.';
+$string['verify_nosource'] = 'A tevékenység 1-es verziós forrássorai már nem léteznek, így semmit sem lehetett összehasonlítani.';
 $string['verify_orphancue'] = '{$a} szegmens: nem található megfelelő szegmens az 1-es változatból.';
 $string['verify_orphangap'] = '{$a} kihagyás: nem található megfelelő kihagyás az 1-es változatból.';
 $string['verify_rangemismatch'] = '{$a} kihagyás: a karaktertartomány nem egyezik az 1-es változat forrásával.';

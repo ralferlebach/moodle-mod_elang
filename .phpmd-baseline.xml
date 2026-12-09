@@ -85,7 +85,6 @@
   <violation rule="PHPMD\Rule\UnusedLocalVariable" file="tests/fixtures/v1_data_simulator.php"/>
   <violation rule="PHPMD\Rule\CyclomaticComplexity" file="tests/fixtures/v1_data_simulator.php" method="build_cue_from_template"/>
   <violation rule="PHPMD\Rule\CyclomaticComplexity" file="tests/fixtures/v1_data_simulator.php" method="simulate_learner"/>
-  <violation rule="PHPMD\Rule\Design\LongMethod" file="tests/fixtures/v1_legacy_schema.php" method="insert_sample_activity"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="tests/lang_strings_test.php"/>
   <violation rule="PHPMD\Rule\CyclomaticComplexity" file="tests/lang_strings_test.php" method="test_browser_test_labels_exist_in_english"/>
   <violation rule="PHPMD\Rule\Design\NpathComplexity" file="tests/lang_strings_test.php" method="test_browser_test_labels_exist_in_english"/>

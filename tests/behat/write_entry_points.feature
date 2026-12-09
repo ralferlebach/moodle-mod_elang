@@ -130,3 +130,110 @@ Feature: State-changing page actions accept only a POST with a valid session key
     When I send a POST request to "media.php" of elang "Test elang" with "id={cmid}&_qf__mod_elang_form_media_form=1&mediaurl=https://example.org/new.mp4&mediafiles=0&posterfiles=0&submitbutton=1" and a valid session key
     Then the elang request should have been refused with "Sorry, but you do not currently have permissions to do that"
     And elang "Test elang" should have 0 drafts
+
+  Scenario: Verifying and approving a version 1 migration needs a POST, a valid session key and the reviewed digest
+    Given the following "activities" exist:
+      | activity | course | name      | idnumber |
+      | elang    | C1     | Old elang | elang2   |
+    And elang "Old elang" is a version 1 activity in state "migrated"
+    And I log in as "admin"
+    And I am on site homepage
+    When I send a GET request to "admin_migrate_v1.php" of elang "Old elang" with "action=verify&elangid={elangid}" and a valid session key
+    Then the elang request should have been refused with "This action can only be carried out with its button on the page."
+    And elang "Old elang" should be in version 1 state "migrated"
+    When I send a POST request to "admin_migrate_v1.php" of elang "Old elang" with "action=verify&elangid={elangid}" and no session key
+    Then the elang request should have been refused with "A required parameter (sesskey) was missing"
+    And elang "Old elang" should be in version 1 state "migrated"
+    When I send a POST request to "admin_migrate_v1.php" of elang "Old elang" with "action=verify&elangid={elangid}" and a valid session key
+    Then the elang request should have been carried out
+    And elang "Old elang" should be in version 1 state "verified"
+    When I send a GET request to "admin_migrate_v1.php" of elang "Old elang" with "action=approve&elangid={elangid}&digest={digest}" and a valid session key
+    Then the elang request should have been refused with "This action can only be carried out with its button on the page."
+    And elang "Old elang" should be in version 1 state "verified"
+    When I send a HEAD request to "admin_migrate_v1.php" of elang "Old elang" with "action=approve&elangid={elangid}&digest={digest}" and a valid session key
+    Then elang "Old elang" should be in version 1 state "verified"
+    When I send a POST request to "admin_migrate_v1.php" of elang "Old elang" with "action=approve&elangid={elangid}&digest={digest}" and no session key
+    Then the elang request should have been refused with "A required parameter (sesskey) was missing"
+    And elang "Old elang" should be in version 1 state "verified"
+    When I send a POST request to "admin_migrate_v1.php" of elang "Old elang" with "action=approve&elangid={elangid}&digest={digest}" and an invalid session key
+    Then the elang request should have been refused with "Your session has most likely timed out"
+    And elang "Old elang" should be in version 1 state "verified"
+    When I send a POST request to "admin_migrate_v1.php" of elang "Old elang" with "action=approve&elangid={elangid}&digest=0000" and a valid session key
+    Then the elang request should have been refused with "has changed since it was verified, or it was never verified"
+    And elang "Old elang" should be in version 1 state "verified"
+    When I send a POST request to "admin_migrate_v1.php" of elang "Old elang" with "action=approve&elangid={elangid}&digest={digest}" and a valid session key
+    Then the elang request should have been carried out
+    And elang "Old elang" should be in version 1 state "approved"
+
+  Scenario: A native version 2 activity cannot be verified or approved as a version 1 migration
+    Given I log in as "admin"
+    And I am on site homepage
+    When I send a POST request to "admin_migrate_v1.php" of elang "Test elang" with "action=verify&elangid={elangid}" and a valid session key
+    Then the elang request should have been refused with "is not a migrated version 1 activity"
+    When I send a POST request to "admin_migrate_v1.php" of elang "Test elang" with "action=approve&elangid={elangid}&digest=0000" and a valid session key
+    Then the elang request should have been refused with "is not a migrated version 1 activity"
+    And elang "Test elang" should be in version 1 state ""
+
+  Scenario: Verifying and approving a version 1 migration is for administrators only
+    Given the following "activities" exist:
+      | activity | course | name      | idnumber |
+      | elang    | C1     | Old elang | elang2   |
+    And elang "Old elang" is a version 1 activity in state "verified"
+    And I am on the "Old elang" "elang activity" page logged in as teacher1
+    When I send a POST request to "admin_migrate_v1.php" of elang "Old elang" with "action=approve&elangid={elangid}&digest={digest}" and a valid session key
+    Then the elang request should have been refused with "Access denied"
+    And elang "Old elang" should be in version 1 state "verified"
+    When I send a POST request to "admin_migrate_v1.php" of elang "Old elang" with "action=decommission&confirm=1" and a valid session key
+    Then the elang request should have been refused with "Access denied"
+    And removing the version 1 legacy data should not be approved
+
+  Scenario: Approving the removal of the version 1 legacy data needs a POST, a valid session key and nothing blocking, and removes nothing itself
+    Given the following "activities" exist:
+      | activity | course | name      | idnumber |
+      | elang    | C1     | Old elang | elang2   |
+    And elang "Old elang" is a version 1 activity in state "verified"
+    And I log in as "admin"
+    And I am on site homepage
+    When I send a POST request to "admin_migrate_v1.php" of elang "Old elang" with "action=decommission&confirm=1" and a valid session key
+    Then the elang request should have been carried out
+    And removing the version 1 legacy data should not be approved
+    When I send a POST request to "admin_migrate_v1.php" of elang "Old elang" with "action=approve&elangid={elangid}&digest={digest}" and a valid session key
+    And I send a GET request to "admin_migrate_v1.php" of elang "Old elang" with "action=decommission&confirm=1" and a valid session key
+    Then the elang request should have been refused with "This action can only be carried out with its button on the page."
+    And removing the version 1 legacy data should not be approved
+    When I send a HEAD request to "admin_migrate_v1.php" of elang "Old elang" with "action=decommission&confirm=1" and a valid session key
+    Then removing the version 1 legacy data should not be approved
+    When I send a POST request to "admin_migrate_v1.php" of elang "Old elang" with "action=decommission&confirm=1" and no session key
+    Then the elang request should have been refused with "A required parameter (sesskey) was missing"
+    And removing the version 1 legacy data should not be approved
+    When I send a POST request to "admin_migrate_v1.php" of elang "Old elang" with "action=decommission&confirm=1" and an invalid session key
+    Then the elang request should have been refused with "Your session has most likely timed out"
+    And removing the version 1 legacy data should not be approved
+    When I send a POST request to "admin_migrate_v1.php" of elang "Old elang" with "action=decommission&confirm=1" and a valid session key
+    Then the elang request should have been carried out
+    And removing the version 1 legacy data should be approved
+    When I send a GET request to "admin_migrate_v1.php" of elang "Old elang" with "action=revokedecommission" and a valid session key
+    Then the elang request should have been refused with "This action can only be carried out with its button on the page."
+    And removing the version 1 legacy data should be approved
+    When I send a POST request to "admin_migrate_v1.php" of elang "Old elang" with "action=revokedecommission" and a valid session key
+    Then the elang request should have been carried out
+    And removing the version 1 legacy data should not be approved
+
+  Scenario: An administrator verifies, approves and approves the removal with the buttons on the page
+    Given the following "activities" exist:
+      | activity | course | name      | idnumber |
+      | elang    | C1     | Old elang | elang2   |
+    And elang "Old elang" is a version 1 activity in state "migrated"
+    And I log in as "admin"
+    And I am on the elang version 1 migration page
+    When I press "Verify"
+    Then I should see "has been verified"
+    And I should see "Verified: the migrated data matches the version 1 source with no discrepancies."
+    When I press "Approve this migration"
+    Then I should see "has been marked as approved"
+    And elang "Old elang" should be in version 1 state "approved"
+    And I should see "Every version 1 activity has been migrated and approved."
+    When I press "Approve removing the version 1 legacy data"
+    And I press "Continue"
+    Then I should see "It will be carried out by the next upgrade of this plugin."
+    And removing the version 1 legacy data should be approved

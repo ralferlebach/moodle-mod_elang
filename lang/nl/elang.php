@@ -56,6 +56,25 @@ $string['allowtranscriptdownload_help'] = 'Als dit aanstaat, kunnen deelnemers h
 
 Standaard staat het uit. Onderwijzend personeel met rechten kan het transcript altijd downloaden, wat deze instelling ook is.';
 $string['allowtranscriptdownload_label'] = 'Deelnemers mogen het werkblad downloaden';
+$string['cli_decommission_aborted'] = 'Afgebroken, niets vastgelegd.';
+$string['cli_decommission_blocked'] = 'Het verwijderen van de oude gegevens van versie 1 is geblokkeerd:';
+$string['cli_decommission_checkonly'] = 'Alleen gecontroleerd, niets vastgelegd.';
+$string['cli_decommission_confirm'] = 'Verwijdering goedkeuren? De volgende upgrade van deze plug-in verwijdert dan de oude gegevens van versie 1 onherroepelijk. Typ "yes" om door te gaan:';
+$string['cli_decommission_help'] = 'De oude gegevens van versie 1 van mod_elang verwijderen.
+
+Dit script legt alleen de beslissing vast. De tabellen elang_cues, elang_users,
+elang_help, elang_check en de kolom elang.options worden door de volgende
+upgrade van deze plug-in verwijderd, en alleen als niets dat dan blokkeert.
+
+Options:
+  --check    Tonen wat er over is en wat de verwijdering blokkeert; niets vastleggen.
+  --approve  De goedkeuring vastleggen als niets blokkeert.
+  --yes      Niet vragen (met --approve).
+  --revoke   Een vastgelegde goedkeuring intrekken.
+  -h, --help Deze hulp.';
+$string['cli_decommission_left'] = 'Oude structuren van versie 1 op deze site: {$a}';
+$string['cli_decommission_noapproval'] = 'Er was geen goedkeuring vastgelegd.';
+$string['cli_decommission_orphans'] = 'Oude rijen van activiteiten die niet meer bestaan (verwijderd met hun tabellen): {$a}';
 $string['completiondetail_completionfinishattempt'] = 'Een poging afronden';
 $string['completionfinishattempt'] = 'Deelnemer moet een poging afronden';
 $string['cuepausemode'] = 'Pauzeren aan het einde van een ondertitel';
@@ -69,6 +88,9 @@ $string['cuepausemode_help'] = 'Of het medium aan het einde van een ondertitel p
 Geen van de eerste twee pauzeert bij een ondertitel waarvan alle invulvelden ingevuld zijn: dat is af werk, en daar pauzeren zou om een toetsaanslag vragen die niets doet. Daardoor pauzeert een tweede ronde door een oefening ook alleen waar nog iets ontbreekt.';
 $string['cuepausemode_nostop'] = 'Nooit pauzeren';
 $string['cuepausemode_stop'] = 'Pauzeren bij elke onbeantwoorde ondertitel';
+$string['decommission_blocker_pending'] = '{$a->count} activiteit(en) van versie 1 nog niet gemigreerd (id\'s: {$a->examples})';
+$string['decommission_blocker_queued'] = 'Er staat een migratietaak voor versie 1 in de wachtrij of die wordt uitgevoerd.';
+$string['decommission_blocker_unapproved'] = '{$a->count} gemigreerde activiteit(en) nog niet goedgekeurd (id\'s: {$a->examples})';
 $string['editcontent'] = 'Inhoud bewerken';
 $string['editor_addcue'] = 'Segment toevoegen';
 $string['editor_addgap'] = 'Invulveld maken van de selectie';
@@ -271,9 +293,18 @@ $string['error_toomanymediafiles'] = 'Een versie kan maar één mediabestand en 
 $string['error_transcriptnotavailable'] = 'In deze activiteit is geen transcript beschikbaar om te downloaden.';
 $string['error_unknowngaprule'] = 'Onbekend type regel voor invulvelden «{$a}».';
 $string['error_unknownmediaprovider'] = '«{$a}» is geen van de ondersteunde media-aanbieders.';
+$string['error_v1alreadyapproved'] = 'De migratie van activiteit {$a} is al goedgekeurd.';
+$string['error_v1decommissionblocked'] = 'Het verwijderen van de oude gegevens van versie 1 is geblokkeerd: {$a}';
+$string['error_v1findingsnotaccepted'] = 'De verificatie vond {$a} verschil(len). Keur pas goed nadat je ze uitdrukkelijk als uitzondering hebt geaccepteerd.';
+$string['error_v1lifecyclebusy'] = 'Er wordt op dit moment een andere stap van de migratie van versie 1 uitgevoerd. Probeer het zo meteen opnieuw.';
+$string['error_v1nolegacydata'] = 'Er zijn geen oude gegevens van versie 1 meer op deze site.';
+$string['error_v1notmigrated'] = 'Activiteit {$a} is geen gemigreerde activiteit van versie 1.';
+$string['error_v1stalereview'] = 'De migratie van activiteit {$a} is gewijzigd sinds ze is geverifieerd, of ze is nooit geverifieerd. Verifieer ze opnieuw en bekijk het nieuwe resultaat voordat je goedkeurt.';
 $string['error_versionnotadraft'] = 'Alleen een versie met de status concept kan worden bewerkt.';
 $string['error_versionnotfound'] = 'Deze versie van de oefening bestaat niet meer.';
 $string['error_versionnotpublishable'] = 'Deze versie kan niet worden gepubliceerd: {$a}';
+$string['event_v1decommissionapproved'] = 'Verwijdering van oude gegevens van versie 1 goedgekeurd';
+$string['event_v1migrationapproved'] = 'Migratie van versie 1 goedgekeurd';
 $string['export_audienceaftersubmission'] = 'Deelnemers kunnen dit downloaden zodra ze een poging hebben afgerond';
 $string['export_audiencealways'] = 'Deelnemers kunnen dit op elk moment downloaden';
 $string['export_audiencestaff'] = 'Alleen onderwijzend personeel met rechten — niet beschikbaar voor deelnemers';
@@ -329,6 +360,8 @@ Een adres dat je hier invoert, vervangt een geüpload bestand. Laat het leeg om 
 Een video van een aanbieder wordt in het frame van die aanbieder afgespeeld, dat de afspeeltijd niet doorgeeft. Zo\'n oefening toont de ondertitels altijd onder het medium en pauzeert nooit aan het einde van een ondertitel.
 
 **Waar de gegevens heen gaan.** Een YouTube- of Vimeo-frame verbindt de browser van elke deelnemer met dat bedrijf, dat daarmee het IP-adres en de apparaatgegevens ontvangt. Standaard vraagt de oefening daar eerst toestemming voor. Heeft je instelling een eigen mediaserver — Opencast, Panopto, Kaltura of vergelijkbaar — plak dan het directe adres van het bestand daarvandaan: dat wordt als gewone media-URL behandeld, behoudt de ondertitelpositie en de pauze-instelling die je hebt gekozen, en er komt geen derde partij aan te pas.';
+$string['migratev1_acceptfindings'] = 'Ik heb de {$a} verschil(len) bekeken en accepteer ze als uitzondering.';
+$string['migratev1_activityheading'] = 'Activiteit {$a}';
 $string['migratev1_approvalheading'] = 'Gemigreerd, wacht op controle';
 $string['migratev1_approvebutton'] = 'Deze migratie goedkeuren';
 $string['migratev1_approved'] = 'Videodictee {$a} is als goedgekeurd gemarkeerd.';
@@ -338,25 +371,35 @@ $string['migratev1_colcues'] = 'Segmenten';
 $string['migratev1_colgaps'] = 'Invulvelden';
 $string['migratev1_colissues'] = 'Problemen';
 $string['migratev1_collearners'] = 'Deelnemers';
-$string['migratev1_confirmdecommission'] = 'Hiermee worden de oude tabellen van versie 1 en elang.options ONHERROEPELIJK verwijderd. Dit kan niet ongedaan worden gemaakt. Doorgaan?';
+$string['migratev1_confirmdecommission'] = 'Het verwijderen van de oude tabellen van versie 1 en elang.options goedkeuren? De volgende upgrade van deze plug-in verwijdert ze onherroepelijk; tot dan kan de goedkeuring worden ingetrokken. Oude rijen van activiteiten die niet meer bestaan, verwijderd met hun tabellen: {$a}.';
 $string['migratev1_confirmmigrate'] = 'Hiermee wordt een achtergrondtaak in de wachtrij gezet die voor elke hierboven genoemde activiteit nieuwe gegevens voor versie 2 schrijft. De tabellen van versie 1 en elang.options blijven ongemoeid. Doorgaan?';
-$string['migratev1_decommissionblocked'] = 'Het verwijderen is nog geblokkeerd; zie de lijst hieronder.';
-$string['migratev1_decommissionblockedintro'] = 'Het verwijderen is geblokkeerd totdat:';
-$string['migratev1_decommissionbutton'] = 'Oude gegevens van versie 1 verwijderen';
-$string['migratev1_decommissioned'] = 'De oude gegevens van versie 1 zijn verwijderd.';
-$string['migratev1_decommissionheading'] = 'Gegevens van versie 1 buiten gebruik stellen';
-$string['migratev1_decommissionready'] = 'Alle activiteiten van versie 1 zijn gemigreerd en goedgekeurd. De oude tabellen en elang.options kunnen nu worden verwijderd. Dit is onomkeerbaar.';
+$string['migratev1_decommissionapproved'] = 'Het verwijderen van de oude gegevens van versie 1 is goedgekeurd. De volgende upgrade van deze plug-in voert het uit.';
+$string['migratev1_decommissionblocked'] = 'Het verwijderen van de oude gegevens van versie 1 is nog geblokkeerd; zie de lijst hieronder.';
+$string['migratev1_decommissionblockedintro'] = 'Het verwijderen van de oude gegevens van versie 1 is geblokkeerd totdat:';
+$string['migratev1_decommissionbutton'] = 'Verwijdering van de oude gegevens van versie 1 goedkeuren';
+$string['migratev1_decommissioned'] = 'De oude gegevens van versie 1 zijn verwijderd op {$a}.';
+$string['migratev1_decommissionheading'] = 'Oude gegevens van versie 1 verwijderen';
+$string['migratev1_decommissionready'] = 'Alle activiteiten van versie 1 zijn gemigreerd en goedgekeurd. Je kunt het verwijderen van de oude tabellen van versie 1 en elang.options goedkeuren; de volgende upgrade van deze plug-in voert het onherroepelijk uit.';
+$string['migratev1_decommissionrevokebutton'] = 'Goedkeuring intrekken';
+$string['migratev1_decommissionrevoked'] = 'De goedkeuring om de oude gegevens van versie 1 te verwijderen is ingetrokken.';
+$string['migratev1_decommissionscheduled'] = 'Verwijdering goedgekeurd op {$a}. De volgende upgrade van deze plug-in voert ze uit.';
+$string['migratev1_decommissionstale'] = 'Verwijdering goedgekeurd op {$a}, maar de verzameling activiteiten van versie 1 is sindsdien gewijzigd. De goedkeuring wordt niet uitgevoerd; trek ze in en keur opnieuw goed.';
 $string['migratev1_heading'] = 'Activiteiten van versie 1 migreren';
+$string['migratev1_legacyleft'] = 'Oude structuren van versie 1 op deze site: {$a}';
 $string['migratev1_migratebutton'] = 'Deze activiteiten migreren';
 $string['migratev1_noissues'] = 'Geen';
 $string['migratev1_nonepending'] = 'Er wachten geen activiteiten van versie 1 op migratie.';
 $string['migratev1_nonependingapproval'] = 'Er wachten geen gemigreerde activiteiten op controle.';
 $string['migratev1_notablespresent'] = 'Op deze site zijn geen oude tabellen van versie 1 gevonden. Er valt niets te migreren.';
+$string['migratev1_notverified'] = 'Nog niet geverifieerd.';
 $string['migratev1_parseerrorcount'] = 'Segmenten die niet konden worden verwerkt: {$a}';
 $string['migratev1_pendingheading'] = 'Nog niet gemigreerd';
 $string['migratev1_queued'] = 'De migratietaak staat in de wachtrij. Ze wordt bij de volgende cron-ronde uitgevoerd, of meteen via admin/cli/adhoc_task.php --execute.';
+$string['migratev1_reviewstale'] = 'De migratie is gewijzigd sinds de laatste verificatie. Verifieer ze opnieuw voordat je goedkeurt.';
+$string['migratev1_verified'] = 'De migratie van activiteit {$a} is geverifieerd. Bekijk het resultaat hieronder.';
 $string['migratev1_verifiedclean'] = 'Gecontroleerd: de gemigreerde gegevens komen zonder afwijkingen overeen met de bron uit versie 1.';
 $string['migratev1_verifieddiscrepancies'] = 'De controle heeft afwijkingen ten opzichte van de bron uit versie 1 gevonden: {$a}';
+$string['migratev1_verifybutton'] = 'Verifiëren';
 $string['migratev1_verifyfailed'] = 'Deze activiteit kon niet worden gecontroleerd: {$a}';
 $string['modulename'] = 'Videodictee';
 $string['modulename_help'] = 'Met de activiteit videodictee vullen deelnemers invulvelden in getimede ondertitels in terwijl ze naar een video kijken of luisteren.
@@ -550,6 +593,7 @@ $string['verify_missingattempt'] = 'Gebruiker {$a}: er werd een gemigreerde pogi
 $string['verify_missingcue'] = 'Segment {$a}: het gemigreerde segment ontbreekt.';
 $string['verify_missinggap'] = 'Invulveld {$a}: het gemigreerde invulveld ontbreekt.';
 $string['verify_missinghint'] = 'Invulveld {$a}: versie 1 stond hier hulp toe, maar er is geen hint gemigreerd.';
+$string['verify_nosource'] = 'De bronrijen van versie 1 van deze activiteit bestaan niet meer, dus er kon niets worden vergeleken.';
 $string['verify_orphancue'] = 'Segment {$a}: er is geen bijbehorend segment uit versie 1 gevonden.';
 $string['verify_orphangap'] = 'Invulveld {$a}: er is geen bijbehorend invulveld uit versie 1 gevonden.';
 $string['verify_rangemismatch'] = 'Invulveld {$a}: het tekenbereik komt niet overeen met de bron uit versie 1.';

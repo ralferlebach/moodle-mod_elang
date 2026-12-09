@@ -56,6 +56,11 @@ $string['allowtranscriptdownload_help'] = 'Als dit aanstaat, kunnen deelnemers h
 
 Standaard staat het uit. Onderwijzend personeel met rechten kan het transcript altijd downloaden, wat deze instelling ook is.';
 $string['allowtranscriptdownload_label'] = 'Deelnemers mogen het werkblad downloaden';
+$string['attemptlimit'] = 'Toegestane pogingen';
+$string['attemptlimit_help'] = 'Hoeveel pogingen elke deelnemer mag starten. Elke gestarte poging telt, ook een afgebroken. Het cijfer is de beste afgeronde poging.
+
+Onbeperkt past bij oefenen. Beperk bij een beoordeelde activiteit de pogingen en overweeg de oplossing pas na de laatste vrij te geven.';
+$string['attemptlimit_unlimited'] = 'Onbeperkt';
 $string['cli_decommission_aborted'] = 'Afgebroken, niets vastgelegd.';
 $string['cli_decommission_blocked'] = 'Het verwijderen van de oude gegevens van versie 1 is geblokkeerd:';
 $string['cli_decommission_checkonly'] = 'Alleen gecontroleerd, niets vastgelegd.';
@@ -244,6 +249,7 @@ $string['elang:manage'] = 'Oefeninhoud aanmaken en bewerken';
 $string['elang:useregex'] = 'Reguliere expressies gebruiken in geaccepteerde antwoorden';
 $string['elang:view'] = 'Een videodictee bekijken';
 $string['elang:viewreports'] = 'Rapporten van deelnemers bekijken';
+$string['error_attemptlimitreached'] = 'Je hebt alle {$a} toegestane pogingen voor deze activiteit gebruikt.';
 $string['error_attemptnotinprogress'] = 'Deze poging loopt niet meer.';
 $string['error_contentlimit'] = 'De inhoud overschrijdt een limiet ({$a->what}: maximaal {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'Er kon geen vergrendeling voor deze bewerking worden verkregen. Probeer het opnieuw.';
@@ -257,6 +263,7 @@ $string['error_importnocues'] = 'Er konden geen ondertitels uit deze inhoud word
 $string['error_importnotutf8'] = 'Dit bestand is geen geldige UTF-8. Het is waarschijnlijk opgeslagen in een oudere codering — open het in een teksteditor en sla het opnieuw op als UTF-8.';
 $string['error_importtoolarge'] = 'Dit bestand is {$a->size}; de import accepteert maximaal {$a->max}. Een ondertitelbestand van een lesopname is veel kleiner, dus dit is er waarschijnlijk geen.';
 $string['error_importtoomanycues'] = 'Dit bestand bevat {$a->count} ondertitels; de import accepteert er maximaal {$a->max}.';
+$string['error_invalidattemptlimit'] = 'Kies een van de aangeboden aantallen pogingen.';
 $string['error_invalidcuepausemode'] = 'Kies een van de aangeboden opties voor het pauzeren aan het einde van een ondertitel.';
 $string['error_invalidcuetime'] = 'Tijden van segmenten moeten hele milliseconden tussen 0 en 24 uur zijn.';
 $string['error_invalidgradingalgorithm'] = 'Het beoordelingsalgoritme «{$a}» is niet exact of wordrecognized.';
@@ -274,6 +281,7 @@ $string['error_invalidposterfile'] = 'De poster moet een JPEG-, PNG-, GIF- of We
 $string['error_invalidproviderref'] = '«{$a}» is geen herkend video-ID of geen herkende link voor deze aanbieder.';
 $string['error_invalidregexpattern'] = '«{$a}» is geen geldige reguliere expressie.';
 $string['error_invalidsolutionavailability'] = 'Kies een van de aangeboden opties voor wanneer deelnemers het transcript met oplossingen mogen zien.';
+$string['error_invalidsolutionrelease'] = 'Kies een van de aangeboden vrijgaveopties.';
 $string['error_invalidsourceurl'] = 'Voer een volledig adres in dat begint met http:// of https://, of een YouTube- of Vimeo-link.';
 $string['error_invalidsubtitleposition'] = 'Kies een van de aangeboden opties voor waar de ondertitels worden getoond.';
 $string['error_invalidtext'] = 'De inhoud bevat een lege sleutel of tekst die geen geldige UTF-8 is.';
@@ -288,6 +296,7 @@ $string['error_postrequired'] = 'Deze actie kan alleen met de bijbehorende knop 
 $string['error_regextoocostly'] = 'Het controleren van de reguliere expressie \'{$a}\' kan te lang duren. Vereenvoudig deze, bijvoorbeeld door geneste herhalingen zoals (a+)+ te vermijden.';
 $string['error_responsetoolong'] = 'Je antwoord is te lang. Het maximum voor dit invulveld is {$a} tekens.';
 $string['error_solutionnotavailable'] = 'Het transcript met oplossingen is voor jou niet beschikbaar in deze activiteit.';
+$string['error_solutionreleasenolimit'] = 'De oplossing kan alleen op de laatste poging wachten als het aantal pogingen beperkt is.';
 $string['error_staleattemptstate'] = 'Je weergave van deze poging is verouderd. Laad de huidige stand opnieuw en probeer het nog eens.';
 $string['error_toomanymediafiles'] = 'Een versie kan maar één mediabestand en één posterafbeelding bevatten.';
 $string['error_transcriptnotavailable'] = 'In deze activiteit is geen transcript beschikbaar om te downloaden.';
@@ -305,7 +314,8 @@ $string['error_versionnotfound'] = 'Deze versie van de oefening bestaat niet mee
 $string['error_versionnotpublishable'] = 'Deze versie kan niet worden gepubliceerd: {$a}';
 $string['event_v1decommissionapproved'] = 'Verwijdering van oude gegevens van versie 1 goedgekeurd';
 $string['event_v1migrationapproved'] = 'Migratie van versie 1 goedgekeurd';
-$string['export_audienceaftersubmission'] = 'Deelnemers kunnen dit downloaden zodra ze een poging hebben afgerond';
+$string['export_audienceafterlastattempt'] = 'Deelnemers kunnen dit downloaden zodra ze al hun pogingen hebben gebruikt';
+$string['export_audienceaftersubmission'] = 'Deelnemers kunnen dit downloaden nadat ze een poging op de huidige versie hebben afgerond';
 $string['export_audiencealways'] = 'Deelnemers kunnen dit op elk moment downloaden';
 $string['export_audiencestaff'] = 'Alleen onderwijzend personeel met rechten — niet beschikbaar voor deelnemers';
 $string['export_docx'] = 'Downloaden als Word (DOCX)';
@@ -326,6 +336,7 @@ $string['exporttranscript'] = 'Transcript exporteren';
 $string['filearea_media'] = 'Media';
 $string['filearea_poster'] = 'Posterafbeelding';
 $string['gradingheading'] = 'Beoordeling van antwoorden';
+$string['gradingriskwarning'] = 'Als deelnemers de oplossing kunnen krijgen terwijl er nog pogingen over zijn, kunnen ze hun cijfer met de oplossing bij de hand verbeteren, omdat het cijfer de beste afgeronde poging is. Beperk bij een beoordeelde activiteit de pogingen en geef de oplossing pas na de laatste toegestane poging vrij; bij oefenen is dit de bedoeling.';
 $string['import_badtiming'] = 'De tijdregel kon niet worden gelezen: {$a}';
 $string['import_emptytranscript'] = 'Een segment zonder tekst is overgeslagen.';
 $string['import_warnlinetoolong'] = 'Blok {$a->block} is overgeslagen: het bevat een regel van meer dan {$a->max} tekens, wat geen ondertitelregel is.';
@@ -554,11 +565,20 @@ $string['solutionavailability_always'] = 'Op elk moment';
 $string['solutionavailability_help'] = 'Wanneer deelnemers het volledige transcript met de oplossing van elk invulveld mogen downloaden.
 
 * Nooit — alleen docenten kunnen het downloaden.
-* Nadat de poging is afgerond — een deelnemer mag het downloaden zodra die een poging in deze activiteit heeft afgerond.
+* Nadat de poging is afgerond — een deelnemer mag het downloaden zodra die een poging op de huidige versie van de oefening heeft afgerond; zie ook "Oplossing vrijgeven na".
 * Op elk moment — een deelnemer mag het ook vóór het beantwoorden downloaden.
 
 Onderwijzend personeel met rechten kan het altijd downloaden, wat deze instelling ook is.';
 $string['solutionavailability_never'] = 'Nooit';
+$string['solutionrelease'] = 'Oplossing vrijgeven na';
+$string['solutionrelease_final'] = 'De laatste toegestane poging';
+$string['solutionrelease_finished'] = 'Elke afgeronde poging';
+$string['solutionrelease_help'] = 'Geldt wanneer deelnemers na hun poging het volledige transcript mogen krijgen.
+
+* Elke afgeronde poging — zodra een deelnemer een poging op de huidige versie heeft afgerond. Past bij oefenen: de oplossing lezen en opnieuw proberen is de bedoeling.
+* De laatste toegestane poging — pas wanneer een deelnemer alle toegestane pogingen heeft gebruikt en er geen meer loopt, zodat er geen volgende kan komen. Past bij beoordelen; vereist een beperkt aantal pogingen.
+
+Een poging op een eerdere versie van de oefening geeft nooit de oplossing van een nieuwere vrij.';
 $string['subplugintype_elangscript'] = 'Schriftafhandelaar';
 $string['subplugintype_elangscript_plural'] = 'Schriftafhandelaars';
 $string['subtitleposition'] = 'Weergave van de ondertitels';

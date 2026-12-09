@@ -51,6 +51,11 @@ $string['allowtranscriptdownload_help'] = 'Ha be van kapcsolva, a résztvevők l
 
 Alapértelmezés szerint ki van kapcsolva. Az erre jogosult oktatói munkatársak mindig letölthetik az átiratot, függetlenül ettől a beállítástól.';
 $string['allowtranscriptdownload_label'] = 'A résztvevők letölthetik a munkalapot';
+$string['attemptlimit'] = 'Engedélyezett kísérletek';
+$string['attemptlimit_help'] = 'Hány kísérletet kezdhet el egy résztvevő. Minden elkezdett kísérlet számít, a megszakított is. Az osztályzat a legjobb befejezett kísérlet.
+
+A korlátlan a gyakorláshoz illik. Értékelt tevékenységnél korlátozza a kísérleteket, és fontolja meg, hogy a megoldást csak az utolsó után teszi elérhetővé.';
+$string['attemptlimit_unlimited'] = 'Korlátlan';
 $string['cli_decommission_aborted'] = 'Megszakítva, semmi sem lett rögzítve.';
 $string['cli_decommission_blocked'] = 'Az 1-es verzió régi adatainak eltávolítása blokkolva van:';
 $string['cli_decommission_checkonly'] = 'Csak ellenőrzés, semmi sem lett rögzítve.';
@@ -239,6 +244,7 @@ $string['elang:manage'] = 'Gyakorlatok tartalmának létrehozása és szerkeszt�
 $string['elang:useregex'] = 'Reguláris kifejezések használata az elfogadott válaszokban';
 $string['elang:view'] = 'Videódiktálás megtekintése';
 $string['elang:viewreports'] = 'Résztvevői jelentések megtekintése';
+$string['error_attemptlimitreached'] = 'Felhasználta a tevékenység mind a(z) {$a} engedélyezett kísérletét.';
 $string['error_attemptnotinprogress'] = 'Ez a kísérlet már nincs folyamatban.';
 $string['error_contentlimit'] = 'A tartalom túllép egy korlátot ({$a->what}: legfeljebb {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'A művelethez nem sikerült zárolást szerezni. Próbálja újra.';
@@ -252,6 +258,7 @@ $string['error_importnocues'] = 'Ebből a tartalomból nem sikerült feliratot b
 $string['error_importnotutf8'] = 'Ez a fájl nem érvényes UTF-8. Valószínűleg régebbi kódolással mentették — nyissa meg szövegszerkesztőben, és mentse újra UTF-8 formátumban.';
 $string['error_importtoolarge'] = 'Ez a fájl {$a->size} méretű; az importálás legfeljebb {$a->max} méretet fogad el. Egy órafelvétel feliratfájlja ennél jóval kisebb, így ez aligha az.';
 $string['error_importtoomanycues'] = 'Ez a fájl {$a->count} feliratot tartalmaz; az importálás legfeljebb {$a->max} feliratot fogad el.';
+$string['error_invalidattemptlimit'] = 'Válasszon a felkínált kísérletszámok közül.';
 $string['error_invalidcuepausemode'] = 'Válasszon a felkínált lehetőségek közül a felirat végi szünethez.';
 $string['error_invalidcuetime'] = 'A szegmensek időpontjainak egész ezredmásodperceknek kell lenniük 0 és 24 óra között.';
 $string['error_invalidgradingalgorithm'] = 'A(z) „{$a}” értékelési algoritmus nem exact és nem is wordrecognized.';
@@ -269,6 +276,7 @@ $string['error_invalidposterfile'] = 'A plakátnak JPEG-, PNG-, GIF- vagy WebP-k
 $string['error_invalidproviderref'] = 'A(z) „{$a}” nem felismert videóazonosító vagy hivatkozás ennél a szolgáltatónál.';
 $string['error_invalidregexpattern'] = 'A(z) „{$a}” nem érvényes reguláris kifejezés.';
 $string['error_invalidsolutionavailability'] = 'Válasszon a felkínált lehetőségek közül arra, mikor láthatják a résztvevők a megoldásokat tartalmazó átiratot.';
+$string['error_invalidsolutionrelease'] = 'Válasszon a felkínált elérhetővé tételi lehetőségek közül.';
 $string['error_invalidsourceurl'] = 'Adjon meg teljes címet, amely http:// vagy https:// előtaggal kezdődik, vagy YouTube-, illetve Vimeo-hivatkozást.';
 $string['error_invalidsubtitleposition'] = 'Válasszon a felkínált lehetőségek közül a feliratok helyéhez.';
 $string['error_invalidtext'] = 'A tartalomban üres kulcs vagy érvénytelen UTF-8 szöveg van.';
@@ -283,6 +291,7 @@ $string['error_postrequired'] = 'Ez a művelet csak az oldalon lévő gombjával
 $string['error_regextoocostly'] = 'A(z) \'{$a}\' reguláris kifejezés ellenőrzése túl sokáig tarthat. Egyszerűsítse, például kerülje az olyan egymásba ágyazott ismétléseket, mint az (a+)+.';
 $string['error_responsetoolong'] = 'A válasza túl hosszú. Ehhez a kihagyáshoz legfeljebb {$a} karakter tartozhat.';
 $string['error_solutionnotavailable'] = 'A megoldásokat tartalmazó átirat ebben a tevékenységben nem érhető el az Ön számára.';
+$string['error_solutionreleasenolimit'] = 'A megoldás csak akkor várhat az utolsó kísérletre, ha a kísérletek száma korlátozott.';
 $string['error_staleattemptstate'] = 'A kísérlet megjelenített állapota elavult. Töltse be újra a jelenlegi állapotot, és próbálja meg ismét.';
 $string['error_toomanymediafiles'] = 'Egy változat csak egy médiafájlt és egy plakátképet tartalmazhat.';
 $string['error_transcriptnotavailable'] = 'Ebben a tevékenységben nincs letölthető átirat.';
@@ -300,7 +309,8 @@ $string['error_versionnotfound'] = 'A gyakorlat ezen változata már nem létezi
 $string['error_versionnotpublishable'] = 'Ez a változat nem tehető közzé: {$a}';
 $string['event_v1decommissionapproved'] = 'Az 1-es verzió régi adatainak eltávolítása jóváhagyva';
 $string['event_v1migrationapproved'] = '1-es verzió költöztetése jóváhagyva';
-$string['export_audienceaftersubmission'] = 'A résztvevők letölthetik, miután befejeztek egy kísérletet';
+$string['export_audienceafterlastattempt'] = 'A résztvevők akkor tölthetik le, ha minden kísérletüket felhasználták';
+$string['export_audienceaftersubmission'] = 'A résztvevők akkor tölthetik le, ha befejeztek egy kísérletet az aktuális verzión';
 $string['export_audiencealways'] = 'A résztvevők bármikor letölthetik';
 $string['export_audiencestaff'] = 'Csak az erre jogosult oktatói munkatársak — a résztvevők számára nem érhető el';
 $string['export_docx'] = 'Letöltés Word formátumban (DOCX)';
@@ -321,6 +331,7 @@ $string['exporttranscript'] = 'Átirat exportálása';
 $string['filearea_media'] = 'Média';
 $string['filearea_poster'] = 'Borítókép';
 $string['gradingheading'] = 'A válaszok értékelése';
+$string['gradingriskwarning'] = 'Ha a résztvevők megkaphatják a megoldást, amíg további kísérleteik maradnak, a megoldás birtokában javíthatnak az osztályzatukon, mert az osztályzat a legjobb befejezett kísérlet. Értékelt tevékenységnél korlátozza a kísérleteket, és a megoldást csak az utolsó engedélyezett kísérlet után tegye elérhetővé; gyakorlásnál ez szándékos.';
 $string['import_badtiming'] = 'Az időbélyegsort nem sikerült beolvasni: {$a}';
 $string['import_emptytranscript'] = 'A rendszer kihagyott egy szöveg nélküli szegmenst.';
 $string['import_warnlinetoolong'] = 'A rendszer kihagyta a(z) {$a->block}. blokkot: {$a->max} karakternél hosszabb sort tartalmaz, ami nem feliratsor.';
@@ -549,11 +560,20 @@ $string['solutionavailability_always'] = 'Bármikor';
 $string['solutionavailability_help'] = 'Mikor tölthetik le a résztvevők a teljes átiratot, amelyben minden kihagyás megoldása látszik.
 
 * Soha — csak az oktatók tölthetik le.
-* A kísérlet befejezése után — a résztvevő akkor töltheti le, ha befejezett egy kísérletet ebben a tevékenységben.
+* A kísérlet befejezése után — a résztvevő akkor töltheti le, ha befejezett egy kísérletet a feladat aktuális verzióján; lásd még: „A megoldás elérhetővé tétele".
 * Bármikor — a résztvevő a válaszadás előtt is letöltheti.
 
 Az erre jogosult oktatói munkatársak mindig letölthetik, függetlenül ettől a beállítástól.';
 $string['solutionavailability_never'] = 'Soha';
+$string['solutionrelease'] = 'A megoldás elérhetővé tétele';
+$string['solutionrelease_final'] = 'Az utolsó engedélyezett kísérlet után';
+$string['solutionrelease_finished'] = 'Bármely befejezett kísérlet után';
+$string['solutionrelease_help'] = 'Akkor érvényes, ha a résztvevők a kísérletük után megkaphatják a teljes átiratot.
+
+* Bármely befejezett kísérlet után — amint a résztvevő befejezett egy kísérletet az aktuális verzión. Gyakorláshoz illik: a megoldás elolvasása és az újabb próbálkozás szándékos.
+* Az utolsó engedélyezett kísérlet után — csak ha a résztvevő az összes engedélyezett kísérletét felhasználta, és egy sincs folyamatban, így újabb nem következhet. Értékeléshez illik; korlátozott számú kísérletet igényel.
+
+A feladat korábbi verzióján tett kísérlet sosem teszi elérhetővé egy újabb verzió megoldását.';
 $string['subplugintype_elangscript'] = 'Írásrendszer-kezelő';
 $string['subplugintype_elangscript_plural'] = 'Írásrendszer-kezelők';
 $string['subtitleposition'] = 'A feliratok megjelenítése';

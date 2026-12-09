@@ -810,23 +810,35 @@ function elang_can_export_transcript(stdClass $elang, context $context, ?int $us
  *
  * Holders of mod/elang:exportsolution always may. Learners without it may when
  * the activity says so: 'always' from the start, 'aftersubmission' once they
- * have finished an attempt at this activity themselves. This function is the
- * only place that decision is made; transcript.php calls it before it streams
- * any unmasked content, so the answer is never inferred from UI visibility.
+ * have finished an attempt at exactly the version being exported, and with
+ * solutionrelease = 'final' only once no further attempt is possible
+ * (attempt_policy::solution_released(), #39). A finished attempt at an earlier
+ * version releases nothing of a newer one, and learners never get the solution
+ * of any version but the published one. This function is the only place
+ * that decision is made; transcript.php calls it, for the version it is about
+ * to stream, before it streams any unmasked content.
  *
- * @param stdClass $elang The activity record, carrying solutionavailability
+ * @param stdClass $elang The activity record, carrying solutionavailability, solutionrelease and attemptlimit
  * @param context $context The module context
  * @param int|null $userid The user to check, or null for the current user
+ * @param int|null $versionid The version that would be exported; null = the published one
  * @return bool True when the solution transcript may be downloaded
  */
-function elang_can_export_solution(stdClass $elang, context $context, ?int $userid = null): bool {
-    global $DB, $USER;
+function elang_can_export_solution(stdClass $elang, context $context, ?int $userid = null, ?int $versionid = null): bool {
+    global $USER;
 
     if (has_capability('mod/elang:exportsolution', $context, $userid)) {
         return true;
     }
 
     if (!has_capability('mod/elang:exporttranscript', $context, $userid)) {
+        return false;
+    }
+
+    // Learners only ever get the solution of the published version; an earlier
+    // version's solution is for holders of mod/elang:exportsolution alone.
+    $published = (new \mod_elang\local\domain\version_manager())->get_published((int) $elang->id);
+    if ($published === null || ($versionid !== null && $versionid !== (int) $published->id)) {
         return false;
     }
 
@@ -838,11 +850,5 @@ function elang_can_export_solution(stdClass $elang, context $context, ?int $user
         return false;
     }
 
-    $checkuserid = $userid ?? (int) $USER->id;
-
-    return $DB->record_exists('elang_attempt', [
-        'elangid' => (int) $elang->id,
-        'userid' => $checkuserid,
-        'state' => 'finished',
-    ]);
+    return \mod_elang\local\domain\attempt_policy::solution_released($elang, $userid ?? (int) $USER->id, (int) $published->id);
 }

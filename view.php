@@ -66,14 +66,25 @@ $completion->set_module_viewed($cm);
 // published yet, the player is not mounted at all and a plain notice is shown
 // instead of letting the JS bootstrap fail into the generic load error.
 $published = (new \mod_elang\local\domain\version_manager())->get_published((int) $elang->id);
-if ($published !== null) {
+// A learner who has used every allowed attempt gets no player: the attempt
+// service would refuse a new attempt anyway (#39). Staff without the attempt capability are not
+// learners here and keep the preview.
+$policy = \mod_elang\local\domain\attempt_policy::class;
+$exhausted = has_capability('mod/elang:attempt', $context, null, false)
+    && $policy::attempts_exhausted($elang, (int) $USER->id);
+if ($published !== null && !$exhausted) {
     $PAGE->requires->js_call_amd('mod_elang/player', 'init', [(int) $cm->id]);
 }
 
 echo $OUTPUT->header();
 
+if (has_capability('moodle/course:manageactivities', $context) && $policy::grading_at_risk($elang)) {
+    echo $OUTPUT->notification(get_string('gradingriskwarning', 'mod_elang'), \core\output\notification::NOTIFY_WARNING);
+}
 if ($published === null) {
     echo $OUTPUT->notification(get_string('player_nocontent', 'mod_elang'), 'info');
+} else if ($exhausted) {
+    echo $OUTPUT->notification(get_string('error_attemptlimitreached', 'mod_elang', (int) $elang->attemptlimit), 'info');
 } else {
     echo $OUTPUT->render_from_template('mod_elang/player', []);
 }

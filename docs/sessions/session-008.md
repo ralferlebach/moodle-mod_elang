@@ -3472,6 +3472,24 @@ Behat    4.5 66/66 non-JS, 18/18 JS · 5.3 66/66 non-JS, 18/18 JS
 Statik   phpcs, PHPCompatibility, PHPMD (Baseline unverändert bis auf eine Löschung), Lint
 ```
 
+## Inkrement 48 — Musterlösung versionsgebunden, Versuchslimit (#39, 2026120803)
+
+- `attempt_policy` (neu): `can_start()`, `attempts_exhausted()`,
+  `solution_released()` für genau eine Version, `grading_at_risk()`.
+- `elang_can_export_solution()`: Lernende erhalten nur die Lösung der
+  veröffentlichten Version; `transcript.php` prüft die Version, die es
+  exportiert.
+- Neue Felder `attemptlimit` (0 = unbegrenzt) und `solutionrelease`
+  (`finished` | `final`); Upgrade 2026120803 setzt das bisherige Verhalten als
+  Standard. `start_attempt()` erzwingt das Limit unter der Learner-Sperre;
+  `view.php` zeigt nach Ausschöpfung einen Hinweis statt des Players und
+  Lehrenden die Bewertungswarnung.
+- Tests: `attempt_policy_test` (Matrix mit 42 Fällen, Limit, Warnregel),
+  `solution_policy.feature` (Üben, Versionsbindung in allen vier Formaten,
+  bewertet mit `final`, Warnung, Formular). `navigation_test` bindet die
+  Lösung an eine veröffentlichte Version.
+- Doku: `docs/dev/solution-policy.md`, Schnittstellenreferenz.
+
 ---
 
 ## Stand der acht UI-Issues

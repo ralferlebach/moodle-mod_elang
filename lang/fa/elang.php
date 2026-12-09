@@ -48,6 +48,11 @@ $string['allowtranscriptdownload_help'] = 'هنگامی که روشن باشد،
 
 به‌صورت پیش‌فرض خاموش است. کادر آموزشی دارای اجازه همیشه می‌تواند رونوشت را دانلود کند، جدا از این تنظیم.';
 $string['allowtranscriptdownload_label'] = 'شرکت‌کنندگان می‌توانند برگهٔ کار را دانلود کنند';
+$string['attemptlimit'] = 'تلاش‌های مجاز';
+$string['attemptlimit_help'] = 'هر شرکت‌کننده چند تلاش می‌تواند آغاز کند. هر تلاش آغازشده شمرده می‌شود، حتی تلاش رهاشده. نمره بهترین تلاش پایان‌یافته است.
+
+نامحدود برای تمرین مناسب است. در فعالیت نمره‌دار تلاش‌ها را محدود کنید و آزادکردن پاسخ را فقط پس از آخرین تلاش در نظر بگیرید.';
+$string['attemptlimit_unlimited'] = 'نامحدود';
 $string['cli_decommission_aborted'] = 'لغو شد، چیزی ثبت نشد.';
 $string['cli_decommission_blocked'] = 'حذف داده‌های قدیمی نسخهٔ ۱ مسدود است:';
 $string['cli_decommission_checkonly'] = 'فقط بررسی، چیزی ثبت نشد.';
@@ -236,6 +241,7 @@ $string['elang:manage'] = 'ساختن و ویرایش محتوای تمرین‌
 $string['elang:useregex'] = 'به‌کارگیری عبارت باقاعده در پاسخ‌های پذیرفته‌شده';
 $string['elang:view'] = 'دیدن دیکتهٔ ویدیویی';
 $string['elang:viewreports'] = 'دیدن گزارش‌های شرکت‌کنندگان';
+$string['error_attemptlimitreached'] = 'شما همهٔ {$a} تلاش مجاز این فعالیت را به کار برده‌اید.';
 $string['error_attemptnotinprogress'] = 'این تلاش دیگر در جریان نیست.';
 $string['error_contentlimit'] = 'محتوا از یک حد فراتر می‌رود ({$a->what}: دست‌بالا {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'برای این کار قفلی به دست نیامد. دوباره تلاش کنید.';
@@ -249,6 +255,7 @@ $string['error_importnocues'] = 'از این محتوا هیچ زیرنویسی 
 $string['error_importnotutf8'] = 'این پرونده ‏UTF-8 معتبر نیست. به احتمال زیاد با کدگذاری قدیمی‌تری ذخیره شده — آن را در یک ویرایشگر متن باز کنید و دوباره با ‏UTF-8 ذخیره کنید.';
 $string['error_importtoolarge'] = 'این پرونده {$a->size} است؛ درون‌ریزی دست‌بالا {$a->max} می‌پذیرد. پروندهٔ زیرنویس یک ضبط کلاس بسیار کوچک‌تر است، پس به‌احتمال زیاد این پروندهٔ زیرنویس نیست.';
 $string['error_importtoomanycues'] = 'این پرونده {$a->count} زیرنویس دارد؛ درون‌ریزی دست‌بالا {$a->max} می‌پذیرد.';
+$string['error_invalidattemptlimit'] = 'یکی از تعدادهای پیشنهادی تلاش را برگزینید.';
 $string['error_invalidcuepausemode'] = 'برای توقف در پایان زیرنویس یکی از گزینه‌های پیشنهادی را برگزینید.';
 $string['error_invalidcuetime'] = 'زمان‌های بخش‌ها باید میلی‌ثانیه‌های درست میان ۰ تا ۲۴ ساعت باشند.';
 $string['error_invalidgradingalgorithm'] = 'الگوریتم ارزیابی «{$a}» نه ‏exact است و نه ‏wordrecognized.';
@@ -266,6 +273,7 @@ $string['error_invalidposterfile'] = 'پوستر باید تصویری با قا
 $string['error_invalidproviderref'] = '«{$a}» شناسه یا پیوند شناخته‌شدهٔ ویدیو برای این فراهم‌کننده نیست.';
 $string['error_invalidregexpattern'] = '«{$a}» عبارت باقاعدهٔ معتبری نیست.';
 $string['error_invalidsolutionavailability'] = 'برای اینکه شرکت‌کنندگان چه هنگام رونوشت همراه با پاسخ‌ها را ببینند، یکی از گزینه‌های پیشنهادی را برگزینید.';
+$string['error_invalidsolutionrelease'] = 'یکی از گزینه‌های پیشنهادی آزادسازی را برگزینید.';
 $string['error_invalidsourceurl'] = 'نشانی کاملی که با ‏http:// یا ‏https:// آغاز شود، یا پیوند ‏YouTube یا ‏Vimeo وارد کنید.';
 $string['error_invalidsubtitleposition'] = 'برای جایگاه نمایش زیرنویس‌ها یکی از گزینه‌های پیشنهادی را برگزینید.';
 $string['error_invalidtext'] = 'محتوا کلیدی تهی یا متنی دارد که ‏UTF-8 معتبر نیست.';
@@ -280,6 +288,7 @@ $string['error_postrequired'] = 'این کار تنها با دکمهٔ خودش
 $string['error_regextoocostly'] = 'بررسی عبارت باقاعدهٔ ‏\'{$a}\' ممکن است بیش از اندازه طول بکشد. آن را ساده کنید، برای نمونه با پرهیز از تکرارهای تودرتو مانند ‏(a+)+.';
 $string['error_responsetoolong'] = 'پاسخ شما بسیار بلند است. بیشینه برای این جای خالی {$a} نویسه است.';
 $string['error_solutionnotavailable'] = 'رونوشت همراه با پاسخ‌ها در این فعالیت برای شما در دسترس نیست.';
+$string['error_solutionreleasenolimit'] = 'پاسخ فقط وقتی می‌تواند منتظر آخرین تلاش بماند که تعداد تلاش‌ها محدود باشد.';
 $string['error_staleattemptstate'] = 'نمای شما از این تلاش به‌روز نیست. وضعیت کنونی را دوباره بارگذاری کنید و از نو تلاش کنید.';
 $string['error_toomanymediafiles'] = 'هر نسخه تنها می‌تواند یک پروندهٔ رسانه و یک تصویر پوستر داشته باشد.';
 $string['error_transcriptnotavailable'] = 'در این فعالیت رونوشتی برای دانلود نیست.';
@@ -297,7 +306,8 @@ $string['error_versionnotfound'] = 'این نسخهٔ تمرین دیگر وجو
 $string['error_versionnotpublishable'] = 'این نسخه منتشرشدنی نیست: {$a}';
 $string['event_v1decommissionapproved'] = 'حذف داده‌های قدیمی نسخهٔ ۱ تأیید شد';
 $string['event_v1migrationapproved'] = 'کوچ نسخهٔ ۱ تأیید شد';
-$string['export_audienceaftersubmission'] = 'شرکت‌کنندگان پس از به پایان رساندن یک تلاش می‌توانند آن را دانلود کنند';
+$string['export_audienceafterlastattempt'] = 'شرکت‌کنندگان پس از به کار بردن همهٔ تلاش‌هایشان می‌توانند آن را دانلود کنند';
+$string['export_audienceaftersubmission'] = 'شرکت‌کنندگان پس از به پایان رساندن تلاشی روی نسخهٔ کنونی می‌توانند آن را دانلود کنند';
 $string['export_audiencealways'] = 'شرکت‌کنندگان هر زمان می‌توانند آن را دانلود کنند';
 $string['export_audiencestaff'] = 'تنها کادر آموزشی دارای اجازه — به شرکت‌کنندگان ارائه نمی‌شود';
 $string['export_docx'] = 'دانلود به شکل ‏Word ‏(DOCX)';
@@ -318,6 +328,7 @@ $string['exporttranscript'] = 'برون‌ریزی رونوشت';
 $string['filearea_media'] = 'رسانه';
 $string['filearea_poster'] = 'تصویر پوستر';
 $string['gradingheading'] = 'ارزیابی پاسخ‌ها';
+$string['gradingriskwarning'] = 'اگر شرکت‌کنندگان بتوانند پاسخ را دریافت کنند در حالی که هنوز تلاش‌های دیگری ممکن است، می‌توانند با پاسخ در دست نمرهٔ خود را بالا ببرند، زیرا نمره بهترین تلاش پایان‌یافته است. در فعالیت نمره‌دار تلاش‌ها را محدود کنید و پاسخ را فقط پس از آخرین تلاش مجاز آزاد کنید؛ برای تمرین این مقصود است.';
 $string['import_badtiming'] = 'خط زمانی خوانده نشد: {$a}';
 $string['import_emptytranscript'] = 'بخشی بدون متن نادیده گرفته شد.';
 $string['import_warnlinetoolong'] = 'بلوک {$a->block} نادیده گرفته شد: خطی بلندتر از {$a->max} نویسه دارد که خط زیرنویس نیست.';
@@ -546,11 +557,20 @@ $string['solutionavailability_always'] = 'هر زمان';
 $string['solutionavailability_help'] = 'اینکه شرکت‌کنندگان چه هنگام می‌توانند رونوشت کامل را با پاسخ هر جای خالی دانلود کنند.
 
 * هرگز — تنها مدرسان می‌توانند آن را دانلود کنند.
-* پس از به پایان رسیدن تلاش — شرکت‌کننده پس از به پایان رساندن تلاشی در این فعالیت می‌تواند آن را دانلود کند.
+* پس از به پایان رسیدن تلاش — شرکت‌کننده پس از به پایان رساندن تلاشی روی نسخهٔ کنونی تمرین می‌تواند آن را دانلود کند؛ همچنین «آزادکردن پاسخ پس از» را ببینید.
 * هر زمان — شرکت‌کننده حتی پیش از پاسخ‌دادن هم می‌تواند آن را دانلود کند.
 
 کادر آموزشی دارای اجازه همیشه می‌تواند آن را دانلود کند، جدا از این تنظیم.';
 $string['solutionavailability_never'] = 'هرگز';
+$string['solutionrelease'] = 'آزادکردن پاسخ پس از';
+$string['solutionrelease_final'] = 'آخرین تلاش مجاز';
+$string['solutionrelease_finished'] = 'هر تلاش پایان‌یافته';
+$string['solutionrelease_help'] = 'زمانی اعمال می‌شود که شرکت‌کنندگان پس از تلاش خود متن کامل را دریافت کنند.
+
+* هر تلاش پایان‌یافته — به‌محض اینکه شرکت‌کننده تلاشی روی نسخهٔ کنونی را به پایان برساند. مناسب تمرین: خواندن پاسخ و تلاش دوباره مقصود است.
+* آخرین تلاش مجاز — فقط وقتی شرکت‌کننده همهٔ تلاش‌های مجاز را به کار برده و تلاش در جریانی ندارد، تا تلاش دیگری نتواند پس از آن بیاید. مناسب نمره‌دهی؛ تعداد محدودی تلاش لازم است.
+
+تلاش روی نسخهٔ پیشین تمرین هرگز پاسخ نسخهٔ جدیدتر را آزاد نمی‌کند.';
 $string['subplugintype_elangscript'] = 'پردازندهٔ خط';
 $string['subplugintype_elangscript_plural'] = 'پردازنده‌های خط';
 $string['subtitleposition'] = 'نمایش زیرنویس‌ها';

@@ -48,6 +48,11 @@ $string['allowtranscriptdownload_help'] = 'Cuando está activado, los estudiante
 
 Está desactivado por omisión. Los profesores pueden descargar la transcripción siempre, sea cual sea este ajuste.';
 $string['allowtranscriptdownload_label'] = 'Los estudiantes pueden descargar la hoja de trabajo';
+$string['attemptlimit'] = 'Intentos permitidos';
+$string['attemptlimit_help'] = 'Cuántos intentos puede comenzar cada estudiante. Cuenta cada intento comenzado, también uno abandonado. La calificación es el mejor intento finalizado.
+
+Ilimitado es adecuado para practicar. En una actividad calificada, limite los intentos y considere liberar la solución solo después del último.';
+$string['attemptlimit_unlimited'] = 'Ilimitados';
 $string['cli_decommission_aborted'] = 'Cancelado, no se registró nada.';
 $string['cli_decommission_blocked'] = 'La eliminación de los datos heredados de la versión 1 está bloqueada:';
 $string['cli_decommission_checkonly'] = 'Solo comprobación, no se registró nada.';
@@ -236,6 +241,7 @@ $string['elang:manage'] = 'Crear y editar el contenido de los ejercicios';
 $string['elang:useregex'] = 'Usar expresiones regulares en las respuestas aceptadas';
 $string['elang:view'] = 'Ver un dictado en vídeo';
 $string['elang:viewreports'] = 'Ver los informes de los estudiantes';
+$string['error_attemptlimitreached'] = 'Ha agotado los {$a} intentos permitidos en esta actividad.';
 $string['error_attemptnotinprogress'] = 'Este intento ya no está en curso.';
 $string['error_contentlimit'] = 'El contenido supera un límite ({$a->what}: como máximo {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'No se ha podido obtener un bloqueo para esta operación. Inténtelo de nuevo.';
@@ -249,6 +255,7 @@ $string['error_importnocues'] = 'No se ha podido leer ningún subtítulo de este
 $string['error_importnotutf8'] = 'Este fichero no es UTF-8 válido. Probablemente se guardó con una codificación antigua — ábralo en un editor de texto y vuelva a guardarlo como UTF-8.';
 $string['error_importtoolarge'] = 'Este fichero ocupa {$a->size}; la importación admite como máximo {$a->max}. Un fichero de subtítulos de la grabación de una clase es mucho menor, así que es poco probable que lo sea.';
 $string['error_importtoomanycues'] = 'Este fichero contiene {$a->count} subtítulos; la importación admite como máximo {$a->max}.';
+$string['error_invalidattemptlimit'] = 'Elija uno de los números de intentos ofrecidos.';
 $string['error_invalidcuepausemode'] = 'Elija una de las opciones ofrecidas para la pausa en los límites de los subtítulos.';
 $string['error_invalidcuetime'] = 'Los tiempos de los segmentos deben ser milisegundos enteros entre 0 y 24 horas.';
 $string['error_invalidgradingalgorithm'] = 'El algoritmo de evaluación «{$a}» no es ni exact ni wordrecognized.';
@@ -266,6 +273,7 @@ $string['error_invalidposterfile'] = 'El póster debe ser una imagen JPEG, PNG, 
 $string['error_invalidproviderref'] = '«{$a}» no es un identificador o enlace de vídeo reconocido para este proveedor.';
 $string['error_invalidregexpattern'] = '«{$a}» no es una expresión regular válida.';
 $string['error_invalidsolutionavailability'] = 'Elija una de las opciones ofrecidas para cuándo pueden ver los estudiantes la transcripción con las soluciones.';
+$string['error_invalidsolutionrelease'] = 'Elija una de las opciones de liberación ofrecidas.';
 $string['error_invalidsourceurl'] = 'Introduzca una dirección completa que empiece por http:// o https://, o un enlace de YouTube o Vimeo.';
 $string['error_invalidsubtitleposition'] = 'Elija una de las opciones ofrecidas para dónde se muestran los subtítulos.';
 $string['error_invalidtext'] = 'El contenido incluye una clave vacía o un texto que no es UTF-8 válido.';
@@ -280,6 +288,7 @@ $string['error_postrequired'] = 'Esta acción solo se puede realizar con su bot�
 $string['error_regextoocostly'] = 'Comprobar la expresión regular \'{$a}\' podría tardar demasiado. Simplifíquela, por ejemplo evitando repeticiones anidadas como (a+)+.';
 $string['error_responsetoolong'] = 'Su respuesta es demasiado larga. El máximo para este hueco es de {$a} caracteres.';
 $string['error_solutionnotavailable'] = 'La transcripción con las soluciones no está disponible para usted en esta actividad.';
+$string['error_solutionreleasenolimit'] = 'La solución solo puede esperar al último intento si el número de intentos está limitado.';
 $string['error_staleattemptstate'] = 'Su vista de este intento no está actualizada. Vuelva a cargar el estado actual e inténtelo de nuevo.';
 $string['error_toomanymediafiles'] = 'Una versión solo puede contener un archivo multimedia y una imagen de póster.';
 $string['error_transcriptnotavailable'] = 'No hay ninguna transcripción disponible para descargar en esta actividad.';
@@ -297,7 +306,8 @@ $string['error_versionnotfound'] = 'Esa versión del ejercicio ya no existe.';
 $string['error_versionnotpublishable'] = 'Esta versión no se puede publicar: {$a}';
 $string['event_v1decommissionapproved'] = 'Eliminación de los datos heredados de la versión 1 aprobada';
 $string['event_v1migrationapproved'] = 'Migración de la versión 1 aprobada';
-$string['export_audienceaftersubmission'] = 'Los estudiantes pueden descargarlo una vez finalizado un intento';
+$string['export_audienceafterlastattempt'] = 'Los estudiantes pueden descargarlo una vez agotados todos sus intentos';
+$string['export_audienceaftersubmission'] = 'Los estudiantes pueden descargarlo una vez finalizado un intento de la versión actual';
 $string['export_audiencealways'] = 'Los estudiantes pueden descargarlo en cualquier momento';
 $string['export_audiencestaff'] = 'Solo personal docente con permiso — no se ofrece a los estudiantes';
 $string['export_docx'] = 'Descargar como Word (DOCX)';
@@ -318,6 +328,7 @@ $string['exporttranscript'] = 'Exportar la transcripción';
 $string['filearea_media'] = 'Medios';
 $string['filearea_poster'] = 'Imagen de portada';
 $string['gradingheading'] = 'Evaluación de las respuestas';
+$string['gradingriskwarning'] = 'Si los estudiantes pueden obtener la solución mientras aún les quedan intentos, pueden mejorar su calificación con la solución a mano, porque la calificación es el mejor intento finalizado. En una actividad calificada, limite los intentos y libere la solución solo después del último intento permitido; para practicar, esto es intencionado.';
 $string['import_badtiming'] = 'No se ha podido leer la línea de tiempo: {$a}';
 $string['import_emptytranscript'] = 'Se ha omitido un segmento sin texto.';
 $string['import_warnlinetoolong'] = 'Se ha omitido el bloque {$a->block}: contiene una línea de más de {$a->max} caracteres, lo que no es una línea de subtítulo.';
@@ -546,11 +557,20 @@ $string['solutionavailability_always'] = 'En cualquier momento';
 $string['solutionavailability_help'] = 'Cuándo pueden los estudiantes descargar la transcripción completa con la solución de cada hueco visible.
 
 * Nunca — solo los profesores pueden descargarla.
-* Tras finalizar el intento — un estudiante puede descargarla una vez que haya finalizado un intento en esta actividad.
+* Tras finalizar el intento — un estudiante puede descargarla una vez que haya finalizado un intento de la versión actual del ejercicio; véase también «Liberar la solución tras».
 * En cualquier momento — un estudiante puede descargarla incluso antes de responder.
 
 Los profesores pueden descargarla siempre, sea cual sea este ajuste.';
 $string['solutionavailability_never'] = 'Nunca';
+$string['solutionrelease'] = 'Liberar la solución tras';
+$string['solutionrelease_final'] = 'El último intento permitido';
+$string['solutionrelease_finished'] = 'Cualquier intento finalizado';
+$string['solutionrelease_help'] = 'Se aplica cuando los estudiantes pueden obtener la transcripción completa después de su intento.
+
+* Cualquier intento finalizado — en cuanto un estudiante finaliza un intento de la versión actual. Adecuado para practicar: leer la solución y volver a intentarlo es intencionado.
+* El último intento permitido — solo cuando un estudiante ha agotado todos los intentos permitidos y no tiene ninguno en curso, de modo que no puede seguir otro. Adecuado para calificar; requiere un número limitado de intentos.
+
+Un intento de una versión anterior del ejercicio nunca libera la solución de una más reciente.';
 $string['subplugintype_elangscript'] = 'Gestor de escritura';
 $string['subplugintype_elangscript_plural'] = 'Gestores de escritura';
 $string['subtitleposition'] = 'Visualización de los subtítulos';

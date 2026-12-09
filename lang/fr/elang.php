@@ -43,6 +43,11 @@ $string['allowtranscriptdownload_help'] = 'Lorsque ce réglage est activé, les 
 
 Il est désactivé par défaut. Les enseignants peuvent toujours télécharger la transcription, quel que soit ce réglage.';
 $string['allowtranscriptdownload_label'] = 'Les participants peuvent télécharger la fiche de travail';
+$string['attemptlimit'] = 'Tentatives autorisées';
+$string['attemptlimit_help'] = 'Combien de tentatives chaque participant peut commencer. Toute tentative commencée compte, même abandonnée. La note est celle de la meilleure tentative terminée.
+
+Illimité convient à l\'entraînement. Pour une activité notée, limitez les tentatives et envisagez de ne libérer la solution qu\'après la dernière.';
+$string['attemptlimit_unlimited'] = 'Illimitées';
 $string['cli_decommission_aborted'] = 'Abandonné, rien n\'a été enregistré.';
 $string['cli_decommission_blocked'] = 'La suppression des données héritées de la version 1 est bloquée :';
 $string['cli_decommission_checkonly'] = 'Vérification seulement, rien n\'a été enregistré.';
@@ -231,6 +236,7 @@ $string['elang:manage'] = 'Créer et modifier le contenu des exercices';
 $string['elang:useregex'] = 'Utiliser des expressions régulières dans les réponses acceptées';
 $string['elang:view'] = 'Consulter une dictée vidéo';
 $string['elang:viewreports'] = 'Consulter les rapports des participants';
+$string['error_attemptlimitreached'] = 'Vous avez utilisé les {$a} tentatives autorisées pour cette activité.';
 $string['error_attemptnotinprogress'] = 'Cette tentative n\'est plus en cours.';
 $string['error_contentlimit'] = 'Le contenu dépasse une limite ({$a->what} : au maximum {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'Impossible d\'obtenir un verrou pour cette opération. Veuillez réessayer.';
@@ -244,6 +250,7 @@ $string['error_importnocues'] = 'Aucun sous-titre n\'a pu être lu dans ce conte
 $string['error_importnotutf8'] = 'Ce fichier n\'est pas de l\'UTF-8 valide. Il a probablement été enregistré dans un encodage plus ancien — ouvrez-le dans un éditeur de texte et enregistrez-le à nouveau en UTF-8.';
 $string['error_importtoolarge'] = 'Ce fichier fait {$a->size} ; l\'import accepte au maximum {$a->max}. Un fichier de sous-titres pour l\'enregistrement d\'un cours est bien plus petit, il est donc peu probable que ce soit le cas ici.';
 $string['error_importtoomanycues'] = 'Ce fichier contient {$a->count} sous-titres ; l\'import en accepte {$a->max} au maximum.';
+$string['error_invalidattemptlimit'] = 'Choisissez l\'un des nombres de tentatives proposés.';
 $string['error_invalidcuepausemode'] = 'Choisissez l\'une des options proposées pour la pause aux limites des sous-titres.';
 $string['error_invalidcuetime'] = 'Les temps des séquences doivent être des millisecondes entières entre 0 et 24 heures.';
 $string['error_invalidgradingalgorithm'] = 'L\'algorithme d\'évaluation « {$a} » n\'est ni exact ni wordrecognized.';
@@ -261,6 +268,7 @@ $string['error_invalidposterfile'] = 'L\'affiche doit être une image JPEG, PNG,
 $string['error_invalidproviderref'] = '« {$a} » n\'est pas un identifiant ou un lien de vidéo reconnu pour ce fournisseur.';
 $string['error_invalidregexpattern'] = '« {$a} » n\'est pas une expression régulière valide.';
 $string['error_invalidsolutionavailability'] = 'Choisissez l\'une des options proposées pour déterminer quand les participants peuvent voir la transcription avec les solutions.';
+$string['error_invalidsolutionrelease'] = 'Choisissez l\'une des options de libération proposées.';
 $string['error_invalidsourceurl'] = 'Saisissez une adresse complète commençant par http:// ou https://, ou un lien YouTube ou Vimeo.';
 $string['error_invalidsubtitleposition'] = 'Choisissez l\'une des options proposées pour l\'emplacement des sous-titres.';
 $string['error_invalidtext'] = 'Le contenu comporte une clé vide ou un texte qui n\'est pas en UTF-8 valide.';
@@ -275,6 +283,7 @@ $string['error_postrequired'] = 'Cette action ne peut être effectuée qu\'avec 
 $string['error_regextoocostly'] = 'La vérification de l\'expression régulière \'{$a}\' pourrait prendre trop de temps. Simplifiez-la, par exemple en évitant les répétitions imbriquées comme (a+)+.';
 $string['error_responsetoolong'] = 'Votre réponse est trop longue. Le maximum pour ce blanc est de {$a} caractères.';
 $string['error_solutionnotavailable'] = 'La transcription avec les solutions ne vous est pas accessible dans cette activité.';
+$string['error_solutionreleasenolimit'] = 'La solution ne peut attendre la dernière tentative que si le nombre de tentatives est limité.';
 $string['error_staleattemptstate'] = 'Votre vue de cette tentative n\'est plus à jour. Veuillez recharger l\'état actuel et réessayer.';
 $string['error_toomanymediafiles'] = 'Une version ne peut contenir qu\'un seul fichier média et une seule image d\'affiche.';
 $string['error_transcriptnotavailable'] = 'Aucune transcription n\'est disponible au téléchargement dans cette activité.';
@@ -292,7 +301,8 @@ $string['error_versionnotfound'] = 'Cette version de l\'exercice n\'existe plus.
 $string['error_versionnotpublishable'] = 'Cette version ne peut pas être publiée : {$a}';
 $string['event_v1decommissionapproved'] = 'Suppression des données héritées de la version 1 approuvée';
 $string['event_v1migrationapproved'] = 'Migration de la version 1 approuvée';
-$string['export_audienceaftersubmission'] = 'Les participants peuvent le télécharger une fois une tentative terminée';
+$string['export_audienceafterlastattempt'] = 'Les participants peuvent la télécharger après avoir utilisé toutes leurs tentatives';
+$string['export_audienceaftersubmission'] = 'Les participants peuvent la télécharger après avoir terminé une tentative sur la version actuelle';
 $string['export_audiencealways'] = 'Les participants peuvent le télécharger à tout moment';
 $string['export_audiencestaff'] = 'Réservé au personnel enseignant disposant de l\'autorisation — non proposé aux participants';
 $string['export_docx'] = 'Télécharger au format Word (DOCX)';
@@ -313,6 +323,7 @@ $string['exporttranscript'] = 'Exporter la transcription';
 $string['filearea_media'] = 'Médias';
 $string['filearea_poster'] = 'Image d\'affiche';
 $string['gradingheading'] = 'Évaluation des réponses';
+$string['gradingriskwarning'] = 'Si les participants peuvent obtenir la solution alors qu\'il leur reste des tentatives, ils peuvent améliorer leur note avec la solution sous les yeux, car la note est celle de la meilleure tentative terminée. Pour une activité notée, limitez les tentatives et ne libérez la solution qu\'après la dernière tentative autorisée ; pour l\'entraînement, c\'est voulu.';
 $string['import_badtiming'] = 'Impossible de lire la ligne de temps : {$a}';
 $string['import_emptytranscript'] = 'Une séquence sans texte a été ignorée.';
 $string['import_warnlinetoolong'] = 'Le bloc {$a->block} a été ignoré : il contient une ligne de plus de {$a->max} caractères, ce qui n\'est pas une ligne de sous-titre.';
@@ -541,11 +552,20 @@ $string['solutionavailability_always'] = 'À tout moment';
 $string['solutionavailability_help'] = 'Quand les participants peuvent télécharger la transcription complète avec la solution de chaque blanc.
 
 * Jamais — seuls les enseignants peuvent la télécharger.
-* Après la fin de la tentative — un participant peut la télécharger une fois qu\'il a terminé une tentative dans cette activité.
+* Après la fin de la tentative — un participant peut la télécharger une fois qu\'il a terminé une tentative sur la version actuelle de l\'exercice ; voir aussi « Libérer la solution après ».
 * À tout moment — un participant peut la télécharger avant même de répondre.
 
 Les enseignants peuvent toujours la télécharger, quel que soit ce réglage.';
 $string['solutionavailability_never'] = 'Jamais';
+$string['solutionrelease'] = 'Libérer la solution après';
+$string['solutionrelease_final'] = 'La dernière tentative autorisée';
+$string['solutionrelease_finished'] = 'N\'importe quelle tentative terminée';
+$string['solutionrelease_help'] = 'S\'applique lorsque les participants peuvent obtenir la transcription complète après leur tentative.
+
+* N\'importe quelle tentative terminée — dès qu\'un participant a terminé une tentative sur la version actuelle. Convient à l\'entraînement : lire la solution puis réessayer est voulu.
+* La dernière tentative autorisée — seulement lorsqu\'un participant a utilisé toutes les tentatives autorisées et n\'en a aucune en cours, de sorte qu\'aucune autre ne peut suivre. Convient à l\'évaluation ; nécessite un nombre limité de tentatives.
+
+Une tentative sur une version antérieure de l\'exercice ne libère jamais la solution d\'une version plus récente.';
 $string['subplugintype_elangscript'] = 'Gestionnaire d\'écriture';
 $string['subplugintype_elangscript_plural'] = 'Gestionnaires d\'écriture';
 $string['subtitleposition'] = 'Affichage des sous-titres';

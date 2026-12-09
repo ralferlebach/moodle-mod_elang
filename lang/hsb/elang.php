@@ -77,6 +77,11 @@ $string['allowtranscriptdownload_help'] = 'Hdyž je zmóžnjene, móža wobdźě
 
 Standardnje je znjemóžnjene. Wučerski personal z prawom móže transkript přeco sćahnyć, njedźiwajo na tute nastajenje.';
 $string['allowtranscriptdownload_label'] = 'Wobdźělnicy smědźa dźěłowe łopjeno sćahnyć';
+$string['attemptlimit'] = 'Dowolene pospyty';
+$string['attemptlimit_help'] = 'Kelko pospytow smě kóždy wobdźělnik započeć. Kóždy započaty pospyt so liči, tež přetorhnjeny. Pohódnoći so najlěpši dokónčeny pospyt.
+
+Njewobmjezowany hodźi so za zwučowanje. Pola pohódnoćeneje aktiwity wobmjezujće pospyty a přemyslujće, rozrisanje hakle po poslednim pospyće wotewrěć.';
+$string['attemptlimit_unlimited'] = 'Njewobmjezowany';
 $string['cli_decommission_aborted'] = 'Přetorhnjene, ničo njeje so zapisało.';
 $string['cli_decommission_blocked'] = 'Wotstronjenje starych datow wersije 1 je zablokowane:';
 $string['cli_decommission_checkonly'] = 'Jenož kontrola, ničo njeje so zapisało.';
@@ -265,6 +270,7 @@ $string['elang:manage'] = 'Wobsah zwučowanjow wutworić a wobdźěłać';
 $string['elang:useregex'] = 'Regularne wurazy w akceptowanych wotmołwach wužiwać';
 $string['elang:view'] = 'Widejodiktat sej wobhladać';
 $string['elang:viewreports'] = 'Rozprawy wobdźělnikow sej wobhladać';
+$string['error_attemptlimitreached'] = 'Sće wšě {$a} dowolene pospyty tuteje aktiwity wužił.';
 $string['error_attemptnotinprogress'] = 'Tutón pospyt hižo njeběži.';
 $string['error_contentlimit'] = 'Wobsah překročuje hranicu ({$a->what}: najwjace {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'Za tutu akciju njeda so zawrjenje dóstać. Spytajće hišće raz.';
@@ -278,6 +284,7 @@ $string['error_importnocues'] = 'Z tutoho wobsaha njedachu so žane podtitule č
 $string['error_importnotutf8'] = 'Tuta dataja płaćiwy UTF-8 njeje. Najskerje bu ze staršim kodowanjom składowana — wočińće ju w tekstowym editorje a składujće ju znowa jako UTF-8.';
 $string['error_importtoolarge'] = 'Tuta dataja ma {$a->size}; import akceptuje maksimalnje {$a->max}. Dataja z podtitulemi za nahrawanje hodźiny je wjele mjeńša, tohodla to najskerje žana njeje.';
 $string['error_importtoomanycues'] = 'Tuta dataja wobsahuje podtitule: {$a->count}; import akceptuje maksimalnje {$a->max}.';
+$string['error_invalidattemptlimit'] = 'Wubjerće jednu z poskićenych ličbow pospytow.';
 $string['error_invalidcuepausemode'] = 'Wubjerće jednu z poskićenych możnosćow za přestawku na kóncu podtitula.';
 $string['error_invalidcuetime'] = 'Časy wotrězkow dyrbja dospołne milisekundy mjez 0 a 24 hodźinami być.';
 $string['error_invalidgradingalgorithm'] = 'Algoritmus hódnoćenja „{$a}“ ani exact ani wordrecognized njeje.';
@@ -295,6 +302,7 @@ $string['error_invalidposterfile'] = 'Plakat dyrbi wobraz JPEG, PNG, GIF abo Web
 $string['error_invalidproviderref'] = '„{$a}“ njeje spóznany ID abo wotkaz widea za tutoho poskićowarja.';
 $string['error_invalidregexpattern'] = '„{$a}“ płaćiwy regularny wuraz njeje.';
 $string['error_invalidsolutionavailability'] = 'Wubjerće jednu z poskićenych możnosćow za to, hdy smědźa wobdźělnicy transkript z rozrisanjemi widźeć.';
+$string['error_invalidsolutionrelease'] = 'Wubjerće jednu z poskićenych móžnosćow wotewrjenja.';
 $string['error_invalidsourceurl'] = 'Zapodajće dospołnu adresu, kotraž so z http:// abo https:// započina, abo wotkaz YouTube abo Vimeo.';
 $string['error_invalidsubtitleposition'] = 'Wubjerće jednu z poskićenych możnosćow za poziciju podtitulow.';
 $string['error_invalidtext'] = 'Wobsah wobsahuje prózdny kluč abo tekst, kotryž płaćiwy UTF-8 njeje.';
@@ -309,6 +317,7 @@ $string['error_postrequired'] = 'Tuta akcija da so jenož z jeje tłóčatkom na
 $string['error_regextoocostly'] = 'Kontrola regularneho wuraza \'{$a}\' móhła předołho trać. Zjednorće jón, na přikład tak, zo so zakašćikowanym wospjetowanjam kaž (a+)+ wobeńdźeće.';
 $string['error_responsetoolong'] = 'Waša wotmołwa je předołha. Maksimum za tute prózdne městno je {$a} znamješkow.';
 $string['error_solutionnotavailable'] = 'Transkript z rozrisanjemi w tutej aktiwiće za was k dispoziciji njesteji.';
+$string['error_solutionreleasenolimit'] = 'Rozrisanje móže jenož na posledni pospyt čakać, hdyž je ličba pospytow wobmjezowana.';
 $string['error_staleattemptstate'] = 'Waš napohlad tutoho pospyta zestarjeny je. Začitajće aktualny staw znowa a spytajće hišće raz.';
 $string['error_toomanymediafiles'] = 'Wersija móže jenož jednu medijowu dataju a jedyn wobraz plakata wobsahować.';
 $string['error_transcriptnotavailable'] = 'W tutej aktiwiće žadyn transkript za sćahnjenje njeje.';
@@ -326,7 +335,8 @@ $string['error_versionnotfound'] = 'Tuta wersija zwučowanja hižo njeeksistuje.
 $string['error_versionnotpublishable'] = 'Tuta wersija njeda so publikować: {$a}';
 $string['event_v1decommissionapproved'] = 'Wotstronjenje starych datow wersije 1 schwalene';
 $string['event_v1migrationapproved'] = 'Přenjesenje wersije 1 schwalene';
-$string['export_audienceaftersubmission'] = 'Wobdźělnicy móža to sćahnyć, hdyž su pospyt dokónčili';
+$string['export_audienceafterlastattempt'] = 'Wobdźělnicy móža to sćahnyć, hdyž su wšě swoje pospyty wužili';
+$string['export_audienceaftersubmission'] = 'Wobdźělnicy móža to po dokónčenym pospyće aktualneje wersije sćahnyć';
 $string['export_audiencealways'] = 'Wobdźělnicy móža to kóždy čas sćahnyć';
 $string['export_audiencestaff'] = 'Jenož wučerski personal z prawom — wobdźělnikam so njeposkića';
 $string['export_docx'] = 'Jako Word (DOCX) sćahnyć';
@@ -347,6 +357,7 @@ $string['exporttranscript'] = 'Transkript eksportować';
 $string['filearea_media'] = 'Medije';
 $string['filearea_poster'] = 'Titulny wobraz';
 $string['gradingheading'] = 'Hódnoćenje wotmołwow';
+$string['gradingriskwarning'] = 'Hdyž wobdźělnicy rozrisanje dóstanu, mjeztym zo su hišće dalše pospyty móžne, móža swoje pohódnoćenje z rozrisanjom w ruce polěpšić, dokelž so najlěpši dokónčeny pospyt pohódnoći. Pola pohódnoćeneje aktiwity wobmjezujće pospyty a wotewrějće rozrisanje hakle po poslednim dowolenym pospyće; při zwučowanju je to wotpohladane.';
 $string['import_badtiming'] = 'Časowa linka njeda so čitać: {$a}';
 $string['import_emptytranscript'] = 'Wotrězk bjez teksta bu přeskočeny.';
 $string['import_warnlinetoolong'] = 'Blok {$a->block} bu přeskočeny: wobsahuje linku dlěšu hač {$a->max} znamješkow, a to linka podtitula njeje.';
@@ -575,11 +586,20 @@ $string['solutionavailability_always'] = 'Kóždy čas';
 $string['solutionavailability_help'] = 'Hdy smědźa wobdźělnicy dospołny transkript z rozrisanjom kóždeho prózdneho městna sćahnyć.
 
 * Ženje — jenož wučerjo móža jón sćahnyć.
-* Po dokónčenju pospyta — wobdźělnik móže jón sćahnyć, hdyž je w tutej aktiwiće pospyt dokónčił.
+* Po dokónčenju pospyta — wobdźělnik móže jón sćahnyć, hdyž je pospyt aktualneje wersije zwučowanja dokónčił; hlej tež „Rozrisanje wotewrěć po".
 * Kóždy čas — wobdźělnik móže jón tež do wotmołwjenja sćahnyć.
 
 Wučerski personal z prawom móže jón přeco sćahnyć, njedźiwajo na tute nastajenje.';
 $string['solutionavailability_never'] = 'Ženje';
+$string['solutionrelease'] = 'Rozrisanje wotewrěć po';
+$string['solutionrelease_final'] = 'Poslednim dowolenym pospyće';
+$string['solutionrelease_finished'] = 'Kóždym dokónčenym pospyće';
+$string['solutionrelease_help'] = 'Płaći, hdyž wobdźělnicy směja dospołny transkript po swojim pospyće dóstać.
+
+* Kóždym dokónčenym pospyće — hdyž je wobdźělnik pospyt aktualneje wersije dokónčił. Hodźi so za zwučowanje: rozrisanje čitać a znowa spytać je wotpohladane.
+* Poslednim dowolenym pospyće — hakle hdyž je wobdźělnik wšě dowolene pospyty wužił a žadyn wjace njeběži, tak zo njemóže žadyn dalši slědować. Hodźi so za pohódnoćenje; trjeba wobmjezowanu ličbu pospytow.
+
+Pospyt staršeje wersije zwučowanja ženje njewotewri rozrisanje nowšeje.';
 $string['subplugintype_elangscript'] = 'Předźěłar pisma';
 $string['subplugintype_elangscript_plural'] = 'Předźěłarjo pisma';
 $string['subtitleposition'] = 'Pokazanje podtitulow';

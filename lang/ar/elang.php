@@ -44,6 +44,11 @@ $string['allowtranscriptdownload_help'] = 'عند تفعيله، يمكن للم
 
 هذا الخيار معطّل افتراضياً. ويمكن للمعلمين تنزيل النص دائماً بصرف النظر عن هذا الإعداد.';
 $string['allowtranscriptdownload_label'] = 'يمكن للمتعلمين تنزيل ورقة العمل';
+$string['attemptlimit'] = 'المحاولات المسموح بها';
+$string['attemptlimit_help'] = 'عدد المحاولات التي يمكن لكل متعلم بدؤها. كل محاولة بدأت تُحتسب، حتى المتروكة. الدرجة هي أفضل محاولة منتهية.
+
+غير محدود يناسب التدريب. في نشاط مُقيَّم حدّد عدد المحاولات وفكّر في إتاحة الحل بعد آخر محاولة فقط.';
+$string['attemptlimit_unlimited'] = 'غير محدود';
 $string['cli_decommission_aborted'] = 'أُلغي، لم يُسجَّل شيء.';
 $string['cli_decommission_blocked'] = 'إزالة البيانات القديمة من الإصدار 1 محظورة:';
 $string['cli_decommission_checkonly'] = 'فحص فقط، لم يُسجَّل شيء.';
@@ -232,6 +237,7 @@ $string['elang:manage'] = 'إنشاء محتوى التمارين وتحريره
 $string['elang:useregex'] = 'استعمال التعابير النمطية في الإجابات المقبولة';
 $string['elang:view'] = 'عرض إملاء بالفيديو';
 $string['elang:viewreports'] = 'عرض تقارير المتعلمين';
+$string['error_attemptlimitreached'] = 'لقد استنفدت كل المحاولات المسموح بها لهذا النشاط ({$a}).';
 $string['error_attemptnotinprogress'] = 'لم تعد هذه المحاولة جارية.';
 $string['error_contentlimit'] = 'يتجاوز المحتوى حداً ({$a->what}: {$a->limit} كحد أقصى).';
 $string['error_couldnotobtainlock'] = 'تعذر الحصول على قفل لهذه العملية. يرجى المحاولة مرة أخرى.';
@@ -245,6 +251,7 @@ $string['error_importnocues'] = 'تعذرت قراءة أي ترجمة مصاح�
 $string['error_importnotutf8'] = 'هذا الملف ليس ‏UTF-8 صالحاً. غالباً حُفظ بترميز أقدم — افتحه في محرر نصوص واحفظه من جديد بترميز ‏UTF-8.';
 $string['error_importtoolarge'] = 'حجم هذا الملف {$a->size}؛ الاستيراد يقبل {$a->max} كحد أقصى. ملف الترجمة المصاحبة لتسجيل درس أصغر من ذلك بكثير، لذا من غير المرجح أن يكون هذا ملف ترجمة مصاحبة.';
 $string['error_importtoomanycues'] = 'يحتوي هذا الملف على {$a->count} ترجمة مصاحبة؛ الاستيراد يقبل {$a->max} كحد أقصى.';
+$string['error_invalidattemptlimit'] = 'اختر أحد أعداد المحاولات المعروضة.';
 $string['error_invalidcuepausemode'] = 'اختر أحد الخيارات المعروضة للتوقف عند حدود الترجمة المصاحبة.';
 $string['error_invalidcuetime'] = 'يجب أن تكون أوقات المقاطع أجزاء ألف من الثانية صحيحة بين 0 و24 ساعة.';
 $string['error_invalidgradingalgorithm'] = 'خوارزمية التقييم ‏\'{$a}\' ليست ‏exact ولا ‏wordrecognized.';
@@ -262,6 +269,7 @@ $string['error_invalidposterfile'] = 'يجب أن تكون الصورة المل
 $string['error_invalidproviderref'] = '‏\'{$a}\' ليس معرّف فيديو ولا رابطاً معروفاً لهذا المزود.';
 $string['error_invalidregexpattern'] = '‏\'{$a}\' ليس تعبيراً نمطياً صالحاً.';
 $string['error_invalidsolutionavailability'] = 'اختر أحد الخيارات المعروضة لتحديد متى يمكن للمتعلمين رؤية نص الحل.';
+$string['error_invalidsolutionrelease'] = 'اختر أحد خيارات الإتاحة المعروضة.';
 $string['error_invalidsourceurl'] = 'أدخل عنواناً كاملاً يبدأ بـ ‏http:// أو ‏https://، أو رابط ‏YouTube أو ‏Vimeo.';
 $string['error_invalidsubtitleposition'] = 'اختر أحد الخيارات المعروضة لموضع عرض الترجمات المصاحبة.';
 $string['error_invalidtext'] = 'يحتوي المحتوى على مفتاح فارغ أو نص ليس بترميز ‏UTF-8 صالح.';
@@ -276,6 +284,7 @@ $string['error_postrequired'] = 'لا يمكن تنفيذ هذا الإجراء 
 $string['error_regextoocostly'] = 'قد يستغرق فحص التعبير النمطي ‏\'{$a}\' وقتاً طويلاً جداً. بسّطه، مثلاً بتجنب التكرار المتداخل مثل ‏(a+)+.';
 $string['error_responsetoolong'] = 'إجابتك طويلة جداً. الحد الأقصى لهذا الفراغ هو {$a} حرفاً.';
 $string['error_solutionnotavailable'] = 'نص الحل غير متاح لك في هذا النشاط.';
+$string['error_solutionreleasenolimit'] = 'لا يمكن أن ينتظر الحل آخر محاولة إلا إذا كان عدد المحاولات محدودًا.';
 $string['error_staleattemptstate'] = 'عرضك لهذه المحاولة غير محدّث. يرجى إعادة تحميل الحالة الحالية والمحاولة مرة أخرى.';
 $string['error_toomanymediafiles'] = 'لا يمكن أن تحتوي النسخة إلا على ملف وسائط واحد وصورة ملصقة واحدة.';
 $string['error_transcriptnotavailable'] = 'لا يوجد نص متاح لك للتنزيل في هذا النشاط.';
@@ -293,7 +302,8 @@ $string['error_versionnotfound'] = 'لم تعد نسخة التمرين هذه �
 $string['error_versionnotpublishable'] = 'تعذر نشر هذه النسخة: {$a}';
 $string['event_v1decommissionapproved'] = 'اعتماد إزالة البيانات القديمة من الإصدار 1';
 $string['event_v1migrationapproved'] = 'اعتماد هجرة الإصدار 1';
-$string['export_audienceaftersubmission'] = 'يمكن للمتعلمين تنزيل هذا بعد إنهاء محاولة';
+$string['export_audienceafterlastattempt'] = 'يمكن للمتعلمين تنزيله بعد استنفاد كل محاولاتهم';
+$string['export_audienceaftersubmission'] = 'يمكن للمتعلمين تنزيله بعد إنهاء محاولة على الإصدار الحالي';
 $string['export_audiencealways'] = 'يمكن للمتعلمين تنزيل هذا في أي وقت';
 $string['export_audiencestaff'] = 'لهيئة التدريس المخوَّلة فقط — غير متاح للمتعلمين';
 $string['export_docx'] = 'تنزيل بصيغة ‏Word ‏(DOCX)';
@@ -314,6 +324,7 @@ $string['exporttranscript'] = 'تصدير النص';
 $string['filearea_media'] = 'الوسائط';
 $string['filearea_poster'] = 'صورة الغلاف';
 $string['gradingheading'] = 'تقييم الإجابات';
+$string['gradingriskwarning'] = 'إذا حصل المتعلمون على الحل بينما لا تزال محاولات أخرى ممكنة، فيمكنهم رفع درجتهم والحل بين أيديهم، لأن الدرجة هي أفضل محاولة منتهية. في نشاط مُقيَّم حدّد المحاولات وأتِح الحل بعد آخر محاولة مسموح بها فقط؛ أما في التدريب فهذا مقصود.';
 $string['import_badtiming'] = 'تعذرت قراءة سطر التوقيت: {$a}';
 $string['import_emptytranscript'] = 'تم تخطي مقطع بلا نص.';
 $string['import_warnlinetoolong'] = 'تم تخطي الكتلة {$a->block}: تحتوي على سطر يتجاوز {$a->max} حرفاً، وهذا ليس سطر ترجمة مصاحبة.';
@@ -542,11 +553,20 @@ $string['solutionavailability_always'] = 'في أي وقت';
 $string['solutionavailability_help'] = 'متى يمكن للمتعلمين تنزيل النص الكامل مع إظهار حل كل فراغ.
 
 * أبداً — المعلمون وحدهم يمكنهم تنزيله.
-* بعد إنهاء المحاولة — يمكن للمتعلم تنزيله بعد أن ينهي محاولة في هذا النشاط.
+* بعد إنهاء المحاولة — يمكن للمتعلم تنزيله بعد أن ينهي محاولة على الإصدار الحالي من التمرين؛ انظر أيضًا «إتاحة الحل بعد».
 * في أي وقت — يمكن للمتعلم تنزيله قبل الإجابة أيضاً.
 
 يمكن للمعلمين تنزيله دائماً بصرف النظر عن هذا الإعداد.';
 $string['solutionavailability_never'] = 'أبداً';
+$string['solutionrelease'] = 'إتاحة الحل بعد';
+$string['solutionrelease_final'] = 'آخر محاولة مسموح بها';
+$string['solutionrelease_finished'] = 'أي محاولة منتهية';
+$string['solutionrelease_help'] = 'ينطبق عندما يُسمح للمتعلمين بالحصول على النص الكامل بعد محاولتهم.
+
+* أي محاولة منتهية — بمجرد أن ينهي المتعلم محاولة على الإصدار الحالي. يناسب التدريب: قراءة الحل ثم المحاولة مجددًا أمر مقصود.
+* آخر محاولة مسموح بها — فقط بعد أن يستنفد المتعلم كل المحاولات المسموح بها ولا تكون لديه محاولة جارية، فلا يمكن أن تليها محاولة أخرى. يناسب التقييم؛ ويتطلب عددًا محدودًا من المحاولات.
+
+لا تُتيح محاولة على إصدار سابق من التمرين حلَّ إصدار أحدث أبدًا.';
 $string['subplugintype_elangscript'] = 'معالج النصوص البرمجية';
 $string['subplugintype_elangscript_plural'] = 'معالجات النصوص البرمجية';
 $string['subtitleposition'] = 'عرض الترجمات المصاحبة';

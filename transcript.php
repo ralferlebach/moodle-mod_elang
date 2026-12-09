@@ -58,8 +58,11 @@ require_capability('mod/elang:exporttranscript', $context);
 // so the activity's own settings decide whether they get a worksheet at all,
 // and whether (and when) they may also see the solutions. Staff hold
 // mod/elang:exportsolution and are unaffected by either setting.
+// The solution decision is taken for the very version this request exports
+// (#39), so a finished attempt at an older version opens nothing newer.
+$version = (new \mod_elang\local\domain\version_manager())->get_published((int) $elang->id);
 $canworksheet = elang_can_export_worksheet($elang, $context);
-$cansolution = elang_can_export_solution($elang, $context);
+$cansolution = elang_can_export_solution($elang, $context, null, $version ? (int) $version->id : 0);
 if (!$canworksheet && !$cansolution) {
     throw new moodle_exception('error_transcriptnotavailable', 'mod_elang');
 }
@@ -73,7 +76,6 @@ if (!$solution && !$canworksheet) {
 $masked = !$solution;
 $suffix = $masked ? '' : '-solution';
 
-$version = (new \mod_elang\local\domain\version_manager())->get_published((int) $elang->id);
 $name = clean_filename(format_string($elang->name));
 
 if ($format === 'pdf' || $format === 'txt' || $format === 'docx' || $format === 'odt') {
@@ -150,7 +152,7 @@ echo $OUTPUT->render_from_template('mod_elang/transcript_page', (new \mod_elang\
     (int) $cm->id,
     $canworksheet,
     $cansolution,
-    (string) ($elang->solutionavailability ?? 'never'),
+    \mod_elang\output\transcript_page::audience($elang),
     $version !== null
 ))->export_for_template($OUTPUT));
 

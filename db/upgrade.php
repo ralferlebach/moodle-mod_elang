@@ -546,6 +546,24 @@ function xmldb_elang_upgrade(int $oldversion): bool {
         upgrade_mod_savepoint(true, 2026120802, 'elang');
     }
 
+    if ($oldversion < 2026120803) {
+        // Attempt limit and the moment the solution is released (#39). The
+        // defaults keep every existing activity as it was: unlimited attempts,
+        // solution after a finished attempt. No grade is recomputed.
+        $table = new xmldb_table('elang');
+        $fields = [
+            new xmldb_field('attemptlimit', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'solutionavailability'),
+            new xmldb_field('solutionrelease', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'finished', 'attemptlimit'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+
+        upgrade_mod_savepoint(true, 2026120803, 'elang');
+    }
+
     // Retiring the V1 legacy data (#37). Not tied to one version: every
     // plugin upgrade reaches this, so an approval recorded after a site's last
     // upgrade is carried out with its next one, and a site without an

@@ -234,6 +234,8 @@ Start or resume the current user's in-progress attempt at a language exercise.
 | `totalgaps` | int | required | Total number of gaps in the attempted version |
 | `answeredgaps` | int | required | Number of gaps answered so far |
 
+**Errors**: `error_nopublishedversion`; `error_attemptlimitreached` when the activity's *Attempts allowed* are used up and no attempt is in progress (resuming an open attempt is always possible).
+
 ### `mod_elang_submit_response`
 
 Submit a response to one gap within an in-progress attempt.
@@ -714,8 +716,11 @@ Who may download what (`transcript.php`, `lib.php`):
    *Allow transcript download* setting is on.
 3. **Solution** (`elang_can_export_solution()`): holders of
    `mod/elang:exportsolution` always; everyone else depending on the activity's
-   *Solution availability*: `never` — no; `always` — yes; `aftersubmission` —
-   once the user has a finished attempt at this activity.
+   *Solution availability*, and only for the published version: `never` — no;
+   `always` — yes; `aftersubmission` — once the user has a finished attempt at
+   exactly that version, and with *Release the solution after* = the last
+   allowed attempt only once every allowed attempt is used and none is in
+   progress (`docs/dev/solution-policy.md`).
 
 Refusals: `error_transcriptnotavailable` when neither product is available
 or the worksheet is refused, `error_solutionnotavailable` when the solution

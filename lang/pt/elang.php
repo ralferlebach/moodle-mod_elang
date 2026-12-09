@@ -50,6 +50,11 @@ $string['allowtranscriptdownload_help'] = 'Quando está ativo, os participantes 
 
 Está inativo por predefinição. O pessoal docente com permissão pode transferir a transcrição sempre, seja qual for esta definição.';
 $string['allowtranscriptdownload_label'] = 'Os participantes podem transferir a ficha de trabalho';
+$string['attemptlimit'] = 'Tentativas permitidas';
+$string['attemptlimit_help'] = 'Quantas tentativas cada participante pode iniciar. Conta cada tentativa iniciada, também uma abandonada. A nota é a melhor tentativa concluída.
+
+Ilimitadas é adequado para praticar. Numa atividade avaliada, limite as tentativas e considere disponibilizar a solução apenas depois da última.';
+$string['attemptlimit_unlimited'] = 'Ilimitadas';
 $string['cli_decommission_aborted'] = 'Cancelado, nada foi registado.';
 $string['cli_decommission_blocked'] = 'A remoção dos dados antigos da versão 1 está bloqueada:';
 $string['cli_decommission_checkonly'] = 'Apenas verificação, nada foi registado.';
@@ -238,6 +243,7 @@ $string['elang:manage'] = 'Criar e editar o conteúdo dos exercícios';
 $string['elang:useregex'] = 'Usar expressões regulares nas respostas aceites';
 $string['elang:view'] = 'Ver um ditado em vídeo';
 $string['elang:viewreports'] = 'Ver os relatórios dos participantes';
+$string['error_attemptlimitreached'] = 'Usou todas as {$a} tentativas permitidas nesta atividade.';
 $string['error_attemptnotinprogress'] = 'Esta tentativa já não está em curso.';
 $string['error_contentlimit'] = 'O conteúdo excede um limite ({$a->what}: no máximo {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'Não foi possível obter um bloqueio para esta operação. Tente de novo.';
@@ -251,6 +257,7 @@ $string['error_importnocues'] = 'Não foi possível ler nenhuma legenda deste co
 $string['error_importnotutf8'] = 'Este ficheiro não é UTF-8 válido. Foi provavelmente guardado numa codificação antiga — abra-o num editor de texto e guarde-o de novo como UTF-8.';
 $string['error_importtoolarge'] = 'Este ficheiro ocupa {$a->size}; a importação aceita no máximo {$a->max}. Um ficheiro de legendas da gravação de uma aula é muito mais pequeno, por isso é pouco provável que seja um.';
 $string['error_importtoomanycues'] = 'Este ficheiro contém {$a->count} legendas; a importação aceita no máximo {$a->max}.';
+$string['error_invalidattemptlimit'] = 'Escolha um dos números de tentativas propostos.';
 $string['error_invalidcuepausemode'] = 'Escolha uma das opções disponíveis para a pausa no fim das legendas.';
 $string['error_invalidcuetime'] = 'Os tempos dos segmentos têm de ser milissegundos inteiros entre 0 e 24 horas.';
 $string['error_invalidgradingalgorithm'] = 'O algoritmo de avaliação «{$a}» não é exact nem wordrecognized.';
@@ -268,6 +275,7 @@ $string['error_invalidposterfile'] = 'O cartaz tem de ser uma imagem JPEG, PNG, 
 $string['error_invalidproviderref'] = '«{$a}» não é um identificador ou ligação de vídeo reconhecido para este fornecedor.';
 $string['error_invalidregexpattern'] = '«{$a}» não é uma expressão regular válida.';
 $string['error_invalidsolutionavailability'] = 'Escolha uma das opções disponíveis para quando os participantes podem ver a transcrição com as soluções.';
+$string['error_invalidsolutionrelease'] = 'Escolha uma das opções de disponibilização propostas.';
 $string['error_invalidsourceurl'] = 'Introduza um endereço completo que comece por http:// ou https://, ou uma ligação do YouTube ou Vimeo.';
 $string['error_invalidsubtitleposition'] = 'Escolha uma das opções disponíveis para onde as legendas são mostradas.';
 $string['error_invalidtext'] = 'O conteúdo contém uma chave vazia ou texto que não é UTF-8 válido.';
@@ -282,6 +290,7 @@ $string['error_postrequired'] = 'Esta ação só pode ser executada através do 
 $string['error_regextoocostly'] = 'A verificação da expressão regular \'{$a}\' pode demorar demasiado. Simplifique-a, por exemplo evitando repetições aninhadas como (a+)+.';
 $string['error_responsetoolong'] = 'A sua resposta é demasiado longa. O máximo para esta lacuna é de {$a} caracteres.';
 $string['error_solutionnotavailable'] = 'A transcrição com as soluções não está disponível para si nesta atividade.';
+$string['error_solutionreleasenolimit'] = 'A solução só pode aguardar a última tentativa quando o número de tentativas é limitado.';
 $string['error_staleattemptstate'] = 'A sua vista desta tentativa está desatualizada. Recarregue o estado atual e tente de novo.';
 $string['error_toomanymediafiles'] = 'Uma versão só pode conter um ficheiro multimédia e uma imagem de cartaz.';
 $string['error_transcriptnotavailable'] = 'Não há nenhuma transcrição disponível para transferir nesta atividade.';
@@ -299,7 +308,8 @@ $string['error_versionnotfound'] = 'Esta versão do exercício já não existe.'
 $string['error_versionnotpublishable'] = 'Esta versão não pode ser publicada: {$a}';
 $string['event_v1decommissionapproved'] = 'Remoção dos dados antigos da versão 1 aprovada';
 $string['event_v1migrationapproved'] = 'Migração da versão 1 aprovada';
-$string['export_audienceaftersubmission'] = 'Os participantes podem transferi-la depois de concluírem uma tentativa';
+$string['export_audienceafterlastattempt'] = 'Os participantes podem transferi-la depois de usarem todas as suas tentativas';
+$string['export_audienceaftersubmission'] = 'Os participantes podem transferi-la depois de concluírem uma tentativa na versão atual';
 $string['export_audiencealways'] = 'Os participantes podem transferi-la a qualquer momento';
 $string['export_audiencestaff'] = 'Apenas pessoal docente com permissão — não disponível para os participantes';
 $string['export_docx'] = 'Transferir como Word (DOCX)';
@@ -320,6 +330,7 @@ $string['exporttranscript'] = 'Exportar a transcrição';
 $string['filearea_media'] = 'Média';
 $string['filearea_poster'] = 'Imagem de capa';
 $string['gradingheading'] = 'Avaliação das respostas';
+$string['gradingriskwarning'] = 'Se os participantes puderem obter a solução enquanto ainda restam tentativas, podem melhorar a nota com a solução à mão, porque a nota é a melhor tentativa concluída. Numa atividade avaliada, limite as tentativas e disponibilize a solução apenas após a última tentativa permitida; para praticar, isto é intencional.';
 $string['import_badtiming'] = 'Não foi possível ler a linha de tempo: {$a}';
 $string['import_emptytranscript'] = 'Um segmento sem texto foi ignorado.';
 $string['import_warnlinetoolong'] = 'O bloco {$a->block} foi ignorado: contém uma linha com mais de {$a->max} caracteres, o que não é uma linha de legenda.';
@@ -548,11 +559,20 @@ $string['solutionavailability_always'] = 'A qualquer momento';
 $string['solutionavailability_help'] = 'Quando os participantes podem transferir a transcrição completa com a solução de cada lacuna visível.
 
 * Nunca — só os docentes a podem transferir.
-* Depois de a tentativa estar concluída — um participante pode transferi-la assim que concluir uma tentativa nesta atividade.
+* Depois de a tentativa estar concluída — um participante pode transferi-la assim que concluir uma tentativa na versão atual do exercício; veja também «Disponibilizar a solução após».
 * A qualquer momento — um participante pode transferi-la mesmo antes de responder.
 
 O pessoal docente com permissão pode transferi-la sempre, seja qual for esta definição.';
 $string['solutionavailability_never'] = 'Nunca';
+$string['solutionrelease'] = 'Disponibilizar a solução após';
+$string['solutionrelease_final'] = 'A última tentativa permitida';
+$string['solutionrelease_finished'] = 'Qualquer tentativa concluída';
+$string['solutionrelease_help'] = 'Aplica-se quando os participantes podem obter a transcrição completa após a sua tentativa.
+
+* Qualquer tentativa concluída — assim que um participante conclui uma tentativa na versão atual. Adequado para praticar: ler a solução e tentar de novo é intencional.
+* A última tentativa permitida — apenas quando um participante usou todas as tentativas permitidas e não tem nenhuma em curso, pelo que não pode seguir-se outra. Adequado para avaliar; requer um número limitado de tentativas.
+
+Uma tentativa numa versão anterior do exercício nunca disponibiliza a solução de uma versão mais recente.';
 $string['subplugintype_elangscript'] = 'Gestor de escrita';
 $string['subplugintype_elangscript_plural'] = 'Gestores de escrita';
 $string['subtitleposition'] = 'Apresentação das legendas';

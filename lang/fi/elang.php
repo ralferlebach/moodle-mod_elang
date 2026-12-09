@@ -51,6 +51,11 @@ $string['allowtranscriptdownload_help'] = 'Kun tämä on käytössä, osallistuj
 
 Oletuksena se on pois käytöstä. Opetushenkilöstö, jolla on oikeus, voi ladata tekstivastineen aina tästä asetuksesta riippumatta.';
 $string['allowtranscriptdownload_label'] = 'Osallistujat saavat ladata tehtäväpohjan';
+$string['attemptlimit'] = 'Sallitut yritykset';
+$string['attemptlimit_help'] = 'Kuinka monta yritystä kukin osallistuja saa aloittaa. Jokainen aloitettu yritys lasketaan, myös keskeytetty. Arvosana on paras päätetty yritys.
+
+Rajoittamaton sopii harjoitteluun. Arvioidussa aktiviteetissa rajoita yrityksiä ja harkitse ratkaisun julkaisemista vasta viimeisen jälkeen.';
+$string['attemptlimit_unlimited'] = 'Rajoittamaton';
 $string['cli_decommission_aborted'] = 'Keskeytetty, mitään ei tallennettu.';
 $string['cli_decommission_blocked'] = 'Version 1 vanhojen tietojen poisto on estetty:';
 $string['cli_decommission_checkonly'] = 'Vain tarkistus, mitään ei tallennettu.';
@@ -239,6 +244,7 @@ $string['elang:manage'] = 'Luoda ja muokata harjoitusten sisältöä';
 $string['elang:useregex'] = 'Käyttää säännöllisiä lausekkeita hyväksytyissä vastauksissa';
 $string['elang:view'] = 'Katsella videosanelua';
 $string['elang:viewreports'] = 'Katsella osallistujaraportteja';
+$string['error_attemptlimitreached'] = 'Olet käyttänyt kaikki tämän aktiviteetin {$a} sallittua yritystä.';
 $string['error_attemptnotinprogress'] = 'Tämä yritys ei ole enää kesken.';
 $string['error_contentlimit'] = 'Sisältö ylittää rajan ({$a->what}: enintään {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'Tälle toiminnolle ei saatu lukitusta. Yritä uudelleen.';
@@ -252,6 +258,7 @@ $string['error_importnocues'] = 'Tästä sisällöstä ei voitu lukea yhtään t
 $string['error_importnotutf8'] = 'Tämä tiedosto ei ole kelvollista UTF-8-muotoa. Se on todennäköisesti tallennettu vanhemmalla merkistöllä — avaa se tekstimuokkaimessa ja tallenna uudelleen UTF-8-muodossa.';
 $string['error_importtoolarge'] = 'Tämä tiedosto on {$a->size}; tuonti hyväksyy enintään {$a->max}. Oppitunnin tallenteen tekstitystiedosto on paljon pienempi, joten tämä tuskin on sellainen.';
 $string['error_importtoomanycues'] = 'Tässä tiedostossa on {$a->count} tekstitystä; tuonti hyväksyy enintään {$a->max}.';
+$string['error_invalidattemptlimit'] = 'Valitse jokin tarjotuista yritysmääristä.';
 $string['error_invalidcuepausemode'] = 'Valitse jokin tarjotuista vaihtoehdoista tekstityksen lopun taukoa varten.';
 $string['error_invalidcuetime'] = 'Segmenttien aikojen on oltava kokonaisia millisekunteja väliltä 0–24 tuntia.';
 $string['error_invalidgradingalgorithm'] = 'Arviointialgoritmi ”{$a}” ei ole exact eikä wordrecognized.';
@@ -269,6 +276,7 @@ $string['error_invalidposterfile'] = 'Julisteen on oltava JPEG-, PNG-, GIF- tai 
 $string['error_invalidproviderref'] = '”{$a}” ei ole tunnistettu videon tunnus eikä linkki tälle palveluntarjoajalle.';
 $string['error_invalidregexpattern'] = '”{$a}” ei ole kelvollinen säännöllinen lauseke.';
 $string['error_invalidsolutionavailability'] = 'Valitse jokin tarjotuista vaihtoehdoista sille, milloin osallistujat saavat nähdä tekstivastineen ratkaisuineen.';
+$string['error_invalidsolutionrelease'] = 'Valitse jokin tarjotuista julkaisuvaihtoehdoista.';
 $string['error_invalidsourceurl'] = 'Anna täydellinen osoite, joka alkaa http:// tai https://, tai YouTube- tai Vimeo-linkki.';
 $string['error_invalidsubtitleposition'] = 'Valitse jokin tarjotuista vaihtoehdoista tekstitysten sijainnille.';
 $string['error_invalidtext'] = 'Sisällössä on tyhjä avain tai tekstiä, joka ei ole kelvollista UTF-8:aa.';
@@ -283,6 +291,7 @@ $string['error_postrequired'] = 'Tämän toiminnon voi suorittaa vain sen omalla
 $string['error_regextoocostly'] = 'Säännöllisen lausekkeen \'{$a}\' tarkistaminen voisi kestää liian kauan. Yksinkertaista sitä, esimerkiksi välttämällä sisäkkäisiä toistoja kuten (a+)+.';
 $string['error_responsetoolong'] = 'Vastauksesi on liian pitkä. Tämän aukon enimmäismäärä on {$a} merkkiä.';
 $string['error_solutionnotavailable'] = 'Tekstivastine ratkaisuineen ei ole sinun käytettävissäsi tässä aktiviteetissa.';
+$string['error_solutionreleasenolimit'] = 'Ratkaisu voi odottaa viimeistä yritystä vain, jos yritysten määrä on rajattu.';
 $string['error_staleattemptstate'] = 'Näkymäsi tästä yrityksestä on vanhentunut. Lataa nykyinen tila uudelleen ja yritä uudestaan.';
 $string['error_toomanymediafiles'] = 'Versiossa voi olla vain yksi mediatiedosto ja yksi julistekuva.';
 $string['error_transcriptnotavailable'] = 'Tässä aktiviteetissa ei ole ladattavaa tekstivastinetta.';
@@ -300,7 +309,8 @@ $string['error_versionnotfound'] = 'Tätä harjoituksen versiota ei ole enää o
 $string['error_versionnotpublishable'] = 'Tätä versiota ei voi julkaista: {$a}';
 $string['event_v1decommissionapproved'] = 'Version 1 vanhojen tietojen poisto hyväksytty';
 $string['event_v1migrationapproved'] = 'Version 1 siirto hyväksytty';
-$string['export_audienceaftersubmission'] = 'Osallistujat voivat ladata sen suoritettuaan yrityksen loppuun';
+$string['export_audienceafterlastattempt'] = 'Osallistujat voivat ladata sen käytettyään kaikki yrityksensä';
+$string['export_audienceaftersubmission'] = 'Osallistujat voivat ladata sen päätettyään yrityksen nykyiseen versioon';
 $string['export_audiencealways'] = 'Osallistujat voivat ladata sen milloin tahansa';
 $string['export_audiencestaff'] = 'Vain opetushenkilöstö, jolla on oikeus — ei osallistujien käytettävissä';
 $string['export_docx'] = 'Lataa Word-muodossa (DOCX)';
@@ -321,6 +331,7 @@ $string['exporttranscript'] = 'Vie tekstivastine';
 $string['filearea_media'] = 'Media';
 $string['filearea_poster'] = 'Esittelykuva';
 $string['gradingheading'] = 'Vastausten arviointi';
+$string['gradingriskwarning'] = 'Jos osallistujat saavat ratkaisun, kun yrityksiä on vielä jäljellä, he voivat parantaa arvosanaansa ratkaisu käsillä, koska arvosana on paras päätetty yritys. Arvioidussa aktiviteetissa rajoita yrityksiä ja julkaise ratkaisu vasta viimeisen sallitun yrityksen jälkeen; harjoittelussa tämä on tarkoituksellista.';
 $string['import_badtiming'] = 'Aikariviä ei voitu lukea: {$a}';
 $string['import_emptytranscript'] = 'Segmentti ilman tekstiä ohitettiin.';
 $string['import_warnlinetoolong'] = 'Lohko {$a->block} ohitettiin: siinä on rivi, joka on yli {$a->max} merkkiä pitkä, eikä se ole tekstitysrivi.';
@@ -549,11 +560,20 @@ $string['solutionavailability_always'] = 'Milloin tahansa';
 $string['solutionavailability_help'] = 'Milloin osallistujat saavat ladata koko tekstivastineen, jossa jokaisen aukon ratkaisu näkyy.
 
 * Ei koskaan — vain opettajat voivat ladata sen.
-* Kun yritys on päätetty — osallistuja saa ladata sen suoritettuaan yrityksen tässä aktiviteetissa.
+* Kun yritys on päätetty — osallistuja saa ladata sen päätettyään yrityksen harjoituksen nykyiseen versioon; katso myös ”Julkaise ratkaisu”.
 * Milloin tahansa — osallistuja saa ladata sen myös ennen vastaamista.
 
 Opetushenkilöstö, jolla on oikeus, voi ladata sen aina tästä asetuksesta riippumatta.';
 $string['solutionavailability_never'] = 'Ei koskaan';
+$string['solutionrelease'] = 'Julkaise ratkaisu';
+$string['solutionrelease_final'] = 'Viimeisen sallitun yrityksen jälkeen';
+$string['solutionrelease_finished'] = 'Minkä tahansa päätetyn yrityksen jälkeen';
+$string['solutionrelease_help'] = 'Koskee tilannetta, jossa osallistujat saavat koko tekstin yrityksensä jälkeen.
+
+* Minkä tahansa päätetyn yrityksen jälkeen — heti kun osallistuja on päättänyt yrityksen nykyiseen versioon. Sopii harjoitteluun: ratkaisun lukeminen ja uusi yritys on tarkoituksellista.
+* Viimeisen sallitun yrityksen jälkeen — vasta kun osallistuja on käyttänyt kaikki sallitut yritykset eikä yhtään ole kesken, joten uutta yritystä ei voi seurata. Sopii arviointiin; edellyttää rajattua määrää yrityksiä.
+
+Yritys harjoituksen aiempaan versioon ei koskaan julkaise uudemman version ratkaisua.';
 $string['subplugintype_elangscript'] = 'Kirjoitusjärjestelmän käsittelijä';
 $string['subplugintype_elangscript_plural'] = 'Kirjoitusjärjestelmän käsittelijät';
 $string['subtitleposition'] = 'Tekstitysten näyttäminen';

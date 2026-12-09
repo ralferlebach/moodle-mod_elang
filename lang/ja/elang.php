@@ -57,6 +57,11 @@ $string['allowtranscriptdownload_help'] = '有効にすると、受講者はす�
 
 初期状態では無効です。権限のある教員は、この設定にかかわらず常に書き起こしをダウンロードできます。';
 $string['allowtranscriptdownload_label'] = '受講者はワークシートをダウンロードできます';
+$string['attemptlimit'] = '許可する受験回数';
+$string['attemptlimit_help'] = '各受講者が開始できる受験の回数です。開始したすべての受験が数えられ、放棄したものも含みます。評点は終了した受験のうち最良のものです。
+
+無制限は練習向きです。評定する活動では受験回数を制限し、解答の公開を最後の受験の後にすることを検討してください。';
+$string['attemptlimit_unlimited'] = '無制限';
 $string['cli_decommission_aborted'] = '中止しました。何も記録されていません。';
 $string['cli_decommission_blocked'] = 'バージョン 1 の旧データの削除はブロックされています:';
 $string['cli_decommission_checkonly'] = '確認のみ。何も記録されていません。';
@@ -245,6 +250,7 @@ $string['elang:manage'] = '演習コンテンツを作成・編集する';
 $string['elang:useregex'] = '許容する解答で正規表現を使用する';
 $string['elang:view'] = 'ビデオディクテーションを閲覧する';
 $string['elang:viewreports'] = '受講者レポートを閲覧する';
+$string['error_attemptlimitreached'] = 'この活動で許可された {$a} 回の受験をすべて使いました。';
 $string['error_attemptnotinprogress'] = 'この受験はすでに進行中ではありません。';
 $string['error_contentlimit'] = 'コンテンツが上限を超えています ({$a->what}: 最大 {$a->limit})。';
 $string['error_couldnotobtainlock'] = 'この処理のロックを取得できませんでした。もう一度お試しください。';
@@ -258,6 +264,7 @@ $string['error_importnocues'] = 'この内容から字幕を読み取れませ�
 $string['error_importnotutf8'] = 'このファイルは正しい UTF-8 ではありません。古い文字コードで保存された可能性があります。テキストエディタで開き、UTF-8 で保存し直してください。';
 $string['error_importtoolarge'] = 'このファイルは {$a->size} です。インポートは最大 {$a->max} まで受け付けます。授業録画の字幕ファイルはこれよりはるかに小さいため、字幕ファイルではない可能性が高いです。';
 $string['error_importtoomanycues'] = 'このファイルには字幕が {$a->count} 件含まれています。インポートは最大 {$a->max} 件まで受け付けます。';
+$string['error_invalidattemptlimit'] = '用意された受験回数から選んでください。';
 $string['error_invalidcuepausemode'] = '字幕の終わりでの一時停止について、表示された選択肢から選んでください。';
 $string['error_invalidcuetime'] = 'セグメントの時刻は 0 から 24 時間までの整数のミリ秒である必要があります。';
 $string['error_invalidgradingalgorithm'] = '評価アルゴリズム「{$a}」は exact でも wordrecognized でもありません。';
@@ -275,6 +282,7 @@ $string['error_invalidposterfile'] = 'ポスターは JPEG、PNG、GIF または
 $string['error_invalidproviderref'] = '「{$a}」はこの提供元で認識できる動画 ID またはリンクではありません。';
 $string['error_invalidregexpattern'] = '「{$a}」は正しい正規表現ではありません。';
 $string['error_invalidsolutionavailability'] = '受講者が解答入りの書き起こしを見られる時期について、表示された選択肢から選んでください。';
+$string['error_invalidsolutionrelease'] = '用意された公開方法から選んでください。';
 $string['error_invalidsourceurl'] = 'http:// または https:// で始まる完全なアドレス、あるいは YouTube か Vimeo のリンクを入力してください。';
 $string['error_invalidsubtitleposition'] = '字幕の表示位置について、表示された選択肢から選んでください。';
 $string['error_invalidtext'] = 'コンテンツに空のキー、または有効な UTF-8 ではないテキストが含まれています。';
@@ -289,6 +297,7 @@ $string['error_postrequired'] = 'この操作はページ上の専用ボタン�
 $string['error_regextoocostly'] = '正規表現 \'{$a}\' のチェックに時間がかかりすぎる可能性があります。(a+)+ のような入れ子の繰り返しを避けるなどして単純にしてください。';
 $string['error_responsetoolong'] = '解答が長すぎます。この空欄の上限は {$a} 文字です。';
 $string['error_solutionnotavailable'] = 'この活動では解答入りの書き起こしを利用できません。';
+$string['error_solutionreleasenolimit'] = '受験回数が制限されている場合にのみ、解答の公開を最後の受験まで待つことができます。';
 $string['error_staleattemptstate'] = 'この受験の表示は最新ではありません。現在の状態を読み込み直してからやり直してください。';
 $string['error_toomanymediafiles'] = '1 つのバージョンに含められるのは、メディアファイル 1 つとポスター画像 1 つだけです。';
 $string['error_transcriptnotavailable'] = 'この活動にダウンロードできる書き起こしはありません。';
@@ -306,7 +315,8 @@ $string['error_versionnotfound'] = 'この演習バージョンはすでに存�
 $string['error_versionnotpublishable'] = 'このバージョンは公開できません: {$a}';
 $string['event_v1decommissionapproved'] = 'バージョン 1 の旧データの削除が承認されました';
 $string['event_v1migrationapproved'] = 'バージョン 1 の移行が承認されました';
-$string['export_audienceaftersubmission'] = '受講者は受験を終了した後にダウンロードできます';
+$string['export_audienceafterlastattempt'] = '受講者はすべての受験を使い切った後にダウンロードできます';
+$string['export_audienceaftersubmission'] = '受講者は現在の版で受験を終えた後にダウンロードできます';
 $string['export_audiencealways'] = '受講者はいつでもダウンロードできます';
 $string['export_audiencestaff'] = '権限のある教員のみ。受講者には表示されません';
 $string['export_docx'] = 'Word 形式 (DOCX) でダウンロード';
@@ -327,6 +337,7 @@ $string['exporttranscript'] = '書き起こしをエクスポートする';
 $string['filearea_media'] = 'メディア';
 $string['filearea_poster'] = 'サムネイル画像';
 $string['gradingheading'] = '解答の評価';
+$string['gradingriskwarning'] = '受験の余地が残っているうちに受講者が解答を入手できる場合、評点は終了した受験のうち最良のものなので、解答を見ながら評点を上げることができます。評定する活動では受験回数を制限し、解答は最後に許可された受験の後に公開してください。練習では、これは意図されたものです。';
 $string['import_badtiming'] = '時刻行を読み取れませんでした: {$a}';
 $string['import_emptytranscript'] = 'テキストのないセグメントをスキップしました。';
 $string['import_warnlinetoolong'] = 'ブロック {$a->block} をスキップしました: {$a->max} 文字を超える行が含まれており、字幕行ではありません。';
@@ -555,11 +566,20 @@ $string['solutionavailability_always'] = 'いつでも';
 $string['solutionavailability_help'] = '受講者が、すべての空欄の解答が表示された完全な書き起こしをダウンロードできる時期です。
 
 * 表示しない — 教員のみがダウンロードできます。
-* 受験を終了した後 — 受講者はこの活動で受験を終えるとダウンロードできます。
+* 受験を終了した後 — 受講者は演習の現在の版で受験を終えるとダウンロードできます。「解答を公開するタイミング」も参照してください。
 * いつでも — 受講者は解答前でもダウンロードできます。
 
 権限のある教員は、この設定にかかわらず常にダウンロードできます。';
 $string['solutionavailability_never'] = '表示しない';
+$string['solutionrelease'] = '解答を公開するタイミング';
+$string['solutionrelease_final'] = '最後に許可された受験の後';
+$string['solutionrelease_finished'] = 'いずれかの受験の終了後';
+$string['solutionrelease_help'] = '受講者が受験後に完全なトランスクリプトを入手できる場合に適用されます。
+
+* いずれかの受験の終了後 — 受講者が現在の版で受験を終えるとすぐ。練習向き: 解答を読んで再挑戦することが意図されています。
+* 最後に許可された受験の後 — 受講者が許可されたすべての受験を使い切り、進行中の受験もない場合のみ。そのため以後の受験はありえません。評定向きで、受験回数の制限が必要です。
+
+演習の以前の版での受験によって、新しい版の解答が公開されることはありません。';
 $string['subplugintype_elangscript'] = '文字体系ハンドラ';
 $string['subplugintype_elangscript_plural'] = '文字体系ハンドラ';
 $string['subtitleposition'] = '字幕の表示';

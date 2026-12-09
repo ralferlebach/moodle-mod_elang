@@ -81,6 +81,11 @@ $string['allowtranscriptdownload_help'] = 'Gaž jo zmóžnjone, mógu wobźělni
 
 Standardnje jo znjemóžnjone. Wucabnicki personal z pšawom móžo transkript pśecej ześěgnuś, njeglědajucy na toś to nastajenje.';
 $string['allowtranscriptdownload_label'] = 'Wobźělniki směju źěłowe łopjeno ześěgnuś';
+$string['attemptlimit'] = 'Dowólone wopyty';
+$string['attemptlimit_help'] = 'Kak wjele wopytow smějo kuždy wobźělnik zachopiś. Lěcy kuždy zachopjony wopyt, teke pśetergnjony. Pógódnośujo se nejlěpšy dokóńcony wopyt.
+
+Njewobgranicowany se góźi za zwucowanje. Pśi pógódnośonej aktiwiśe wobgranicujśo wopyty a pśemyslujśo, rozwězanje akle pó slědnem wopyśe pśewóstajiś.';
+$string['attemptlimit_unlimited'] = 'Njewobgranicowany';
 $string['cli_decommission_aborted'] = 'Pśetergnjone, nic njejo se zapisało.';
 $string['cli_decommission_blocked'] = 'Wótpóranje starych datow wersije 1 jo blokěrowane:';
 $string['cli_decommission_checkonly'] = 'Jano kontrola, nic njejo se zapisało.';
@@ -269,6 +274,7 @@ $string['elang:manage'] = 'Wopśimjeśe zwucowanjow napóraś a wobźěłaś';
 $string['elang:useregex'] = 'Regularne wuraze w akceptěrowanych wótegronach wužywaś';
 $string['elang:view'] = 'Wideodiktat se woglědaś';
 $string['elang:viewreports'] = 'Rozpšawy wobźělnikow se woglědaś';
+$string['error_attemptlimitreached'] = 'Sćo wšykne {$a} dowólone wopyty toś teje aktiwity wužył.';
 $string['error_attemptnotinprogress'] = 'Toś ten wopyt južo njeběžy.';
 $string['error_contentlimit'] = 'Wopśimjeśe pśekšacujo granicu ({$a->what}: nanejwušej {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'Za toś tu akciju njedajo se zastajenje dostaś. Wopytajśo hyšći raz.';
@@ -282,6 +288,7 @@ $string['error_importnocues'] = 'Z toś togo wopśimjeśa njedaju se žedne pód
 $string['error_importnotutf8'] = 'Toś ta dataja płaśiwy UTF-8 njejo. Nejskerjej jo se ze starstym koděrowanim składowała — wócyńśo ju w tekstowem editorje a składujśo ju znowa ako UTF-8.';
 $string['error_importtoolarge'] = 'Ta dataja ma {$a->size}; import akceptěrujo maksimalnje {$a->max}. Dataja z pódtitelami za nagraśe góźiny jo wjele mjeńša, togodla to nejskerjej žedna njejo.';
 $string['error_importtoomanycues'] = 'Ta dataja wopśimujo pódtitele: {$a->count}; import akceptěrujo maksimalnje {$a->max}.';
+$string['error_invalidattemptlimit'] = 'Wubjeŕśo jadnu z pórucenych licbow wopytow.';
 $string['error_invalidcuepausemode'] = 'Wubjeŕśo jadnu z póbitowanych móžnosćow za pśestawku na kóńcu pódtitela.';
 $string['error_invalidcuetime'] = 'Casy wótrězkow muse dopołne milisekundy mjazy 0 a 24 góźinami byś.';
 $string['error_invalidgradingalgorithm'] = 'Algoritmus pógódnośenja „{$a}“ ani exact ani wordrecognized njejo.';
@@ -299,6 +306,7 @@ $string['error_invalidposterfile'] = 'Plakat musy wobraz JPEG, PNG, GIF abo WebP
 $string['error_invalidproviderref'] = '„{$a}“ njejo spóznany ID abo wótkaz wideo za toś togo póbitowarja.';
 $string['error_invalidregexpattern'] = '„{$a}“ płaśiwy regularny wuraz njejo.';
 $string['error_invalidsolutionavailability'] = 'Wubjeŕśo jadnu z póbitowanych móžnosćow za to, ga směju wobźělniki transkript z rozwězanjami wiźeś.';
+$string['error_invalidsolutionrelease'] = 'Wubjeŕśo jadnu z pórucenych móžnosćow pśewóstajenja.';
 $string['error_invalidsourceurl'] = 'Zapódajśo dopołnu adresu, kótaraž se z http:// abo https:// zachopina, abo wótkaz YouTube abo Vimeo.';
 $string['error_invalidsubtitleposition'] = 'Wubjeŕśo jadnu z póbitowanych móžnosćow za poziciju pódtitelow.';
 $string['error_invalidtext'] = 'Wopśimjeśe wopśimujo prozny kluc abo tekst, kótaryž njejo płaśiwy UTF-8.';
@@ -313,6 +321,7 @@ $string['error_postrequired'] = 'Toś ta akcija dajo se jano z jeje tłocaškom 
 $string['error_regextoocostly'] = 'Kontrola regularnego wuraza \'{$a}\' mógła pśedłujko traś. Zjadnorjśo jen, na pśikład tak, až se wobinuźośo zakašćikowanym wóspjetowanjam ako (a+)+.';
 $string['error_responsetoolong'] = 'Wašo wótegrono jo pśedłujke. Maksimum za toś tu proznotku jo {$a} znamuškow.';
 $string['error_solutionnotavailable'] = 'Transkript z rozwězanjami w toś tej aktiwiśe za was k dispoziciji njestoj.';
+$string['error_solutionreleasenolimit'] = 'Rozwězanje móžo jano na slědny wopyt cakaś, gaž jo licba wopytow wobgranicowana.';
 $string['error_staleattemptstate'] = 'Wašo wiźenje toś togo wopyta jo zestarjete. Zacytajśo aktualny staw znowa a wopytajśo hyšći raz.';
 $string['error_toomanymediafiles'] = 'Wersija móžo jano jadnu medijowu dataju a jaden wobraz plakata wopśimjeś.';
 $string['error_transcriptnotavailable'] = 'W toś tej aktiwiśe žeden transkript za ześěgnjenje njejo.';
@@ -330,7 +339,8 @@ $string['error_versionnotfound'] = 'Toś ta wersija zwucowanja južo njeeksistě
 $string['error_versionnotpublishable'] = 'Toś ta wersija njedajo se wózjawiś: {$a}';
 $string['event_v1decommissionapproved'] = 'Wótpóranje starych datow wersije 1 wobkšuśone';
 $string['event_v1migrationapproved'] = 'Pśenjasenje wersije 1 wobkšuśone';
-$string['export_audienceaftersubmission'] = 'Wobźělniki mógu to ześěgnuś, gaž su wopyt dokóńcyli';
+$string['export_audienceafterlastattempt'] = 'Wobźělniki mógu to ześěgnuś, gaž su wšykne swóje wopyty wužyli';
+$string['export_audienceaftersubmission'] = 'Wobźělniki mógu to ześěgnuś pó dokóńconem wopyśe aktualneje wersije';
 $string['export_audiencealways'] = 'Wobźělniki mógu to kuždy cas ześěgnuś';
 $string['export_audiencestaff'] = 'Jano wucabnicki personal z pšawom — wobźělnikam se njepóbituje';
 $string['export_docx'] = 'Ako Word (DOCX) ześěgnuś';
@@ -351,6 +361,7 @@ $string['exporttranscript'] = 'Transkript eksportěrowaś';
 $string['filearea_media'] = 'Medije';
 $string['filearea_poster'] = 'Titelny wobraz';
 $string['gradingheading'] = 'Pógódnośenje wótegronow';
+$string['gradingriskwarning'] = 'Gaž wobźělniki dostanu rozwězanje, mjaztym až su hyšći dalšne wopyty móžne, mógu swójo pógódnośenje z rozwězanim w ruce pólěpšyś, dokulaž se nejlěpšy dokóńcony wopyt pógódnośujo. Pśi pógódnośonej aktiwiśe wobgranicujśo wopyty a pśewóstajśo rozwězanje akle pó slědnem dowólonem wopyśe; pśi zwucowanju jo to pśedwiźone.';
 $string['import_badtiming'] = 'Casowa smužka njedajo se cytaś: {$a}';
 $string['import_emptytranscript'] = 'Wótrězk bźez teksta jo se pśeskócył.';
 $string['import_warnlinetoolong'] = 'Blok {$a->block} jo se pśeskócył: wopśimujo smužku dlejšu ako {$a->max} znamuškow, a to smužka pódtitela njejo.';
@@ -579,11 +590,20 @@ $string['solutionavailability_always'] = 'Kuždy cas';
 $string['solutionavailability_help'] = 'Ga směju wobźělniki dopołny transkript z rozwězanim kuždeje proznotki ześěgnuś.
 
 * Nigda — jano wucabniki mógu jen ześěgnuś.
-* Pó dokóńcenju wopyta — wobźělnik móžo jen ześěgnuś, gaž jo w toś tej aktiwiśe wopyt dokóńcył.
+* Pó dokóńcenju wopyta — wobźělnik móžo jen ześěgnuś, gaž jo wopyt aktualneje wersije zwucowanja dokóńcył; glej teke „Rozwězanje pśewóstajiś pó".
 * Kuždy cas — wobźělnik móžo jen teke pśed wótegronjenim ześěgnuś.
 
 Wucabnicki personal z pšawom móžo jen pśecej ześěgnuś, njeglědajucy na toś to nastajenje.';
 $string['solutionavailability_never'] = 'Nigda';
+$string['solutionrelease'] = 'Rozwězanje pśewóstajiś pó';
+$string['solutionrelease_final'] = 'Slědnem dowólonem wopyśe';
+$string['solutionrelease_finished'] = 'Kuždem dokóńconem wopyśe';
+$string['solutionrelease_help'] = 'Płaśi, gaž wobźělniki směju dopołny transkript pó swójom wopyśe dostaś.
+
+* Kuždem dokóńconem wopyśe — gaž wobźělnik jo wopyt aktualneje wersije dokóńcył. Góźi se za zwucowanje: rozwězanje cytaś a znowego wopytaś jo pśedwiźone.
+* Slědnem dowólonem wopyśe — akle gaž wobźělnik jo wšykne dowólone wopyty wužył a žeden wěcej njeběžy, tak až njamóžo žeden dalšny slědowaś. Góźi se za pógódnośenje; trjeba wobgranicowanu licbu wopytow.
+
+Wopyt staršeje wersije zwucowanja nigdy njepśewóstajijo rozwězanje nowšeje.';
 $string['subplugintype_elangscript'] = 'Pśeźěłaŕ pisma';
 $string['subplugintype_elangscript_plural'] = 'Pśeźěłarje pisma';
 $string['subtitleposition'] = 'Pokazanje pódtitelow';

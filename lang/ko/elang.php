@@ -54,6 +54,11 @@ $string['allowtranscriptdownload_help'] = '켜면 참여자가 모든 빈칸을 
 
 기본값은 꺼짐입니다. 권한이 있는 교수진은 이 설정과 관계없이 언제나 대본을 내려받을 수 있습니다.';
 $string['allowtranscriptdownload_label'] = '참여자가 학습지를 내려받을 수 있습니다';
+$string['attemptlimit'] = '허용된 시도 횟수';
+$string['attemptlimit_help'] = '각 참여자가 시작할 수 있는 시도 횟수입니다. 시작한 모든 시도가 포함되며, 중단한 시도도 포함됩니다. 점수는 완료한 시도 중 가장 좋은 것입니다.
+
+무제한은 연습에 적합합니다. 성적을 매기는 활동에서는 시도 횟수를 제한하고 정답을 마지막 시도 뒤에만 공개하는 것을 고려하세요.';
+$string['attemptlimit_unlimited'] = '무제한';
 $string['cli_decommission_aborted'] = '중단했으며 아무것도 기록하지 않았습니다.';
 $string['cli_decommission_blocked'] = '버전 1 이전 데이터의 제거가 차단되었습니다:';
 $string['cli_decommission_checkonly'] = '확인만 했으며 아무것도 기록하지 않았습니다.';
@@ -242,6 +247,7 @@ $string['elang:manage'] = '연습 문제 콘텐츠 만들기 및 편집';
 $string['elang:useregex'] = '허용되는 답안에 정규 표현식 사용';
 $string['elang:view'] = '비디오 받아쓰기 보기';
 $string['elang:viewreports'] = '참여자 보고서 보기';
+$string['error_attemptlimitreached'] = '이 활동에서 허용된 {$a}번의 시도를 모두 사용했습니다.';
 $string['error_attemptnotinprogress'] = '이 시도는 더 이상 진행 중이 아닙니다.';
 $string['error_contentlimit'] = '콘텐츠가 한도를 넘습니다 ({$a->what}: 최대 {$a->limit}).';
 $string['error_couldnotobtainlock'] = '이 작업의 잠금을 얻지 못했습니다. 다시 시도하세요.';
@@ -255,6 +261,7 @@ $string['error_importnocues'] = '이 내용에서 자막을 읽지 못했습니�
 $string['error_importnotutf8'] = '이 파일은 올바른 UTF-8이 아닙니다. 예전 인코딩으로 저장되었을 가능성이 큽니다. 텍스트 편집기로 열어 UTF-8로 다시 저장하세요.';
 $string['error_importtoolarge'] = '이 파일은 {$a->size}입니다. 가져오기는 최대 {$a->max}까지 받습니다. 수업 녹화의 자막 파일은 이보다 훨씬 작으므로 자막 파일이 아닐 가능성이 큽니다.';
 $string['error_importtoomanycues'] = '이 파일에는 자막이 {$a->count}개 들어 있습니다. 가져오기는 최대 {$a->max}개까지 받습니다.';
+$string['error_invalidattemptlimit'] = '제시된 시도 횟수 중 하나를 선택하세요.';
 $string['error_invalidcuepausemode'] = '자막이 끝날 때의 일시정지에 대해 제시된 선택지 중 하나를 고르세요.';
 $string['error_invalidcuetime'] = '세그먼트 시간은 0부터 24시간 사이의 정수 밀리초여야 합니다.';
 $string['error_invalidgradingalgorithm'] = '평가 알고리즘 “{$a}”은(는) exact도 wordrecognized도 아닙니다.';
@@ -272,6 +279,7 @@ $string['error_invalidposterfile'] = '포스터는 JPEG, PNG, GIF 또는 WebP �
 $string['error_invalidproviderref'] = '“{$a}”은(는) 이 제공자에서 인식되는 동영상 ID나 링크가 아닙니다.';
 $string['error_invalidregexpattern'] = '“{$a}”은(는) 올바른 정규 표현식이 아닙니다.';
 $string['error_invalidsolutionavailability'] = '참여자가 정답이 포함된 대본을 볼 수 있는 시점에 대해 제시된 선택지 중 하나를 고르세요.';
+$string['error_invalidsolutionrelease'] = '제시된 공개 옵션 중 하나를 선택하세요.';
 $string['error_invalidsourceurl'] = 'http:// 또는 https://로 시작하는 전체 주소나 YouTube 또는 Vimeo 링크를 입력하세요.';
 $string['error_invalidsubtitleposition'] = '자막을 표시할 위치에 대해 제시된 선택지 중 하나를 고르세요.';
 $string['error_invalidtext'] = '콘텐츠에 빈 키나 올바른 UTF-8이 아닌 텍스트가 있습니다.';
@@ -286,6 +294,7 @@ $string['error_postrequired'] = '이 작업은 페이지의 해당 버튼으로�
 $string['error_regextoocostly'] = '정규 표현식 \'{$a}\'을(를) 확인하는 데 너무 오래 걸릴 수 있습니다. (a+)+ 같은 중첩 반복을 피하는 등으로 단순하게 만드세요.';
 $string['error_responsetoolong'] = '답안이 너무 깁니다. 이 빈칸의 최대 길이는 {$a}자입니다.';
 $string['error_solutionnotavailable'] = '이 활동에서는 정답이 포함된 대본을 볼 수 없습니다.';
+$string['error_solutionreleasenolimit'] = '시도 횟수가 제한된 경우에만 정답 공개를 마지막 시도까지 미룰 수 있습니다.';
 $string['error_staleattemptstate'] = '이 시도에 대한 화면이 최신이 아닙니다. 현재 상태를 다시 불러온 뒤 시도하세요.';
 $string['error_toomanymediafiles'] = '한 버전에는 미디어 파일 하나와 포스터 이미지 하나만 넣을 수 있습니다.';
 $string['error_transcriptnotavailable'] = '이 활동에는 내려받을 수 있는 대본이 없습니다.';
@@ -303,7 +312,8 @@ $string['error_versionnotfound'] = '이 연습 문제 버전은 더 이상 존�
 $string['error_versionnotpublishable'] = '이 버전은 게시할 수 없습니다: {$a}';
 $string['event_v1decommissionapproved'] = '버전 1 이전 데이터 제거 승인됨';
 $string['event_v1migrationapproved'] = '버전 1 이전 승인됨';
-$string['export_audienceaftersubmission'] = '참여자는 시도를 완료한 뒤 내려받을 수 있습니다';
+$string['export_audienceafterlastattempt'] = '참여자는 모든 시도를 사용한 뒤 내려받을 수 있습니다';
+$string['export_audienceaftersubmission'] = '참여자는 현재 버전에서 시도를 완료한 뒤 내려받을 수 있습니다';
 $string['export_audiencealways'] = '참여자는 언제든지 내려받을 수 있습니다';
 $string['export_audiencestaff'] = '권한이 있는 교수진만 가능하며 참여자에게는 제공되지 않습니다';
 $string['export_docx'] = 'Word 형식 (DOCX)으로 내려받기';
@@ -324,6 +334,7 @@ $string['exporttranscript'] = '대본 내보내기';
 $string['filearea_media'] = '미디어';
 $string['filearea_poster'] = '대표 이미지';
 $string['gradingheading'] = '답안 평가';
+$string['gradingriskwarning'] = '시도가 아직 남아 있는 동안 참여자가 정답을 받을 수 있으면, 점수는 완료한 시도 중 가장 좋은 것이므로 정답을 보면서 점수를 올릴 수 있습니다. 성적을 매기는 활동에서는 시도 횟수를 제한하고 정답을 마지막 허용 시도 뒤에만 공개하세요. 연습에서는 이것이 의도된 것입니다.';
 $string['import_badtiming'] = '시각 줄을 읽지 못했습니다: {$a}';
 $string['import_emptytranscript'] = '텍스트가 없는 세그먼트를 건너뛰었습니다.';
 $string['import_warnlinetoolong'] = '블록 {$a->block}을(를) 건너뛰었습니다: {$a->max}자를 넘는 줄이 있어 자막 줄이 아닙니다.';
@@ -552,11 +563,20 @@ $string['solutionavailability_always'] = '언제든지';
 $string['solutionavailability_help'] = '참여자가 모든 빈칸의 정답이 보이는 전체 대본을 내려받을 수 있는 시점입니다.
 
 * 제공하지 않음 — 교수자만 내려받을 수 있습니다.
-* 시도를 완료한 뒤 — 참여자는 이 활동에서 시도를 완료한 뒤 내려받을 수 있습니다.
+* 시도를 완료한 뒤 — 참여자는 연습의 현재 버전에서 시도를 완료한 뒤 내려받을 수 있습니다. "정답 공개 시점"도 참조하세요.
 * 언제든지 — 참여자는 답하기 전에도 내려받을 수 있습니다.
 
 권한이 있는 교수진은 이 설정과 관계없이 언제나 내려받을 수 있습니다.';
 $string['solutionavailability_never'] = '제공하지 않음';
+$string['solutionrelease'] = '정답 공개 시점';
+$string['solutionrelease_final'] = '마지막 허용 시도 뒤';
+$string['solutionrelease_finished'] = '완료한 시도가 있을 때';
+$string['solutionrelease_help'] = '참여자가 시도 후 전체 대본을 받을 수 있을 때 적용됩니다.
+
+* 완료한 시도가 있을 때 — 참여자가 현재 버전에서 시도를 완료하는 즉시. 연습에 적합합니다: 정답을 읽고 다시 시도하는 것이 의도된 것입니다.
+* 마지막 허용 시도 뒤 — 참여자가 허용된 시도를 모두 사용했고 진행 중인 시도도 없을 때만. 따라서 더 이상 시도가 이어질 수 없습니다. 성적 평가에 적합하며 시도 횟수 제한이 필요합니다.
+
+연습의 이전 버전에서 한 시도는 최신 버전의 정답을 절대 공개하지 않습니다.';
 $string['subplugintype_elangscript'] = '문자 체계 처리기';
 $string['subplugintype_elangscript_plural'] = '문자 체계 처리기';
 $string['subtitleposition'] = '자막 표시';

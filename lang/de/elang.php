@@ -31,6 +31,11 @@ $string['allowtranscriptdownload_help'] = 'Wenn aktiviert, können Lernende das 
 
 Standardmäßig ist das ausgeschaltet. Lehrende können das Transkript unabhängig von dieser Einstellung immer herunterladen.';
 $string['allowtranscriptdownload_label'] = 'Lernende dürfen das Arbeitsblatt herunterladen';
+$string['attemptlimit'] = 'Erlaubte Versuche';
+$string['attemptlimit_help'] = 'Wie viele Versuche Lernende jeweils beginnen dürfen. Jeder begonnene Versuch zählt, auch ein abgebrochener. Bewertet wird der beste abgeschlossene Versuch.
+
+Unbegrenzt passt zum Üben. Für eine bewertete Aktivität begrenzen Sie die Versuche und geben die Musterlösung möglichst erst nach dem letzten frei.';
+$string['attemptlimit_unlimited'] = 'Unbegrenzt';
 $string['cli_decommission_aborted'] = 'Abgebrochen, nichts aufgezeichnet.';
 $string['cli_decommission_blocked'] = 'Das Entfernen der Altdaten aus Version 1 ist blockiert:';
 $string['cli_decommission_checkonly'] = 'Nur geprüft, nichts aufgezeichnet.';
@@ -219,6 +224,7 @@ $string['elang:manage'] = 'Übungsinhalte erstellen und bearbeiten';
 $string['elang:useregex'] = 'Reguläre Ausdrücke in akzeptierten Antworten verwenden';
 $string['elang:view'] = 'Ein Video-Diktat ansehen';
 $string['elang:viewreports'] = 'Berichte zu Lernenden ansehen';
+$string['error_attemptlimitreached'] = 'Sie haben alle {$a} erlaubten Versuche dieser Aktivität verbraucht.';
 $string['error_attemptnotinprogress'] = 'Dieser Versuch läuft nicht mehr.';
 $string['error_contentlimit'] = 'Der Inhalt überschreitet eine Obergrenze ({$a->what}: höchstens {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'Für diesen Vorgang konnte keine Sperre erlangt werden. Bitte erneut versuchen.';
@@ -232,6 +238,7 @@ $string['error_importnocues'] = 'Aus diesem Inhalt ließen sich keine Untertitel
 $string['error_importnotutf8'] = 'Diese Datei ist kein gültiges UTF-8. Sie wurde vermutlich in einer älteren Kodierung gespeichert — öffnen Sie sie in einem Texteditor und speichern Sie sie erneut als UTF-8.';
 $string['error_importtoolarge'] = 'Diese Datei ist {$a->size} groß; der Import nimmt höchstens {$a->max}. Eine Untertiteldatei zu einer Unterrichtsaufnahme ist weit kleiner — dies ist vermutlich keine.';
 $string['error_importtoomanycues'] = 'Diese Datei enthält {$a->count} Untertitel; der Import nimmt höchstens {$a->max}.';
+$string['error_invalidattemptlimit'] = 'Wählen Sie eine der angebotenen Versuchszahlen.';
 $string['error_invalidcuepausemode'] = 'Wählen Sie eine der angebotenen Optionen für die Wiedergabe an Untertitelgrenzen.';
 $string['error_invalidcuetime'] = 'Zeiten von Untertitelblöcken müssen ganze Millisekunden zwischen 0 und 24 Stunden sein.';
 $string['error_invalidgradingalgorithm'] = 'Der Bewertungsalgorithmus \'{$a}\' ist weder exact noch wordrecognized.';
@@ -249,6 +256,7 @@ $string['error_invalidposterfile'] = 'Das Vorschaubild muss ein JPEG-, PNG-, GIF
 $string['error_invalidproviderref'] = '\'{$a}\' ist keine erkennbare Video-ID und kein erkennbarer Link für diesen Anbieter.';
 $string['error_invalidregexpattern'] = '\'{$a}\' ist kein gültiger regulärer Ausdruck.';
 $string['error_invalidsolutionavailability'] = 'Wählen Sie eine der angebotenen Optionen dafür, wann Lernende die Musterlösung sehen dürfen.';
+$string['error_invalidsolutionrelease'] = 'Wählen Sie eine der angebotenen Freigabe-Optionen.';
 $string['error_invalidsourceurl'] = 'Geben Sie eine vollständige Adresse mit http:// oder https:// an, oder einen YouTube- bzw. Vimeo-Link.';
 $string['error_invalidsubtitleposition'] = 'Wählen Sie eine der angebotenen Optionen dafür, wo die Untertitel angezeigt werden.';
 $string['error_invalidtext'] = 'Der Inhalt enthält einen leeren Schlüssel oder Text, der kein gültiges UTF-8 ist.';
@@ -263,6 +271,7 @@ $string['error_postrequired'] = 'Diese Aktion kann nur über ihre Schaltfläche 
 $string['error_regextoocostly'] = 'Die Prüfung des regulären Ausdrucks \'{$a}\' könnte zu lange dauern. Vereinfachen Sie ihn, etwa indem Sie verschachtelte Wiederholungen wie (a+)+ vermeiden.';
 $string['error_responsetoolong'] = 'Ihre Antwort ist zu lang. Das Maximum für diese Lücke beträgt {$a} Zeichen.';
 $string['error_solutionnotavailable'] = 'Die Musterlösung steht Ihnen in dieser Aktivität nicht zur Verfügung.';
+$string['error_solutionreleasenolimit'] = 'Die Musterlösung kann nur dann auf den letzten Versuch warten, wenn die Zahl der Versuche begrenzt ist.';
 $string['error_staleattemptstate'] = 'Ihre Ansicht dieses Versuchs ist veraltet. Bitte laden Sie den aktuellen Stand neu und versuchen Sie es erneut.';
 $string['error_toomanymediafiles'] = 'Eine Version kann nur eine Mediendatei und ein Vorschaubild enthalten.';
 $string['error_transcriptnotavailable'] = 'In dieser Aktivität steht Ihnen kein Transkript zum Herunterladen zur Verfügung.';
@@ -280,7 +289,8 @@ $string['error_versionnotfound'] = 'Diese Übungsversion existiert nicht mehr.';
 $string['error_versionnotpublishable'] = 'Diese Version kann nicht veröffentlicht werden: {$a}';
 $string['event_v1decommissionapproved'] = 'Entfernen der Altdaten aus Version 1 freigegeben';
 $string['event_v1migrationapproved'] = 'Version-1-Migration freigegeben';
-$string['export_audienceaftersubmission'] = 'Lernende können dies nach einem abgeschlossenen Versuch herunterladen';
+$string['export_audienceafterlastattempt'] = 'Lernende können dies herunterladen, sobald sie alle ihre Versuche verbraucht haben';
+$string['export_audienceaftersubmission'] = 'Lernende können dies nach einem abgeschlossenen Versuch an der aktuellen Version herunterladen';
 $string['export_audiencealways'] = 'Lernende können dies jederzeit herunterladen';
 $string['export_audiencestaff'] = 'Nur berechtigte Lehrende — für Lernende nicht verfügbar';
 $string['export_docx'] = 'Als Word (DOCX) herunterladen';
@@ -301,6 +311,7 @@ $string['exporttranscript'] = 'Transkript exportieren';
 $string['filearea_media'] = 'Medien';
 $string['filearea_poster'] = 'Vorschaubild';
 $string['gradingheading'] = 'Antwortbewertung';
+$string['gradingriskwarning'] = 'Wenn Lernende die Musterlösung erhalten, solange noch weitere Versuche möglich sind, können sie ihre Bewertung mit der Lösung in der Hand verbessern, denn bewertet wird der beste abgeschlossene Versuch. Für eine bewertete Aktivität begrenzen Sie die Versuche und geben die Lösung erst nach dem letzten erlaubten Versuch frei; zum Üben ist das gewollt.';
 $string['import_badtiming'] = 'Die Zeitangabe konnte nicht gelesen werden: {$a}';
 $string['import_emptytranscript'] = 'Ein Untertitel ohne Transkripttext wurde übersprungen.';
 $string['import_warnlinetoolong'] = 'Block {$a->block} wurde übersprungen: er enthält eine Zeile mit mehr als {$a->max} Zeichen, was keine Untertitelzeile ist.';
@@ -529,11 +540,20 @@ $string['solutionavailability_always'] = 'Jederzeit';
 $string['solutionavailability_help'] = 'Wann Lernende das vollständige Transkript mit allen Lückenlösungen herunterladen dürfen.
 
 * Keine Musterlösung — nur Lehrende können sie herunterladen.
-* Nach Abgabe — Lernende dürfen sie herunterladen, sobald sie einen Versuch in dieser Aktivität abgeschlossen haben.
+* Nach Abgabe — Lernende dürfen sie herunterladen, sobald sie einen Versuch an der aktuellen Version der Übung abgeschlossen haben; siehe auch „Musterlösung freigeben nach".
 * Jederzeit — Lernende dürfen sie auch schon vor dem Bearbeiten herunterladen.
 
 Lehrende können sie unabhängig von dieser Einstellung immer herunterladen.';
 $string['solutionavailability_never'] = 'Keine Musterlösung';
+$string['solutionrelease'] = 'Musterlösung freigeben nach';
+$string['solutionrelease_final'] = 'Dem letzten erlaubten Versuch';
+$string['solutionrelease_finished'] = 'Jedem abgeschlossenen Versuch';
+$string['solutionrelease_help'] = 'Gilt, wenn Lernende das vollständige Transkript nach ihrem Versuch erhalten dürfen.
+
+* Jedem abgeschlossenen Versuch — sobald ein Versuch an der aktuellen Version abgeschlossen ist. Passt zum Üben: Lösung lesen und erneut versuchen ist gewollt.
+* Dem letzten erlaubten Versuch — erst wenn alle erlaubten Versuche verbraucht sind und keiner mehr läuft, sodass kein weiterer folgen kann. Passt zur Bewertung; setzt eine begrenzte Zahl an Versuchen voraus.
+
+Ein Versuch an einer früheren Version der Übung gibt nie die Lösung einer neueren frei.';
 $string['subplugintype_elangscript'] = 'Schrift-Handler';
 $string['subplugintype_elangscript_plural'] = 'Schrift-Handler';
 $string['subtitleposition'] = 'Darstellung der Untertitel';

@@ -236,10 +236,16 @@ final class navigation_test extends \advanced_testcase {
      * @return void No return value.
      */
     public function test_solution_availability_always_opens_the_solution(): void {
+        global $DB;
+
         $this->resetAfterTest();
 
         [$course, $elang, $cm] = $this->make_activity(['solutionavailability' => 'always']);
         $context = \context_module::instance($cm->id);
+        // There has to be a published version to take the solution of (#39).
+        $version = $this->getDataGenerator()->get_plugin_generator('mod_elang')
+            ->create_version(['elangid' => $elang->id, 'status' => 'published']);
+        $DB->set_field('elang', 'currentversionid', $version->id, ['id' => $elang->id]);
         $student = $this->getDataGenerator()->create_and_enrol($course, 'student');
         $this->setUser($student);
 
@@ -266,6 +272,8 @@ final class navigation_test extends \advanced_testcase {
 
         $generator = $this->getDataGenerator()->get_plugin_generator('mod_elang');
         $version = $generator->create_version(['elangid' => $elang->id, 'status' => 'published']);
+        // The solution is released for the published version only (#39).
+        $DB->set_field('elang', 'currentversionid', $version->id, ['id' => $elang->id]);
 
         $this->setUser($student);
         $this->assertFalse(elang_can_export_solution($elang, $context));

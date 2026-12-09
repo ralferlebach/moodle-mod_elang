@@ -50,6 +50,11 @@ $string['allowtranscriptdownload_help'] = 'Bu seçenek açıkken katılımcılar
 
 Varsayılan olarak kapalıdır. Yetkili öğretim kadrosu, bu ayardan bağımsız olarak deşifre metnini her zaman indirebilir.';
 $string['allowtranscriptdownload_label'] = 'Katılımcılar çalışma sayfasını indirebilir';
+$string['attemptlimit'] = 'İzin verilen denemeler';
+$string['attemptlimit_help'] = 'Her katılımcının kaç deneme başlatabileceği. Başlatılan her deneme sayılır, yarıda bırakılan da. Not, tamamlanan en iyi denemedir.
+
+Sınırsız alıştırma için uygundur. Notlandırılan bir etkinlikte denemeleri sınırlayın ve çözümü yalnızca sonuncudan sonra açmayı düşünün.';
+$string['attemptlimit_unlimited'] = 'Sınırsız';
 $string['cli_decommission_aborted'] = 'İptal edildi, hiçbir şey kaydedilmedi.';
 $string['cli_decommission_blocked'] = 'Sürüm 1 eski verilerinin kaldırılması engellendi:';
 $string['cli_decommission_checkonly'] = 'Yalnızca denetim, hiçbir şey kaydedilmedi.';
@@ -238,6 +243,7 @@ $string['elang:manage'] = 'Alıştırma içeriği oluşturma ve düzenleme';
 $string['elang:useregex'] = 'Kabul edilen yanıtlarda düzenli ifade kullanma';
 $string['elang:view'] = 'Video dikteyi görüntüleme';
 $string['elang:viewreports'] = 'Katılımcı raporlarını görüntüleme';
+$string['error_attemptlimitreached'] = 'Bu etkinlikte izin verilen {$a} denemenin tümünü kullandınız.';
 $string['error_attemptnotinprogress'] = 'Bu deneme artık sürmüyor.';
 $string['error_contentlimit'] = 'İçerik bir sınırı aşıyor ({$a->what}: en fazla {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'Bu işlem için kilit alınamadı. Yeniden deneyin.';
@@ -251,6 +257,7 @@ $string['error_importnocues'] = 'Bu içerikten hiç altyazı okunamadı. Bir Web
 $string['error_importnotutf8'] = 'Bu dosya geçerli UTF-8 değil. Büyük olasılıkla eski bir kodlamayla kaydedilmiş — bir metin düzenleyicide açıp UTF-8 olarak yeniden kaydedin.';
 $string['error_importtoolarge'] = 'Bu dosya {$a->size} boyutunda; içe aktarma en fazla {$a->max} kabul eder. Bir ders kaydının altyazı dosyası bundan çok daha küçüktür, bu yüzden bunun altyazı dosyası olması pek olası değil.';
 $string['error_importtoomanycues'] = 'Bu dosya {$a->count} altyazı içeriyor; içe aktarma en fazla {$a->max} kabul eder.';
+$string['error_invalidattemptlimit'] = 'Sunulan deneme sayılarından birini seçin.';
 $string['error_invalidcuepausemode'] = 'Altyazı sonunda duraklama için sunulan seçeneklerden birini seçin.';
 $string['error_invalidcuetime'] = 'Segment zamanları 0 ile 24 saat arasında tam milisaniye olmalı.';
 $string['error_invalidgradingalgorithm'] = '“{$a}” değerlendirme algoritması ne exact ne de wordrecognized.';
@@ -268,6 +275,7 @@ $string['error_invalidposterfile'] = 'Afiş bir JPEG, PNG, GIF veya WebP görsel
 $string['error_invalidproviderref'] = '“{$a}” bu sağlayıcı için tanınan bir video kimliği veya bağlantısı değil.';
 $string['error_invalidregexpattern'] = '“{$a}” geçerli bir düzenli ifade değil.';
 $string['error_invalidsolutionavailability'] = 'Katılımcıların çözümlü deşifre metnini ne zaman görebileceği için sunulan seçeneklerden birini seçin.';
+$string['error_invalidsolutionrelease'] = 'Sunulan açma seçeneklerinden birini seçin.';
 $string['error_invalidsourceurl'] = 'http:// veya https:// ile başlayan tam bir adres ya da bir YouTube veya Vimeo bağlantısı girin.';
 $string['error_invalidsubtitleposition'] = 'Altyazıların nerede gösterileceği için sunulan seçeneklerden birini seçin.';
 $string['error_invalidtext'] = 'İçerikte boş bir anahtar ya da geçerli UTF-8 olmayan bir metin var.';
@@ -282,6 +290,7 @@ $string['error_postrequired'] = 'Bu işlem yalnızca sayfadaki kendi düğmesiyl
 $string['error_regextoocostly'] = '\'{$a}\' düzenli ifadesinin denetlenmesi çok uzun sürebilir. Örneğin (a+)+ gibi iç içe tekrarlardan kaçınarak ifadeyi sadeleştirin.';
 $string['error_responsetoolong'] = 'Yanıtınız çok uzun. Bu boşluk için üst sınır {$a} karakter.';
 $string['error_solutionnotavailable'] = 'Çözümlü deşifre metni bu etkinlikte size açık değil.';
+$string['error_solutionreleasenolimit'] = 'Çözüm yalnızca deneme sayısı sınırlıysa son denemeyi bekleyebilir.';
 $string['error_staleattemptstate'] = 'Bu denemeye ilişkin görünümünüz güncel değil. Geçerli durumu yeniden yükleyip tekrar deneyin.';
 $string['error_toomanymediafiles'] = 'Bir sürüm yalnızca bir ortam dosyası ve bir afiş görseli içerebilir.';
 $string['error_transcriptnotavailable'] = 'Bu etkinlikte indirilebilecek bir deşifre metni yok.';
@@ -299,7 +308,8 @@ $string['error_versionnotfound'] = 'Alıştırmanın bu sürümü artık yok.';
 $string['error_versionnotpublishable'] = 'Bu sürüm yayımlanamaz: {$a}';
 $string['event_v1decommissionapproved'] = 'Sürüm 1 eski verilerinin kaldırılması onaylandı';
 $string['event_v1migrationapproved'] = 'Sürüm 1 taşıması onaylandı';
-$string['export_audienceaftersubmission'] = 'Katılımcılar bir denemeyi tamamladıktan sonra indirebilir';
+$string['export_audienceafterlastattempt'] = 'Katılımcılar tüm denemelerini kullandıktan sonra indirebilir';
+$string['export_audienceaftersubmission'] = 'Katılımcılar güncel sürümde bir denemeyi tamamladıktan sonra indirebilir';
 $string['export_audiencealways'] = 'Katılımcılar istedikleri zaman indirebilir';
 $string['export_audiencestaff'] = 'Yalnızca yetkili öğretim kadrosu — katılımcılara sunulmaz';
 $string['export_docx'] = 'Word olarak indir (DOCX)';
@@ -320,6 +330,7 @@ $string['exporttranscript'] = 'Deşifre metnini dışa aktar';
 $string['filearea_media'] = 'Ortam';
 $string['filearea_poster'] = 'Kapak görseli';
 $string['gradingheading'] = 'Yanıtların değerlendirilmesi';
+$string['gradingriskwarning'] = 'Katılımcılar hâlâ denemeleri varken çözümü alabilirse, not tamamlanan en iyi deneme olduğundan çözüm elindeyken notlarını yükseltebilirler. Notlandırılan bir etkinlikte denemeleri sınırlayın ve çözümü yalnızca izin verilen son denemeden sonra açın; alıştırmada bu amaçlanmıştır.';
 $string['import_badtiming'] = 'Zaman satırı okunamadı: {$a}';
 $string['import_emptytranscript'] = 'Metni olmayan bir segment atlandı.';
 $string['import_warnlinetoolong'] = '{$a->block}. blok atlandı: {$a->max} karakterden uzun bir satır içeriyor, bu da bir altyazı satırı değil.';
@@ -548,11 +559,20 @@ $string['solutionavailability_always'] = 'İstenildiği zaman';
 $string['solutionavailability_help'] = 'Katılımcıların, her boşluğun çözümünün göründüğü tam deşifre metnini ne zaman indirebileceği.
 
 * Hiçbir zaman — yalnızca öğretim elemanları indirebilir.
-* Deneme tamamlandıktan sonra — katılımcı, bu etkinlikte bir denemeyi tamamladıktan sonra indirebilir.
+* Deneme tamamlandıktan sonra — katılımcı, alıştırmanın güncel sürümünde bir denemeyi tamamladıktan sonra indirebilir; ayrıca bkz. "Çözümü şundan sonra aç".
 * İstenildiği zaman — katılımcı yanıtlamadan önce de indirebilir.
 
 Yetkili öğretim kadrosu, bu ayardan bağımsız olarak her zaman indirebilir.';
 $string['solutionavailability_never'] = 'Hiçbir zaman';
+$string['solutionrelease'] = 'Çözümü şundan sonra aç';
+$string['solutionrelease_final'] = 'İzin verilen son deneme';
+$string['solutionrelease_finished'] = 'Tamamlanan herhangi bir deneme';
+$string['solutionrelease_help'] = 'Katılımcılar denemelerinden sonra tam dökümü alabildiğinde geçerlidir.
+
+* Tamamlanan herhangi bir deneme — katılımcı güncel sürümde bir denemeyi tamamlar tamamlamaz. Alıştırma için uygundur: çözümü okuyup yeniden denemek amaçlanmıştır.
+* İzin verilen son deneme — yalnızca katılımcı izin verilen tüm denemeleri kullandığında ve devam eden denemesi olmadığında; böylece ardından başka deneme gelemez. Notlandırma için uygundur; sınırlı sayıda deneme gerektirir.
+
+Alıştırmanın önceki bir sürümündeki deneme, daha yeni bir sürümün çözümünü asla açmaz.';
 $string['subplugintype_elangscript'] = 'Yazı sistemi işleyicisi';
 $string['subplugintype_elangscript_plural'] = 'Yazı sistemi işleyicileri';
 $string['subtitleposition'] = 'Altyazıların gösterimi';

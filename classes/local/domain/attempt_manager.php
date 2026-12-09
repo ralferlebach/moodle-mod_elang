@@ -161,6 +161,13 @@ class attempt_manager {
                     return $existing;
                 }
 
+                // A new attempt counts against the limit (#39). Checked inside the
+                // learner lock, so two parallel starts cannot both take the last one.
+                $elang = $DB->get_record('elang', ['id' => $elangid], 'id, attemptlimit', MUST_EXIST);
+                if (!attempt_policy::can_start($elang, $userid)) {
+                    throw new \moodle_exception('error_attemptlimitreached', 'mod_elang', '', (int) $elang->attemptlimit);
+                }
+
                 $version = $DB->get_record('elang_version', ['id' => $versionid], '*', MUST_EXIST);
                 if ((int) $version->elangid !== $elangid) {
                     throw new \coding_exception('Version does not belong to this activity');

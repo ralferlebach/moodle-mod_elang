@@ -51,6 +51,11 @@ $string['allowtranscriptdownload_help'] = '开启后，参与者可以把隐藏�
 
 默认为关闭。有权限的教学人员始终可以下载文字稿，与此设置无关。';
 $string['allowtranscriptdownload_label'] = '参与者可以下载练习纸';
+$string['attemptlimit'] = '允许的尝试次数';
+$string['attemptlimit_help'] = '每位参与者可以开始的尝试次数。每次开始的尝试都计算在内，包括放弃的尝试。成绩取已完成尝试中的最好成绩。
+
+不限次数适合练习。对于计分的活动，请限制尝试次数，并考虑只在最后一次尝试之后公开答案。';
+$string['attemptlimit_unlimited'] = '不限';
 $string['cli_decommission_aborted'] = '已中止，未记录任何内容。';
 $string['cli_decommission_blocked'] = '删除版本 1 旧数据被阻止：';
 $string['cli_decommission_checkonly'] = '仅检查，未记录任何内容。';
@@ -239,6 +244,7 @@ $string['elang:manage'] = '创建和编辑练习内容';
 $string['elang:useregex'] = '在接受的答案中使用正则表达式';
 $string['elang:view'] = '查看视频听写';
 $string['elang:viewreports'] = '查看参与者报表';
+$string['error_attemptlimitreached'] = '您已用完本活动允许的全部 {$a} 次尝试。';
 $string['error_attemptnotinprogress'] = '此次尝试已不在进行中。';
 $string['error_contentlimit'] = '内容超出限制（{$a->what}：最多 {$a->limit}）。';
 $string['error_couldnotobtainlock'] = '未能取得此操作的锁，请重试。';
@@ -252,6 +258,7 @@ $string['error_importnocues'] = '无法从此内容中读出任何字幕。WebVT
 $string['error_importnotutf8'] = '此文件不是有效的 UTF-8。很可能是用较旧的编码保存的——请用文本编辑器打开并另存为 UTF-8。';
 $string['error_importtoolarge'] = '该文件为 {$a->size}；导入最多接受 {$a->max}。一节课录像的字幕文件要小得多，因此这多半不是字幕文件。';
 $string['error_importtoomanycues'] = '该文件包含 {$a->count} 条字幕；导入最多接受 {$a->max} 条。';
+$string['error_invalidattemptlimit'] = '请从提供的尝试次数中选择一个。';
 $string['error_invalidcuepausemode'] = '请在给出的选项中选择字幕结束时的暂停方式。';
 $string['error_invalidcuetime'] = '片段时间必须是 0 到 24 小时之间的整数毫秒。';
 $string['error_invalidgradingalgorithm'] = '评分算法“{$a}”既不是 exact 也不是 wordrecognized。';
@@ -269,6 +276,7 @@ $string['error_invalidposterfile'] = '海报必须是 JPEG、PNG、GIF 或 WebP 
 $string['error_invalidproviderref'] = '“{$a}”不是此提供方可识别的视频 ID 或链接。';
 $string['error_invalidregexpattern'] = '“{$a}”不是有效的正则表达式。';
 $string['error_invalidsolutionavailability'] = '请在给出的选项中选择参与者何时可以看到带答案的文字稿。';
+$string['error_invalidsolutionrelease'] = '请从提供的公开选项中选择一个。';
 $string['error_invalidsourceurl'] = '请输入以 http:// 或 https:// 开头的完整地址，或 YouTube、Vimeo 链接。';
 $string['error_invalidsubtitleposition'] = '请在给出的选项中选择字幕的显示位置。';
 $string['error_invalidtext'] = '内容包含空键或不是有效 UTF-8 的文本。';
@@ -283,6 +291,7 @@ $string['error_postrequired'] = '此操作只能通过页面上相应的按钮�
 $string['error_regextoocostly'] = '检查正则表达式 \'{$a}\' 可能耗时过长。请简化它，例如避免 (a+)+ 这样的嵌套重复。';
 $string['error_responsetoolong'] = '你的答案太长了。此空格最多 {$a} 个字符。';
 $string['error_solutionnotavailable'] = '在此活动中，你无法查看带答案的文字稿。';
+$string['error_solutionreleasenolimit'] = '只有在尝试次数受限时，答案才能等到最后一次尝试之后公开。';
 $string['error_staleattemptstate'] = '你看到的这次尝试已不是最新状态。请重新载入当前状态后再试。';
 $string['error_toomanymediafiles'] = '一个版本只能包含一个媒体文件和一张海报图像。';
 $string['error_transcriptnotavailable'] = '此活动没有可下载的文字稿。';
@@ -300,7 +309,8 @@ $string['error_versionnotfound'] = '此练习版本已不存在。';
 $string['error_versionnotpublishable'] = '此版本无法发布：{$a}';
 $string['event_v1decommissionapproved'] = '删除版本 1 旧数据已批准';
 $string['event_v1migrationapproved'] = '版本 1 迁移已批准';
-$string['export_audienceaftersubmission'] = '参与者完成一次尝试后可以下载';
+$string['export_audienceafterlastattempt'] = '参与者用完所有尝试后即可下载';
+$string['export_audienceaftersubmission'] = '参与者在当前版本上完成一次尝试后即可下载';
 $string['export_audiencealways'] = '参与者随时可以下载';
 $string['export_audiencestaff'] = '仅限有权限的教学人员，不向参与者提供';
 $string['export_docx'] = '下载为 Word（DOCX）';
@@ -321,6 +331,7 @@ $string['exporttranscript'] = '导出文字稿';
 $string['filearea_media'] = '媒体';
 $string['filearea_poster'] = '封面图';
 $string['gradingheading'] = '答案评分';
+$string['gradingriskwarning'] = '如果参与者在仍有尝试机会时就能获得答案，由于成绩取已完成尝试中的最好成绩，他们可以借助手头的答案提高成绩。对于计分的活动，请限制尝试次数，并只在最后一次允许的尝试之后公开答案；对于练习，这是预期用法。';
 $string['import_badtiming'] = '无法读取时间行：{$a}';
 $string['import_emptytranscript'] = '已跳过一个没有文字的片段。';
 $string['import_warnlinetoolong'] = '已跳过第 {$a->block} 块：其中有一行超过 {$a->max} 个字符，这不是字幕行。';
@@ -549,11 +560,20 @@ $string['solutionavailability_always'] = '随时';
 $string['solutionavailability_help'] = '参与者何时可以下载显示每个空格答案的完整文字稿。
 
 * 从不 —— 只有教师可以下载。
-* 结束本次尝试之后 —— 参与者在此活动中完成一次尝试后即可下载。
+* 结束本次尝试之后 —— 参与者在练习的当前版本上完成一次尝试后即可下载；另请参阅“公开答案的时机”。
 * 随时 —— 参与者在作答之前也可以下载。
 
 有权限的教学人员始终可以下载，与此设置无关。';
 $string['solutionavailability_never'] = '从不';
+$string['solutionrelease'] = '公开答案的时机';
+$string['solutionrelease_final'] = '最后一次允许的尝试之后';
+$string['solutionrelease_finished'] = '任一已完成的尝试之后';
+$string['solutionrelease_help'] = '适用于参与者在尝试之后可以获得完整文本的情况。
+
+* 任一已完成的尝试之后 — 参与者在当前版本上完成一次尝试后立即公开。适合练习：阅读答案后再次尝试是预期用法。
+* 最后一次允许的尝试之后 — 仅当参与者已用完所有允许的尝试且没有进行中的尝试时公开，因此之后不会再有尝试。适合计分；需要限制尝试次数。
+
+在练习的旧版本上进行的尝试绝不会公开较新版本的答案。';
 $string['subplugintype_elangscript'] = '文字系统处理器';
 $string['subplugintype_elangscript_plural'] = '文字系统处理器';
 $string['subtitleposition'] = '字幕显示方式';

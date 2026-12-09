@@ -52,6 +52,11 @@ $string['allowtranscriptdownload_help'] = 'Když je zapnuto, mohou si účastní
 
 Ve výchozím stavu je vypnuto. Oprávnění vyučující si přepis mohou stáhnout vždy, bez ohledu na toto nastavení.';
 $string['allowtranscriptdownload_label'] = 'Účastníci mohou stáhnout pracovní list';
+$string['attemptlimit'] = 'Povolené pokusy';
+$string['attemptlimit_help'] = 'Kolik pokusů smí každý účastník zahájit. Počítá se každý zahájený pokus, i opuštěný. Hodnocen je nejlepší dokončený pokus.
+
+Neomezeně se hodí k procvičování. U hodnocené činnosti pokusy omezte a zvažte zpřístupnění řešení až po posledním z nich.';
+$string['attemptlimit_unlimited'] = 'Neomezeně';
 $string['cli_decommission_aborted'] = 'Přerušeno, nic nebylo zaznamenáno.';
 $string['cli_decommission_blocked'] = 'Odstranění starých dat verze 1 je blokováno:';
 $string['cli_decommission_checkonly'] = 'Pouze kontrola, nic nebylo zaznamenáno.';
@@ -240,6 +245,7 @@ $string['elang:manage'] = 'Vytvářet a upravovat obsah cvičení';
 $string['elang:useregex'] = 'Používat regulární výrazy v přijímaných odpovědích';
 $string['elang:view'] = 'Zobrazit videodiktát';
 $string['elang:viewreports'] = 'Zobrazit sestavy účastníků';
+$string['error_attemptlimitreached'] = 'Vyčerpali jste všech {$a} povolených pokusů v této činnosti.';
 $string['error_attemptnotinprogress'] = 'Tento pokus již neprobíhá.';
 $string['error_contentlimit'] = 'Obsah překračuje limit ({$a->what}: nejvýše {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'Pro tuto operaci se nepodařilo získat zámek. Zkuste to znovu.';
@@ -253,6 +259,7 @@ $string['error_importnocues'] = 'Z tohoto obsahu se nepodařilo přečíst žád
 $string['error_importnotutf8'] = 'Tento soubor není platné UTF-8. Pravděpodobně byl uložen ve starším kódování — otevřete jej v textovém editoru a uložte znovu jako UTF-8.';
 $string['error_importtoolarge'] = 'Tento soubor má {$a->size}; import přijímá nejvýše {$a->max}. Soubor s titulky k záznamu výuky bývá mnohem menší, takže o titulky nejspíš nejde.';
 $string['error_importtoomanycues'] = 'Tento soubor obsahuje titulky v počtu {$a->count}; import přijímá nejvýše {$a->max}.';
+$string['error_invalidattemptlimit'] = 'Zvolte jeden z nabízených počtů pokusů.';
 $string['error_invalidcuepausemode'] = 'Vyberte jednu z nabízených možností pauzy na konci titulku.';
 $string['error_invalidcuetime'] = 'Časy segmentů musí být celé milisekundy mezi 0 a 24 hodinami.';
 $string['error_invalidgradingalgorithm'] = 'Algoritmus hodnocení „{$a}“ není ani exact, ani wordrecognized.';
@@ -270,6 +277,7 @@ $string['error_invalidposterfile'] = 'Plakát musí být obrázek JPEG, PNG, GIF
 $string['error_invalidproviderref'] = '„{$a}“ není rozpoznaný identifikátor ani odkaz videa pro tohoto poskytovatele.';
 $string['error_invalidregexpattern'] = '„{$a}“ není platný regulární výraz.';
 $string['error_invalidsolutionavailability'] = 'Vyberte jednu z nabízených možností, kdy mohou účastníci vidět přepis s řešeními.';
+$string['error_invalidsolutionrelease'] = 'Zvolte jednu z nabízených možností zpřístupnění.';
 $string['error_invalidsourceurl'] = 'Zadejte úplnou adresu začínající http:// nebo https://, případně odkaz na YouTube či Vimeo.';
 $string['error_invalidsubtitleposition'] = 'Vyberte jednu z nabízených možností umístění titulků.';
 $string['error_invalidtext'] = 'Obsah obsahuje prázdný klíč nebo text, který není platné UTF-8.';
@@ -284,6 +292,7 @@ $string['error_postrequired'] = 'Tuto akci lze provést jen pomocí jejího tla�
 $string['error_regextoocostly'] = 'Kontrola regulárního výrazu \'{$a}\' by mohla trvat příliš dlouho. Zjednodušte jej, například vyhněte se vnořenému opakování jako (a+)+.';
 $string['error_responsetoolong'] = 'Vaše odpověď je příliš dlouhá. Maximum pro tuto mezeru je {$a} znaků.';
 $string['error_solutionnotavailable'] = 'Přepis s řešeními pro vás v této činnosti není dostupný.';
+$string['error_solutionreleasenolimit'] = 'Řešení může čekat na poslední pokus jen tehdy, je-li počet pokusů omezen.';
 $string['error_staleattemptstate'] = 'Váš pohled na tento pokus je zastaralý. Načtěte aktuální stav a zkuste to znovu.';
 $string['error_toomanymediafiles'] = 'Verze může obsahovat jen jeden mediální soubor a jeden obrázek plakátu.';
 $string['error_transcriptnotavailable'] = 'V této činnosti není ke stažení žádný přepis.';
@@ -301,7 +310,8 @@ $string['error_versionnotfound'] = 'Tato verze cvičení již neexistuje.';
 $string['error_versionnotpublishable'] = 'Tuto verzi nelze publikovat: {$a}';
 $string['event_v1decommissionapproved'] = 'Odstranění starých dat verze 1 schváleno';
 $string['event_v1migrationapproved'] = 'Převod verze 1 schválen';
-$string['export_audienceaftersubmission'] = 'Účastníci si to mohou stáhnout po dokončení pokusu';
+$string['export_audienceafterlastattempt'] = 'Účastníci si jej mohou stáhnout, jakmile vyčerpají všechny své pokusy';
+$string['export_audienceaftersubmission'] = 'Účastníci si jej mohou stáhnout po dokončení pokusu o aktuální verzi';
 $string['export_audiencealways'] = 'Účastníci si to mohou stáhnout kdykoli';
 $string['export_audiencestaff'] = 'Jen oprávnění vyučující — účastníkům není k dispozici';
 $string['export_docx'] = 'Stáhnout jako Word (DOCX)';
@@ -322,6 +332,7 @@ $string['exporttranscript'] = 'Exportovat přepis';
 $string['filearea_media'] = 'Média';
 $string['filearea_poster'] = 'Úvodní obrázek';
 $string['gradingheading'] = 'Hodnocení odpovědí';
+$string['gradingriskwarning'] = 'Pokud účastníci získají řešení, zatímco jim zbývají další pokusy, mohou si s řešením v ruce zlepšit hodnocení, protože hodnocen je nejlepší dokončený pokus. U hodnocené činnosti pokusy omezte a řešení zpřístupněte až po posledním povoleném pokusu; při procvičování je to záměr.';
 $string['import_badtiming'] = 'Časový řádek se nepodařilo přečíst: {$a}';
 $string['import_emptytranscript'] = 'Segment bez textu byl přeskočen.';
 $string['import_warnlinetoolong'] = 'Blok {$a->block} byl přeskočen: obsahuje řádek delší než {$a->max} znaků, což není řádek titulku.';
@@ -550,11 +561,20 @@ $string['solutionavailability_always'] = 'Kdykoli';
 $string['solutionavailability_help'] = 'Kdy si účastníci mohou stáhnout úplný přepis s viditelným řešením každé mezery.
 
 * Nikdy — stáhnout si jej mohou jen vyučující.
-* Po dokončení pokusu — účastník si jej může stáhnout, jakmile v této činnosti dokončí pokus.
+* Po dokončení pokusu — účastník si jej může stáhnout, jakmile dokončí pokus o aktuální verzi cvičení; viz také „Zpřístupnit řešení po".
 * Kdykoli — účastník si jej může stáhnout i před odpovídáním.
 
 Oprávnění vyučující si jej mohou stáhnout vždy, bez ohledu na toto nastavení.';
 $string['solutionavailability_never'] = 'Nikdy';
+$string['solutionrelease'] = 'Zpřístupnit řešení po';
+$string['solutionrelease_final'] = 'Posledním povoleném pokusu';
+$string['solutionrelease_finished'] = 'Jakémkoli dokončeném pokusu';
+$string['solutionrelease_help'] = 'Platí, pokud účastníci smějí po svém pokusu získat úplný přepis.
+
+* Jakémkoli dokončeném pokusu — jakmile účastník dokončí pokus o aktuální verzi. Hodí se k procvičování: přečíst si řešení a zkusit to znovu je záměr.
+* Posledním povoleném pokusu — teprve až účastník vyčerpá všechny povolené pokusy a žádný neprobíhá, takže už nemůže následovat další. Hodí se k hodnocení; vyžaduje omezený počet pokusů.
+
+Pokus o starší verzi cvičení nikdy nezpřístupní řešení novější verze.';
 $string['subplugintype_elangscript'] = 'Obsluha písma';
 $string['subplugintype_elangscript_plural'] = 'Obsluhy písma';
 $string['subtitleposition'] = 'Zobrazení titulků';

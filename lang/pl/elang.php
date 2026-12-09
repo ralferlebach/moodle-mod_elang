@@ -54,6 +54,11 @@ $string['allowtranscriptdownload_help'] = 'Gdy ta opcja jest włączona, uczestn
 
 Domyślnie jest wyłączona. Uprawniona kadra dydaktyczna może pobrać transkrypcję zawsze, niezależnie od tego ustawienia.';
 $string['allowtranscriptdownload_label'] = 'Uczestnicy mogą pobrać kartę pracy';
+$string['attemptlimit'] = 'Dozwolone podejścia';
+$string['attemptlimit_help'] = 'Ile podejść może rozpocząć każdy uczestnik. Liczy się każde rozpoczęte podejście, także porzucone. Ocena to najlepsze zakończone podejście.
+
+Bez limitu sprawdza się przy ćwiczeniach. W ocenianej aktywności ogranicz podejścia i rozważ udostępnienie rozwiązania dopiero po ostatnim.';
+$string['attemptlimit_unlimited'] = 'Bez limitu';
 $string['cli_decommission_aborted'] = 'Przerwano, nic nie zapisano.';
 $string['cli_decommission_blocked'] = 'Usunięcie starych danych wersji 1 jest zablokowane:';
 $string['cli_decommission_checkonly'] = 'Tylko sprawdzenie, nic nie zapisano.';
@@ -242,6 +247,7 @@ $string['elang:manage'] = 'Tworzenie i edytowanie treści ćwiczeń';
 $string['elang:useregex'] = 'Używanie wyrażeń regularnych w akceptowanych odpowiedziach';
 $string['elang:view'] = 'Przeglądanie dyktanda wideo';
 $string['elang:viewreports'] = 'Przeglądanie raportów uczestników';
+$string['error_attemptlimitreached'] = 'Wykorzystano wszystkie dozwolone podejścia w tej aktywności ({$a}).';
 $string['error_attemptnotinprogress'] = 'To podejście nie jest już w toku.';
 $string['error_contentlimit'] = 'Treść przekracza limit ({$a->what}: najwyżej {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'Nie udało się uzyskać blokady dla tej operacji. Spróbuj ponownie.';
@@ -255,6 +261,7 @@ $string['error_importnocues'] = 'Nie udało się odczytać żadnych napisów z t
 $string['error_importnotutf8'] = 'Ten plik nie jest poprawnym UTF-8. Prawdopodobnie zapisano go w starszym kodowaniu — otwórz go w edytorze tekstu i zapisz ponownie jako UTF-8.';
 $string['error_importtoolarge'] = 'Ten plik ma {$a->size}; import przyjmuje najwyżej {$a->max}. Plik napisów do nagrania zajęć jest znacznie mniejszy, więc prawdopodobnie nie jest to plik napisów.';
 $string['error_importtoomanycues'] = 'Ten plik zawiera napisy w liczbie {$a->count}; import przyjmuje najwyżej {$a->max}.';
+$string['error_invalidattemptlimit'] = 'Wybierz jedną z oferowanych liczb podejść.';
 $string['error_invalidcuepausemode'] = 'Wybierz jedną z dostępnych opcji pauzy na końcu napisu.';
 $string['error_invalidcuetime'] = 'Czasy segmentów muszą być pełnymi milisekundami od 0 do 24 godzin.';
 $string['error_invalidgradingalgorithm'] = 'Algorytm oceniania „{$a}” to ani exact, ani wordrecognized.';
@@ -272,6 +279,7 @@ $string['error_invalidposterfile'] = 'Plakat musi być obrazem JPEG, PNG, GIF lu
 $string['error_invalidproviderref'] = '„{$a}” nie jest rozpoznawanym identyfikatorem ani odnośnikiem wideo dla tego dostawcy.';
 $string['error_invalidregexpattern'] = '„{$a}” nie jest poprawnym wyrażeniem regularnym.';
 $string['error_invalidsolutionavailability'] = 'Wybierz jedną z dostępnych opcji określających, kiedy uczestnicy mogą zobaczyć transkrypcję z rozwiązaniami.';
+$string['error_invalidsolutionrelease'] = 'Wybierz jedną z oferowanych opcji udostępnienia.';
 $string['error_invalidsourceurl'] = 'Podaj pełny adres zaczynający się od http:// lub https://, albo odnośnik do YouTube lub Vimeo.';
 $string['error_invalidsubtitleposition'] = 'Wybierz jedną z dostępnych opcji położenia napisów.';
 $string['error_invalidtext'] = 'Treść zawiera pusty klucz lub tekst, który nie jest poprawnym UTF-8.';
@@ -286,6 +294,7 @@ $string['error_postrequired'] = 'Tę czynność można wykonać tylko jej przyci
 $string['error_regextoocostly'] = 'Sprawdzenie wyrażenia regularnego \'{$a}\' mogłoby trwać zbyt długo. Uprość je, na przykład unikając zagnieżdżonych powtórzeń, takich jak (a+)+.';
 $string['error_responsetoolong'] = 'Twoja odpowiedź jest za długa. Maksimum dla tej luki to {$a} znaków.';
 $string['error_solutionnotavailable'] = 'Transkrypcja z rozwiązaniami nie jest dla Ciebie dostępna w tej aktywności.';
+$string['error_solutionreleasenolimit'] = 'Rozwiązanie może czekać na ostatnie podejście tylko wtedy, gdy liczba podejść jest ograniczona.';
 $string['error_staleattemptstate'] = 'Twój widok tego podejścia jest nieaktualny. Odśwież bieżący stan i spróbuj ponownie.';
 $string['error_toomanymediafiles'] = 'Wersja może zawierać tylko jeden plik multimedialny i jeden obraz plakatu.';
 $string['error_transcriptnotavailable'] = 'W tej aktywności nie ma transkrypcji do pobrania.';
@@ -303,7 +312,8 @@ $string['error_versionnotfound'] = 'Ta wersja ćwiczenia już nie istnieje.';
 $string['error_versionnotpublishable'] = 'Tej wersji nie można opublikować: {$a}';
 $string['event_v1decommissionapproved'] = 'Usunięcie starych danych wersji 1 zatwierdzone';
 $string['event_v1migrationapproved'] = 'Przeniesienie wersji 1 zatwierdzone';
-$string['export_audienceaftersubmission'] = 'Uczestnicy mogą to pobrać po zakończeniu podejścia';
+$string['export_audienceafterlastattempt'] = 'Uczestnicy mogą to pobrać po wykorzystaniu wszystkich podejść';
+$string['export_audienceaftersubmission'] = 'Uczestnicy mogą to pobrać po zakończeniu podejścia do bieżącej wersji';
 $string['export_audiencealways'] = 'Uczestnicy mogą to pobrać w dowolnej chwili';
 $string['export_audiencestaff'] = 'Tylko uprawniona kadra dydaktyczna — niedostępne dla uczestników';
 $string['export_docx'] = 'Pobierz jako Word (DOCX)';
@@ -324,6 +334,7 @@ $string['exporttranscript'] = 'Eksportuj transkrypcję';
 $string['filearea_media'] = 'Media';
 $string['filearea_poster'] = 'Obraz plakatu';
 $string['gradingheading'] = 'Ocenianie odpowiedzi';
+$string['gradingriskwarning'] = 'Jeśli uczestnicy mogą otrzymać rozwiązanie, gdy pozostają im jeszcze podejścia, mogą poprawić ocenę z rozwiązaniem pod ręką, ponieważ ocena to najlepsze zakończone podejście. W ocenianej aktywności ogranicz podejścia i udostępniaj rozwiązanie dopiero po ostatnim dozwolonym podejściu; przy ćwiczeniach jest to zamierzone.';
 $string['import_badtiming'] = 'Nie udało się odczytać wiersza czasu: {$a}';
 $string['import_emptytranscript'] = 'Pominięto segment bez tekstu.';
 $string['import_warnlinetoolong'] = 'Pominięto blok {$a->block}: zawiera wiersz dłuższy niż {$a->max} znaków, co nie jest wierszem napisu.';
@@ -552,11 +563,20 @@ $string['solutionavailability_always'] = 'W dowolnej chwili';
 $string['solutionavailability_help'] = 'Kiedy uczestnicy mogą pobrać pełną transkrypcję z widocznym rozwiązaniem każdej luki.
 
 * Nigdy — pobrać ją mogą tylko prowadzący.
-* Po zakończeniu podejścia — uczestnik może ją pobrać, gdy zakończy podejście w tej aktywności.
+* Po zakończeniu podejścia — uczestnik może ją pobrać, gdy zakończy podejście do bieżącej wersji ćwiczenia; zobacz także „Udostępnij rozwiązanie po".
 * W dowolnej chwili — uczestnik może ją pobrać także przed udzieleniem odpowiedzi.
 
 Uprawniona kadra dydaktyczna może ją pobrać zawsze, niezależnie od tego ustawienia.';
 $string['solutionavailability_never'] = 'Nigdy';
+$string['solutionrelease'] = 'Udostępnij rozwiązanie po';
+$string['solutionrelease_final'] = 'Ostatnim dozwolonym podejściu';
+$string['solutionrelease_finished'] = 'Dowolnym zakończonym podejściu';
+$string['solutionrelease_help'] = 'Dotyczy sytuacji, gdy uczestnicy mogą otrzymać pełną transkrypcję po swoim podejściu.
+
+* Dowolnym zakończonym podejściu — gdy tylko uczestnik zakończy podejście do bieżącej wersji. Sprawdza się przy ćwiczeniach: przeczytanie rozwiązania i ponowna próba są zamierzone.
+* Ostatnim dozwolonym podejściu — dopiero gdy uczestnik wykorzystał wszystkie dozwolone podejścia i żadne nie trwa, więc nie może nastąpić kolejne. Sprawdza się przy ocenianiu; wymaga ograniczonej liczby podejść.
+
+Podejście do wcześniejszej wersji ćwiczenia nigdy nie udostępnia rozwiązania nowszej wersji.';
 $string['subplugintype_elangscript'] = 'Obsługa pisma';
 $string['subplugintype_elangscript_plural'] = 'Obsługa pism';
 $string['subtitleposition'] = 'Wyświetlanie napisów';

@@ -49,6 +49,11 @@ $string['allowtranscriptdownload_help'] = 'Quan està activat, els participants 
 
 Per defecte està desactivat. El personal docent amb permís pot baixar la transcripció sempre, sigui quin sigui aquest paràmetre.';
 $string['allowtranscriptdownload_label'] = 'Els participants poden baixar el full de treball';
+$string['attemptlimit'] = 'Intents permesos';
+$string['attemptlimit_help'] = 'Quants intents pot començar cada participant. Compta cada intent començat, també un d\'abandonat. La qualificació és el millor intent acabat.
+
+Il·limitat és adequat per practicar. En una activitat qualificada, limiteu els intents i considereu alliberar la solució només després de l\'últim.';
+$string['attemptlimit_unlimited'] = 'Il·limitat';
 $string['cli_decommission_aborted'] = 'Cancel·lat, no s\'ha registrat res.';
 $string['cli_decommission_blocked'] = 'L\'eliminació de les dades antigues de la versió 1 està bloquejada:';
 $string['cli_decommission_checkonly'] = 'Només comprovació, no s\'ha registrat res.';
@@ -237,6 +242,7 @@ $string['elang:manage'] = 'Crear i editar el contingut dels exercicis';
 $string['elang:useregex'] = 'Fer servir expressions regulars a les respostes acceptades';
 $string['elang:view'] = 'Veure un dictat en vídeo';
 $string['elang:viewreports'] = 'Veure els informes dels participants';
+$string['error_attemptlimitreached'] = 'Heu esgotat els {$a} intents permesos en aquesta activitat.';
 $string['error_attemptnotinprogress'] = 'Aquest intent ja no està en curs.';
 $string['error_contentlimit'] = 'El contingut supera un límit ({$a->what}: com a màxim {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'No s\'ha pogut obtenir un bloqueig per a aquesta operació. Torna-ho a provar.';
@@ -250,6 +256,7 @@ $string['error_importnocues'] = 'No s\'ha pogut llegir cap subtítol d\'aquest c
 $string['error_importnotutf8'] = 'Aquest fitxer no és UTF-8 vàlid. Probablement es va desar amb una codificació antiga: obre\'l en un editor de text i desa\'l de nou com a UTF-8.';
 $string['error_importtoolarge'] = 'Aquest fitxer ocupa {$a->size}; la importació accepta com a màxim {$a->max}. Un fitxer de subtítols de l\'enregistrament d\'una classe és molt més petit, de manera que és poc probable que ho sigui.';
 $string['error_importtoomanycues'] = 'Aquest fitxer conté {$a->count} subtítols; la importació n\'accepta com a màxim {$a->max}.';
+$string['error_invalidattemptlimit'] = 'Trieu un dels nombres d\'intents oferts.';
 $string['error_invalidcuepausemode'] = 'Tria una de les opcions ofertes per a la pausa al final del subtítol.';
 $string['error_invalidcuetime'] = 'Els temps dels segments han de ser mil·lisegons enters entre 0 i 24 hores.';
 $string['error_invalidgradingalgorithm'] = 'L\'algorisme d\'avaluació «{$a}» no és ni exact ni wordrecognized.';
@@ -267,6 +274,7 @@ $string['error_invalidposterfile'] = 'El cartell ha de ser una imatge JPEG, PNG,
 $string['error_invalidproviderref'] = '«{$a}» no és cap identificador ni enllaç de vídeo reconegut per a aquest proveïdor.';
 $string['error_invalidregexpattern'] = '«{$a}» no és una expressió regular vàlida.';
 $string['error_invalidsolutionavailability'] = 'Tria una de les opcions ofertes per determinar quan poden veure els participants la transcripció amb les solucions.';
+$string['error_invalidsolutionrelease'] = 'Trieu una de les opcions d\'alliberament ofertes.';
 $string['error_invalidsourceurl'] = 'Introdueix una adreça completa que comenci per http:// o https://, o bé un enllaç de YouTube o Vimeo.';
 $string['error_invalidsubtitleposition'] = 'Tria una de les opcions ofertes per a la ubicació dels subtítols.';
 $string['error_invalidtext'] = 'El contingut conté una clau buida o un text que no és UTF-8 vàlid.';
@@ -281,6 +289,7 @@ $string['error_postrequired'] = 'Aquesta acció només es pot fer amb el seu bot
 $string['error_regextoocostly'] = 'Comprovar l\'expressió regular \'{$a}\' podria trigar massa. Simplifica-la, per exemple evitant repeticions imbricades com (a+)+.';
 $string['error_responsetoolong'] = 'La teva resposta és massa llarga. El màxim per a aquest buit és de {$a} caràcters.';
 $string['error_solutionnotavailable'] = 'La transcripció amb les solucions no està disponible per a tu en aquesta activitat.';
+$string['error_solutionreleasenolimit'] = 'La solució només pot esperar l\'últim intent si el nombre d\'intents és limitat.';
 $string['error_staleattemptstate'] = 'La teva vista d\'aquest intent no està actualitzada. Torna a carregar l\'estat actual i prova-ho de nou.';
 $string['error_toomanymediafiles'] = 'Una versió només pot contenir un fitxer multimèdia i una imatge de cartell.';
 $string['error_transcriptnotavailable'] = 'En aquesta activitat no hi ha cap transcripció per baixar.';
@@ -298,7 +307,8 @@ $string['error_versionnotfound'] = 'Aquesta versió de l\'exercici ja no existei
 $string['error_versionnotpublishable'] = 'Aquesta versió no es pot publicar: {$a}';
 $string['event_v1decommissionapproved'] = 'Eliminació de les dades antigues de la versió 1 aprovada';
 $string['event_v1migrationapproved'] = 'Migració de la versió 1 aprovada';
-$string['export_audienceaftersubmission'] = 'Els participants la poden baixar un cop hagin acabat un intent';
+$string['export_audienceafterlastattempt'] = 'Els participants la poden baixar un cop hagin esgotat tots els seus intents';
+$string['export_audienceaftersubmission'] = 'Els participants la poden baixar un cop hagin acabat un intent de la versió actual';
 $string['export_audiencealways'] = 'Els participants la poden baixar en qualsevol moment';
 $string['export_audiencestaff'] = 'Només personal docent amb permís: no s\'ofereix als participants';
 $string['export_docx'] = 'Baixa com a Word (DOCX)';
@@ -319,6 +329,7 @@ $string['exporttranscript'] = 'Exporta la transcripció';
 $string['filearea_media'] = 'Mitjans';
 $string['filearea_poster'] = 'Imatge de portada';
 $string['gradingheading'] = 'Avaluació de les respostes';
+$string['gradingriskwarning'] = 'Si els participants poden obtenir la solució mentre encara queden intents, poden millorar la qualificació amb la solució a la mà, perquè la qualificació és el millor intent acabat. En una activitat qualificada, limiteu els intents i allibereu la solució només després de l\'últim intent permès; per practicar, això és intencionat.';
 $string['import_badtiming'] = 'No s\'ha pogut llegir la línia de temps: {$a}';
 $string['import_emptytranscript'] = 'S\'ha omès un segment sense text.';
 $string['import_warnlinetoolong'] = 'S\'ha omès el bloc {$a->block}: conté una línia de més de {$a->max} caràcters, cosa que no és una línia de subtítol.';
@@ -547,11 +558,20 @@ $string['solutionavailability_always'] = 'En qualsevol moment';
 $string['solutionavailability_help'] = 'Quan poden baixar els participants la transcripció completa amb la solució de cada buit visible.
 
 * Mai — només els docents la poden baixar.
-* Un cop acabat l\'intent — un participant la pot baixar quan hagi acabat un intent en aquesta activitat.
+* Un cop acabat l\'intent — un participant la pot baixar quan hagi acabat un intent de la versió actual de l\'exercici; vegeu també «Allibera la solució després de».
 * En qualsevol moment — un participant la pot baixar fins i tot abans de respondre.
 
 El personal docent amb permís la pot baixar sempre, sigui quin sigui aquest paràmetre.';
 $string['solutionavailability_never'] = 'Mai';
+$string['solutionrelease'] = 'Allibera la solució després de';
+$string['solutionrelease_final'] = 'L\'últim intent permès';
+$string['solutionrelease_finished'] = 'Qualsevol intent acabat';
+$string['solutionrelease_help'] = 'S\'aplica quan els participants poden tenir la transcripció completa després del seu intent.
+
+* Qualsevol intent acabat — tan bon punt un participant ha acabat un intent de la versió actual. Adequat per practicar: llegir la solució i tornar-ho a provar és intencionat.
+* L\'últim intent permès — només quan un participant ha esgotat tots els intents permesos i no en té cap en curs, de manera que no en pot seguir cap més. Adequat per qualificar; cal un nombre limitat d\'intents.
+
+Un intent d\'una versió anterior de l\'exercici mai no allibera la solució d\'una de més nova.';
 $string['subplugintype_elangscript'] = 'Gestor d\'escriptura';
 $string['subplugintype_elangscript_plural'] = 'Gestors d\'escriptura';
 $string['subtitleposition'] = 'Visualització dels subtítols';

@@ -31,6 +31,11 @@ $string['allowtranscriptdownload_help'] = 'When enabled, learners can download t
 
 This is off by default. Teachers can always download the transcript regardless of this setting.';
 $string['allowtranscriptdownload_label'] = 'Learners may download the worksheet';
+$string['attemptlimit'] = 'Attempts allowed';
+$string['attemptlimit_help'] = 'How many attempts each learner may start. Every started attempt counts, an abandoned one too. The grade is the best finished attempt.
+
+Unlimited suits practice. For a graded activity, limit the attempts and consider releasing the solution only after the last one.';
+$string['attemptlimit_unlimited'] = 'Unlimited';
 $string['cli_decommission_aborted'] = 'Aborted, nothing was recorded.';
 $string['cli_decommission_blocked'] = 'Removing the version 1 legacy data is blocked:';
 $string['cli_decommission_checkonly'] = 'Check only, nothing was recorded.';
@@ -219,6 +224,7 @@ $string['elang:manage'] = 'Create and edit exercise content';
 $string['elang:useregex'] = 'Use regular expressions in accepted answers';
 $string['elang:view'] = 'View a video dictation';
 $string['elang:viewreports'] = 'View learner reports';
+$string['error_attemptlimitreached'] = 'You have used all {$a} attempts allowed for this activity.';
 $string['error_attemptnotinprogress'] = 'This attempt is no longer in progress.';
 $string['error_contentlimit'] = 'The content exceeds a limit ({$a->what}: at most {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'Could not obtain a lock for this operation. Please try again.';
@@ -232,6 +238,7 @@ $string['error_importnocues'] = 'No subtitles could be read from this content. A
 $string['error_importnotutf8'] = 'This file is not valid UTF-8. It was probably saved in an older encoding — open it in a text editor and save it again as UTF-8.';
 $string['error_importtoolarge'] = 'This file is {$a->size}; the import accepts at most {$a->max}. A subtitle file for a lesson recording is far smaller, so this is unlikely to be one.';
 $string['error_importtoomanycues'] = 'This file contains {$a->count} subtitles; the import accepts at most {$a->max}.';
+$string['error_invalidattemptlimit'] = 'Choose one of the offered numbers of attempts.';
 $string['error_invalidcuepausemode'] = 'Choose one of the offered options for playback at subtitle boundaries.';
 $string['error_invalidcuetime'] = 'Cue times must be whole milliseconds between 0 and 24 hours.';
 $string['error_invalidgradingalgorithm'] = 'The grading algorithm \'{$a}\' is not one of exact or wordrecognized.';
@@ -249,6 +256,7 @@ $string['error_invalidposterfile'] = 'The poster must be a JPEG, PNG, GIF or Web
 $string['error_invalidproviderref'] = '\'{$a}\' is not a recognised video ID or link for this provider.';
 $string['error_invalidregexpattern'] = '\'{$a}\' is not a valid regular expression.';
 $string['error_invalidsolutionavailability'] = 'Choose one of the offered options for when learners may see the solution transcript.';
+$string['error_invalidsolutionrelease'] = 'Choose one of the offered release options.';
 $string['error_invalidsourceurl'] = 'Enter a full address starting with http:// or https://, or a YouTube or Vimeo link.';
 $string['error_invalidsubtitleposition'] = 'Choose one of the offered options for where the subtitles are shown.';
 $string['error_invalidtext'] = 'The content contains an empty key or text that is not valid UTF-8.';
@@ -263,6 +271,7 @@ $string['error_postrequired'] = 'This action can only be carried out with its bu
 $string['error_regextoocostly'] = 'The regular expression \'{$a}\' could take too long to check. Simplify it, for example by avoiding nested repetition such as (a+)+.';
 $string['error_responsetoolong'] = 'Your response is too long. The maximum for this gap is {$a} characters.';
 $string['error_solutionnotavailable'] = 'The full transcript with answers is not available to you in this activity.';
+$string['error_solutionreleasenolimit'] = 'The solution can only wait for the last attempt when the number of attempts is limited.';
 $string['error_staleattemptstate'] = 'Your view of this attempt is out of date. Please reload the current state and try again.';
 $string['error_toomanymediafiles'] = 'A version can hold only one media file and one poster image.';
 $string['error_transcriptnotavailable'] = 'There is no transcript available for you to download in this activity.';
@@ -280,7 +289,8 @@ $string['error_versionnotfound'] = 'That exercise version no longer exists.';
 $string['error_versionnotpublishable'] = 'This version cannot be published: {$a}';
 $string['event_v1decommissionapproved'] = 'Removal of version 1 legacy data approved';
 $string['event_v1migrationapproved'] = 'Version 1 migration approved';
-$string['export_audienceaftersubmission'] = 'Learners can download this once they have finished an attempt';
+$string['export_audienceafterlastattempt'] = 'Learners can download this once they have used all their attempts';
+$string['export_audienceaftersubmission'] = 'Learners can download this once they have finished an attempt at the current version';
 $string['export_audiencealways'] = 'Learners can download this at any time';
 $string['export_audiencestaff'] = 'Teaching staff with permission only — not available to learners';
 $string['export_docx'] = 'Download as Word (DOCX)';
@@ -301,6 +311,7 @@ $string['exporttranscript'] = 'Export transcript';
 $string['filearea_media'] = 'Media';
 $string['filearea_poster'] = 'Poster image';
 $string['gradingheading'] = 'Answer grading';
+$string['gradingriskwarning'] = 'If learners can get the solution while further attempts remain, they can raise their grade with the solution at hand, because the grade is the best finished attempt. For a graded activity, limit the attempts and release the solution only after the last allowed attempt; for practice, this is intended.';
 $string['import_badtiming'] = 'Could not read the timing line: {$a}';
 $string['import_emptytranscript'] = 'Skipped a cue with no transcript text.';
 $string['import_warnlinetoolong'] = 'Block {$a->block} was skipped: it contains a line longer than {$a->max} characters, which is not a subtitle line.';
@@ -529,11 +540,20 @@ $string['solutionavailability_always'] = 'Any time';
 $string['solutionavailability_help'] = 'When learners may download the full transcript with every gap solution shown.
 
 * Never — only teachers can download it.
-* After the attempt is finished — a learner may download it once they have finished an attempt at this activity.
+* After the attempt is finished — a learner may download it once they have finished an attempt at the current version of the exercise; see also "Release the solution after".
 * Any time — a learner may download it before answering as well.
 
 Teachers can always download it regardless of this setting.';
 $string['solutionavailability_never'] = 'Never';
+$string['solutionrelease'] = 'Release the solution after';
+$string['solutionrelease_final'] = 'The last allowed attempt';
+$string['solutionrelease_finished'] = 'Any finished attempt';
+$string['solutionrelease_help'] = 'Applies when learners may have the full transcript after their attempt.
+
+* Any finished attempt — as soon as a learner has finished an attempt at the current version. Suits practice: reading the solution and trying again is intended.
+* The last allowed attempt — only once a learner has used every allowed attempt and has none in progress, so no further attempt can follow. Suits graded use; needs a limited number of attempts.
+
+An attempt at an earlier version of the exercise never releases the solution of a newer one.';
 $string['subplugintype_elangscript'] = 'Script handler';
 $string['subplugintype_elangscript_plural'] = 'Script handlers';
 $string['subtitleposition'] = 'Subtitle display';

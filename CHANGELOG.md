@@ -11,6 +11,26 @@ in the historical `ChangeLog` file of the 1.x repository and is not continued he
 
 ## [Unreleased]
 
+## [2.1.0] — 2026-12-08 (2026120803)
+
+### Assessment integrity — the solution belongs to one version; graded use can wait for the last attempt (#39)
+`aftersubmission` used to open the solution after a finished attempt at any
+version of the activity, so an attempt at an old version released the
+solution of a new one. Learners now get only the solution of the published
+version, and only after a finished attempt at exactly that version
+(`attempt_policy::solution_released()`); `transcript.php` decides for the
+version it exports, in every format. Two new settings separate practice from
+graded use: **Attempts allowed** (`attemptlimit`, unlimited by default,
+enforced by `start_attempt()` under the learner lock) and **Release the
+solution after** (`solutionrelease`: any finished attempt, or the last allowed
+attempt — then no attempt can follow the release). Teachers see a warning
+when a graded activity hands out the solution while further attempts remain.
+Existing activities keep unlimited attempts and release after a finished
+attempt; no grade is recomputed. `docs/dev/solution-policy.md`.
+
+### Language
+13 new and 2 changed strings, in all 26 full language packs.
+
 ## [2.1.0] — 2026-12-08 (2026120802)
 
 ### Migration/Privacy — version 1 provenance and sign-off no longer depend on a person (#36)

@@ -44,6 +44,11 @@ $string['allowtranscriptdownload_help'] = 'När detta är påslaget kan deltagar
 
 Det är avstängt som standard. Lärare kan alltid ladda ned transkriptionen, oavsett den här inställningen.';
 $string['allowtranscriptdownload_label'] = 'Deltagare får ladda ned arbetsbladet';
+$string['attemptlimit'] = 'Tillåtna försök';
+$string['attemptlimit_help'] = 'Hur många försök varje deltagare får påbörja. Varje påbörjat försök räknas, även ett avbrutet. Betyget är det bästa slutförda försöket.
+
+Obegränsat passar för övning. För en betygsatt aktivitet bör du begränsa försöken och överväga att släppa lösningen först efter det sista.';
+$string['attemptlimit_unlimited'] = 'Obegränsat';
 $string['cli_decommission_aborted'] = 'Avbrutet, ingenting registrerades.';
 $string['cli_decommission_blocked'] = 'Borttagningen av de gamla data från version 1 är blockerad:';
 $string['cli_decommission_checkonly'] = 'Endast kontroll, ingenting registrerades.';
@@ -232,6 +237,7 @@ $string['elang:manage'] = 'Skapa och redigera övningsinnehåll';
 $string['elang:useregex'] = 'Använda reguljära uttryck i godtagna svar';
 $string['elang:view'] = 'Visa en videodiktamen';
 $string['elang:viewreports'] = 'Visa deltagarrapporter';
+$string['error_attemptlimitreached'] = 'Du har använt alla {$a} tillåtna försök i den här aktiviteten.';
 $string['error_attemptnotinprogress'] = 'Det här försöket pågår inte längre.';
 $string['error_contentlimit'] = 'Innehållet överskrider en gräns ({$a->what}: högst {$a->limit}).';
 $string['error_couldnotobtainlock'] = 'Kunde inte få något lås för den här åtgärden. Försök igen.';
@@ -245,6 +251,7 @@ $string['error_importnocues'] = 'Inga undertexter kunde läsas ur innehållet. E
 $string['error_importnotutf8'] = 'Filen är inte giltig UTF-8. Den sparades troligen i en äldre teckenkodning — öppna den i en textredigerare och spara om den som UTF-8.';
 $string['error_importtoolarge'] = 'Filen är {$a->size}; importen godtar högst {$a->max}. En undertextfil för en lektionsinspelning är mycket mindre, så detta är sannolikt inte en sådan.';
 $string['error_importtoomanycues'] = 'Filen innehåller {$a->count} undertexter; importen godtar högst {$a->max}.';
+$string['error_invalidattemptlimit'] = 'Välj ett av de erbjudna antalen försök.';
 $string['error_invalidcuepausemode'] = 'Välj ett av de erbjudna alternativen för paus vid undertextgränser.';
 $string['error_invalidcuetime'] = 'Tider för segment måste vara hela millisekunder mellan 0 och 24 timmar.';
 $string['error_invalidgradingalgorithm'] = 'Bedömningsalgoritmen ”{$a}” är varken exact eller wordrecognized.';
@@ -262,6 +269,7 @@ $string['error_invalidposterfile'] = 'Affischen måste vara en JPEG-, PNG-, GIF-
 $string['error_invalidproviderref'] = '”{$a}” är inte ett igenkänt video-ID eller en igenkänd länk för den här leverantören.';
 $string['error_invalidregexpattern'] = '”{$a}” är inte ett giltigt reguljärt uttryck.';
 $string['error_invalidsolutionavailability'] = 'Välj ett av de erbjudna alternativen för när deltagare får se lösningstranskriptionen.';
+$string['error_invalidsolutionrelease'] = 'Välj ett av de erbjudna alternativen för att släppa lösningen.';
 $string['error_invalidsourceurl'] = 'Ange en fullständig adress som börjar med http:// eller https://, eller en YouTube- eller Vimeo-länk.';
 $string['error_invalidsubtitleposition'] = 'Välj ett av de erbjudna alternativen för var undertexterna visas.';
 $string['error_invalidtext'] = 'Innehållet har en tom nyckel eller text som inte är giltig UTF-8.';
@@ -276,6 +284,7 @@ $string['error_postrequired'] = 'Den här åtgärden kan bara utföras med sin k
 $string['error_regextoocostly'] = 'Kontrollen av det reguljära uttrycket \'{$a}\' kan ta för lång tid. Förenkla det, till exempel genom att undvika nästlade upprepningar som (a+)+.';
 $string['error_responsetoolong'] = 'Ditt svar är för långt. Högsta antal tecken för den här luckan är {$a}.';
 $string['error_solutionnotavailable'] = 'Lösningstranskriptionen är inte tillgänglig för dig i den här aktiviteten.';
+$string['error_solutionreleasenolimit'] = 'Lösningen kan bara vänta på det sista försöket när antalet försök är begränsat.';
 $string['error_staleattemptstate'] = 'Din vy av det här försöket är inaktuell. Ladda om aktuellt läge och försök igen.';
 $string['error_toomanymediafiles'] = 'En version kan bara innehålla en mediefil och en affischbild.';
 $string['error_transcriptnotavailable'] = 'Det finns ingen transkription att ladda ned i den här aktiviteten.';
@@ -293,7 +302,8 @@ $string['error_versionnotfound'] = 'Den här övningsversionen finns inte längr
 $string['error_versionnotpublishable'] = 'Den här versionen kan inte publiceras: {$a}';
 $string['event_v1decommissionapproved'] = 'Borttagning av gamla data från version 1 godkänd';
 $string['event_v1migrationapproved'] = 'Migrering från version 1 godkänd';
-$string['export_audienceaftersubmission'] = 'Deltagare kan ladda ned detta när de har slutfört ett försök';
+$string['export_audienceafterlastattempt'] = 'Deltagare kan ladda ned den när de har använt alla sina försök';
+$string['export_audienceaftersubmission'] = 'Deltagare kan ladda ned den när de har slutfört ett försök på den aktuella versionen';
 $string['export_audiencealways'] = 'Deltagare kan ladda ned detta när som helst';
 $string['export_audiencestaff'] = 'Endast undervisande personal med behörighet — erbjuds inte deltagare';
 $string['export_docx'] = 'Ladda ned som Word (DOCX)';
@@ -314,6 +324,7 @@ $string['exporttranscript'] = 'Exportera transkription';
 $string['filearea_media'] = 'Media';
 $string['filearea_poster'] = 'Affischbild';
 $string['gradingheading'] = 'Bedömning av svar';
+$string['gradingriskwarning'] = 'Om deltagare kan få lösningen medan de fortfarande har försök kvar, kan de höja sitt betyg med lösningen till hands, eftersom betyget är det bästa slutförda försöket. För en betygsatt aktivitet bör du begränsa försöken och släppa lösningen först efter det sista tillåtna försöket; vid övning är detta meningen.';
 $string['import_badtiming'] = 'Tidsraden kunde inte läsas: {$a}';
 $string['import_emptytranscript'] = 'Ett segment utan text hoppades över.';
 $string['import_warnlinetoolong'] = 'Block {$a->block} hoppades över: det innehåller en rad längre än {$a->max} tecken, vilket inte är en undertextrad.';
@@ -542,11 +553,20 @@ $string['solutionavailability_always'] = 'När som helst';
 $string['solutionavailability_help'] = 'När deltagare får ladda ned den fullständiga transkriptionen med varje luckas lösning synlig.
 
 * Aldrig — endast lärare kan ladda ned den.
-* Efter att försöket är slutfört — en deltagare får ladda ned den när hen har slutfört ett försök i den här aktiviteten.
+* Efter att försöket är slutfört — en deltagare får ladda ned den när hen har slutfört ett försök på den aktuella versionen av övningen; se även ”Släpp lösningen efter”.
 * När som helst — en deltagare får ladda ned den även innan hen svarar.
 
 Lärare kan alltid ladda ned den, oavsett den här inställningen.';
 $string['solutionavailability_never'] = 'Aldrig';
+$string['solutionrelease'] = 'Släpp lösningen efter';
+$string['solutionrelease_final'] = 'Det sista tillåtna försöket';
+$string['solutionrelease_finished'] = 'Varje slutfört försök';
+$string['solutionrelease_help'] = 'Gäller när deltagare får den fullständiga transkriptionen efter sitt försök.
+
+* Varje slutfört försök — så snart en deltagare har slutfört ett försök på den aktuella versionen. Passar för övning: att läsa lösningen och försöka igen är meningen.
+* Det sista tillåtna försöket — först när en deltagare har använt alla tillåtna försök och inget pågår, så att inget fler kan följa. Passar för betygsättning; kräver ett begränsat antal försök.
+
+Ett försök på en tidigare version av övningen släpper aldrig lösningen till en nyare.';
 $string['subplugintype_elangscript'] = 'Skrifthanterare';
 $string['subplugintype_elangscript_plural'] = 'Skrifthanterare';
 $string['subtitleposition'] = 'Visning av undertexter';

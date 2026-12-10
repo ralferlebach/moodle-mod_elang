@@ -17,16 +17,36 @@
 /**
  * Merge the per-request files written by prepend.php into one LCOV report.
  *
- * Usage: php merge.php <directory of JSON files> <output.lcov>
+ * Usage: php merge.php <directory of JSON files> <output.lcov> [<moodle root> <plugin dir>]
  *
  * A line counts as covered when any request ran it. Paths in the report are
  * relative to the plugin root, which is the repository root, so Coveralls can
  * match them against the repository without any rewriting.
  *
+ * With <moodle root> and <plugin dir> (the CI coverage cells always pass
+ * them), the lines are counted the way PHPUnit counts them (#49 AK1). pcov
+ * alone knows only the lines the engine compiled: it reports the opening
+ * line of a file and never the closing "]);" of a statement spread over
+ * several lines. PHPUnit's report, which the collector merges with this one
+ * and which is the denominator for files no browser run loads, takes its
+ * executable lines from php-code-coverage's static analysis and credits every
+ * line of a basic block when one of them ran. Merged as raw pcov data, the
+ * two would disagree on a few lines per page, and those lines would stay
+ * uncovered however thoroughly the page is tested. So, for every file, this
+ * applies the same three steps as php-code-coverage itself
+ * (CodeCoverage::applyExecutableLinesFilter() and applyIgnoredLinesFilter()),
+ * with the php-code-coverage of the Moodle tree under test:
+ *
+ *  - keep only the lines static analysis finds executable;
+ *  - a line counts as run when any line of its basic block ran;
+ *  - drop the lines a @codeCoverageIgnore annotation excludes.
+ *
  * Exits non-zero when the directory holds no coverage at all, or when any
  * request file is unreadable: a browser run that produced nothing means the
  * measurement was not active, and a partial or empty report must not be
- * passed off as a result.
+ * passed off as a result. It also exits non-zero when static analysis was
+ * asked for and php-code-coverage cannot be loaded, or a file cannot be
+ * analysed: a report counted the other way would not match PHPUnit's.
  *
  * The report lists only files some request loaded. The full denominator —
  * every production file, loaded or not — comes from the PHPUnit report, whose
@@ -44,15 +64,13 @@
 // phpcs:disable moodle.Files.MoodleInternal.MoodleInternalGlobalState
 define('CLI_SCRIPT', true);
 
-// A git checkout puts this file under the web root. Reached over HTTP it must
-// do nothing at all.
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
 
-if ($argc !== 3) {
-    fwrite(STDERR, "Usage: php merge.php <coverage-dir> <output.lcov>\n");
+if ($argc !== 3 && $argc !== 5) {
+    fwrite(STDERR, "Usage: php merge.php <coverage-dir> <output.lcov> [<moodle root> <plugin dir>]\n");
     exit(2);
 }
 [, $dir, $out] = $argv;
@@ -81,6 +99,55 @@ if ($merged === []) {
     exit(1);
 }
 
+if ($argc === 5) {
+    $autoload = rtrim($argv[3], '/') . '/vendor/autoload.php';
+    $plugindir = realpath($argv[4]);
+    $analyserclass = 'SebastianBergmann\CodeCoverage\StaticAnalysis\ParsingFileAnalyser';
+    if (!is_readable($autoload) || $plugindir === false) {
+        fwrite(STDERR, "Static analysis asked for, but $autoload or the plugin directory {$argv[4]} is missing.\n");
+        exit(1);
+    }
+    require($autoload);
+    if (!class_exists($analyserclass)) {
+        fwrite(STDERR, "php-code-coverage is not installed in {$argv[3]}: cannot count lines as PHPUnit does.\n");
+        exit(1);
+    }
+    // The same settings PHPUnit uses by default: annotations may exclude
+    // code, deprecated code is not excluded.
+    $analyser = new $analyserclass(true, false);
+    foreach ($merged as $path => $lines) {
+        try {
+            $executable = $analyser->executableLinesIn($plugindir . '/' . $path);
+            $ignored = $analyser->ignoredLinesFor($plugindir . '/' . $path);
+        } catch (\Throwable $e) {
+            fwrite(STDERR, "Cannot analyse $path: " . $e->getMessage() . "\n");
+            exit(1);
+        }
+        $ran = [];
+        foreach ($lines as $line => $hit) {
+            if ($hit > 0 && isset($executable[$line])) {
+                $ran[$executable[$line]] = true;
+            }
+        }
+        $counted = [];
+        foreach ($lines as $line => $hit) {
+            if (isset($executable[$line])) {
+                // Every line of a block that ran, as PHPUnit credits it.
+                foreach (array_keys($executable, $executable[$line], true) as $member) {
+                    $counted[$member] = isset($ran[$executable[$line]]) ? 1 : 0;
+                }
+            }
+        }
+        foreach ($ignored as $line) {
+            unset($counted[$line]);
+        }
+        $merged[$path] = $counted;
+        if ($counted === []) {
+            unset($merged[$path]);
+        }
+    }
+}
+
 ksort($merged);
 $lcov = '';
 $total = 0;
@@ -99,4 +166,12 @@ foreach ($merged as $path => $lines) {
 }
 file_put_contents($out, $lcov);
 
-printf("%d requests, %d files, %d of %d lines run (%.1f%%)\n", $requests, count($merged), $hit, $total, 100 * $hit / $total);
+printf(
+    "%d requests, %d files, %d of %d lines run (%.1f%%)%s\n",
+    $requests,
+    count($merged),
+    $hit,
+    $total,
+    $total ? 100 * $hit / $total : 100,
+    $argc === 5 ? ', lines counted as PHPUnit counts them' : ''
+);

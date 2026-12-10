@@ -3,7 +3,8 @@
 # with every file path made relative to the repository root.
 #
 # Usage: keep.sh <name> <report file>
-#   name   phpunit | behat | jest | playwright — becomes the file name
+#   name   phpunit | behat | behatbranches | jest | playwright | playwrightbranches |
+#          phpbranches — becomes the file name
 #   report a Clover XML (.xml) or LCOV (.lcov / .info) file
 #
 # The paths in a report are wherever the test happened to run: inside the
@@ -12,8 +13,10 @@
 # so every one of those prefixes is cut off here, and a report that still holds
 # an absolute workspace path afterwards is a failure, not a quiet mismatch.
 #
-# A manifest next to the report records the commit, workflow, job and Moodle
-# branch, so the collector can tell which run a report came from.
+# A manifest next to the report records the repository, commit, ref, event,
+# workflow, run, job and Moodle branch. The collector (collect.py) checks every
+# one of them against the run it downloaded the artefact from and refuses a
+# report that belongs to another commit, ref or run.
 #
 # Not part of the plugin: excluded from release archives by .gitattributes.
 set -euo pipefail
@@ -51,7 +54,10 @@ fi
   echo "ref=$GITHUB_REF"
   echo "workflow=$GITHUB_WORKFLOW"
   echo "run_id=$GITHUB_RUN_ID"
+  echo "run_attempt=$GITHUB_RUN_ATTEMPT"
   echo "job=$GITHUB_JOB"
+  echo "repository=$GITHUB_REPOSITORY"
+  echo "event=$GITHUB_EVENT_NAME"
   echo "moodle=${MOODLE_BRANCH:-}"
 } > "coverage-out/$name.manifest"
 

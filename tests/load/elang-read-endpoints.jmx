@@ -1,15 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  JMeter read-endpoint load test for mod_elang.
+  JMeter read-endpoint load test for mod_elang: the independent cross-check of
+  the k6 plan, with the same profile and the same expectations.
 
-  Hammers the REST web service mod_elang_get_version_content (the batched
-  content-assembly read) with a configurable thread group and asserts each
-  response is HTTP 200 and does not carry a web-service "exception" field.
+  One loop of one thread is one learner session: the content read
+  (mod_elang_get_version_content) followed by the start of the medium (a Range
+  request through mod_elang_pluginfile). The plan asserts what the content and
+  the medium must be, not only that something answered:
+    content  HTTP 200, no "exception", the seeded version id, published,
+             exactly ${cues} cues each with a gap, a medium as a file whose URL
+             has the origin of the target;
+    medium   HTTP 206, Content-Range "bytes 0-65535/${mediabytes}", exactly
+             65536 bytes, audio or video.
+  The media replay k6 models is left out on purpose: it is a pause plus the
+  same request, and a pause would occupy one of the few pacing threads.
 
-  Parameters (pass with -J, defaults in each Argument):
-    base_url token cmid versionid threads rampup loops maxduration
+  Parameters (all -J, set by .github/scripts/load-site.sh run-jmeter):
+    protocol host port basepath versionid cues mediabytes threads rampup loops
+    arrivals_per_minute latency_assertion
+  The token is NOT a -J parameter: load-site.sh passes it in a property file
+  readable only by its user (-q). It travels only in POST bodies, never in a
+  URL, so it appears in no .jtl, report or log; redirects are not followed.
 
-  Run against a disposable dev/staging site only. See tests/load/README.md.
+  Run against a disposable dev/staging site only. See docs/dev/load-testing.md.
 
   @package    mod_elang
   @copyright  2026 Ralf Erlebach
@@ -21,126 +34,217 @@
       <boolProp name="TestPlan.functional_mode">false</boolProp>
       <boolProp name="TestPlan.serialize_threadgroups">false</boolProp>
       <elementProp name="TestPlan.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments" enabled="true">
-        <collectionProp name="Arguments.arguments">
-          <elementProp name="base_url" elementType="Argument">
-            <stringProp name="Argument.name">base_url</stringProp>
-            <stringProp name="Argument.value">${__P(base_url,http://localhost)}</stringProp>
-            <stringProp name="Argument.metadata">=</stringProp>
-          </elementProp>
-          <elementProp name="token" elementType="Argument">
-            <stringProp name="Argument.name">token</stringProp>
-            <stringProp name="Argument.value">${__P(token,)}</stringProp>
-            <stringProp name="Argument.metadata">=</stringProp>
-          </elementProp>
-          <elementProp name="versionid" elementType="Argument">
-            <stringProp name="Argument.name">versionid</stringProp>
-            <stringProp name="Argument.value">${__P(versionid,0)}</stringProp>
-            <stringProp name="Argument.metadata">=</stringProp>
-          </elementProp>
-          <elementProp name="cmid" elementType="Argument">
-            <stringProp name="Argument.name">cmid</stringProp>
-            <stringProp name="Argument.value">${__P(cmid,0)}</stringProp>
-            <stringProp name="Argument.metadata">=</stringProp>
-          </elementProp>
-        </collectionProp>
+        <collectionProp name="Arguments.arguments"/>
       </elementProp>
     </TestPlan>
     <hashTree>
-      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Readers" enabled="true">
+      <ConfigTestElement guiclass="HttpDefaultsGui" testclass="ConfigTestElement" testname="Target (validated by load-site.sh)" enabled="true">
+        <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" enabled="true">
+          <collectionProp name="Arguments.arguments"/>
+        </elementProp>
+        <stringProp name="HTTPSampler.protocol">${__P(protocol,http)}</stringProp>
+        <stringProp name="HTTPSampler.domain">${__P(host,127.0.0.1)}</stringProp>
+        <stringProp name="HTTPSampler.port">${__P(port,8000)}</stringProp>
+        <stringProp name="HTTPSampler.connect_timeout">20000</stringProp>
+        <stringProp name="HTTPSampler.response_timeout">60000</stringProp>
+      </ConfigTestElement>
+      <hashTree/>
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Learners" enabled="true">
         <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
         <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" enabled="true">
           <boolProp name="LoopController.continue_forever">false</boolProp>
-          <stringProp name="LoopController.loops">${__P(loops,20)}</stringProp>
+          <stringProp name="LoopController.loops">${__P(loops,5)}</stringProp>
         </elementProp>
-        <stringProp name="ThreadGroup.num_threads">${__P(threads,10)}</stringProp>
-        <stringProp name="ThreadGroup.ramp_time">${__P(rampup,30)}</stringProp>
+        <stringProp name="ThreadGroup.num_threads">${__P(threads,5)}</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">${__P(rampup,10)}</stringProp>
         <boolProp name="ThreadGroup.scheduler">false</boolProp>
         <stringProp name="ThreadGroup.duration"></stringProp>
         <stringProp name="ThreadGroup.delay"></stringProp>
       </ThreadGroup>
       <hashTree>
         <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="get_version_content" enabled="true">
-          <!-- No argument collection here, deliberately.
-
-               JMeter does not append configured arguments when the path field
-               holds an absolute URL, and the path here has to be absolute
-               because the target is passed in as one property (base_url), the
-               same way the k6 plan takes it. The result was a request without
-               any query string at all: Moodle answered 200 with an
-               "invalidtoken" XML document, every sample failed its assertion,
-               and the run looked like a total outage rather than a broken plan.
-
-               So the query lives in the path. The values are a hex token, a
-               numeric id and a URL, none of which need encoding. -->
+          <!-- POST with the parameters as form fields: the token is in the
+               request body only. Target and path come from the defaults and
+               the validated base path, so JMeter never has to parse an
+               absolute URL (the old plan lost its query string that way). -->
+          <boolProp name="HTTPSampler.postBodyRaw">false</boolProp>
           <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" enabled="true">
-            <collectionProp name="Arguments.arguments"/>
+            <collectionProp name="Arguments.arguments">
+              <elementProp name="wstoken" elementType="HTTPArgument">
+                <boolProp name="HTTPArgument.always_encode">true</boolProp>
+                <stringProp name="Argument.name">wstoken</stringProp>
+                <stringProp name="Argument.value">${__P(token,)}</stringProp>
+                <stringProp name="Argument.metadata">=</stringProp>
+                <boolProp name="HTTPArgument.use_equals">true</boolProp>
+              </elementProp>
+              <elementProp name="wsfunction" elementType="HTTPArgument">
+                <boolProp name="HTTPArgument.always_encode">true</boolProp>
+                <stringProp name="Argument.name">wsfunction</stringProp>
+                <stringProp name="Argument.value">mod_elang_get_version_content</stringProp>
+                <stringProp name="Argument.metadata">=</stringProp>
+                <boolProp name="HTTPArgument.use_equals">true</boolProp>
+              </elementProp>
+              <elementProp name="moodlewsrestformat" elementType="HTTPArgument">
+                <boolProp name="HTTPArgument.always_encode">true</boolProp>
+                <stringProp name="Argument.name">moodlewsrestformat</stringProp>
+                <stringProp name="Argument.value">json</stringProp>
+                <stringProp name="Argument.metadata">=</stringProp>
+                <boolProp name="HTTPArgument.use_equals">true</boolProp>
+              </elementProp>
+              <elementProp name="versionid" elementType="HTTPArgument">
+                <boolProp name="HTTPArgument.always_encode">true</boolProp>
+                <stringProp name="Argument.name">versionid</stringProp>
+                <stringProp name="Argument.value">${__P(versionid,0)}</stringProp>
+                <stringProp name="Argument.metadata">=</stringProp>
+                <boolProp name="HTTPArgument.use_equals">true</boolProp>
+              </elementProp>
+            </collectionProp>
           </elementProp>
           <stringProp name="HTTPSampler.domain"></stringProp>
           <stringProp name="HTTPSampler.port"></stringProp>
           <stringProp name="HTTPSampler.protocol"></stringProp>
-          <stringProp name="HTTPSampler.path">${base_url}/webservice/rest/server.php?wstoken=${token}&amp;wsfunction=mod_elang_get_version_content&amp;moodlewsrestformat=json&amp;versionid=${versionid}</stringProp>
-          <stringProp name="HTTPSampler.method">GET</stringProp>
-          <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+          <stringProp name="HTTPSampler.path">${__P(basepath,)}/webservice/rest/server.php</stringProp>
+          <stringProp name="HTTPSampler.method">POST</stringProp>
+          <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+          <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
           <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
         </HTTPSamplerProxy>
         <hashTree>
+          <!-- Arrival rate, not concurrency: arrivals_per_minute = learners /
+               arrival window. calcMode 2 = all active threads of this group,
+               so the figure is the rate of the whole group. Only this sampler
+               is paced; the media request follows its session directly. -->
+          <ConstantThroughputTimer guiclass="TestBeanGUI" testclass="ConstantThroughputTimer" testname="Arrival rate" enabled="true">
+            <intProp name="calcMode">2</intProp>
+            <stringProp name="throughput">${__P(arrivals_per_minute,16.67)}</stringProp>
+          </ConstantThroughputTimer>
+          <hashTree/>
           <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="HTTP 200" enabled="true">
             <collectionProp name="Asserion.test_strings">
               <stringProp name="49586">200</stringProp>
             </collectionProp>
+            <stringProp name="Assertion.custom_message">ELANG_HTTP: content read not HTTP 200</stringProp>
             <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
             <boolProp name="Assertion.assume_success">false</boolProp>
             <intProp name="Assertion.test_type">8</intProp>
           </ResponseAssertion>
           <hashTree/>
-          <!-- Arrival rate, not concurrency.
-
-               JMeter has no equivalent of k6's constant-arrival-rate executor,
-               so the rate is set by a throughput timer and the threads only
-               provide enough parallelism to meet it. Before this the plan ran
-               200 threads in a loop with no pause, which is 200 requests
-               permanently in flight rather than 200 learners opening an
-               exercise over three minutes — the same mistake the k6 plan made,
-               and the reason a healthy server measured 29 seconds.
-
-               arrivals_per_minute = learners / (arrival window in minutes).
-               calcMode 2 = "all active threads in this thread group", so the
-               figure is the rate for the whole group rather than per thread. -->
-          <ConstantThroughputTimer guiclass="TestBeanGUI" testclass="ConstantThroughputTimer" testname="Ankunftsrate" enabled="true">
-            <intProp name="calcMode">2</intProp>
-            <stringProp name="throughput">${__P(arrivals_per_minute,67)}</stringProp>
-          </ConstantThroughputTimer>
+          <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="No Moodle exception" enabled="true">
+            <collectionProp name="Asserion.test_strings">
+              <stringProp name="1">&quot;exception&quot;</stringProp>
+            </collectionProp>
+            <stringProp name="Assertion.custom_message">ELANG_EXCEPTION: Moodle answered with an exception</stringProp>
+            <stringProp name="Assertion.test_field">Assertion.response_data</stringProp>
+            <boolProp name="Assertion.assume_success">false</boolProp>
+            <!-- 2 = substring, 4 = NOT -->
+            <intProp name="Assertion.test_type">20</intProp>
+          </ResponseAssertion>
+          <hashTree/>
+          <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="Seeded content and same-origin medium" enabled="true">
+            <stringProp name="scriptLanguage">groovy</stringProp>
+            <stringProp name="cacheKey">true</stringProp>
+            <stringProp name="parameters"></stringProp>
+            <stringProp name="filename"></stringProp>
+            <stringProp name="script">// The content must be the seeded version, and the media URL must point at
+// the target itself before the token is sent there.
+vars.put('media_rest', '')
+def fail = { String why -&gt; AssertionResult.setFailure(true); AssertionResult.setFailureMessage('ELANG_CONTENT: ' + why) }
+def body
+try {
+    body = new groovy.json.JsonSlurper().parse(prev.getResponseData())
+} catch (Exception e) {
+    fail('response is not JSON'); return
+}
+if (!(body instanceof Map) || body.containsKey('exception')) { fail('exception or no object'); return }
+long versionid = (props.get('versionid') ?: '0') as long
+int cues = (props.get('cues') ?: '0') as int
+long mediabytes = (props.get('mediabytes') ?: '0') as long
+if ((body.versionid as long) != versionid || body.status != 'published') { fail('not the published seeded version'); return }
+if (!(body.cues instanceof List) || body.cues.isEmpty()) { fail('no cues'); return }
+if (cues &gt; 0 &amp;&amp; body.cues.size() != cues) { fail(body.cues.size() + ' cues instead of ' + cues); return }
+if (!body.cues.every { it.gaps instanceof List &amp;&amp; !it.gaps.isEmpty() }) { fail('a cue without its gap'); return }
+String url = body.mediafileurl ?: ''
+if (mediabytes &gt; 0 &amp;&amp; (body.mediakind != 'file' || url == '')) { fail('no medium as a file'); return }
+if (url == '') { return }
+String scheme = props.get('protocol'), host = props.get('host'), port = props.get('port')
+boolean defaultport = (scheme == 'https' &amp;&amp; port == '443') || (scheme == 'http' &amp;&amp; port == '80')
+String path = (props.get('basepath') ?: '') + '/pluginfile.php/'
+List prefixes = [scheme + '://' + host + ':' + port + path]
+if (defaultport) { prefixes &lt;&lt; scheme + '://' + host + path }
+String prefix = prefixes.find { url.startsWith(it) }
+if (prefix == null) { fail('media URL does not have the origin of the target; the token is not sent there'); return }
+String rest = url.substring(prefix.length())
+if (!(rest ==~ /[0-9]+\/mod_elang\/media\/[0-9]+\/[A-Za-z0-9._%-]+/)) { fail('media URL is not a mod_elang medium'); return }
+vars.put('media_rest', rest)
+</stringProp>
+          </JSR223Assertion>
           <hashTree/>
           <DurationAssertion guiclass="DurationAssertionGui" testclass="DurationAssertion" testname="Under the latency limit" enabled="true">
             <stringProp name="DurationAssertion.duration">${__P(latency_assertion,800)}</stringProp>
           </DurationAssertion>
           <hashTree/>
-          <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Response contains cues" enabled="true">
-            <collectionProp name="Asserion.test_strings">
-              <stringProp name="-1424523694">&quot;cues&quot;</stringProp>
-            </collectionProp>
-            <stringProp name="Assertion.test_field">Assertion.response_data</stringProp>
-            <boolProp name="Assertion.assume_success">false</boolProp>
-            <intProp name="Assertion.test_type">16</intProp>
-          </ResponseAssertion>
-          <hashTree/>
         </hashTree>
-        <ResultCollector guiclass="SummaryReport" testclass="ResultCollector" testname="Summary Report" enabled="true">
-          <boolProp name="ResultCollector.error_logging">false</boolProp>
-          <objProp>
-            <name>saveConfig</name>
-            <value class="SampleSaveConfiguration">
-              <time>true</time>
-              <latency>true</latency>
-              <success>true</success>
-              <label>true</label>
-              <code>true</code>
-              <threadCounts>true</threadCounts>
-            </value>
-          </objProp>
-          <stringProp name="filename"></stringProp>
-        </ResultCollector>
-        <hashTree/>
+        <IfController guiclass="IfControllerPanel" testclass="IfController" testname="Session has a medium" enabled="true">
+          <stringProp name="IfController.condition">${__groovy(vars.get('media_rest') != null &amp;&amp; vars.get('media_rest') != '')}</stringProp>
+          <boolProp name="IfController.evaluateAll">false</boolProp>
+          <boolProp name="IfController.useExpression">true</boolProp>
+        </IfController>
+        <hashTree>
+          <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="media_range" enabled="true">
+            <!-- The same file area through the token endpoint
+                 (webservice/pluginfile.php runs mod_elang_pluginfile), token
+                 in the POST body, first 64 KB only. -->
+            <boolProp name="HTTPSampler.postBodyRaw">false</boolProp>
+            <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" enabled="true">
+              <collectionProp name="Arguments.arguments">
+                <elementProp name="token" elementType="HTTPArgument">
+                  <boolProp name="HTTPArgument.always_encode">true</boolProp>
+                  <stringProp name="Argument.name">token</stringProp>
+                  <stringProp name="Argument.value">${__P(token,)}</stringProp>
+                  <stringProp name="Argument.metadata">=</stringProp>
+                  <boolProp name="HTTPArgument.use_equals">true</boolProp>
+                </elementProp>
+              </collectionProp>
+            </elementProp>
+            <stringProp name="HTTPSampler.domain"></stringProp>
+            <stringProp name="HTTPSampler.port"></stringProp>
+            <stringProp name="HTTPSampler.protocol"></stringProp>
+            <stringProp name="HTTPSampler.path">${__P(basepath,)}/webservice/pluginfile.php/${media_rest}</stringProp>
+            <stringProp name="HTTPSampler.method">POST</stringProp>
+            <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+            <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+          </HTTPSamplerProxy>
+          <hashTree>
+            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="Range" enabled="true">
+              <collectionProp name="HeaderManager.headers">
+                <elementProp name="" elementType="Header">
+                  <stringProp name="Header.name">Range</stringProp>
+                  <stringProp name="Header.value">bytes=0-65535</stringProp>
+                </elementProp>
+              </collectionProp>
+            </HeaderManager>
+            <hashTree/>
+            <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="206 with the requested bytes" enabled="true">
+              <stringProp name="scriptLanguage">groovy</stringProp>
+              <stringProp name="cacheKey">true</stringProp>
+              <stringProp name="parameters"></stringProp>
+              <stringProp name="filename"></stringProp>
+              <stringProp name="script">def fail = { String why -&gt; AssertionResult.setFailure(true); AssertionResult.setFailureMessage('ELANG_MEDIA: ' + why) }
+long mediabytes = (props.get('mediabytes') ?: '0') as long
+def header = { String name -&gt; prev.getResponseHeaders().readLines().find { it.toLowerCase().startsWith(name.toLowerCase() + ':') }?.with { it.substring(it.indexOf(':') + 1).trim() } ?: '' }
+if (prev.getResponseCode() != '206') { fail('HTTP ' + prev.getResponseCode() + ' instead of 206'); return }
+String range = header('Content-Range')
+String expected = mediabytes &gt; 0 ? 'bytes 0-65535/' + mediabytes : null
+if (expected != null ? range != expected : !(range ==~ /bytes 0-65535\/[0-9]+/)) { fail('Content-Range ' + range); return }
+if (prev.getResponseData().length != 65536) { fail(prev.getResponseData().length + ' bytes instead of 65536'); return }
+String type = header('Content-Type').toLowerCase()
+if (!(type.startsWith('video/') || type.startsWith('audio/'))) { fail('Content-Type ' + type); return }
+</stringProp>
+            </JSR223Assertion>
+            <hashTree/>
+          </hashTree>
+        </hashTree>
       </hashTree>
     </hashTree>
   </hashTree>

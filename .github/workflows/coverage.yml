@@ -1,222 +1,269 @@
 ##############################################################################
-# Coverage → Coveralls (collector only — runs no tests)
+# Coverage → Coveralls, and the coverage gate over all reports of a commit
+# (#49 AK3, #55 AK1, AK2, AK8; Nachtrag Coveralls 09.12.2026)
 #
-# The test workflows measure coverage while they run anyway, in one canonical
-# configuration each, and keep the result as artefacts named coverage-*:
+# Runs no tests. The test workflows measure while they run anyway and keep
+# their reports as coverage-* artefacts with a manifest each
+# (tests/coverage/keep.sh):
 #
-#   Moodle Plugin CI (branches other than main)
-#     coverage-phpunit   PHPUnit, Moodle 5.3 / PHP 8.3 / PostgreSQL (Clover)
-#     coverage-behat     Behat scenarios, server side, Moodle 5.3 (LCOV)
-#     coverage-jest      Jest, React/TypeScript editor (LCOV)
-#   Moodle Plugin Release CI (main)
-#     coverage-MOODLE_503_STABLE   the same three reports from its 5.3 cell
-#   Playwright (main and development)
-#     coverage-playwright  browser tests, server side, Moodle 5.3 (LCOV)
+#   Moodle Plugin CI (development)       coverage-phpunit, coverage-behat, coverage-jest
+#   Moodle Plugin Release CI (main)      coverage-MOODLE_503_STABLE (the same three)
+#   Playwright                           coverage-playwright
+#   Coverage measurement                 coverage-php-branches (PHP branch outcomes)
 #
-# This workflow waits until every test workflow for a commit has finished,
-# downloads those reports and sends them to Coveralls as ONE build for that
-# commit. Nothing is measured twice and no matrix cell counts twice.
+# Jobs:
+#   collect  decides which runs belong to the commit (tests/coverage/select_runs.py),
+#            downloads only their coverage-* artefacts, validates every
+#            manifest against the chosen run and merges the reports into one
+#            deterministic LCOV file plus a publish manifest
+#            (tests/coverage/collect.py). Refuses — no upload — on any
+#            mismatch: other commit, branch, ref, event, repository, run,
+#            run attempt, an unexpected artefact or file, a missing report.
+#   gate     the internal coverage gate over the merged report, including the
+#            entry points (scope php_entry) that only the browser suites reach.
+#            Its result is separate from the publication.
+#   publish  sends the validated report with the official Coveralls action and
+#            the workflow's own GITHUB_TOKEN (no other secret, no PAT), as ONE
+#            build attributed to the tested commit and branch. A failed upload
+#            is reported as an external failure (tests/coverage/upload_outcome.sh),
+#            never as a coverage result.
 #
-# When it publishes, and when not:
-#   - only for pushes to this repository, never for pull requests: a fork's
-#     code never runs with the Coveralls token in reach;
-#   - only when every required workflow for the commit succeeded. A failed or
-#     cancelled run leaves the commit without a Coveralls build; the job
-#     summary and a warning say why, and the badge keeps showing the last
-#     commit that did have one — an older result is never sent as current;
-#   - only once per commit: of the runs that complete, only the one finishing
-#     last triggers the upload, so two workflows ending together do not send
-#     two builds.
+# Which commit:
+#   automatic  the head SHA and head branch of the push run that triggered
+#              (workflow_run). Only pushes to this repository; never pull
+#              requests, never forks. Several triggers for one commit: only
+#              the run that finished last proceeds. A commit that is no longer
+#              the head of its branch is not published as current. Waiting
+#              and step-aside cases end green and are labelled "not published".
+#   manual     the branch selected in the "Run workflow" dialog (never a tag)
+#              and its current head, or the optional historical SHA of a commit
+#              pushed to that branch. Missing, red or unfinished required runs
+#              or artefacts fail the manual run with an error: a manual run that
+#              publishes nothing never looks green.
 #
-# GitHub runs workflow_run workflows from the default branch, so changes to
-# this file take effect once they are on main.
-#
-# No schedule: it follows pushes, or is started by hand for one commit.
+# Publication is defined for main and development only.
+# GitHub runs workflow_run and workflow_dispatch workflows from the default
+# branch, so changes to this file take effect once they are on main.
 ##############################################################################
 
 name: Coverage
 
 on:
   workflow_run:
-    workflows: ["Moodle Plugin CI", "Moodle Plugin Release CI", "Playwright"]
+    workflows: ["Moodle Plugin CI", "Moodle Plugin Release CI", "Playwright", "Coverage measurement"]
     types: [completed]
   workflow_dispatch:
     inputs:
       sha:
-        description: "Full 40-character commit SHA whose test runs to collect"
-        required: true
-      branch:
-        description: "Branch that commit was pushed to (main, development, …)"
-        required: true
+        description: "Optional historical commit SHA (default: selected branch HEAD)"
+        required: false
+        type: string
 
 permissions:
   contents: read
-  actions: read
 
 concurrency:
-  group: coverage-${{ github.event.workflow_run.head_sha || inputs.sha }}
+  group: coverage-${{ github.event.workflow_run.head_branch || github.ref_name }}-${{ github.event.workflow_run.head_sha || inputs.sha || github.sha }}
   cancel-in-progress: false
 
 jobs:
   collect:
-    name: Collect coverage and send it to Coveralls
+    name: Select runs, validate and merge reports
     runs-on: ubuntu-24.04
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_repository.full_name == github.repository)
-
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      ready: ${{ steps.runs.outputs.ready }}
+      sha: ${{ steps.runs.outputs.sha }}
+      branch: ${{ steps.runs.outputs.branch }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.event.workflow_run.head_sha || inputs.sha || github.sha }}
+      BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
+      TRIGGER_RUN: ${{ github.event.workflow_run.id || '' }}
     steps:
+      - name: Check out the collector (this workflow's own commit)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: tools
+          persist-credentials: false
+
       - name: Work out which test runs belong to this commit
         id: runs
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          SHA: ${{ github.event.workflow_run.head_sha || inputs.sha }}
-          BRANCH: ${{ github.event.workflow_run.head_branch || inputs.branch }}
-          TRIGGER_RUN: ${{ github.event.workflow_run.id || '' }}
         run: |
           set -euo pipefail
-          if ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "::error::Not a full commit SHA: $SHA"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF_TYPE" != branch ]]; then
+            echo "::error::Select a branch, not a tag"
             exit 1
           fi
-
-          # Which workflows test a push to this branch, and which reports each
-          # one must deliver.
+          if ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Not a full 40-character commit SHA: $SHA"
+            exit 1
+          fi
+          gh api --paginate --method GET "repos/$REPO/actions/runs" \
+            -f head_sha="$SHA" -f branch="$BRANCH" -f event=push -F per_page=100 \
+            --jq '.workflow_runs[] | tojson' > runs.jsonl
+          # The current head, so that an older commit is never published as
+          # current; looked up only for the branches that publish.
+          head=""
           case "$BRANCH" in
-            main)        required=("Moodle Plugin Release CI" "Playwright") ;;
-            development) required=("Moodle Plugin CI" "Playwright") ;;
-            *)           required=("Moodle Plugin CI") ;;
+            main|development) head=$(gh api "repos/$REPO/branches/$BRANCH" --jq .commit.sha) ;;
           esac
-
-          gh api --paginate "repos/$REPO/actions/runs?head_sha=$SHA&event=push&per_page=100" \
-            --jq '.workflow_runs[] | [.name, (.id|tostring), .status, (.conclusion // ""), .updated_at] | @tsv' \
-            > runs.tsv
-
-          ready=true
-          ids=()
-          latest_id=""
-          latest_at=""
-          {
-            echo "### Coverage for \`$SHA\` ($BRANCH)"
-            echo ""
-            echo "| Workflow | Run | Status |"
-            echo "|---|---|---|"
-          } >> "$GITHUB_STEP_SUMMARY"
-          for wf in "${required[@]}"; do
-            # The newest run of that workflow for this commit; a re-run keeps
-            # its id and moves its updated_at.
-            line=$(awk -F'\t' -v wf="$wf" '$1 == wf' runs.tsv | sort -t$'\t' -k5 | tail -1)
-            if [ -z "$line" ]; then
-              echo "| $wf | – | not started |" >> "$GITHUB_STEP_SUMMARY"
-              ready=false
-              continue
-            fi
-            IFS=$'\t' read -r _ id status conclusion updated <<< "$line"
-            echo "| $wf | [$id](https://github.com/$REPO/actions/runs/$id) | $status $conclusion |" >> "$GITHUB_STEP_SUMMARY"
-            if [ "$status" != "completed" ]; then
-              ready=false
-            elif [ "$conclusion" != "success" ]; then
-              # The test run already shows red (or was superseded by a newer
-              # push, when cancelled); this only says why Coveralls has no
-              # build for the commit, without failing a second time.
-              echo "::warning::$wf finished as '$conclusion' — no Coveralls build for this commit."
-              ready=false
-            fi
-            ids+=("$id")
-            if [[ "$updated" > "$latest_at" ]]; then
-              latest_at="$updated"
-              latest_id="$id"
-            fi
-          done
-
-          if [ "$ready" = true ] && [ -n "$TRIGGER_RUN" ] && [ "$TRIGGER_RUN" != "$latest_id" ]; then
-            echo "Run $latest_id finished last and sends the report; this trigger ($TRIGGER_RUN) steps aside." \
-              | tee -a "$GITHUB_STEP_SUMMARY"
-            ready=false
-          fi
-          if [ "$ready" != true ]; then
-            echo "Not publishing (yet): not every required run for this commit has finished successfully." \
-              | tee -a "$GITHUB_STEP_SUMMARY"
-          fi
-
-          {
-            echo "ready=$ready"
-            echo "ids=${ids[*]}"
-            echo "sha=$SHA"
-            echo "branch=$BRANCH"
-          } >> "$GITHUB_OUTPUT"
+          python3 -I tools/tests/coverage/select_runs.py --event "$GITHUB_EVENT_NAME" --ref-type "$GITHUB_REF_TYPE" \
+            --sha "$SHA" --branch "$BRANCH" --repository "$REPO" --runs runs.jsonl --branch-head "$head" \
+            --trigger-run "$TRIGGER_RUN" --output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY" \
+            --selected selected.json
 
       - name: Check out the tested commit
         if: ${{ steps.runs.outputs.ready == 'true' }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ steps.runs.outputs.sha }}
           path: src
+          persist-credentials: false
 
-      - name: Download the coverage reports of those runs
+      - name: Download the coverage artefacts of exactly those runs
         if: ${{ steps.runs.outputs.ready == 'true' }}
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          BRANCH: ${{ steps.runs.outputs.branch }}
+          RUNS: ${{ steps.runs.outputs.runs }}
         run: |
           set -euo pipefail
           mkdir -p reports
-          for id in ${{ steps.runs.outputs.ids }}; do
+          for id in $RUNS; do
+            [[ "$id" =~ ^[0-9]+$ ]] || { echo "::error::Not a run id: $id"; exit 1; }
             gh run download "$id" --repo "$REPO" --pattern 'coverage-*' --dir "reports/$id"
           done
+          find reports -type f | sort
 
-          # Every report this branch's workflows promise must be there; a
-          # partial set would publish a coverage figure for less code than it
-          # claims to cover.
-          case "$BRANCH" in
-            main|development) expected=(phpunit.xml behat.lcov jest.lcov playwright.lcov) ;;
-            *)                expected=(phpunit.xml behat.lcov jest.lcov) ;;
-          esac
-          missing=()
-          for name in "${expected[@]}"; do
-            count=$(find reports -name "$name" | wc -l)
-            if [ "$count" -ne 1 ]; then
-              missing+=("$name ($count found)")
-            fi
-          done
-          if [ "${#missing[@]}" -ne 0 ]; then
-            echo "::error::Coverage reports missing or duplicated: ${missing[*]}"
-            find reports -type f
-            exit 1
-          fi
-
+      - name: Validate manifests and merge (pre-publish report manifest)
+        if: ${{ steps.runs.outputs.ready == 'true' }}
+        env:
+          VSHA: ${{ steps.runs.outputs.sha }}
+          VBRANCH: ${{ steps.runs.outputs.branch }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 -I tools/tests/coverage/collect.py --reports reports --src src --sha "$VSHA" --branch "$VBRANCH" \
+            --repository "$REPO" --selected selected.json --config src/tests/coverage/gate.json \
+            --out out/merged.lcov --manifest out/publish.json
+          cp selected.json out/
           {
             echo ""
-            echo "| Report | Files | From |"
-            echo "|---|---|---|"
-            for manifest in $(find reports -name '*.manifest' | sort); do
-              report=$(dirname "$manifest")/$(sed -n 's/^report=//p' "$manifest")
-              if [[ "$report" == *.xml ]]; then
-                files=$(grep -c '<file name=' "$report" || true)
-              else
-                files=$(grep -c '^SF:' "$report" || true)
-              fi
-              echo "| $(basename "$report") | $files | $(sed -n 's/^workflow=//p' "$manifest") / $(sed -n 's/^job=//p' "$manifest") |"
-            done
+            echo "Pre-publish report manifest (sha256 per input, runs, totals):"
+            echo '```json'
+            cat out/publish.json
+            echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-          # One space-separated list for the uploader, paths relative to src/.
-          files=$(find "$PWD/reports" \( -name '*.xml' -o -name '*.lcov' \) | sort | tr '\n' ' ')
-          echo "FILES=$files" >> "$GITHUB_ENV"
+      - name: Keep the merged report and its manifest
+        if: ${{ steps.runs.outputs.ready == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coverage-merged
+          path: out
+          retention-days: 30
+          if-no-files-found: error
+
+  gate:
+    name: Coverage gate (all scopes, merged reports)
+    runs-on: ubuntu-24.04
+    needs: collect
+    if: ${{ needs.collect.outputs.ready == 'true' }}
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the collector (this workflow's own commit)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Check out the tested commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.collect.outputs.sha }}
+          path: src
+          persist-credentials: false
+
+      - name: Download the merged report
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: coverage-merged
+          path: merged
+
+      - name: Coverage gate over every scope
+        run: |
+          set -euo pipefail
+          status=0
+          python3 -I tools/tests/coverage/gate.py --config src/tests/coverage/gate.json --root src \
+            --lcov merged/merged.lcov --require-branches php --require-branches php_entry \
+            --require-branches amd --require-branches ts \
+            --out gate-report || status=$?
+          cat gate-report/summary.md >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      - name: Keep the gate report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coverage-gate-report
+          path: gate-report
+          retention-days: 30
+          if-no-files-found: warn
+
+  publish:
+    name: Publish to Coveralls (external service)
+    runs-on: ubuntu-24.04
+    needs: collect
+    if: ${{ needs.collect.outputs.ready == 'true' }}
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the collector (this workflow's own commit)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: tools
+          persist-credentials: false
+
+      - name: Check out the tested commit (source for Coveralls)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.collect.outputs.sha }}
+          path: src
+          persist-credentials: false
+
+      - name: Download the merged report
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: coverage-merged
+          path: merged
+
+      - name: Verify the report is the one the collector validated
+        run: bash tools/tests/coverage/upload_outcome.sh verify merged/merged.lcov merged/publish.json
 
       - name: Coveralls GitHub Action
-        if: ${{ steps.runs.outputs.ready == 'true' }}
-        uses: coverallsapp/github-action@v2.3.8
+        id: upload
+        continue-on-error: true
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
         with:
-          # The repository token from the COVERALLS_REPO_TOKEN secret when it
-          # is set, otherwise the workflow token, which Coveralls also accepts.
-          github-token: ${{ secrets.COVERALLS_REPO_TOKEN || secrets.GITHUB_TOKEN }}
-          files: ${{ env.FILES }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          file: merged/merged.lcov
+          format: lcov
           base-path: src
-          # workflow_run runs on the default branch's head; the build belongs
-          # to the commit that was tested, not to that one.
-          git-commit: ${{ steps.runs.outputs.sha }}
-          git-branch: ${{ steps.runs.outputs.branch }}
+          # The build belongs to the tested commit and branch, not to the
+          # default-branch commit this workflow runs from.
+          git-commit: ${{ needs.collect.outputs.sha }}
+          git-branch: ${{ needs.collect.outputs.branch }}
+          coverage-reporter-version: v0.6.15
+          fail-on-error: true
+
+      - name: Report the outcome of the upload
+        env:
+          OUTCOME: ${{ steps.upload.outcome }}
+        run: bash tools/tests/coverage/upload_outcome.sh outcome "$OUTCOME" merged/publish.json

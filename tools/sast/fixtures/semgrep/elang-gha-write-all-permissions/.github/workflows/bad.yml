@@ -1,0 +1,9 @@
+# Fixture (#54 DoD2): every scope granted.
+name: Fixture
+on: push
+permissions: write-all
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo build

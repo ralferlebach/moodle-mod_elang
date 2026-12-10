@@ -106,3 +106,85 @@ Derselbe Helfer hält auch die Sperre `v1_lifecycle`, die Migration,
 Verifikation, Freigabe und Abbau der Version-1-Altdaten teilen
 (`tests/local/migration/v1_lifecycle_lock_test.php`,
 `docs/dev/v1-legacy-exit.md`).
+
+## Entwürfe, Medien und Veröffentlichen (#43)
+
+Für das Authoring gilt eine Sperre je Aktivität (`version_lifecycle_<id>`,
+`version_manager::with_activity_lock()`) und **ein** Revisionszähler je
+Entwurf (`elang_version.revision`). Jede Änderung am Entwurf erhöht ihn:
+Untertitel und Lücken (`save_draft_content()`, `save_draft_cues()`) **und**
+das Medium (`set_draft_media()`). Unter der Sperre wird die gespeicherte
+Revision mit der des Aufrufers verglichen; weicht sie ab, wird abgelehnt
+(`error_draftrevisionmismatch`) und nichts geschrieben.
+
+- **Medienseite (`media.php`).** Das Formular trägt als Token den **ganzen**
+  gezeigten Stand der Aktivität in drei verborgenen Feldern: `versionid`
+  (gezeigter Entwurf, 0 = keiner), `revision` (dessen Revision, 0 ohne
+  Entwurf) und `publishedid` (gezeigte veröffentlichte Version, 0 = keine;
+  seit 2026120805). `version_manager::set_activity_media()` prüft unter
+  **einer** Sperre — derselben, die jede Entwurfsänderung und jedes
+  Veröffentlichen nimmt —, ob Entwurf **und** veröffentlichte Version noch
+  die gezeigten sind und die Revision stimmt; ohne Entwurf ist nur Revision 0
+  gültig. Ein Formular ohne Entwurf legt nur dann einen an, wenn es weiterhin
+  keinen gibt **und** dieselbe Version veröffentlicht ist. Sonst
+  `error_draftchanged` bzw. `error_draftrevisionmismatch`; die Seite zeigt
+  `error_mediaformstale` und den aktuellen Stand. Es wird nie auf einen
+  anderen Entwurf umgeschaltet, kein Entwurf angelegt, und die
+  Datei-Entwurfsbereiche des Formulars werden nicht übernommen.
+  - *Warum die veröffentlichte Version dazugehört:* A öffnet die Seite ohne
+    Entwurf (veröffentlicht P1). B legt einen Entwurf an, ändert das Medium
+    und veröffentlicht ihn als P2 — danach gibt es wieder keinen Entwurf.
+    Mit Entwurf-ID und Revision allein (0/0) passte A's Formular weiterhin
+    und hätte aus P2 einen Entwurf mit A's altem Formularinhalt angelegt.
+    Veröffentlichte Versionen ändern sich nie, und jedes Veröffentlichen
+    veröffentlicht einen neueren Entwurf; die ID der veröffentlichten Version
+    steht daher ohne Entwurf für alles, was das Formular gezeigt hat (ein
+    eigener Aktivitätszähler und damit ein DB-Feld sind nicht nötig). Wurde
+    ein Entwurf nur angelegt und wieder verworfen, ist der gezeigte Stand
+    unverändert, und das Formular gilt zu Recht weiter.
+  - *Strenges Lesen:* `media_form::submitted_token()` liest die drei Felder
+    so, wie sie gesendet wurden. Fehlt eines, ist es negativ oder keine
+    reine Ziffernfolge, wird abgewiesen wie ein veraltetes Formular. Die
+    PARAM_INT-Bereinigung allein reicht nicht: Sie behält `-1` und macht aus
+    Unsinn `0` (= „kein Entwurf“); ein fehlendes Feld fiele auf den Vorgabewert
+    zurück, den die Seite bei jedem Aufruf aus dem *aktuellen* Stand setzt.
+- **Webservices.** `mod_elang_save_draft_cues`, `mod_elang_save_draft_version`,
+  `mod_elang_set_draft_media` und `mod_elang_publish_version` verlangen
+  `expectedrevision` (Pflichtparameter). Ihr Token ist (`versionid`,
+  `expectedrevision`): die `versionid` benennt den Entwurf selbst; ist er
+  inzwischen veröffentlicht oder ersetzt, gilt `error_versionnotadraft`. Einen
+  Entwurf aus der veröffentlichten Version legt nur die Medienseite an, daher
+  braucht nur ihr Token die veröffentlichte Version. `set_draft_media` gibt
+  die neue Revision zurück.
+- **Negative Token (seit 2026120805).** Intern bedeutet `-1` „Revision nicht
+  prüfen“ — nur für vertrauenswürdige interne Aufrufer, die die einzige
+  Referenz auf ihren Entwurf halten (V1-Migration, Wiederherstellung, Test-
+  und Last-Fixtures). Ein Token aus einer Anfrage ist entweder einer, den der
+  Server ausgegeben hat (0 oder mehr), oder er wird abgewiesen:
+  in allen vier Webservices wirft `revision_token::from_request()`
+  `invalid_parameter_exception` (`invalidparameter`), bevor irgendetwas
+  gelesen oder geschrieben wird. Im Formularpfad weist schon
+  `media_form::submitted_token()` ab (Meldung `error_mediaformstale`), und
+  `set_activity_media()` selbst lehnt negative Werte vor der Sperre mit
+  `error_draftrevisionmismatch` ab. Kein `max(0, …)` mehr, das einen nie
+  ausgegebenen Token in eine gültige Revision umdeutet.
+- **Veröffentlichen** bestätigt genau die Revision, die die veröffentlichende
+  Person gesehen hat. Der Editor sendet nach dem Leeren des Autosaves seine
+  aktuelle Revision; hat ein anderer Tab oder die Medienseite inzwischen
+  etwas geändert, wird abgelehnt, und ein Neuladen zeigt den aktuellen Stand.
+  Inhaltshash und Medium werden in derselben Transaktion unter derselben
+  Sperre festgeschrieben.
+- **Atomar.** Medienspalten und Dateibereiche des Entwurfs werden in einer
+  Transaktion geschrieben, nach allen Prüfungen. Eine abgelehnte Datei
+  (zwei Medien, falscher Typ, zu groß) ändert weder Dateien noch Spalten.
+
+| Test | Deckt ab |
+|---|---|
+| `tests/local/domain/media_revision_test.php` | veraltetes Medienformular nach Veröffentlichen bzw. nach neuem Entwurf; Formular ohne Entwurf vs. inzwischen angelegter Entwurf; Speichern vs. Medienwechsel in beide Richtungen; Veröffentlichen vs. Autosave und Medienwechsel; fremde Entwurfs-ID; abgelehnte Datei — jeweils ohne jede Änderung (Versionszeilen, Cues, Dateien verglichen; Helfer `tests/fixtures/media_revision_fixture.php`) |
+| `tests/local/domain/media_revision_nodraft_test.php` | **kein Entwurf → fremder Entwurf + Medium + Veröffentlichen → kein Entwurf** (mit Datei-Upload, der nicht übernommen wird und im eigenen Entwurfsbereich bleibt; Neuladen klappt); nichts veröffentlicht → erstes Veröffentlichen; fremde bzw. ältere veröffentlichte ID; Revision ohne Entwurf; negative Token in jeder Position — jeweils ohne jede Änderung |
+| `tests/local/domain/media_revision_race_test.php` | echte Mehrprozess-Wettläufe mit Barriere (`tests/fixtures/barrier_race.php`, `authoring_operation.php`, dieselben Helfer wie die V1-Wettläufe): zwei Medienwechsel auf derselben Revision, Veröffentlichen ↔ Medienwechsel in beiden Reihenfolgen, Autosave vor Veröffentlichen, **Formular ohne Entwurf wartet auf die Sperre, während B seinen Entwurf als P2 veröffentlicht** (abgewiesen, kein Entwurf aus P2), zwei Formulare ohne Entwurf gleichzeitig (genau ein Entwurf); Wiederaufnahme nach Neuladen (nicht im Release-ZIP) |
+| `tests/form/media_form_test.php` | Formular trägt `versionid`, `revision`, `publishedid`; `submitted_token()` weist fehlende, negative und nicht-numerische Felder ab |
+| `tests/external/revision_token_test.php` | negative Token (`-1`, `-2`, `-1000000`) in allen vier Webservices als `invalidparameter` abgelehnt, ohne Änderung; der ausgegebene Token wird angenommen |
+| `tests/external/set_draft_media_test.php`, `publish_version_test.php` | alte Revision über die Webservices abgelehnt, ohne Änderung |
+| `tests/playwright/tests/media-revision.spec.ts` | zwei getrennte Browser-Kontexte: veraltete Medienseite wird abgelehnt, Neuladen klappt; Editor kann eine anderswo geänderte Revision nicht veröffentlichen, Neuladen zeigt das neue Medium (Traces immer an) |
+| `js/tests/service.test.ts` | der Editor sendet die Revision beim Veröffentlichen und beim Medienwechsel |

@@ -1,0 +1,158 @@
+{
+  "name": "main: pull request, exact pre-merge checks",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "include": [
+        "refs/heads/main"
+      ],
+      "exclude": []
+    }
+  },
+  "bypass_actors": [],
+  "rules": [
+    {
+      "type": "deletion"
+    },
+    {
+      "type": "non_fast_forward"
+    },
+    {
+      "type": "pull_request",
+      "parameters": {
+        "required_approving_review_count": 0,
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": false,
+        "require_last_push_approval": false,
+        "required_review_thread_resolution": true,
+        "allowed_merge_methods": [
+          "merge",
+          "squash",
+          "rebase"
+        ]
+      }
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": true,
+        "do_not_enforce_on_create": false,
+        "required_status_checks": [
+          {
+            "context": "CI complete",
+            "integration_id": 15368
+          },
+          {
+            "context": "Gate core – PHP 8.2 / Static gates – PHP 8.2",
+            "integration_id": 15368
+          },
+          {
+            "context": "Gate core – PHP 8.2 / Stale files",
+            "integration_id": 15368
+          },
+          {
+            "context": "Gate core – PHP 8.4 / Static gates – PHP 8.4",
+            "integration_id": 15368
+          },
+          {
+            "context": "Gate core – PHP 8.4 / Stale files",
+            "integration_id": 15368
+          },
+          {
+            "context": "CI / MOODLE_405_STABLE / PHP 8.2 / pgsql",
+            "integration_id": 15368
+          },
+          {
+            "context": "CI / MOODLE_405_STABLE / PHP 8.3 / mariadb",
+            "integration_id": 15368
+          },
+          {
+            "context": "CI / MOODLE_500_STABLE / PHP 8.2 / mariadb",
+            "integration_id": 15368
+          },
+          {
+            "context": "CI / MOODLE_501_STABLE / PHP 8.3 / pgsql",
+            "integration_id": 15368
+          },
+          {
+            "context": "CI / MOODLE_502_STABLE / PHP 8.3 / pgsql",
+            "integration_id": 15368
+          },
+          {
+            "context": "CI / MOODLE_502_STABLE / PHP 8.4 / mariadb",
+            "integration_id": 15368
+          },
+          {
+            "context": "CI / MOODLE_503_STABLE / PHP 8.3 / pgsql",
+            "integration_id": 15368
+          },
+          {
+            "context": "CI / MOODLE_503_STABLE / PHP 8.4 / mariadb",
+            "integration_id": 15368
+          },
+          {
+            "context": "Playwright (MOODLE_405_STABLE / PHP 8.3 / Chromium + Firefox)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Playwright (MOODLE_503_STABLE / PHP 8.3 / Chromium + Firefox)",
+            "integration_id": 15368
+          },
+          {
+            "context": "1.3.5 → 2.0 (MOODLE_405_STABLE)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Workflow security",
+            "integration_id": 15368
+          },
+          {
+            "context": "Dependency audit (SCA)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Reproducible build and SBOM",
+            "integration_id": 15368
+          },
+          {
+            "context": "Secret scan",
+            "integration_id": 15368
+          },
+          {
+            "context": "CI / MOODLE_405_STABLE / PHP 8.1 / mysql",
+            "integration_id": 15368
+          },
+          {
+            "context": "CI / MOODLE_500_STABLE / PHP 8.3 / mysql",
+            "integration_id": 15368
+          },
+          {
+            "context": "CI / MOODLE_500_STABLE / PHP 8.4 / pgsql",
+            "integration_id": 15368
+          },
+          {
+            "context": "CI / MOODLE_501_STABLE / PHP 8.2 / mariadb",
+            "integration_id": 15368
+          },
+          {
+            "context": "CI / MOODLE_501_STABLE / PHP 8.4 / mysql",
+            "integration_id": 15368
+          },
+          {
+            "context": "CI / MOODLE_502_STABLE / PHP 8.4 / mysql",
+            "integration_id": 15368
+          },
+          {
+            "context": "CI / MOODLE_503_STABLE / PHP 8.3 / mysql",
+            "integration_id": 15368
+          },
+          {
+            "context": "Gate core – PHP 8.4 / SAST",
+            "integration_id": 15368
+          }
+        ]
+      }
+    }
+  ]
+}

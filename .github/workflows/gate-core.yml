@@ -12,6 +12,11 @@
 #  - negative: a copy of the plugin with one deliberate defect per gate. Each
 #              gate must FAIL on it; a gate that passes there would pass broken
 #              code too, and this job fails.
+#  - sast:     static application security testing (#54): PHPStan level 8
+#              and Psalm level 2 against the pinned Moodle core, Psalm taint
+#              analysis, Semgrep with the versioned rules in tools/sast/semgrep,
+#              and the rule fixtures. Runs in the full gate run only (the one
+#              called with phpcompat: true, PHP 8.4). See docs/dev/sast.md.
 ##############################################################################
 
 name: Gate core
@@ -41,11 +46,12 @@ jobs:
     name: "Static gates – PHP ${{ inputs.php }}"
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           path: plugin
+          persist-credentials: false
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ inputs.php }}
           ini-values: max_input_vars=5000
@@ -55,7 +61,7 @@ jobs:
         run: mkdir -p ci-logs
 
       - name: Cache Composer downloads
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/composer
           key: composer-${{ runner.os }}-${{ github.sha }}
@@ -208,7 +214,13 @@ jobs:
       # run here so a change that weakens it fails before any release.
       - name: Release gate fixtures
         if: ${{ always() && inputs.phpcompat }}
-        run: bash plugin/.github/scripts/test-release-gate.sh 2>&1 | tee ci-logs/release-gate-fixtures.log
+        run: set -o pipefail; bash plugin/.github/scripts/test-release-gate.sh 2>&1 | tee ci-logs/release-gate-fixtures.log
+
+      # The SAST job is a required release check (#54 DoD3): the gate must
+      # refuse a release whose SAST run is missing, red or skipped.
+      - name: Release gate fixtures – SAST
+        if: ${{ always() && inputs.phpcompat }}
+        run: set -o pipefail; bash plugin/.github/scripts/test-release-gate-sast.sh 2>&1 | tee ci-logs/release-gate-sast-fixtures.log
 
       # The load workflows take their dispatch inputs through load-site.sh,
       # which validates every one before use (#51, BR-01.01/BR-01.04). Its
@@ -216,11 +228,50 @@ jobs:
       # of range, non-http URLs, a missing token secret.
       - name: Load workflow input fixtures
         if: ${{ always() && inputs.phpcompat }}
-        run: bash plugin/.github/scripts/test-load-site.sh 2>&1 | tee ci-logs/load-site-fixtures.log
+        run: set -o pipefail; bash plugin/.github/scripts/test-load-site.sh 2>&1 | tee ci-logs/load-site-fixtures.log
+
+      # Playwright refuses a plugin directory that holds a second plugin
+      # (check-plugin-layout.py). Its fixtures prove both directions: the
+      # legitimate test fixture tests/fixtures/elangscript/noclass/version.php
+      # passes (it failed run 48481969916), a nested plugin anywhere else, a
+      # copy of mod_elang in tests/fixtures/ and a tool error do not (#50).
+      - name: Plugin layout fixtures
+        if: ${{ always() && inputs.phpcompat }}
+        run: set -o pipefail; bash plugin/.github/scripts/test-plugin-layout.sh 2>&1 | tee ci-logs/plugin-layout-fixtures.log
+
+      # The installation ZIP (#54 AK7/DoD4): built here exactly as
+      # release-artefact.yml builds it (git archive, .gitattributes
+      # export-ignore) and checked by the same check-release-zip.py - no
+      # tools/sast, no analysis dependencies, no CI/coverage tooling, every
+      # tracked runtime file present. The fixtures plant one defect each, in
+      # the archive or in .gitattributes, and require the refusal.
+      - name: Release ZIP content fixtures
+        if: ${{ always() && inputs.phpcompat }}
+        run: set -o pipefail; bash plugin/.github/scripts/test-release-zip.sh 2>&1 | tee ci-logs/release-zip-fixtures.log
+
+      # Checks that decide whether other checks passed (#50/#54). A step that
+      # pipes a check into tee without pipefail reports tee's status, so the
+      # workflows are scanned for that; actionlint (with shellcheck on every
+      # run: script) checks the workflow syntax and expressions. The fixtures
+      # prove each tool rejects the false green it exists for.
+      - name: Gate tooling – actionlint and false-green fixtures
+        if: ${{ always() && inputs.phpcompat }}
+        env:
+          ACTIONLINT_VERSION: "1.7.7"
+          ACTIONLINT_SHA256: "023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757"
+        run: |
+          set -o pipefail
+          python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --user --quiet "PyYAML==6.0.2"
+          curl -fsSL -o /tmp/actionlint.tgz \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  /tmp/actionlint.tgz" | sha256sum -c -
+          tar -xzf /tmp/actionlint.tgz -C /tmp actionlint
+          (cd plugin && /tmp/actionlint -no-color -oneline) 2>&1 | tee ci-logs/actionlint.log
+          bash plugin/.github/scripts/test-gate-tooling.sh 2>&1 | tee ci-logs/gate-tooling-fixtures.log
 
       - name: Upload diagnostics
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: diagnostics-gate-core-${{ inputs.php }}
           path: ci-logs
@@ -231,6 +282,118 @@ jobs:
     name: Stale files
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Files removed in earlier releases must not still be present
         run: bash .github/scripts/check-stale-files.sh .
+
+  sast:
+    name: SAST
+    if: ${{ inputs.phpcompat }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      # The Moodle cores the analysis reads, by tag and the commit that tag
+      # must resolve to: a moved tag fails the job instead of changing what is
+      # analysed.
+      MOODLE45_TAG: v4.5.17
+      MOODLE45_COMMIT: 9bf85a81cca25af2547355ad8950c40118567833
+      MOODLE53_TAG: v5.3.2
+      MOODLE53_COMMIT: 07e0b772dd712500fb508b6c0515da33f323b1f6
+      ELANG_MOODLE_DIR: ${{ github.workspace }}/moodle45
+      ELANG_MOODLE53_DIR: ${{ github.workspace }}/moodle53
+      SAST_REPORT_DIR: ${{ github.workspace }}/sast-reports
+      SEMGREP: ${{ github.workspace }}/semgrep-venv/bin/semgrep
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: plugin
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, xml, zip, gd, sodium
+          coverage: none
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.13'
+
+      - name: Prepare log and report directories
+        run: mkdir -p ci-logs sast-reports
+
+      # Every tool from a lock file: composer.lock (PHPStan, phpstan-moodle,
+      # moodle-stubs, Psalm) and a hash-pinned requirements file (Semgrep).
+      # Composer plugins stay off; no package runs code at install time.
+      - name: Install the pinned analysis tools
+        run: |
+          set -euo pipefail
+          composer install --no-interaction --no-progress --no-plugins --no-scripts \
+            --working-dir=plugin/tools/sast 2>&1 | tee ci-logs/sast-install.log
+          python3 -m venv semgrep-venv
+          semgrep-venv/bin/python -m pip install --quiet --require-hashes --no-deps \
+            -r plugin/tools/sast/requirements-semgrep.txt 2>&1 | tee -a ci-logs/sast-install.log
+          "$SEMGREP" --version
+
+      - name: Fetch the pinned Moodle cores
+        run: |
+          set -euo pipefail
+          fetch() {
+            local tag="$1" commit="$2" dir="$3"
+            git clone --quiet --depth 1 --branch "$tag" https://github.com/moodle/moodle.git "$dir"
+            local head
+            head="$(git -C "$dir" rev-parse HEAD)"
+            if [ "$head" != "$commit" ]; then
+              echo "::error::Moodle $tag resolves to $head, expected $commit."
+              exit 1
+            fi
+            composer install --no-interaction --no-progress --no-plugins --no-scripts --working-dir="$dir"
+          }
+          fetch "$MOODLE45_TAG" "$MOODLE45_COMMIT" "$ELANG_MOODLE_DIR" 2>&1 | tee ci-logs/sast-moodle.log
+          fetch "$MOODLE53_TAG" "$MOODLE53_COMMIT" "$ELANG_MOODLE53_DIR" 2>&1 | tee -a ci-logs/sast-moodle.log
+
+      # One step per tool, each through run-check.sh: the verdict comes from
+      # run.sh's own exit status, which fails on a crash, a missing or
+      # unreadable report and on any finding (#54 AK8, #50).
+      - name: Prepare the Psalm view of Moodle core
+        if: ${{ always() }}
+        run: bash plugin/.github/scripts/run-check.sh psalm-prepare ci-logs/sast.log -- bash plugin/tools/sast/run.sh prepare
+
+      - name: PHPStan level 8 (Moodle 4.5)
+        if: ${{ always() }}
+        run: bash plugin/.github/scripts/run-check.sh phpstan ci-logs/sast.log -- bash plugin/tools/sast/run.sh phpstan
+
+      - name: PHPStan level 8 (Moodle 5.3, 5.0+ code)
+        if: ${{ always() }}
+        run: bash plugin/.github/scripts/run-check.sh phpstan-53 ci-logs/sast.log -- bash plugin/tools/sast/run.sh phpstan53
+
+      - name: Psalm level 2
+        if: ${{ always() }}
+        run: bash plugin/.github/scripts/run-check.sh psalm ci-logs/sast.log -- bash plugin/tools/sast/run.sh psalm
+
+      - name: Psalm taint analysis
+        if: ${{ always() }}
+        run: bash plugin/.github/scripts/run-check.sh psalm-taint ci-logs/sast.log -- bash plugin/tools/sast/run.sh taint
+
+      - name: Semgrep (PHP, JS/TS/React, Mustache, workflows)
+        if: ${{ always() }}
+        run: bash plugin/.github/scripts/run-check.sh semgrep ci-logs/sast.log -- bash plugin/tools/sast/run.sh semgrep
+
+      # Each rule must flag its bad fixtures and pass its good ones (#54 DoD2).
+      - name: SAST rule fixtures
+        if: ${{ always() }}
+        run: bash plugin/.github/scripts/run-check.sh sast-fixtures ci-logs/sast.log -- bash plugin/tools/sast/run.sh fixtures
+
+      - name: Upload the SAST reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sast-reports
+          path: |
+            sast-reports
+            ci-logs/sast*.log
+          retention-days: 30
+          if-no-files-found: error

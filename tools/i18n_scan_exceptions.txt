@@ -1,0 +1,27 @@
+# Reasoned exceptions for tools/i18n_scan.php (#46 DoD1).
+#
+# Format: path|literal|reason. The literal is a substring of the finding; * stands
+# for every finding in that one file. An entry that no longer matches anything
+# fails the scan, so this list cannot keep excusing text that has since gone.
+#
+# Not listed here because the scanner ignores them by rule (see its docblock):
+# coding_exception, debugging(), error_log(), Log.* and errors that are only
+# ever logged; web service parameter/return descriptions (external_value() and
+# friends); SQL; CSS selectors and class lists; regular expressions; HTTP
+# headers; get_string() identifiers and array keys.
+#
+# Web service definitions. 'description' is API documentation for client
+# developers, shown on the site's web service documentation page in English;
+# Moodle core does not translate it for its own services either.
+db/services.php|*|Web service descriptions are API documentation for client developers; Moodle core leaves them untranslated.
+# Event descriptions. get_description() is by Moodle's event API contract a
+# non-localised text for the log; the localised name is get_name(), which is a
+# language string (event_v1decommissionapproved, event_v1migrationapproved).
+classes/event/v1_decommission_approved.php|The user with id '|Event get_description() is non-localised by Moodle API contract; the visible name comes from get_name().
+classes/event/v1_migration_approved.php|The user with id '|Event get_description() is non-localised by Moodle API contract; the visible name comes from get_name().
+classes/event/v1_migration_approved.php|' approved the version 1 migration|Event get_description() is non-localised by Moodle API contract; the visible name comes from get_name().
+# The course index page title follows the convention of every core activity
+# index.php: the course short name, a colon and the plural module name. The
+# theme composes the browser title from it; changing the pattern here alone
+# would make this one index page differ from all others on the site.
+index.php|: |Core index.php title convention (course short name, colon, plural module name) shared by all core activity modules.

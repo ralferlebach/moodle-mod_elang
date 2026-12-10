@@ -1,0 +1,283 @@
+##############################################################################
+# Supply chain – mod_elang (#51, #55)
+#
+# Four blocking jobs, each a required check of the main ruleset and of the
+# release gate (.github/release-gate-required.tsv):
+#
+#  - Workflow security: every workflow against the CI security policy
+#    (docs/dev/ci-security-policy.md): actions pinned to commit SHAs, top-level
+#    permissions read-only, no untrusted or derived data in run: scripts, no
+#    pull_request_target, no persisted checkout token, no cache in privileged
+#    jobs, GitHub-hosted runners only; plus the negative fixtures of that
+#    checker, of the release gate and its spec, of the release-asset signature
+#    verification (throwaway key, manipulated ZIP/bundle/key), the tee/pipefail
+#    scan and actionlint.
+#  - Dependency audit (SCA): osv-scanner (pinned binary, SHA-256 checked) over
+#    every lockfile, with reviewed, expiring exceptions only
+#    (.github/osv-scanner.toml); npm audit of the shipped runtime closure;
+#    fixtures proving the scanner fails on a vulnerable lockfile and on an
+#    expired exception.
+#  - Reproducible build and SBOM: npm ci from the lockfile, editor bundle built
+#    twice and compared with the committed file, release ZIP built twice with
+#    git archive and compared, CycloneDX SBOM generated and schema-validated.
+#  - Secret scan: gitleaks (pinned, SHA-256 checked) over the full history,
+#    redacted report, plus fixtures.
+#
+# Weekly schedule: new advisories appear without any change here; the SCA and
+# secret scan then report on main.
+#
+# Least privilege: the token is read-only for every job; no secret is used.
+# Pull requests from forks get the same read-only token, so nothing privileged
+# is reachable from untrusted code (no pull_request_target anywhere, #51 AK3).
+##############################################################################
+
+name: Supply chain
+
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+    branches: [main, development]
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supply-chain-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  ACTIONLINT_VERSION: '1.7.7'
+  ACTIONLINT_SHA256: '023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757'
+  OSV_SCANNER_VERSION: '2.7.1'
+  OSV_SCANNER_SHA256: 'fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8'
+  GITLEAKS_VERSION: '8.30.1'
+  GITLEAKS_SHA256: '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb'
+  PYYAML_VERSION: '6.0.2'
+
+jobs:
+  workflow-security:
+    name: Workflow security
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: PyYAML for the workflow checkers
+        run: python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --user --quiet "PyYAML==${PYYAML_VERSION}"
+
+      - name: Workflow security policy (all workflows)
+        shell: bash
+        run: python3 .github/scripts/check-workflow-security.py .github/workflows 2>&1 | tee workflow-security.log
+
+      - name: Workflow security checker fixtures
+        shell: bash
+        run: bash .github/scripts/test-workflow-security.sh 2>&1 | tee workflow-security-fixtures.log
+
+      - name: Release gate fixtures and spec self-check
+        shell: bash
+        run: bash .github/scripts/test-release-gate.sh 2>&1 | tee release-gate-fixtures.log
+
+      - name: tee/pipefail scan and actionlint
+        shell: bash
+        run: |
+          python3 .github/scripts/check-workflow-shells.py .github/workflows
+          curl -fsSL -o "$RUNNER_TEMP/actionlint.tgz" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  $RUNNER_TEMP/actionlint.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/actionlint.tgz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -no-color -oneline
+
+      # cosign-installer verifies the cosign binary it downloads against the
+      # release signature; the fixtures then sign a dummy ZIP with a throwaway
+      # key and prove that verify-release-asset.sh refuses every manipulation.
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Release-asset signature manipulation fixtures
+        shell: bash
+        run: bash .github/scripts/test-release-signature.sh 2>&1 | tee release-signature-fixtures.log
+
+      - name: Keep the logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: supply-chain-workflow-security
+          path: '*.log'
+          retention-days: 14
+          if-no-files-found: ignore
+
+  sca:
+    name: Dependency audit (SCA)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Install the pinned osv-scanner
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/osv-scanner" \
+            "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
+          echo "${OSV_SCANNER_SHA256}  $RUNNER_TEMP/osv-scanner" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+
+      # Blocking. All three lockfiles: the editor (shipped React plus its
+      # build/test toolchain), the Playwright suite and the SBOM tooling.
+      # Exceptions only through .github/osv-scanner.toml (reason + expiry).
+      - name: osv-scanner over every lockfile
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/osv-scanner" scan source --config .github/osv-scanner.toml \
+            --lockfile package-lock.json \
+            --lockfile tests/playwright/package-lock.json \
+            --lockfile .github/sbom/package-lock.json 2>&1 | tee osv-scanner.log
+
+      # Blocking: what ships (React, ReactDOM, Scheduler and their closure).
+      - name: npm audit of the shipped runtime dependencies
+        shell: bash
+        run: npm audit --package-lock-only --omit=dev --audit-level=low 2>&1 | tee npm-audit-runtime.log
+
+      # Second opinion on the full trees, including development tooling. It
+      # reports, but does not decide: osv-scanner above is the blocking gate
+      # for these trees and the place where a finding is assessed. The status
+      # is printed and annotated, not swallowed.
+      - name: npm audit of the full trees (report)
+        shell: bash
+        run: |
+          for dir in . tests/playwright .github/sbom; do
+            echo "== npm audit $dir"
+            if (cd "$dir" && npm audit --package-lock-only --audit-level=low); then
+              echo "npm audit $dir: no findings"
+            else
+              echo "::warning title=npm audit ($dir)::findings reported; decision by osv-scanner and .github/osv-scanner.toml"
+            fi
+          done 2>&1 | tee npm-audit-full.log
+
+      - name: SCA fixtures (vulnerable lockfile, expired exception)
+        shell: bash
+        env:
+          OSV_SCANNER: ${{ runner.temp }}/osv-scanner
+        run: bash .github/scripts/test-sca.sh 2>&1 | tee sca-fixtures.log
+
+      - name: Composer audit
+        run: |
+          # Not applicable, checked rather than assumed: the plugin has no
+          # composer.json, so there is no PHP dependency to audit.
+          if git ls-files | grep -qE '(^|/)composer\.(json|lock)$'; then
+            echo "A composer manifest exists now - add composer audit to this job."
+            exit 1
+          fi
+          echo "N/A: no composer.json/composer.lock in the repository."
+
+      - name: Keep the logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: supply-chain-sca
+          path: '*.log'
+          retention-days: 14
+          if-no-files-found: ignore
+
+  build:
+    name: Reproducible build and SBOM
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Editor bundle - npm ci, build twice, compare with the committed file
+        shell: bash
+        run: bash .github/scripts/check-reproducible-build.sh . bundle-hashes.txt 2>&1 | tee reproducible-build.log
+
+      # The release ZIP is git archive output (export-ignore decides the
+      # content); two runs must give the same bytes.
+      - name: Release ZIP - build twice, compare
+        shell: bash
+        run: |
+          git archive --format=zip --prefix=elang/ -o a.zip HEAD
+          sleep 1
+          git archive --format=zip --prefix=elang/ -o b.zip HEAD
+          sha256sum a.zip b.zip | tee zip-hashes.txt
+          cmp a.zip b.zip
+          echo "ZIP reproducible: $(sha256sum a.zip | cut -d' ' -f1)"
+
+      - name: CycloneDX SBOM (pinned generator, schema-validated)
+        shell: bash
+        run: |
+          read -r release version < <(python3 - <<'PY'
+          import re
+          text = open("version.php", encoding="utf-8").read()
+          release = re.search(r"\$plugin->release\s*=\s*'([^']+)'", text).group(1)
+          version = re.search(r"\$plugin->version\s*=\s*(\d+)", text).group(1)
+          print(release, version)
+          PY
+          )
+          test -n "$release" && test -n "$version"
+          bash .github/scripts/sbom.sh . a.zip "$release" "$version" "$GITHUB_SHA" sbom.cdx.json 2>&1 | tee sbom.log
+
+      - name: Keep the hashes and the SBOM
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: supply-chain-build
+          path: |
+            bundle-hashes.txt
+            zip-hashes.txt
+            sbom.cdx.json
+            *.log
+          retention-days: 14
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          # The whole history: a secret deleted again is still published.
+          fetch-depth: 0
+
+      - name: Install the pinned gitleaks
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/gitleaks.tgz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tgz" -C "$RUNNER_TEMP" gitleaks
+
+      # Redacted: the report names rule, file, line and commit, never a value.
+      - name: gitleaks over the full history
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/gitleaks" git --config .gitleaks.toml --gitleaks-ignore-path .gitleaksignore \
+            --log-opts=--all --redact=100 --no-banner \
+            --report-format json --report-path gitleaks-report.json . 2>&1 | tee gitleaks.log
+
+      - name: Secret scan fixtures
+        shell: bash
+        env:
+          GITLEAKS: ${{ runner.temp }}/gitleaks
+        run: bash .github/scripts/test-secret-scan.sh 2>&1 | tee secret-scan-fixtures.log
+
+      - name: Keep the redacted report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: supply-chain-secret-scan
+          path: |
+            gitleaks-report.json
+            *.log
+          retention-days: 14
+          if-no-files-found: ignore

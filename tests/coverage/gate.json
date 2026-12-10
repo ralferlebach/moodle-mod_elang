@@ -1,0 +1,203 @@
+{
+  "comment": "Coverage scopes, exclusions and thresholds of mod_elang (#49). Read by tests/coverage/gate.py; explained in docs/dev/coverage.md. Every code file of the repository is either in exactly one scope or excluded here with a reason.",
+  "scopes": {
+    "php": {
+      "include": [
+        "lib.php",
+        "mod_form.php",
+        "classes/**/*.php",
+        "backup/**/*.php",
+        "db/**/*.php"
+      ],
+      "exclude": [
+        {
+          "glob": "db/access.php",
+          "reason": "Capability definitions: one constant array Moodle reads at install and upgrade, before any test or request can be measured. Contents are asserted by tests/external/security_contract_test.php and tests/write_entry_points_test.php.",
+          "declarative": true
+        },
+        {
+          "glob": "db/services.php",
+          "reason": "Web service definitions: one constant array Moodle reads at install and upgrade. Contents are asserted by tests/external/security_contract_test.php and tests/write_entry_points_test.php.",
+          "declarative": true
+        }
+      ],
+      "lines": 98.0,
+      "branches": 95.0,
+      "comment": "Code PHPUnit reaches and credits (@covers): classes, lib.php, the activity form, backup/restore, install/upgrade."
+    },
+    "php_entry": {
+      "comment": "Entry points: pages, settings.php and CLI scripts. They start with require(config.php), which PHPUnit cannot re-run, so they are measured by the browser suites (Behat, Playwright) on the server and by the CLI tests; judged where those reports are merged (coverage.yml).",
+      "include": [
+        "*.php",
+        "cli/**/*.php"
+      ],
+      "exclude": [
+        {
+          "glob": "version.php",
+          "reason": "Plugin metadata (version, requires, maturity); constant assignments read by Moodle's installer, no logic.",
+          "declarative": true
+        }
+      ],
+      "lines": 98.0,
+      "branches": 95.0
+    },
+    "amd": {
+      "include": [
+        "amd/src/**/*.js"
+      ],
+      "lines": 98.0,
+      "branches": 95.0
+    },
+    "ts": {
+      "include": [
+        "js/src/**/*.ts",
+        "js/src/**/*.tsx"
+      ],
+      "exclude": [
+        {
+          "glob": "js/src/**/*.d.ts",
+          "reason": "Type declarations only; erased by the compiler, no runtime code."
+        }
+      ],
+      "lines": 98.0,
+      "branches": 95.0
+    }
+  },
+  "excluded": [
+    {
+      "glob": "tests/**",
+      "reason": "Test code, fixtures, generators, load and browser suites: what measures, not what is measured."
+    },
+    {
+      "glob": "js/tests/**",
+      "reason": "Jest tests of the TypeScript editor and AMD helpers: what measures, not what is measured."
+    },
+    {
+      "glob": "amd/build/**",
+      "reason": "Minified output of amd/src produced by Moodle's grunt; measured through its source in scope amd."
+    },
+    {
+      "glob": "js/vendor/**",
+      "reason": "Generated React bundle (build.mjs from js/src and react/react-dom); measured through its source in scope ts, third-party code is not ours to cover (thirdpartylibs.xml)."
+    },
+    {
+      "glob": "node_modules/**",
+      "reason": "Installed third-party development dependencies."
+    },
+    {
+      "glob": "vendor/**",
+      "reason": "Installed third-party PHP dependencies."
+    },
+    {
+      "glob": "build.mjs",
+      "reason": "esbuild invocation that produces js/vendor/react/editor.bundle.js; development tooling, not shipped behaviour (its output is checked by the build-consistency check)."
+    },
+    {
+      "glob": "tools/**",
+      "reason": "Development tooling excluded from releases by .gitattributes (export-ignore)."
+    },
+    {
+      "glob": ".github/**",
+      "reason": "CI workflows and their helper scripts (e.g. the SBOM schema validator .github/sbom/validate.cjs run by the supply-chain workflow); CI tooling excluded from releases by .gitattributes (export-ignore), not plugin behaviour."
+    },
+    {
+      "glob": "lang/**",
+      "reason": "String tables: assignments, no logic; checked by tests/lang_strings_test.php."
+    }
+  ],
+  "critical": [
+    {
+      "name": "grading evaluator",
+      "scope": "php",
+      "files": [
+        "classes/local/grading/answer_evaluator.php",
+        "classes/local/grading/*_script_handler.php",
+        "classes/local/grading/script_handler_manager.php",
+        "classes/local/grading/grading_result.php"
+      ],
+      "lines": 98.0,
+      "branches": 95.0
+    },
+    {
+      "name": "attempt policy and manager",
+      "scope": "php",
+      "files": [
+        "classes/local/domain/attempt_policy.php",
+        "classes/local/domain/attempt_manager.php"
+      ],
+      "lines": 98.0,
+      "branches": 95.0
+    },
+    {
+      "name": "version manager (revision checks)",
+      "scope": "php",
+      "files": [
+        "classes/local/domain/version_manager.php"
+      ],
+      "lines": 98.0,
+      "branches": 95.0
+    },
+    {
+      "name": "V1 decommissioner and manifest",
+      "scope": "php",
+      "files": [
+        "classes/local/migration/v1_decommissioner.php",
+        "classes/local/migration/v1_decommission_journal.php",
+        "classes/local/migration/v1_manifest.php",
+        "classes/local/migration/v1_decommission_blockers.php"
+      ],
+      "lines": 98.0,
+      "branches": 95.0
+    },
+    {
+      "name": "media policy",
+      "scope": "php",
+      "files": [
+        "classes/local/domain/media_policy.php"
+      ],
+      "lines": 98.0,
+      "branches": 95.0
+    },
+    {
+      "name": "privacy provider",
+      "scope": "php",
+      "files": [
+        "classes/privacy/provider.php"
+      ],
+      "lines": 98.0,
+      "branches": 95.0
+    },
+    {
+      "name": "web service access checks",
+      "scope": "php",
+      "files": [
+        "classes/external/attempt_helper.php",
+        "classes/external/authoring_helper.php"
+      ],
+      "lines": 98.0,
+      "branches": 95.0
+    },
+    {
+      "name": "editor autosave and conflict handling",
+      "scope": "ts",
+      "files": [
+        "js/src/studio/autosave.ts",
+        "js/src/api/service.ts"
+      ],
+      "lines": 98.0,
+      "branches": 95.0
+    },
+    {
+      "name": "player playback decisions",
+      "scope": "amd",
+      "files": [
+        "amd/src/playback.js"
+      ],
+      "lines": 98.0,
+      "branches": 95.0
+    }
+  ],
+  "diff": {
+    "lines": 95.0
+  }
+}

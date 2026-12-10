@@ -1,0 +1,251 @@
+##############################################################################
+# Coverage measurement and the coverage gate for pushes and pull requests (#49)
+#
+# Two measurements no other workflow makes, and the gate that judges them:
+#
+#   php    PHPUnit on Moodle 4.5 / PHP 8.3 / PostgreSQL 16 with line coverage
+#          (pcov) and branch coverage from tests/coverage/branches.php. pcov
+#          has no branches, and Xdebug's path mode does not finish under
+#          Moodle's PHPUnit bootstrap (docs/dev/coverage.md), so the branches
+#          come from probe-instrumented copies of the plugin's files, served on
+#          include only (tests/coverage/branch_include.php), in the same run.
+#          The branch report (phpbranches.lcov) is kept as the artefact
+#          coverage-php-branches for the Coveralls collector (coverage.yml).
+#   js     Jest with coverage of the TypeScript editor (js/src) and the AMD
+#          modules (amd/src), every file including the ones no test imports.
+#   gate   tests/coverage/gate.py over both: scopes php, amd and ts against
+#          their thresholds, the critical modules, and the diff gate (≥ 95 %
+#          of the executable lines this push or pull request adds or changes).
+#          The php job also removes real security checks from the test site's
+#          copy one at a time (tests/coverage/security_mutants.py): each removal
+#          must make its guarding tests fail.
+#          The gate job runs the negative fixtures of the gate, the collector and
+#          the run selection first (tests/coverage/test_gate.sh): a gate whose
+#          own refusals no longer work must not pass anything.
+#
+# The entry points (pages, settings.php, CLI scripts; scope php_entry) start
+# with require(config.php) and are reached by Behat and Playwright, not by
+# PHPUnit. They are judged in coverage.yml, where those reports are merged.
+#
+# Runs the pushed or proposed code with no secret and a read-only token.
+##############################################################################
+
+name: Coverage measurement
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coverage-measure-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MOODLE_CI: '^4'
+
+jobs:
+  php:
+    name: PHPUnit lines and branches (Moodle 4.5 / PHP 8.3 / PostgreSQL)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    services:
+      pgsql:
+        image: postgres:16
+        env:
+          POSTGRES_USER: moodle
+          POSTGRES_PASSWORD: moodle
+          POSTGRES_DB: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd="pg_isready -U moodle"
+          --health-interval=10s --health-retries=5
+    steps:
+      - name: Check out the plugin
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: plugin
+          persist-credentials: false
+
+      - name: Set up PHP with pcov
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo, pdo_pgsql, gd, xml, zip, intl, sodium
+          ini-values: max_input_vars=5000
+          coverage: pcov
+
+      - name: Install en_AU.UTF-8 locale
+        run: sudo locale-gen en_AU.UTF-8 && sudo update-locale
+
+      - name: Install moodle-plugin-ci
+        run: |
+          composer create-project -n --no-dev moodlehq/moodle-plugin-ci ci "$MOODLE_CI"
+          echo "$GITHUB_WORKSPACE/ci/bin"        >> "$GITHUB_PATH"
+          echo "$GITHUB_WORKSPACE/ci/vendor/bin" >> "$GITHUB_PATH"
+
+      - name: Install Moodle and plugin
+        run: |
+          moodle-plugin-ci install --plugin ./plugin --db-host 127.0.0.1 --db-port 5432 \
+            --db-user moodle --db-pass moodle --db-name moodle
+        env:
+          DB: pgsql
+          MOODLE_BRANCH: MOODLE_405_STABLE
+
+      - name: Instrumented copies for the branch measurement
+        run: |
+          set -euo pipefail
+          cd moodle
+          php admin/tool/phpunit/cli/util.php --buildcomponentconfigs > /dev/null
+          php "$GITHUB_WORKSPACE/plugin/tests/coverage/branches.php" instrument \
+            "$GITHUB_WORKSPACE/moodle" "$GITHUB_WORKSPACE/moodle/mod/elang" "$RUNNER_TEMP/instr"
+
+      - name: PHPUnit with line coverage and branch probes
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hits" reports
+          cd moodle
+          # branch_include.php serves the instrumented copies on include only;
+          # the plugin on disk stays the original.
+          ELANG_BRANCH_DIR="$RUNNER_TEMP/hits" ELANG_BRANCH_INCLUDE="$RUNNER_TEMP/instr/includemap.json" \
+            php -d auto_prepend_file="$GITHUB_WORKSPACE/plugin/tests/coverage/branch_include.php" \
+            -d pcov.enabled=1 -d pcov.directory="$PWD/mod/elang" \
+            -d memory_limit=2G vendor/bin/phpunit -c mod/elang/phpunit.xml --fail-on-warning \
+            --coverage-clover "$GITHUB_WORKSPACE/reports/clover.xml" \
+            --coverage-cobertura "$GITHUB_WORKSPACE/reports/cobertura.xml" \
+            --coverage-html "$GITHUB_WORKSPACE/reports/html" \
+            --log-junit "$GITHUB_WORKSPACE/reports/junit.xml" 2>&1 | tee "$GITHUB_WORKSPACE/reports/phpunit.log"
+
+      - name: Branch report
+        run: |
+          set -euo pipefail
+          php plugin/tests/coverage/branches.php report "$RUNNER_TEMP/instr/branchmap.json" "$RUNNER_TEMP/hits" phpbranches.lcov
+          sed -e "s#$GITHUB_WORKSPACE/moodle/mod/elang/##g" reports/clover.xml > reports/clover.rel.xml
+          mv reports/clover.rel.xml reports/clover.xml
+          cp phpbranches.lcov reports/
+          cp "$RUNNER_TEMP/instr/branchmap.json" reports/
+
+      - name: Negative fixture — removed security checks must fail their tests
+        run: set -o pipefail; python3 -I plugin/tests/coverage/security_mutants.py moodle 2>&1 | tee reports/security-mutants.log
+
+      - name: Keep the branch report for the collector
+        run: bash plugin/tests/coverage/keep.sh phpbranches phpbranches.lcov
+
+      - name: Upload the branch report (collector input)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coverage-php-branches
+          path: coverage-out
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload the PHP reports (gate input, Clover, Cobertura, HTML, JUnit)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gate-php
+          path: reports
+          retention-days: 14
+          if-no-files-found: error
+
+  js:
+    name: Jest lines and branches (TypeScript editor, AMD)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the plugin
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+
+      - name: Install the locked dependencies
+        run: set -o pipefail; npm ci --ignore-scripts 2>&1 | tee npm-ci.log
+
+      - name: Jest with coverage
+        run: set -o pipefail; npx jest --coverage --coverageReporters=lcov --coverageReporters=cobertura --coverageReporters=clover --coverageReporters=json-summary --coverageReporters=text-summary 2>&1 | tee jest.log
+
+      - name: Upload the Jest reports (gate input, LCOV, Cobertura, Clover, HTML)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gate-jest
+          path: |
+            coverage
+            jest.log
+          retention-days: 14
+          if-no-files-found: error
+
+  gate:
+    name: Coverage gate (scopes, critical modules, diff)
+    runs-on: ubuntu-24.04
+    needs: [php, js]
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the plugin with history (diff gate)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Negative fixtures of the gate, the collector and the run selection
+        run: set -o pipefail; bash tests/coverage/test_gate.sh 2>&1 | tee gate-fixtures.log
+
+      - name: Download the reports of this run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: gate-*
+          path: reports
+
+      - name: Coverage gate
+        env:
+          # Event fields are data: passed through the environment, never
+          # pasted into the script.
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          base=""
+          if [ "$EVENT" = pull_request ]; then
+            base="$PR_BASE"
+          elif [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] \
+               && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            base="$BEFORE"
+          fi
+          args=(--config tests/coverage/gate.json --root . --scope php --scope amd --scope ts
+                --require-branches php --require-branches amd --require-branches ts
+                --clover reports/gate-php/clover.xml --lcov reports/gate-php/phpbranches.lcov
+                --branchmap reports/gate-php/branchmap.json
+                --lcov reports/gate-jest/coverage/lcov.info --out gate-report
+                # Jest writes absolute paths of the checkout.
+                --strip "$GITHUB_WORKSPACE/")
+          if [ -n "$base" ]; then
+            args+=(--diff-base "$base")
+          else
+            # A new branch has no previous push to compare with; every file
+            # it adds is still judged by the scope thresholds.
+            echo "::notice::No base commit for the diff gate (new branch); scopes and critical modules still apply."
+          fi
+          status=0
+          python3 tests/coverage/gate.py "${args[@]}" || status=$?
+          cat gate-report/summary.md >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      - name: Upload the gate report (summary, gaps)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gate-report
+          path: |
+            gate-report
+            gate-fixtures.log
+          retention-days: 14
+          if-no-files-found: warn

@@ -1,0 +1,77 @@
+# Dependency updates (#51 AK4, docs/dev/ci-security-policy.md).
+#
+# Dependabot only PROPOSES: every update arrives as a pull request against
+# development, runs the full pipeline (Moodle Plugin CI, Playwright, Migration,
+# Supply chain: SCA, reproducible bundle, SBOM, workflow security) and is
+# merged only after review by the maintainer (CODEOWNERS, ruleset). Nothing is
+# merged automatically. Major versions of the editor's runtime (React) and of
+# the test stack are decisions documented in docs/dev/dependencies.md, so they
+# are ignored here and taken by hand.
+version: 2
+updates:
+  # Actions are pinned to commit SHAs; Dependabot updates SHA and comment together.
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: development
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "ci"
+    groups:
+      actions-minor-patch:
+        update-types: [minor, patch]
+
+  # Editor (React/TypeScript): React is compiled into js/vendor/react/editor.bundle.js.
+  # An update changes the committed bundle, which CI then rebuilds and compares.
+  - package-ecosystem: npm
+    directory: /
+    target-branch: development
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    versioning-strategy: lockfile-only
+    commit-message:
+      prefix: "deps"
+    groups:
+      editor-dev-minor-patch:
+        dependency-type: development
+        update-types: [minor, patch]
+    ignore:
+      # React stays on 18 until the plugin's minimum Moodle is 5.2 (dependencies.md).
+      - dependency-name: react
+        update-types: [version-update:semver-major]
+      - dependency-name: react-dom
+        update-types: [version-update:semver-major]
+      - dependency-name: "@types/react*"
+        update-types: [version-update:semver-major]
+      # Jest 30 is a separate decision (dependencies.md, "esbuild und Jest").
+      - dependency-name: "jest*"
+        update-types: [version-update:semver-major]
+      - dependency-name: ts-jest
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: npm
+    directory: /tests/playwright
+    target-branch: development
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    versioning-strategy: lockfile-only
+    commit-message:
+      prefix: "deps(playwright)"
+    groups:
+      playwright-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /.github/sbom
+    target-branch: development
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "deps(sbom)"

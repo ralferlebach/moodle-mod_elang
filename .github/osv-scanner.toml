@@ -1,0 +1,17 @@
+# Context-assessed SCA findings (#51 AK3, docs/dev/dependencies.md).
+#
+# An entry here is a reviewed decision, not a silencer: each names the
+# advisory, why it does not reach anything mod_elang ships or runs on a site,
+# and an expiry date after which the scan fails again and the decision has to
+# be re-taken. Nothing shipped (React/ReactDOM/Scheduler in
+# js/vendor/react/editor.bundle.js) may ever be listed here.
+
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+ignoreUntil = 2027-03-31T00:00:00Z
+reason = """glob <=14.0.5 (absolute ignore pattern bypassed when root/cwd contains braces). \
+Dev-only: reached through jest 29 -> @jest/reporters, babel-plugin-istanbul/test-exclude, \
+used to find test and coverage files inside this repository on developer machines and CI. \
+The patterns and paths are ours, not user input; nothing is shipped. The only fix is glob 14 \
+which jest 29 does not accept (npm proposes jest 25 as a breaking downgrade). Re-assess with \
+the jest 30 decision in docs/dev/dependencies.md."""

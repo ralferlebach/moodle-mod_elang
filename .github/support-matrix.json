@@ -1,0 +1,68 @@
+{
+  "_comment": [
+    "Machine-readable support contract of mod_elang (#50, #31). Read by .github/scripts/check-support-matrix.py,",
+    "which fails the build when version.php, README.md or a CI matrix disagrees with it. Human-readable",
+    "counterpart and sources: docs/dev/support-matrix.md. Official requirements per release were read on",
+    "2026-12-09 from the Moodle developer release notes (moodledev.io/general/releases/<x.y>) and",
+    "docs.moodle.org/en/PHP. Change this file, version.php, README.md and the matrices together."
+  ],
+  "plugin": {
+    "requires": 2024100700,
+    "supported": [405, 503],
+    "maturity": "MATURITY_STABLE"
+  },
+  "releases": {
+    "MOODLE_405_STABLE": {
+      "short": 405, "label": "4.5", "lts": true,
+      "php": ["8.1", "8.3"],
+      "db": {"pgsql": "13", "mariadb": "10.6.7", "mysql": "8.0"}
+    },
+    "MOODLE_500_STABLE": {
+      "short": 500, "label": "5.0", "lts": false,
+      "php": ["8.2", "8.4"],
+      "db": {"pgsql": "14", "mariadb": "10.11.0", "mysql": "8.4"}
+    },
+    "MOODLE_501_STABLE": {
+      "short": 501, "label": "5.1", "lts": false,
+      "php": ["8.2", "8.4"],
+      "db": {"pgsql": "15", "mariadb": "10.11.0", "mysql": "8.4"}
+    },
+    "MOODLE_502_STABLE": {
+      "short": 502, "label": "5.2", "lts": false,
+      "php": ["8.3", "8.4"],
+      "db": {"pgsql": "16", "mariadb": "10.11.0", "mysql": "8.4"}
+    },
+    "MOODLE_503_STABLE": {
+      "short": 503, "label": "5.3", "lts": true,
+      "php": ["8.3", "8.4"],
+      "db": {"pgsql": "17", "mariadb": "11.4.0", "mysql": "8.4"}
+    }
+  },
+  "declared": {
+    "db_families": ["pgsql", "mariadb", "mysql"],
+    "experimental_branches": ["main"],
+    "informational_steps": ["PHP Copy/Paste Detector"]
+  },
+  "checks": {
+    "phpunit": [
+      {"workflow": "moodle-ci.yml", "job": "phpunit", "branch_key": "moodle", "image_ref": "matrix.db.image"},
+      {"workflow": "moodle-release.yml", "job": "ci", "branch_key": "moodle-branch", "image_ref": "matrix.db.image"}
+    ],
+    "behat": [
+      {"workflow": "moodle-ci.yml", "job": "behat", "branch_key": "moodle", "image_key": "dbimage", "engine": "mariadb", "image_ref": "matrix.dbimage"},
+      {"workflow": "moodle-release.yml", "job": "ci", "branch_key": "moodle-branch"}
+    ],
+    "browser_endpoints": [
+      {"workflow": "playwright.yml", "job": "playwright", "branch_key": "moodle", "image_key": "pgimage", "engine": "pgsql", "image_ref": "matrix.pgimage"}
+    ],
+    "zip_install_restore_endpoints": [
+      {"workflow": "release-artefact.yml", "job": "install", "branch_key": "moodle", "image_key": "pgimage", "engine": "pgsql", "image_ref": "matrix.pgimage"}
+    ],
+    "v1_migration": {"workflow": "migration-v1.yml", "job": "migrate", "input": "moodle"},
+    "gates": [
+      {"workflow": "moodle-ci.yml", "job": "ci-complete", "needs": ["lint-php", "lint-js", "support-contract", "phpunit", "behat"]},
+      {"workflow": "moodle-release.yml", "job": "ci-complete", "needs": ["gate-core", "ci"]}
+    ],
+    "readme": "README.md"
+  }
+}

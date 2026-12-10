@@ -219,7 +219,7 @@ test('publishing is refused for a problem made a moment earlier', async({page}) 
     await page.getByRole('button', {name: 'Publish'}).click();
 
     await expect(page.locator('[data-region="status"]'))
-        .toContainText('Some cues cannot be saved yet', {timeout: 10000});
+        .toContainText('Some subtitles cannot be saved yet', {timeout: 10000});
     expect(published, 'no publish request was sent').toBe(false);
 });
 

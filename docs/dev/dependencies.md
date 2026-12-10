@@ -1,10 +1,54 @@
 # Abhängigkeiten: Stand, Prüfung, Entscheidungen
 
-Nachweis zu RR-11. Geprüft auf dem Stand `2.0.0-beta.30`, jeweils nach
-`npm ci` aus dem eingecheckten Lockfile — nicht `npm install`, damit gemessen
-wird, was ausgeliefert wird, und nicht, was heute zufällig aktuell ist.
+Nachweis zu RR-11, #51 AK3/AK4 und #55 AK-BL2-2 (OSPS-DO-06.01, DO-07.01).
 
-## Ergebnis
+## Wie Abhängigkeiten ausgewählt, bezogen und verfolgt werden
+
+| Frage | Regel |
+|---|---|
+| Was ist eine Abhängigkeit? | Ausgeliefert: nur React, ReactDOM, Scheduler (ins Editor-Bundle kompiliert, `thirdpartylibs.xml`). Build/Test: npm-`devDependencies` (`package.json`), Playwright-Suite (`tests/playwright/package.json`), SBOM-Werkzeug (`.github/sbom/package.json`), Moodle und `moodle-plugin-ci` in der CI, GitHub Actions. PHP: **keine** Drittbibliothek (kein `composer.json`). |
+| Auswahl | Neue Abhängigkeit nur mit Begründung im PR (`CONTRIBUTING.md` Punkt 7): gepflegt, FLOSS-Lizenz kompatibel zu GPL-3.0-or-later, kein Ersatz durch Moodle-Kern-API möglich. Laufzeit-Abhängigkeiten zusätzlich in `thirdpartylibs.xml` und `js/vendor/react/readme_moodle.txt`. |
+| Bezug | ausschließlich über Standardwerkzeuge und Lockfiles: `npm ci` (prüft Integritäts-Hashes aus `package-lock.json`, scheitert bei Abweichung von `package.json`); Actions per Commit-SHA; heruntergeladene CI-Werkzeuge mit fester Version und SHA-256 (`docs/dev/ci-security-policy.md` §1). |
+| Verfolgung | Dependabot schlägt Updates als PR vor (`.github/dependabot.yml`, kein Auto-Merge); SCA bei jedem Push/PR und wöchentlich (`supply-chain.yml`, Job *Dependency audit (SCA)*); SBOM je Release (`.github/scripts/sbom.sh`). |
+| Befunde | Fix per Update, oder begründete, **ablaufende** Ausnahme in `.github/osv-scanner.toml` (Grund, Erreichbarkeit, `ignoreUntil`). Ausgeliefertes wird nie ausgenommen. |
+
+## Build der Software und ihrer Abhängigkeiten
+
+```bash
+npm ci                    # exakt die gelockten Pakete (Integrität geprüft)
+npm run build             # js/vendor/react/editor.bundle.js (Produktion, ohne Source Map)
+bash .github/scripts/check-reproducible-build.sh .   # zweimal bauen, mit eingecheckter Datei vergleichen
+git archive --format=zip --prefix=elang/ -o moodle-mod_elang.zip HEAD   # Release-ZIP (deterministisch)
+```
+
+AMD-Module (`amd/build/`) baut Moodles eigenes Grunt im Moodle-Baum
+(`tools/check_amd_builds.sh`, `docs/dev/moodle-test-environment-setup.md`
+Abschnitt 9). Was eingecheckt und warum: `docs/dev/generated-assets.md`.
+
+## SCA-Stand 09.12.2026 (2026120804)
+
+| Ort | osv-scanner 2.7.1 | npm audit |
+|---|---|---|
+| `package-lock.json` (Editor) | vor dem Update 12 Befunde in 6 Dev-Paketen (u. a. handlebars kritisch, cross-spawn hoch, über Jest/ts-jest); nach `npm audit fix --package-lock-only` (nur Lockfile, keine Bereichsänderung in `package.json`): **0** außer der Ausnahme unten | Laufzeit (`--omit=dev`): **0**; voll: 19 moderate, alle dieselbe Kette (glob ≤ 14.0.5 über Jest 29) |
+| `tests/playwright/package-lock.json` | 0 | 0 |
+| `.github/sbom/package-lock.json` | 0 | 0 |
+
+Aktualisierte Pakete: brace-expansion 1.1.18 → 1.1.22, cross-spawn 7.0.6 →
+7.1.2, handlebars 4.7.9 → 4.7.10, js-yaml 3.15.1 → 3.15.3, ts-jest 29.4.12 →
+29.4.15, ws 8.21.3 → 8.23.1. Danach: `npm ci`, zweimal gebaut, Bundle
+byte-identisch zur eingecheckten Datei (`afec773c…`), `tsc --noEmit` grün, Jest
+101/101 (Nachweis `sca.log`, `reproducible_build.log`).
+
+**Ausnahme GHSA-c6wh-w8c3-cv3g (glob, moderat):** nur Testwerkzeug (Jest 29
+findet Test-/Coverage-Dateien im eigenen Repository mit eigenen Mustern), nicht
+ausgeliefert; einziger Fix wäre glob 14, das Jest 29 nicht annimmt. Ablauf
+2027-03-31, dann neu bewerten – zusammen mit der Jest-30-Frage unten.
+
+## Ergebnis (Stand `2.0.0-beta.30`, historisch)
+
+Geprüft jeweils nach `npm ci` aus dem eingecheckten Lockfile — nicht
+`npm install`, damit gemessen wird, was ausgeliefert wird, und nicht, was heute
+zufällig aktuell ist.
 
 | Ort | Befund |
 |---|---|
@@ -75,7 +119,14 @@ Ladestelle ist in `edit.php` kommentiert.
 ```bash
 cd mod/elang           && npm ci && npm audit && npm audit --omit=dev
 cd tests/playwright    && npm ci && npm audit
+osv-scanner scan source --config .github/osv-scanner.toml \
+  --lockfile package-lock.json --lockfile tests/playwright/package-lock.json \
+  --lockfile .github/sbom/package-lock.json
 ```
+
+In der CI: `supply-chain.yml`, mit Fixtures, die belegen, dass der Scanner bei
+einem verwundbaren Lockfile und bei einer abgelaufenen Ausnahme scheitert
+(`.github/scripts/test-sca.sh`).
 
 `npm ci` schlägt fehl, wenn `package.json` und `package-lock.json`
 auseinanderlaufen — das ist der eigentliche Wert des Kommandos hier, nicht die

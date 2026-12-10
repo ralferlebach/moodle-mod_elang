@@ -1,0 +1,7 @@
+# moodle-plugin-ci: analysis tooling under tools/ (SAST configuration, rule
+# fixtures with deliberately bad code, scanners) is export-ignored and never
+# part of the plugin; the coding-standard and copy/paste checks apply to the
+# plugin itself.
+filter:
+  notPaths:
+    - tools

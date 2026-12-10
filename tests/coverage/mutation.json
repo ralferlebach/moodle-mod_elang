@@ -1,0 +1,127 @@
+{
+  "comment": "Targeted mutation testing of the critical modules (#49 AK4). Read by tests/coverage/mutation.sh. Tests that start second processes (attempt_lock_test, attempt_interleaving_test, v1_lifecycle_lock_test) are not listed: their child processes load the unmutated code, so they could neither kill nor be blamed for a mutant. Explained in docs/dev/coverage.md.",
+  "infection": "0.29.14",
+  "min_msi": 90,
+  "modules": {
+    "grading": {
+      "sources": [
+        "classes/local/grading/answer_evaluator.php",
+        "classes/local/grading/latin_script_handler.php",
+        "classes/local/grading/script_handler_manager.php",
+        "classes/local/grading/grading_result.php"
+      ],
+      "tests": [
+        "tests/local/grading/answer_evaluator_test.php",
+        "tests/local/grading/grading_budget_test.php",
+        "tests/local/grading/latin_script_handler_test.php",
+        "tests/local/grading/script_handler_manager_test.php",
+        "tests/local/grading/grading_edges_test.php",
+        "tests/local/domain/content_validator_test.php",
+        "tests/local/grading/regex_budget_test.php",
+        "tests/local/grading/regex_matching_test.php",
+        "tests/local/grading/jaro_similarity_test.php",
+        "tests/local/grading/script_discovery_test.php"
+      ],
+      "exclude_groups": ["mod_elang_budget"],
+      "tests_comment": "content_validator_test checks regex_problem() and the pattern limits. Its maximum-size performance budget (group mod_elang_budget: 30 MB payload, time and memory limits) is left out of the mutation run only: under Infection's coverage run and timeouts it was terminated, and it measures cost, not grading decisions. It runs in every normal PHPUnit suite."
+    },
+    "attempt": {
+      "sources": [
+        "classes/local/domain/attempt_policy.php",
+        "classes/local/domain/attempt_manager.php"
+      ],
+      "tests": [
+        "tests/local/domain/attempt_policy_test.php",
+        "tests/local/domain/attempt_manager_test.php",
+        "tests/local/domain/attempt_policy_matrix_test.php",
+        "tests/local/domain/attempt_isolation_test.php",
+        "tests/local/domain/attempt_protocol_test.php",
+        "tests/local/domain/attempt_policy_records_test.php",
+        "tests/local/domain/attempt_aggregates_test.php",
+        "tests/local/domain/decision_operands_test.php"
+      ]
+    },
+    "version_manager": {
+      "sources": [
+        "classes/local/domain/version_manager.php",
+        "classes/local/domain/revision_token.php"
+      ],
+      "tests": [
+        "tests/local/domain/version_manager_test.php",
+        "tests/local/domain/media_policy_test.php",
+        "tests/local/domain/content_channel_test.php",
+        "tests/external/save_draft_version_security_test.php",
+        "tests/backup/restore_integrity_test.php",
+        "tests/local/domain/version_manager_decisions_test.php",
+        "tests/local/domain/version_revision_test.php",
+        "tests/local/domain/media_revision_test.php",
+        "tests/local/domain/media_revision_nodraft_test.php",
+        "tests/external/revision_token_test.php",
+        "tests/form/media_form_test.php"
+      ],
+      "scope_comment": "#49 AK4 names the version manager's revision checks: the methods that take, compare or bump a revision, hold the activity lock, publish, and decide who may read a version (attempt_version_is_own, user_can_access_version_file). Content copying, hashing and loading are left to the line/branch gate.",
+      "ignore_methods": [
+        "mod_elang\\local\\domain\\version_manager::get_draft",
+        "mod_elang\\local\\domain\\version_manager::get_or_create_draft",
+        "mod_elang\\local\\domain\\version_manager::create_draft",
+        "mod_elang\\local\\domain\\version_manager::get_published",
+        "mod_elang\\local\\domain\\version_manager::assert_publishable",
+        "mod_elang\\local\\domain\\version_manager::delete_cues_by_key",
+        "mod_elang\\local\\domain\\version_manager::delete_version_content",
+        "mod_elang\\local\\domain\\version_manager::discard_version",
+        "mod_elang\\local\\domain\\version_manager::insert_version_content",
+        "mod_elang\\local\\domain\\version_manager::assert_version_size",
+        "mod_elang\\local\\domain\\version_manager::clear_version_files",
+        "mod_elang\\local\\domain\\version_manager::load_version_content",
+        "mod_elang\\local\\domain\\version_manager::compute_content_hash",
+        "mod_elang\\local\\domain\\version_manager::hash_area_files",
+        "mod_elang\\local\\domain\\version_manager::create_draft_locked",
+        "mod_elang\\local\\domain\\version_manager::copy_version_content",
+        "mod_elang\\local\\domain\\version_manager::copy_version_files"
+      ]
+    },
+    "v1_decommission": {
+      "sources": [
+        "classes/local/migration/v1_decommissioner.php",
+        "classes/local/migration/v1_decommission_journal.php",
+        "classes/local/migration/v1_manifest.php",
+        "classes/local/migration/v1_decommission_blockers.php"
+      ],
+      "tests": [
+        "tests/local/migration/v1_decommissioner_test.php",
+        "tests/local/migration/v1_decommission_upgrade_test.php",
+        "tests/local/migration/v1_decommission_restore_test.php",
+        "tests/schema_convergence_test.php",
+        "tests/local/migration/v1_decommission_blockers_test.php",
+        "tests/local/migration/v1_decommission_records_test.php",
+        "tests/local/migration/v1_decommission_journal_test.php",
+        "tests/local/migration/v1_unproven_signoff_test.php",
+        "tests/local/migration/v1_decommission_guards_test.php",
+        "tests/local/migration/v1_decommission_format1_test.php",
+        "tests/local/migration/v1_decommission_contract_test.php"
+      ]
+    },
+    "media_policy": {
+      "sources": [
+        "classes/local/domain/media_policy.php"
+      ],
+      "tests": [
+        "tests/local/domain/media_policy_test.php",
+        "tests/local/domain/media_policy_boundaries_test.php",
+        "tests/local/domain/media_policy_stored_test.php",
+        "tests/local/domain/decision_operands_test.php"
+      ]
+    },
+    "privacy": {
+      "sources": [
+        "classes/privacy/provider.php"
+      ],
+      "tests": [
+        "tests/privacy/provider_test.php",
+        "tests/privacy/provider_boundaries_test.php",
+        "tests/privacy/provider_isolation_test.php",
+        "tests/privacy/provider_requests_test.php"
+      ]
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+    "name": "mod-elang/sast-tools",
+    "description": "Pinned static analysis toolchain for mod_elang (#54): PHPStan with the Moodle class-loader bridge, Psalm. Never shipped: tools/ is export-ignored.",
+    "type": "project",
+    "license": "GPL-3.0-or-later",
+    "require": {
+        "php": ">=8.2",
+        "phpstan/phpstan": "2.4.0",
+        "micaherne/phpstan-moodle": "1.1.0",
+        "psalm/phar": "6.4.1"
+    },
+    "config": {
+        "allow-plugins": false,
+        "sort-packages": true,
+        "platform-check": false
+    }
+}

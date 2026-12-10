@@ -24,9 +24,9 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {test} from '@playwright/test';
+import {expect, test} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import {CMID, expectNoSeriousA11yViolations, login} from './helpers';
+import {CMID, expectNoSeriousA11yViolations, langString, login, requireEnv} from './helpers';
 
 test.beforeEach(async ({page}) => {
     await login(page);
@@ -85,3 +85,24 @@ test('an error state in the import modal is accessible', async({page}) => {
     await expectNoSeriousA11yViolations(new AxeBuilder({page}), 'import modal error');
 });
 
+
+// What Orca 46 actually said in the manual screen-reader run of #53 DoD1
+// (docs/dev/accessibility.md, "Manuelle Tastatur- und Screenreader-Abnahme"),
+// kept as regressions. axe passed on all three before they were fixed.
+test('names and values a screen reader reads out are the real ones', async({page}) => {
+    // The export toggle's name was "Export \uf078": the theme draws the caret
+    // as an icon-font character in ::after, which counts as text content.
+    await page.goto(`/mod/elang/report.php?id=${CMID}`);
+    await expect(page.locator('#mod_elang-exportmenu')).toHaveAccessibleName(langString('en', 'report_export'));
+
+    // The long exercise, because its subtitles are longer than the 20
+    // characters a timeline segment shows.
+    await page.goto(`/mod/elang/edit.php?id=${requireEnv('ELANG_CMID_LONG')}`);
+    await page.getByRole('button', {name: langString('en', 'editor_save')}).waitFor();
+    // A timeline edge was read as "slider 2000" — milliseconds, not a time.
+    const handle = page.locator('[data-region="cuehandle"][role="slider"][data-edge="end"]').first();
+    await expect(handle).toHaveAttribute('aria-valuetext', '00:02.000');
+    // A timeline segment was named after its first 20 characters only.
+    const segment = page.locator('.mod_elang-editor-timeline-label').first();
+    await expect(segment).toHaveAccessibleName('Sentence number 1 of the long transcript');
+});

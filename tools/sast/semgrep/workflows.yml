@@ -1,0 +1,70 @@
+# GitHub Actions workflow configuration (#54 AK3; policy of #51 AK3).
+rules:
+  - id: elang-gha-untrusted-expression-in-run
+    languages: [yaml]
+    paths:
+      include: [".github/workflows/*.yml", ".github/workflows/*.yaml"]
+    severity: ERROR
+    message: >-
+      An untrusted ${{ ... }} expression is pasted into a run: script, where
+      its text becomes shell code. Pass it through env: and quote the variable.
+    metadata:
+      cwe: "CWE-78: OS Command Injection"
+      issue: "#54 AK3, #51 AK3"
+    patterns:
+      - pattern: "run: $SCRIPT"
+      - metavariable-regex:
+          metavariable: $SCRIPT
+          # metavariable-regex is anchored at the start: (?s).* reaches into
+          # multi-line run: blocks.
+          regex: '(?s).*\$\{\{[^}]*\b(github\.event\.|github\.head_ref|github\.ref_name|github\.ref\b|inputs\.|github\.event_name)'
+
+  - id: elang-gha-action-not-pinned
+    languages: [yaml]
+    paths:
+      include: [".github/workflows/*.yml", ".github/workflows/*.yaml"]
+    severity: ERROR
+    message: >-
+      An action is referenced by a movable tag or branch. Pin it to the full
+      commit SHA and keep the version in a comment.
+    metadata:
+      cwe: "CWE-829: Inclusion of Functionality from Untrusted Control Sphere"
+      issue: "#54 AK3, #51 AK3"
+    patterns:
+      - pattern: "uses: $ACTION"
+      - metavariable-regex:
+          metavariable: $ACTION
+          regex: '^(?!\./)(?!docker://)[^@\s]+@(?![0-9a-f]{40}$)\S+$'
+
+  - id: elang-gha-write-all-permissions
+    languages: [yaml]
+    paths:
+      include: [".github/workflows/*.yml", ".github/workflows/*.yaml"]
+    severity: ERROR
+    message: "permissions: write-all grants every scope. Grant the single scope a job needs."
+    metadata:
+      issue: "#54 AK7, #51 AK3"
+    pattern: "permissions: write-all"
+
+  - id: elang-gha-pull-request-target-checkout
+    languages: [yaml]
+    paths:
+      include: [".github/workflows/*.yml", ".github/workflows/*.yaml"]
+    severity: ERROR
+    message: >-
+      pull_request_target runs with the base repository's secrets; checking
+      out the pull request's head there runs untrusted code with them.
+    metadata:
+      cwe: "CWE-829"
+      issue: "#51 AK3"
+    patterns:
+      - pattern-inside: |
+          on:
+            ...
+            pull_request_target: ...
+            ...
+          ...
+      - pattern: "ref: $REF"
+      - metavariable-regex:
+          metavariable: $REF
+          regex: '(?s).*(github\.event\.pull_request\.head|github\.head_ref)'

@@ -11,7 +11,7 @@ desktop.ini
 *.iws
 
 # Node
-node_modules/
+node_modules
 npm-debug.log*
 yarn-error.log*
 # package-lock.json IS committed: it pins the dev toolchain so `npm ci`
@@ -24,6 +24,14 @@ yarn.lock
 # "vendor/" would silently exclude it from the repository and break CI).
 /vendor/
 composer.lock
+# The pinned SAST toolchain (#54) commits its lock file — that is what pins it —
+# but never its vendor directory. tools/ is export-ignored as a whole.
+!/tools/sast/composer.lock
+/tools/sast/vendor/
+# Generated on every SAST run (tools/sast/run.sh): the Psalm view of Moodle
+# core, caches, and the machine-readable reports.
+/tools/sast/build/
+/sast-reports/
 
 # moodle-plugin-ci working directories
 ci/
@@ -34,6 +42,9 @@ moodle/
 .phpunit.cache/
 /coverage/
 *.clover
+# Stryker sandboxes and mutation reports (tests/coverage/stryker.sh)
+/.stryker-tmp/
+/reports/
 
 # Behat screenshots
 behatfaildumps/
@@ -62,6 +73,8 @@ behatfaildumps/
 /tests/load/k6
 /tests/load/*.jtl
 /tests/load/.load-env
+/tests/load/.load-token
+/tests/load/.jmeter-token.properties
 /tests/load/*.log
 /tests/playwright/playwright-report/
 /tests/playwright/test-results/
@@ -77,3 +90,6 @@ behatfaildumps/
 # August and shipped in every release afterwards, still containing the sources
 # of two components that had since been deleted.
 /js/vendor/react/*.map
+
+# Python bytecode from the CI helper scripts.
+__pycache__/

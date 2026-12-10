@@ -3490,6 +3490,80 @@ Statik   phpcs, PHPCompatibility, PHPMD (Baseline unverändert bis auf eine Lös
   Lösung an eine veröffentlichte Version.
 - Doku: `docs/dev/solution-policy.md`, Schnittstellenreferenz.
 
+## Inkrement 49 — Konsolidierte Nacharbeit aller 14 offenen Issues (2026120804)
+
+Auftrag: „mod-elang_2026120803_nacharbeit_revidiert" (09.12.2026) und Nachtrag
+Coverage-Collector. Basis `c8a15d2`. Eine einzige Lieferung für den Endstand.
+
+- **Arbeitsweise:** Nach Ralfs Vorgabe parallelisiert: sechs Stränge der ersten
+  Welle (SAST, Coverage/Collector, Supply Chain/Governance, I18n/A11y,
+  Authz/Privacy/Dead Code, Support/Last) und eine zweite Welle für #49
+  (PHP, Mutation, Einstiegspunkte, AMD, TS) und die Sprachpakete, jeweils in
+  eigenen Git-Worktrees; Integration, #36/#37/#39/#43 und Gates zentral.
+  Gemeinsame Testsites über eine Sperre (`locked.sh`), eigene Coverage-Sites.
+- **#36/#37:** Manifest-gebundener, versionierter Abbau im Upgrade-Block vor
+  dem Savepoint, Fortschritt dauerhaft, Prüfung vor jedem DROP; Freigabe
+  deckt `v1versionid` und alle vier Alttabellen; echte Core-Upgrade-, Restore-
+  und Zwei-Prozess-Tests.
+- **#39:** Formular warnt nach derselben Regel wie die Seite; Mehrprozess-Test
+  am letzten Versuchsplatz.
+- **#43:** Revisionstoken für Medien und Publish (Seite, Webservices, Editor);
+  Barrieren-Helfer gemeinsam mit #37; Playwright mit zwei Kontexten.
+- **#46–#55:** siehe Kommentar-ZIP je Issue.
+- **Integrationsbefunde:** versehentlich committeter `node_modules`-Symlink
+  entfernt (und `.gitignore` gegen Links gehärtet); PHPMD-Grenzwerte, die erst
+  im Zusammenspiel zweier Stränge überschritten wurden (Klassen geteilt statt
+  Baseline); 20 PHPStan- und 5 Psalm-Befunde aus der Integration; doppelte
+  Workflow-Schlüssel nach Merge; Journey-E2E wählte bei zwei Browsern die
+  falsche Sicherungsdatei; Autorisierungstest abhängig von Willkommens-
+  Nachrichten; Deprecation auf 5.3 im Reconcile-Test; makefile ohne `LOAD_DIR`;
+  Browser-Label-Vertrag nach den Einstiegspunkt-Features (Fixture- und
+  Entwicklertexte benannt, Aktivitätslabel über die Tabellenzeile geprüft);
+  der Editor speichert vor dem Veröffentlichen, eine veraltete Revision wird
+  daher schon beim Speichern abgewiesen (E2E-Erwartung angepasst); die
+  Journey findet die wiederhergestellte Kopie über den Kursinhalt; Jest-Doubles
+  ohne doppelte Exporte (Dead-Code-Scan).
+- **#49, zweite Welle:** Coverage je Scope über der Schwelle (`php`
+  98,94/95,35, `php_entry` 100/98,58, `amd` 99,86/99,46, `ts` 100/100);
+  Mutation kritischer Module nichtäquivalent ≥ 90 %. Dabei gefundene
+  Fehler behoben: vier im Player, drei im Editor (#43-Pfade).
+- **Umgebung:** Cloud-Neustart am Nachmittag (alle Prozesse beendet,
+  fortgesetzt); Nutzungslimit am Abend unterbrach die zweite Welle.
+- **Originale Issues:** in der Sandbox nicht lesbar; Fehler dokumentiert
+  (Kommentar-ZIP, Lesebestätigung).
+
+## Inkrement 50 — Re-Audit 2026120804: Integration und Restlücken der 12 Issues (2026120805)
+
+Grundlage: Gesamtauftrag 2026120804 (12 offene Issues, 90 offene Kriterien) und
+Rückbestätigung Pflichten/Architektur. Ursache der roten CI auf `b4be2bc`: das
+gelieferte Code-ZIP war ein `git archive` ohne die `export-ignore`-Pfade; künftig
+Bundle plus vollständiges Quellarchiv mit Manifest.
+
+- **#36/#37:** Intent-Journal vor jeder DDL (`v1_decommission_journal`),
+  Wiederanlauf nur bei eindeutig zuordenbarem Schritt; begonnener Abbau sperrt
+  Freigabe/Widerruf/Migration; busy/stale bei begonnenem Abbau lassen das
+  Upgrade scheitern; Manifest Format 2 bindet die Migrationsversion; Digests
+  fail closed; Upgrade-Schritt 2026120805 stuft Freigaben ohne Digest zurück.
+  Migrationsseite und CLI zeigen einen offenen Intent.
+- **#43:** Medienformular-Token mit veröffentlichter Version; negative
+  `expectedrevision` an allen vier WS abgewiesen.
+- **#47/#48:** Entrypoint-Abgleich als Test, Seitentests, Formel-Injection,
+  Privacy-Inventar, Krypto-Inventur; Inventar TS/Assets/Exporte,
+  Suppression-Inventar (235, alle begründet), LOC-/Bundle-Delta.
+- **#49:** Zweig-Outcomes je Operand, keine PHP-Ausschlüsse, zwei falsche
+  Äquivalenzen getötet, Stryker-Äquivalenzliste versioniert, ELA-Zuordnung.
+- **#50/#52/#54:** Layout-Prüfung (echter Defekt), Supportvertrag verschärft,
+  Release-ZIP-Inhaltsprüfung, Psalm-Einstufung, neue Lastszenarien.
+- **#53:** Screenreader-Lauf (Orca 46.1, Firefox, Xvfb) mit sieben behobenen
+  Mängeln; menschliche Läufe NVDA/VoiceOver/WebKit offen.
+- **Kanonische Messung (Produktionscode a764591):** php 98,94/95,95,
+  php_entry 100/98,54, amd 99,86/99,47, ts 100/100, Diff 99,22 %; Mutation
+  über nichtäquivalente Mutanten je 100 % (attempt, media_policy,
+  version_manager, v1_decommission, Stryker editor/player). Erste Messung riss
+  die Schwelle im V1-Modul (90,50 % Zweige) → neue Tests.
+- **Integration:** Behat-Gherkin-Cache lieferte nach parallelen Läufen alte
+  Feature-Fassungen (Ursache der roten 4.5-Szenarien); Cache vor Läufen leeren.
+
 ---
 
 ## Stand der acht UI-Issues

@@ -12,6 +12,26 @@
 # release job that rebuilt them would publish something nobody had tested. It
 # checks that they match their sources and refuses to publish if they do not —
 # which is the same gate the pipeline applies, at the moment it matters most.
+#
+# Supply chain (#51):
+#   - Release gate: a tag is only published when every required job of every
+#     required workflow (.github/release-gate-required.tsv: workflow file path
+#     + exact job name) completed successfully in a push run on exactly the
+#     tagged commit. The gate's own fixtures and its spec check run first in
+#     this same job, so a weakened gate cannot be the one deciding.
+#   - Reproducible: npm ci from the lockfile, the editor bundle built twice
+#     and compared with the committed file; the ZIP is `git archive` output,
+#     byte-identical for the same commit.
+#   - Exactly this artefact: its SHA-256 is recorded once, in the build job,
+#     and every later job (install, upgrade, sign, publish) verifies the file
+#     it received against that value, not against a checksum file that
+#     travelled with it.
+#   - SBOM (CycloneDX 1.6, pinned generator, schema-validated) bound to the
+#     ZIP's SHA-256; Sigstore keyless signatures of ZIP and SBOM, verified
+#     before publishing; GitHub build-provenance and SBOM attestations.
+#   - Least privilege per job: the build and check jobs hold a read-only
+#     token; only `release` (tag runs) may write the release and mint an OIDC
+#     token, and it runs no repository code, no npm and no cache.
 
 name: Release artefact
 
@@ -34,14 +54,9 @@ on:
         required: false
         default: ''
 
+# Read-only by default; each job below asks for exactly what it needs.
 permissions:
-  contents: write
-  # Deleting the internal copy the check jobs passed between them, so the run
-  # page ends with the release files and nothing else.
-  actions: write
-  # Reading the check runs of the tagged commit: the gate below refuses to
-  # publish a commit whose pipeline never finished green.
-  checks: read
+  contents: read
 
 concurrency:
   group: release-artefact-${{ github.ref }}
@@ -51,6 +66,10 @@ jobs:
   artefact:
     name: Build and validate the release ZIP
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      # Reading the workflow runs and jobs of the tagged commit for the gate.
+      actions: read
 
     # Passed on rather than recomputed. The publish job must describe the
     # artefact this job built, not read version.php again from a checkout that
@@ -63,6 +82,9 @@ jobs:
       maturity: ${{ steps.version.outputs.maturity }}
       moodlerange: ${{ steps.version.outputs.moodlerange }}
       commit: ${{ steps.ref.outputs.resolved }}
+      # The one recorded identity of the artefact; every later job checks the
+      # file it receives against it.
+      sha256: ${{ steps.zip.outputs.sha256 }}
 
     steps:
       # Cloned whole, then moved to whatever was asked for.
@@ -78,8 +100,9 @@ jobs:
       # computer was better at. One path now takes a tag, a branch, a short hash
       # and a full one alike.
       - name: Check out the repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           path: plugin
           # The whole history: a hash is only resolvable when its object is
           # present, and the version-date guard reads the commit's own date.
@@ -106,10 +129,25 @@ jobs:
           echo "Gebaut wird aus $resolved"
           echo "resolved=$resolved" >> "$GITHUB_OUTPUT"
 
+      # The gate is only as good as its own code. Its fixtures (every way of
+      # failing: missing, failed, cancelled, skipped, neutral, timed out,
+      # queued, in progress, stale, old attempt, pull_request instead of push,
+      # same name from another file, foreign commit, ambiguous job) and the
+      # spec check (every required job really exists in the workflows of this
+      # commit) run here, from the commit being released, before the gate's
+      # answer is trusted. They also run on every push (supply-chain.yml).
+      - name: Self-check of the release gate
+        run: |
+          set -o pipefail
+          python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --user --quiet "PyYAML==6.0.2"
+          bash plugin/.github/scripts/test-release-gate.sh 2>&1 | tee "$RUNNER_TEMP/release-gate-fixtures.log"
+
       - name: Refuse to publish a commit the pipeline never passed
         if: ${{ startsWith(github.ref, 'refs/tags/') }}
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ steps.ref.outputs.resolved }}
         run: |
           # The invariant this whole workflow exists for: the commit that was
           # tested is the commit that was tagged. A tag can be moved onto
@@ -117,42 +155,47 @@ jobs:
           # and nothing downstream would notice — the ZIP would be built from it
           # and published all the same.
           #
-          # The gate asks for an explicit list of required workflows and reads
-          # their runs for exactly this commit (#51). It used to read every
-          # check run on the commit and exclude itself by job id — but a check
-          # run is named after the job's display name, so the exclusion never
-          # matched: the gate waited for itself and for the later jobs of its
-          # own workflow, and stayed red. Listing what is required by workflow
-          # name excludes this workflow by construction and ignores optional
-          # ones (load tests, coverage upload) that are no release criterion.
-          #
-          # Only completed runs with conclusion "success" count; a run still in
-          # progress is not a pass. Of several runs of one workflow on the
-          # commit (re-runs), the newest decides.
-          # The decision itself lives in .github/scripts/release-gate.sh, whose
-          # fixtures (test-release-gate.sh) run in the gate core on every push.
+          # The gate reads, for exactly this commit, every workflow run with its
+          # file path, event and attempt, and the jobs of the current attempt of
+          # each run of a required workflow. It requires every job listed in
+          # .github/release-gate-required.tsv - identified by workflow FILE and
+          # exact job name, from a push run - to be completed/success (#51 AK1).
+          # This workflow is not in the list, so the gate never waits for
+          # itself; optional workflows (load tests, coverage upload) are no
+          # release criterion. A run still in progress is not a pass: re-run
+          # this workflow once the required runs have finished - the gate is
+          # read-only and gives the same answer for the same state.
           set -euo pipefail
-          sha="${{ steps.ref.outputs.resolved }}"
-          echo "Getaggter und gebauter Commit: $sha"
-          gh api --paginate \
-            "repos/${{ github.repository }}/actions/runs?head_sha=$sha&per_page=100" \
-            --jq '.workflow_runs[] | [.id, .name, .status, (.conclusion // "pending")] | @tsv' \
+          echo "Getaggter und gebauter Commit: $SHA"
+          spec=plugin/.github/release-gate-required.tsv
+          gh api --paginate "repos/$REPO/actions/runs?head_sha=$SHA&per_page=100" \
+            --jq '.workflow_runs[] | [.id, .path, .name, .event, .head_sha, .status, (.conclusion // "pending"), .run_attempt] | @tsv' \
             > "$RUNNER_TEMP/runs.tsv"
-          if ! bash plugin/.github/scripts/release-gate.sh "$RUNNER_TEMP/runs.tsv"; then
+          : > "$RUNNER_TEMP/jobs.tsv"
+          required=$(grep -v '^#' "$spec" | cut -f1 | sort -u)
+          while IFS=$'\t' read -r id path _ event _; do
+            path=${path%%@*}
+            if [ "$event" = push ] && grep -qxF "$path" <<< "$required"; then
+              gh api --paginate "repos/$REPO/actions/runs/$id/jobs?filter=latest&per_page=100" \
+                --jq '.jobs[] | [.run_id, .run_attempt, .name, .status, (.conclusion // "pending")] | @tsv' \
+                >> "$RUNNER_TEMP/jobs.tsv"
+            fi
+          done < "$RUNNER_TEMP/runs.tsv"
+          if ! bash plugin/.github/scripts/release-gate.sh "$RUNNER_TEMP/runs.tsv" "$RUNNER_TEMP/jobs.tsv" "$SHA" "$spec"; then
             echo
-            echo "Nicht jeder geforderte Workflow ist auf $sha abgeschlossen und gruen."
+            echo "Nicht jeder geforderte Job ist auf $SHA in einem Push-Lauf abgeschlossen und gruen."
             exit 1
           fi
-          echo "Alle geforderten Workflows auf $sha sind abgeschlossen und gruen."
+          echo "Alle geforderten Jobs auf $SHA sind abgeschlossen und gruen."
 
       - name: Set up PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.3'
           coverage: none
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
 
@@ -234,6 +277,9 @@ jobs:
 
       - name: Check that the version number carries the release date
         if: ${{ startsWith(github.ref, 'refs/tags/') }}
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          SHA: ${{ steps.ref.outputs.resolved }}
         run: |
           # Checked, not written. Rewriting version.php while building would put
           # a number in the ZIP that no commit contains, and three things this
@@ -247,9 +293,8 @@ jobs:
           # $plugin->version must match the day the tagged commit was authored.
           # A release cut today therefore carries today's date, and a re-run
           # tomorrow still produces the same archive.
-          version="${{ steps.version.outputs.version }}"
-          versiondate="${version:0:8}"
-          commitdate=$(git -C plugin log -1 --format=%cd --date=format:%Y%m%d "${{ steps.ref.outputs.resolved }}")
+          versiondate="${VERSION:0:8}"
+          commitdate=$(git -C plugin log -1 --format=%cd --date=format:%Y%m%d "$SHA")
 
           if [ "$versiondate" != "$commitdate" ]; then
             echo "version.php traegt $versiondate, der getaggte Commit stammt vom $commitdate."
@@ -263,20 +308,12 @@ jobs:
       - name: Verify the committed build artefacts match their sources
         run: |
           # Not rebuilt — verified. Publishing a freshly built artefact would
-          # ship something no test ever ran against.
-          cd plugin
-          npm ci
-          before=$(sha256sum js/vendor/react/editor.bundle.js | cut -d' ' -f1)
-          npm run build
-          after=$(sha256sum js/vendor/react/editor.bundle.js | cut -d' ' -f1)
-          if [ "$before" != "$after" ]; then
-            echo "Das eingecheckte React-Bundle entspricht nicht seinen Quellen."
-            echo "committed: $before"
-            echo "rebuilt:   $after"
-            exit 1
-          fi
-          git checkout -- js/vendor/react/editor.bundle.js 2>/dev/null || true
-          echo "Bundle reproduzierbar: $before"
+          # ship something no test ever ran against. npm ci installs exactly the
+          # locked, integrity-checked packages; the bundle is built twice and
+          # both builds must equal the committed file (#51 AK2).
+          set -o pipefail
+          bash plugin/.github/scripts/check-reproducible-build.sh plugin "$RUNNER_TEMP/bundle-hashes.txt" 2>&1 \
+            | tee "$RUNNER_TEMP/reproducible-build.log"
 
       - name: Check that nothing listed as removed is still present
         run: |
@@ -295,72 +332,74 @@ jobs:
 
       - name: Build the ZIP
         id: zip
+        env:
+          RELEASE: ${{ steps.version.outputs.release }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
+          set -o pipefail
           # The directory inside the ZIP must be named after the plugin, because
           # that is the directory Moodle unpacks it into.
-          # git archive, not rsync: it honours .gitattributes export-ignore, so
-          # this archive and the one GitHub generates for a tag contain the same
-          # files. Two archives that differ is the problem the release policy
-          # exists to avoid, and an rsync exclude list is a second definition of
-          # the same thing waiting to drift from the first.
-          mkdir -p dist
-          git -C plugin archive --format=tar --prefix=elang/ HEAD | tar -x -C dist
-
-          # Build outputs are committed, so they are in the archive already.
-          # What is not in git cannot be in the archive, which is the point.
-          for junk in node_modules tests/playwright/node_modules; do
-            if [ -e "dist/elang/$junk" ]; then
-              echo "Unerwartet im Archiv: $junk"
-              exit 1
-            fi
-          done
-
-          echo "Sprachpakete im Archiv:"
-          ls dist/elang/lang
-
+          # git archive, not rsync or zip -r: it honours .gitattributes
+          # export-ignore, so this archive and the one GitHub generates for a
+          # tag contain the same files, and it writes the entries in tree order
+          # with the commit's timestamp - the same commit gives a byte-identical
+          # ZIP on any machine, any day (#51 AK2). Two archives that differ is
+          # the problem the release policy exists to avoid, and an exclude list
+          # is a second definition of the same thing waiting to drift.
+          #
           # Release and version number both, because they answer different
           # questions: the release is what a human calls it, the version number
           # is what Moodle compares when deciding whether to upgrade. Two builds
           # of "2.0.0" that differ are otherwise indistinguishable by filename.
-          name="moodle-mod_elang-${{ steps.version.outputs.release }}-${{ steps.version.outputs.version }}.zip"
-          (cd dist && zip -qr "../$name" elang)
+          # The release string comes from version.php: only a plain version
+          # shape is accepted before it becomes part of a file name.
+          if ! [[ "$RELEASE" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-?(RC|rc|beta|alpha)[.0-9]*)?$ ]] || ! [[ "$VERSION" =~ ^[0-9]{10}$ ]]; then
+            echo "Unerwartete Versionsangaben: release='$RELEASE' version='$VERSION'"
+            exit 1
+          fi
+          name="moodle-mod_elang-$RELEASE-$VERSION.zip"
+          git -C plugin archive --format=zip --prefix=elang/ -o "$PWD/$name" HEAD
+          git -C plugin archive --format=zip --prefix=elang/ -o "$RUNNER_TEMP/second.zip" HEAD
+          if ! cmp "$name" "$RUNNER_TEMP/second.zip"; then
+            echo "Zwei Archive desselben Commits unterscheiden sich."
+            exit 1
+          fi
+
+          # Build outputs are committed, so they are in the archive already.
+          # What is not in git cannot be in the archive, which is the point.
+          listing=$(unzip -Z1 "$name")
+          if grep -E '(^|/)node_modules/' <<< "$listing"; then
+            echo "Unerwartet im Archiv: node_modules"
+            exit 1
+          fi
+          echo "Sprachpakete im Archiv:"
+          grep -E '^elang/lang/[^/]+/$' <<< "$listing"
+
           sha256sum "$name" | tee "$name.sha256"
-          echo "name=$name" >> "$GITHUB_OUTPUT"
+          {
+            echo "name=$name"
+            echo "sha256=$(cut -d' ' -f1 < "$name.sha256")"
+          } >> "$GITHUB_OUTPUT"
 
           echo "Inhalt:"
-          unzip -l "$name" | tail -2
+          unzip -l "$name" | tail -1
 
       - name: Refuse to publish a ZIP containing build leftovers
+        env:
+          NAME: ${{ steps.zip.outputs.name }}
         run: |
-          # Cheap, and it has caught something before: a development source map
-          # shipped in every release for weeks.
-          # Language packs other than English are excluded on purpose: AMOS is
-          # the authority for them once the plugin is in the directory, and a
-          # copy in the archive would diverge from it without anyone noticing.
-          # The pattern needs a name after lang/, or the lang/ directory entry
-          # itself matches and every correct archive is rejected.
-          if unzip -l "${{ steps.zip.outputs.name }}" | grep -P 'elang/lang/(?!en/)[a-z]'; then
-            echo "Das Archiv enthaelt Sprachpakete ausser Englisch."
-            exit 1
-          fi
-
-          if unzip -l "${{ steps.zip.outputs.name }}" | grep -E 'node_modules|/\.git/|js/vendor/react/.*\.map'; then
-            echo "Das Archiv enthaelt Artefakte, die nicht ausgeliefert werden duerfen."
-            exit 1
-          fi
-
-          # Development tooling that seeds or drives test sites (#41), including
-          # the second processes of the concurrency tests and the tests that
-          # start them.
-          tooling='elang/(tests/(playwright|load|migration|coverage)/|tools/|\.github/)'
-          childprocs='elang/tests/(fixtures/(hold_learner_lock|learner_operation|phpunit_child_bootstrap)|local/domain/attempt_(lock|interleaving)_test|local/migration/v1_lifecycle_lock_test)\.php'
-          if unzip -l "${{ steps.zip.outputs.name }}" | grep -E "$tooling|$childprocs"; then
-            echo "Das Archiv enthaelt Entwicklungs- oder CI-Werkzeuge."
-            exit 1
-          fi
-          echo "Keine Fremdartefakte im Archiv."
+          # One definition for development and release (#54 AK7/DoD4, #41):
+          # check-release-zip.py refuses the SAST toolchain and its
+          # configuration, analysis dependencies (vendor/, node_modules/,
+          # Composer manifests), CI/coverage/load tooling, the multi-process
+          # test children, test media, source maps and language packs other
+          # than English - and every tracked runtime file missing from the
+          # archive. Its fixtures (test-release-zip.sh) run in the gate core.
+          python3 plugin/.github/scripts/check-release-zip.py "$NAME" --repo plugin
 
       - name: Refuse to publish an archive with the wrong root directory
+        env:
+          NAME: ${{ steps.zip.outputs.name }}
         run: |
           # Moodle installs a plugin by its root folder, so the archive must
           # contain exactly one, named for the component: elang, not
@@ -374,7 +413,7 @@ jobs:
           # instead of a built release — the same mistake blocked approval of a
           # sibling plugin — and because a named check is worth more than a
           # missing-file error three jobs later.
-          roots=$(unzip -Z1 "${{ steps.zip.outputs.name }}" \
+          roots=$(unzip -Z1 "$NAME" \
             | cut -d/ -f1 | sort -u)
           count=$(echo "$roots" | wc -l)
 
@@ -387,6 +426,8 @@ jobs:
           echo "Wurzelverzeichnis: elang"
 
       - name: Refuse to publish without the files a site needs at runtime
+        env:
+          NAME: ${{ steps.zip.outputs.name }}
         run: |
           # The leftover guard says what must not be there. This says what must.
           # A ZIP can be free of junk and still be unusable: the React bundle is
@@ -396,11 +437,12 @@ jobs:
           # The listing is read once, then searched. Piping unzip into grep -q
           # fails under pipefail: grep stops at the first match, unzip dies of
           # SIGPIPE, and a file that is present is reported missing.
-          listing=$(unzip -Z1 "${{ steps.zip.outputs.name }}")
+          listing=$(unzip -Z1 "$NAME")
           missing=""
           for path in \
             elang/version.php \
             elang/LICENSE \
+            elang/SECURITY.md \
             elang/thirdpartylibs.xml \
             elang/db/removed_files.txt \
             elang/js/vendor/react/editor.bundle.js \
@@ -420,70 +462,93 @@ jobs:
 
       - name: Refuse to publish a stable tag that is not declared stable
         if: ${{ startsWith(github.ref, 'refs/tags/') }}
+        env:
+          RELEASE: ${{ steps.version.outputs.release }}
+          MATURITY: ${{ steps.version.outputs.maturity }}
         run: |
           # A tag without RC or beta in its name is published as a full release,
           # so version.php has to agree. The two drifting apart is how a site
           # ends up being offered a release the plugin itself calls a candidate.
-          release="${{ steps.version.outputs.release }}"
-          maturity="${{ steps.version.outputs.maturity }}"
-
-          case "$release" in
+          case "$RELEASE" in
             *RC*|*beta*|*alpha*)
-              echo "Vorabversion ($release) — MATURITY_STABLE wird nicht verlangt."
+              echo "Vorabversion ($RELEASE) — MATURITY_STABLE wird nicht verlangt."
               exit 0
               ;;
           esac
 
           # MATURITY_STABLE is 200 in Moodle; the numeric value is what
           # version.php yields once the constant is resolved.
-          if [ "$maturity" != "200" ]; then
-            echo "Release '$release' traegt kein RC- oder beta-Kennzeichen, wird also als"
+          if [ "$MATURITY" != "200" ]; then
+            echo "Release '$RELEASE' traegt kein RC- oder beta-Kennzeichen, wird also als"
             echo "regulaeres Release veroeffentlicht — aber version.php meldet maturity"
-            echo "$maturity statt MATURITY_STABLE (200)."
+            echo "$MATURITY statt MATURITY_STABLE (200)."
             exit 1
           fi
-          echo "Release $release ist als MATURITY_STABLE deklariert."
+          echo "Release $RELEASE ist als MATURITY_STABLE deklariert."
+
+      # CycloneDX SBOM of exactly this ZIP (#51 AK2): the npm runtime closure
+      # compiled into the editor bundle, from the lockfile, with registry
+      # tarball hashes; the root component carries the ZIP's SHA-256 and the
+      # commit. Generator pinned in .github/sbom/package-lock.json; schema
+      # validation and the thirdpartylibs.xml cross-check are part of sbom.sh.
+      - name: Generate the SBOM
+        id: sbom
+        env:
+          NAME: ${{ steps.zip.outputs.name }}
+          RELEASE: ${{ steps.version.outputs.release }}
+          VERSION: ${{ steps.version.outputs.version }}
+          SHA: ${{ steps.ref.outputs.resolved }}
+        run: |
+          set -o pipefail
+          bash plugin/.github/scripts/sbom.sh plugin "$NAME" "$RELEASE" "$VERSION" "$SHA" "$NAME.cdx.json" 2>&1 \
+            | tee "$RUNNER_TEMP/sbom.log"
 
       # An internal copy, passed to the install and upgrade jobs and deleted
       # again once they are done. The files people download are uploaded
       # separately at the end, under their own names.
       - name: Keep the artefact for the install check
         id: intern
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: intern-pruefpaket
           path: |
             ${{ steps.zip.outputs.name }}
             ${{ steps.zip.outputs.name }}.sha256
+            ${{ steps.zip.outputs.name }}.cdx.json
           retention-days: 7
+          if-no-files-found: error
 
       # Written to the run's summary page, because a green run that leaves you
       # hunting for the file it produced has not finished the job. The artefact
       # sits at the bottom of the run page under "Artifacts", which is not
       # somewhere anyone thinks to look unless told.
       - name: Say where the archive is
+        env:
+          NAME: ${{ steps.zip.outputs.name }}
+          RELEASE: ${{ steps.version.outputs.release }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          name="${{ steps.zip.outputs.name }}"
-          sum=$(cut -d' ' -f1 < "$name.sha256")
+          sum=$(cut -d' ' -f1 < "$NAME.sha256")
 
           {
             echo "## Release-Artefakt"
             echo
             echo "| | |"
             echo "|---|---|"
-            echo "| Datei | \`$name\` |"
+            echo "| Datei | \`$NAME\` |"
             echo "| SHA-256 | \`$sum\` |"
-            echo "| Version | ${{ steps.version.outputs.version }} |"
-            echo "| Release | ${{ steps.version.outputs.release }} |"
+            echo "| Version | $VERSION |"
+            echo "| Release | $RELEASE |"
+            echo "| SBOM | \`$NAME.cdx.json\` (CycloneDX 1.6) |"
             echo
             if [ "${GITHUB_REF#refs/tags/}" != "$GITHUB_REF" ]; then
               echo "Dies ist ein Tag-Lauf: nach den Pruefjobs erscheint das Archiv"
               echo "zusaetzlich am GitHub-Release zu \`${GITHUB_REF#refs/tags/}\`."
             else
               echo "**Zum Herunterladen:** unten auf dieser Seite unter **Artifacts**,"
-              echo "sobald alle Pruefjobs gruen sind: \`$name\` ist das Plugin-Paket"
+              echo "sobald alle Pruefjobs gruen sind: \`$NAME\` ist das Plugin-Paket"
               echo "selbst, direkt installierbar, ohne weitere Huelle; daneben liegt"
-              echo "\`$name.sha256\` mit der Pruefsumme."
+              echo "\`$NAME.sha256\` mit der Pruefsumme."
               echo
               echo "Ein GitHub-Release entsteht nur bei einem Tag-Lauf. Dieser Lauf"
               echo "baut und prueft das Artefakt, veroeffentlicht es aber nicht."
@@ -495,6 +560,8 @@ jobs:
     name: "Install, use, back up and restore the actual ZIP (${{ matrix.moodle }})"
     needs: artefact
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -526,7 +593,7 @@ jobs:
 
     steps:
       - name: Set up PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.3'
           extensions: pgsql, zip, gd, intl, xmlrpc, soap, sodium
@@ -534,8 +601,9 @@ jobs:
           coverage: none
 
       - name: Check out Moodle
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           repository: moodle/moodle
           ref: ${{ matrix.moodle }}
           path: moodle
@@ -546,20 +614,32 @@ jobs:
         run: composer install --no-dev --classmap-authoritative --no-interaction --quiet
 
       - name: Download the release ZIP
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: intern-pruefpaket
           path: artefact
 
-      - name: Confirm the checksum before trusting the archive
+      # Against the value the build job recorded, not against the .sha256
+      # file that travelled in the same artefact: a swapped archive would come
+      # with a matching sidecar (#51 AK2, "exakt geprüftes Artefakt").
+      - name: Confirm this is exactly the archive that was built
+        env:
+          NAME: ${{ needs.artefact.outputs.name }}
+          EXPECTED: ${{ needs.artefact.outputs.sha256 }}
         run: |
           cd artefact
-          name=$(ls ./*.zip)
-          sha256sum -c "$name.sha256"
+          got=$(sha256sum "$NAME" | cut -d' ' -f1)
+          if [ "$got" != "$EXPECTED" ]; then
+            echo "SHA-256 $got statt $EXPECTED - nicht das gebaute Archiv."
+            exit 1
+          fi
+          echo "Archiv $NAME, SHA-256 $got wie im Build-Job festgehalten."
 
       - name: Unpack the ZIP into Moodle, as a site administrator would
+        env:
+          NAME: ${{ needs.artefact.outputs.name }}
         run: |
-          unzip -q artefact/*.zip -d "${{ matrix.moddir }}"
+          unzip -q "artefact/$NAME" -d "${{ matrix.moddir }}"
           test -f "${{ matrix.moddir }}/elang/version.php"
           echo "Entpackt nach ${{ matrix.moddir }}/elang — Wurzelordner stimmt."
 
@@ -681,61 +761,119 @@ jobs:
     # archive about to be published instead of at a checkout. Writing a second
     # one here would give two answers to what a correct migration is.
     uses: ./.github/workflows/migration-v1.yml
+    permissions:
+      contents: read
     with:
       artefact: intern-pruefpaket
+      artefact-sha256: ${{ needs.artefact.outputs.sha256 }}
 
-  publish:
-    name: Publish the release
+  # Tag runs only, and the only job with write access or an OIDC token. It
+  # runs no repository code, no npm and no cache: it receives the checked
+  # archive, verifies it against the SHA-256 the build job recorded, signs and
+  # attests it, verifies the signature and the attestation (and that a
+  # manipulated copy fails both), and publishes (#51 AK2, AK-BL2, AK-BL2-1).
+  release:
+    name: Sign, attest and publish the release
     needs: [artefact, install, upgrade]
+    if: ${{ startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-24.04
-
+    permissions:
+      # Create the GitHub release and upload its assets.
+      contents: write
+      # Sigstore keyless signing and attestations: an OIDC token naming this
+      # workflow, this tag and this commit.
+      id-token: write
+      attestations: write
+    env:
+      NAME: ${{ needs.artefact.outputs.name }}
+      EXPECTED: ${{ needs.artefact.outputs.sha256 }}
     steps:
-      - name: Download the release ZIP
-        uses: actions/download-artifact@v4
+      - name: Download the checked archive and its SBOM
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: intern-pruefpaket
+          path: dist
 
-      # The two files people come for, each uploaded as itself. GitHub wraps
-      # every artefact in a ZIP of its own by default, so the plugin package
-      # used to arrive inside a second archive named "release-zip" — a ZIP to
-      # unpack before reaching the ZIP to install. archive: false skips that:
-      # the download is the package, under its real name. It needs v7; the
-      # input does not exist in v4 to v6.
-      - name: Offer the plugin package
-        uses: actions/upload-artifact@v7
+      - name: Confirm this is exactly the archive that was built and installed
+        working-directory: dist
+        run: |
+          got=$(sha256sum "$NAME" | cut -d' ' -f1)
+          if [ "$got" != "$EXPECTED" ]; then
+            echo "SHA-256 $got statt $EXPECTED - nicht das gebaute Archiv."
+            exit 1
+          fi
+          test -s "$NAME.cdx.json"
+          echo "Archiv $NAME, SHA-256 $got."
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      # Keyless: the certificate names this workflow file at this tag; the
+      # signature is logged in the public Rekor transparency log. A site
+      # administrator verifies with the command in the release text.
+      - name: Sign the archive and the SBOM (Sigstore, keyless)
+        working-directory: dist
+        run: |
+          cosign sign-blob --yes --bundle "$NAME.sigstore.json" "$NAME"
+          cosign sign-blob --yes --bundle "$NAME.cdx.json.sigstore.json" "$NAME.cdx.json"
+
+      - name: Verify the signatures - and that a manipulated copy fails
+        working-directory: dist
+        run: |
+          identity="https://github.com/$GITHUB_REPOSITORY/.github/workflows/release-artefact.yml@$GITHUB_REF"
+          issuer="https://token.actions.githubusercontent.com"
+          for file in "$NAME" "$NAME.cdx.json"; do
+            cosign verify-blob --bundle "$file.sigstore.json" \
+              --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" "$file"
+          done
+          # DoD-BL2: the real signature must reject a one-byte manipulation.
+          cp "$NAME" "$RUNNER_TEMP/tampered.zip"
+          printf '\0' | dd of="$RUNNER_TEMP/tampered.zip" bs=1 seek=40 conv=notrunc status=none
+          if cosign verify-blob --bundle "$NAME.sigstore.json" \
+               --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" "$RUNNER_TEMP/tampered.zip"; then
+            echo "Ein manipuliertes Archiv wurde als gueltig signiert akzeptiert."
+            exit 1
+          fi
+          echo "Signaturen gueltig; manipulierte Kopie abgelehnt."
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          path: ${{ needs.artefact.outputs.name }}
-          archive: false
-          retention-days: 30
+          subject-path: |
+            dist/${{ needs.artefact.outputs.name }}
+            dist/${{ needs.artefact.outputs.name }}.cdx.json
 
-      - name: Offer its checksum
-        uses: actions/upload-artifact@v7
+      - name: Attest the SBOM for the archive
+        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
         with:
-          path: ${{ needs.artefact.outputs.name }}.sha256
-          archive: false
-          retention-days: 30
+          subject-path: dist/${{ needs.artefact.outputs.name }}
+          sbom-path: dist/${{ needs.artefact.outputs.name }}.cdx.json
 
-      # The internal copy has done its job — the install and upgrade checks
-      # ran against it. Left in place it would sit on the run page beside the
-      # real files under a name that means nothing to anyone downloading.
-      - name: Remove the internal copy
+      - name: Verify the attestation - and that a manipulated copy fails
+        working-directory: dist
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          id="${{ needs.artefact.outputs.internid }}"
-          if [ -n "$id" ]; then
-            gh api --method DELETE \
-              "repos/${{ github.repository }}/actions/artifacts/$id"
-            echo "Internes Pruefpaket entfernt."
+          workflow="$GITHUB_REPOSITORY/.github/workflows/release-artefact.yml"
+          gh attestation verify "$NAME" --repo "$GITHUB_REPOSITORY" --signer-workflow "$workflow"
+          if gh attestation verify "$RUNNER_TEMP/tampered.zip" --repo "$GITHUB_REPOSITORY" --signer-workflow "$workflow"; then
+            echo "Fuer ein manipuliertes Archiv wurde eine Attestierung gefunden."
+            exit 1
           fi
+          sha256sum "$NAME" "$NAME.cdx.json" "$NAME.sigstore.json" "$NAME.cdx.json.sigstore.json" > SHA256SUMS
+          cat SHA256SUMS
 
       - name: Publish the release
-        if: ${{ startsWith(github.ref, 'refs/tags/') }}
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: |
-            ${{ needs.artefact.outputs.name }}
-            ${{ needs.artefact.outputs.name }}.sha256
+            dist/${{ needs.artefact.outputs.name }}
+            dist/${{ needs.artefact.outputs.name }}.sha256
+            dist/${{ needs.artefact.outputs.name }}.sigstore.json
+            dist/${{ needs.artefact.outputs.name }}.cdx.json
+            dist/${{ needs.artefact.outputs.name }}.cdx.json.sigstore.json
+            dist/SHA256SUMS
+          fail_on_unmatched_files: true
           # A release candidate is marked as a pre-release, so the plugin
           # directory and anyone browsing the repository see what it is.
           prerelease: ${{ contains(needs.artefact.outputs.release, 'RC') || contains(needs.artefact.outputs.release, 'beta') }}
@@ -748,11 +886,27 @@ jobs:
             | Moodle | ${{ needs.artefact.outputs.moodlerange }} (laut `version.php`) |
             | PHP | innerhalb der Grenzen der jeweiligen Moodle-Version, siehe `docs/dev/support-matrix.md` |
             | Reifegrad | `${{ needs.artefact.outputs.maturity }}` (200 = MATURITY_STABLE) |
-            | Pruefsumme | SHA-256, als eigene Datei beigelegt |
+            | SHA-256 | `${{ needs.artefact.outputs.sha256 }}` |
+            | SBOM | `${{ needs.artefact.outputs.name }}.cdx.json` (CycloneDX 1.6) |
+            | Signatur | Sigstore-Bundle `${{ needs.artefact.outputs.name }}.sigstore.json` (keyless, Rekor) |
+            | Provenienz | GitHub-Attestierung (SLSA build provenance) und SBOM-Attestierung |
 
-            Dieses Archiv wurde aus dem getaggten Commit erzeugt und in eine
-            frische Moodle-Installation entpackt und installiert, bevor es hier
-            erschien. Die Pruefsumme gehoert zu genau dieser Datei.
+            Dieses Archiv wurde aus dem getaggten Commit erzeugt, nachdem alle
+            geforderten Pruefjobs auf genau diesem Commit gruen waren, und in
+            frische Moodle-Installationen (4.5 und 5.3) entpackt, installiert,
+            gesichert und wiederhergestellt sowie fuer das Upgrade von 1.3.5
+            verwendet, bevor es hier erschien.
+
+            **Pruefen vor dem Einspielen:**
+
+            ```
+            sha256sum -c ${{ needs.artefact.outputs.name }}.sha256
+            cosign verify-blob --bundle ${{ needs.artefact.outputs.name }}.sigstore.json \
+              --certificate-identity https://github.com/${{ github.repository }}/.github/workflows/release-artefact.yml@${{ github.ref }} \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+              ${{ needs.artefact.outputs.name }}
+            gh attestation verify ${{ needs.artefact.outputs.name }} --repo ${{ github.repository }}
+            ```
 
             **Aufstieg von 1.x:** die Migration laeuft einmalig und in eine
             Richtung. `db/removed_files.txt` liegt bei und nennt die Dateien,
@@ -765,3 +919,70 @@ jobs:
             Produktionsbedingungen. Diese Nachweise werden getrennt erbracht —
             siehe `docs/dev/accessibility.md` und `docs/dev/load-testing.md`.
 
+  # Every run (tag or not): the checked files on the run page under their own
+  # names, then the internal copy removed. Only needs to delete an artefact.
+  offer:
+    name: Offer the checked files on the run page
+    needs: [artefact, install, upgrade, release]
+    if: >-
+      ${{ !cancelled() && needs.install.result == 'success' && needs.upgrade.result == 'success'
+      && (needs.release.result == 'success' || needs.release.result == 'skipped') }}
+    runs-on: ubuntu-24.04
+    permissions:
+      # Deleting the internal copy the check jobs passed between them, so the
+      # run page ends with the release files and nothing else.
+      actions: write
+    steps:
+      - name: Download the checked archive
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: intern-pruefpaket
+
+      - name: Confirm this is exactly the archive that was built
+        env:
+          NAME: ${{ needs.artefact.outputs.name }}
+          EXPECTED: ${{ needs.artefact.outputs.sha256 }}
+        run: |
+          got=$(sha256sum "$NAME" | cut -d' ' -f1)
+          [ "$got" = "$EXPECTED" ] || { echo "SHA-256 $got statt $EXPECTED"; exit 1; }
+
+      # The files people come for, each uploaded as itself. GitHub wraps
+      # every artefact in a ZIP of its own by default, so the plugin package
+      # used to arrive inside a second archive named "release-zip" — a ZIP to
+      # unpack before reaching the ZIP to install. archive: false skips that:
+      # the download is the package, under its real name. It needs v7; the
+      # input does not exist in v4 to v6.
+      - name: Offer the plugin package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ needs.artefact.outputs.name }}
+          archive: false
+          retention-days: 30
+
+      - name: Offer its checksum
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ needs.artefact.outputs.name }}.sha256
+          archive: false
+          retention-days: 30
+
+      - name: Offer its SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ needs.artefact.outputs.name }}.cdx.json
+          archive: false
+          retention-days: 30
+
+      # The internal copy has done its job — the install, upgrade and release
+      # jobs ran against it. Left in place it would sit on the run page beside
+      # the real files under a name that means nothing to anyone downloading.
+      - name: Remove the internal copy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ needs.artefact.outputs.internid }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -n "$ID" ]; then
+            gh api --method DELETE "repos/$REPO/actions/artifacts/$ID"
+            echo "Internes Pruefpaket entfernt."
+          fi

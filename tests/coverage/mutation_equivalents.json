@@ -1,0 +1,1390 @@
+{
+ "comment": "Reviewed equivalent mutants per module (#49 AK4), read by mutation_report.py. A survivor counts as equivalent only with the same file, mutator, original and mutated line; docs/dev/coverage.md section 10 explains each reason.",
+ "reasons": {
+  "typed": "Typumwandlung eines Arguments für einen typisierten Parameter: ohne strict_types wandelt PHP den numerischen String beim Aufruf gleich um.",
+  "dbvalue": "Typumwandlung eines Wertes, der nur als SQL-Parameter, Spaltenwert oder Array-Schlüssel weiterverwendet wird: Datenbank bzw. PHP behandeln \"5\" und 5 gleich.",
+  "sametype": "Der Wert hat an dieser Stelle bereits den Zieltyp (Rückgabe von count_records_sql/array_keys/json_decode/ini_get, DB-Spalte NOT NULL).",
+  "returntype": "Rückgabe- bzw. Parametertyp (bool/string) wandelt den Wert ohnehin um.",
+  "userdate": "transform::datetime()/userdate() formatieren einen numerischen String identisch; die Exporttests vergleichen den formatierten Text.",
+  "sectionnum": "get_coursemodule_from_*($sectionnum = true) ergänzt nur das ungenutzte Feld sectionnum.",
+  "defaultparam": "Vorgabewert eines Parameters, der nur mit \">= 0\" geprüft wird: -1 und -2 bedeuten beide \"nicht prüfen\".",
+  "unreachable_ctx": "Unerreichbar: ein Modulkontext hat immer einen Kurskontext (get_course_context(true) wirft nie, das 0-Fallback wird nie genutzt).",
+  "unreachable_cm": "Unerreichbar: get_coursemodule_from_id() verknüpft die Instanztabelle; ohne elang-Satz wird kein Kursmodul gefunden, reset_grades() läuft dann nie.",
+  "maxbytes_pos": "Unerreichbar: max_bytes() ist immer > 0 (PHP-Uploadgrenze, mindestens 5M-Fallback), der Zweig für 0 tritt nicht auf.",
+  "sitebytes": "get_max_upload_file_size() berücksichtigt eine Seitengrenze nur, wenn sie > 0 ist; -1 und 0 wirken gleich.",
+  "parseurl": "parse_url() === false führt auch im Mutanten über empty($parts[...]) zum selben return false.",
+  "libmagic": "libmagic liefert MIME-Typen kleingeschrieben und erkennt alle zugelassenen Medien-/Bildtypen an Signaturen am Dateianfang; ±1 Byte im Lesefenster ändert keine Entscheidung, fread() auf einer offenen Datei mit Größe > 0 liefert nie false.",
+  "mimetype": "Gespeicherte Dateien mit Inhalt haben immer einen Mimetype-String.",
+  "samebytes": "check_draft_files() liefert content_type() derselben Bytes, die danach in den Bereich kopiert werden: beide Seiten von ?? sind gleich.",
+  "drafts": "Fehlende Entwurfs-ID: -1 und 0 bezeichnen beide einen leeren eigenen Entwurfsbereich; file_save_draft_area_files() leert den Versionsbereich in beiden Fällen.",
+  "dirs": "Verzeichniseinträge existieren nur, wenn der Bereich Dateien enthält; ist er leer, ist die Liste auch mit Verzeichnissen leer, und bei Dateien bestimmt $mediatype den Typ.",
+  "notdraft": "Die veröffentlichte Vorgängerversion ist nie der zu veröffentlichende Entwurf (Status vorher geprüft): der Vergleich ist in beiden Formen wahr.",
+  "versionimplies": "Die Versions-ID gehört genau zu einer Aktivität (eindeutig, vorher gegen die Aktivität geprüft): die elangid-Bedingung ist redundant.",
+  "recalc": "recalculate_attempt_aggregates() setzt die Punktzahl jeder Antwort direkt danach auf den berechneten Wert, wenn sie abweicht.",
+  "nohint0": "Stufe 0 hat keinen Hinweis: der Schlüssel \"gapid:0\" fehlt, die Strafe ist in beiden Formen 0.0 bzw. es werden nur zusätzliche, ungenutzte Hinweise geladen.",
+  "totalgaps": "Unerreichbar: Antworten und Hinweise setzen eine Lücke der Versuchsversion voraus, und nur veröffentlichbare Versionen (mindestens eine Lücke, version_validator: validate_nogaps) werden versucht; totalgaps ist bei jeder Neuberechnung >= 1, der Zweig für 0 (Division) tritt nicht auf.",
+  "limitzero": "Bei Grenze 0 (oder fehlender Grenze) ist can_start() immer wahr, attempts_exhausted() bleibt in beiden Formen falsch.",
+  "jaro_empty": "Leere Zeichenketten: der Mutant läuft in die allgemeine Berechnung, die ohne gemeinsame Zeichen ebenfalls 0.0 liefert (zwei leere Zeichenketten sind vorher gleich und liefern 1.0).",
+  "jaro_window": "Der Suchradius 0 bzw. -1 tritt nur bei zwei verschiedenen einzelnen Zeichen auf; beide liefern 0 Treffer.",
+  "jaro_threshold1": "Schwelle 1.0: Ähnlichkeit 1.0 heißt identische Zeichenketten, die vorher schon akzeptiert sind; die Abkürzung spart nur Rechenzeit.",
+  "inisetint": "ini_set() nimmt seit PHP 8.1 auch int; der Wert ist derselbe. ini_get() liefert bereits einen String.",
+  "finally": "@preg_match() wirft bei string-Argumenten keine Ausnahme: try/finally und die Folge ohne finally verhalten sich gleich.",
+  "nfd": "strip_diacritics() erhält nur gültiges UTF-8 (vorher mb_strtolower), Normalizer::normalize() liefert dann nie false.",
+  "strtok": "strtok() liefert false nur für einen Code aus Bindestrichen; strtolower(false) ist wie strtolower('') leer. Der Code ist vorher kleingeschrieben.",
+  "timeout": "Wartezeit auf eine belegte Sperre (4, 5 oder 6 s): keine Entscheidung hängt davon ab, die Belegt-Antwort ist in allen Fällen dieselbe.",
+  "recordset": "Das Recordset wird beim Verlassen der Funktion ohnehin freigegeben; close() ändert kein Ergebnis.",
+  "message": "Nur Platzhalter der Fehlermeldung: \"3\" und 3 ergeben denselben Text.",
+  "arith": "Numerischer String in Vergleich oder Arithmetik (<, >, +1, -1, 1.0 - x, is_numeric/(int) in normalise()): PHP rechnet mit \"2\" wie mit 2.",
+  "unusedduration": "Von normalise() werden hier nur URL, Anbieter und Referenz ausgewertet; eine fehlende Dauer als 0 oder 1 ändert nur das ungenutzte, in beiden Fällen gültige duration-Feld.",
+  "instanceof_null": "json_decode() liefert ein Objekt, ein Array oder einen Skalar; isset($x->digest, $x->manifest) ist für Nicht-Objekte immer falsch.",
+  "reindex": "Schlüssel unerheblich: Das Ergebnis wird nur mit [] verglichen, gezählt oder an array_slice()/array_merge() übergeben, die numerische Schlüssel ohnehin neu nummerieren.",
+  "intkeys": "Array-Schlüssel: PHP wandelt numerische String-Schlüssel (Datensatz-IDs aus get_records*) selbst in int um; array_keys() liefert bereits int.",
+  "approvedstring": "Nur für Aktivitäten im Zustand approved aufgerufen (approved_digests()); v1_signoff::current_digest() liefert für jeden migrierten Zustand einen String, nie null.",
+  "configfalse": "get_field() liefert für eine fehlende Einstellung false; json_decode(false) und json_decode('') ergeben beide null, progress() dann [].",
+  "progressvalues": "progress() liest von der gespeicherten Liste nur die Werte (json_decode(..., true), array_intersect() mit STEPS); ob sie als JSON-Liste oder -Objekt gespeichert ist, ändert das Ergebnis nicht.",
+  "boolop": "&& liefert bereits bool; der Cast des linken Operanden ändert das Ergebnis nicht.",
+  "formatdefault": "Ein fehlendes Format heißt Format 1; jeder Vorgabewert außer dem aktuellen Format 2 entscheidet gleich (0 und 1 sind beide nicht das aktuelle Format)."
+ },
+ "modules": {
+  "grading": [
+   {
+    "file": "classes/local/grading/answer_evaluator.php",
+    "line": 164,
+    "mutator": "CastString",
+    "original": "ini_set('pcre.backtrack_limit', (string) self::PCRE_BACKTRACK_LIMIT);",
+    "mutated": "ini_set('pcre.backtrack_limit', self::PCRE_BACKTRACK_LIMIT);",
+    "reason": "inisetint"
+   },
+   {
+    "file": "classes/local/grading/answer_evaluator.php",
+    "line": 165,
+    "mutator": "CastString",
+    "original": "ini_set('pcre.recursion_limit', (string) self::PCRE_RECURSION_LIMIT);",
+    "mutated": "ini_set('pcre.recursion_limit', self::PCRE_RECURSION_LIMIT);",
+    "reason": "inisetint"
+   },
+   {
+    "file": "classes/local/grading/answer_evaluator.php",
+    "line": 166,
+    "mutator": "UnwrapFinally",
+    "original": "try { $result = @preg_match(self::REGEX_DELIMITER . $pattern . self::REGEX_DELIMITER . 'u', $subject); $error = preg_last_error(); } finally { ini_set('pcre.backtrack_limit', (string) $backtrack); ini_set('pcre.recursion_limit', (string) $recursion); }",
+    "mutated": "$result = @preg_match(self::REGEX_DELIMITER . $pattern . self::REGEX_DELIMITER . 'u', $subject); $error = preg_last_error(); ini_set('pcre.backtrack_limit', (string) $backtrack); ini_set('pcre.recursion_limit', (string) $recursion);",
+    "reason": "finally"
+   },
+   {
+    "file": "classes/local/grading/answer_evaluator.php",
+    "line": 170,
+    "mutator": "CastString",
+    "original": "ini_set('pcre.backtrack_limit', (string) $backtrack);",
+    "mutated": "ini_set('pcre.backtrack_limit', $backtrack);",
+    "reason": "inisetint"
+   },
+   {
+    "file": "classes/local/grading/answer_evaluator.php",
+    "line": 171,
+    "mutator": "CastString",
+    "original": "ini_set('pcre.recursion_limit', (string) $recursion);",
+    "mutated": "ini_set('pcre.recursion_limit', $recursion);",
+    "reason": "inisetint"
+   },
+   {
+    "file": "classes/local/grading/answer_evaluator.php",
+    "line": 284,
+    "mutator": "GreaterThanOrEqualTo",
+    "original": "if ($jarothreshold >= 1.0) {",
+    "mutated": "if ($jarothreshold > 1.0) {",
+    "reason": "jaro_threshold1"
+   },
+   {
+    "file": "classes/local/grading/answer_evaluator.php",
+    "line": 322,
+    "mutator": "DecrementInteger",
+    "original": "if ($alen === 0 || $blen === 0) {",
+    "mutated": "if ($alen === -1 || $blen === 0) {",
+    "reason": "jaro_empty"
+   },
+   {
+    "file": "classes/local/grading/answer_evaluator.php",
+    "line": 322,
+    "mutator": "DecrementInteger",
+    "original": "if ($alen === 0 || $blen === 0) {",
+    "mutated": "if ($alen === 0 || $blen === -1) {",
+    "reason": "jaro_empty"
+   },
+   {
+    "file": "classes/local/grading/answer_evaluator.php",
+    "line": 322,
+    "mutator": "LogicalOr",
+    "original": "if ($alen === 0 || $blen === 0) {",
+    "mutated": "if ($alen === 0 && $blen === 0) {",
+    "reason": "jaro_empty"
+   },
+   {
+    "file": "classes/local/grading/answer_evaluator.php",
+    "line": 363,
+    "mutator": "DecrementInteger",
+    "original": "if ($alen === 0 || $blen === 0) {",
+    "mutated": "if ($alen === -1 || $blen === 0) {",
+    "reason": "jaro_empty"
+   },
+   {
+    "file": "classes/local/grading/answer_evaluator.php",
+    "line": 363,
+    "mutator": "DecrementInteger",
+    "original": "if ($alen === 0 || $blen === 0) {",
+    "mutated": "if ($alen === 0 || $blen === -1) {",
+    "reason": "jaro_empty"
+   },
+   {
+    "file": "classes/local/grading/answer_evaluator.php",
+    "line": 363,
+    "mutator": "LogicalOr",
+    "original": "if ($alen === 0 || $blen === 0) {",
+    "mutated": "if ($alen === 0 && $blen === 0) {",
+    "reason": "jaro_empty"
+   },
+   {
+    "file": "classes/local/grading/answer_evaluator.php",
+    "line": 368,
+    "mutator": "LessThan",
+    "original": "if ($matchdistance < 0) {",
+    "mutated": "if ($matchdistance <= 0) {",
+    "reason": "jaro_window"
+   },
+   {
+    "file": "classes/local/grading/answer_evaluator.php",
+    "line": 369,
+    "mutator": "DecrementInteger",
+    "original": "$matchdistance = 0;",
+    "mutated": "$matchdistance = -1;",
+    "reason": "jaro_window"
+   },
+   {
+    "file": "classes/local/grading/answer_evaluator.php",
+    "line": 454,
+    "mutator": "CastInt",
+    "original": "$candidate->id = (int) $gapanswer->id;",
+    "mutated": "$candidate->id = $gapanswer->id;",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/grading/answer_evaluator.php",
+    "line": 455,
+    "mutator": "CastString",
+    "original": "$candidate->text = (string) $gapanswer->answer;",
+    "mutated": "$candidate->text = $gapanswer->answer;",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/grading/latin_script_handler.php",
+    "line": 159,
+    "mutator": "FalseValue",
+    "original": "if ($decomposed === false) {",
+    "mutated": "if ($decomposed === true) {",
+    "reason": "nfd"
+   },
+   {
+    "file": "classes/local/grading/script_handler_manager.php",
+    "line": 93,
+    "mutator": "FalseValue",
+    "original": "$primarysubtag = strtolower($primary === false ? '' : $primary);",
+    "mutated": "$primarysubtag = strtolower($primary === true ? '' : $primary);",
+    "reason": "strtok"
+   },
+   {
+    "file": "classes/local/grading/script_handler_manager.php",
+    "line": 93,
+    "mutator": "UnwrapStrToLower",
+    "original": "$primarysubtag = strtolower($primary === false ? '' : $primary);",
+    "mutated": "$primarysubtag = $primary === false ? '' : $primary;",
+    "reason": "strtok"
+   }
+  ],
+  "privacy": [
+   {
+    "file": "classes/privacy/provider.php",
+    "line": 221,
+    "mutator": "CastInt",
+    "original": "version1_data::export_approval($context, (int) $user->id);",
+    "mutated": "version1_data::export_approval($context, $user->id);",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/privacy/provider.php",
+    "line": 225,
+    "mutator": "FalseValue",
+    "original": "$cm = get_coursemodule_from_id('elang', $context->instanceid, 0, false, MUST_EXIST);",
+    "mutated": "$cm = get_coursemodule_from_id('elang', $context->instanceid, 0, true, MUST_EXIST);",
+    "reason": "sectionnum"
+   },
+   {
+    "file": "classes/privacy/provider.php",
+    "line": 230,
+    "mutator": "UnwrapArrayMap",
+    "original": "$responsesbyattempt = empty($attempts) ? [] : self::get_responses_by_attempt(array_map('intval', array_keys($attempts)));",
+    "mutated": "$responsesbyattempt = empty($attempts) ? [] : self::get_responses_by_attempt(array_keys($attempts));",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/privacy/provider.php",
+    "line": 243,
+    "mutator": "CastInt",
+    "original": "$exportedresponses[] = (object) ['responsetext' => $response->responsetext, 'resultstate' => $response->resultstate, 'accepted' => (bool) $response->accepted, 'tries' => (int) $response->tries, 'hintlevel' => (int) $response->hintlevel, 'score' => (float) $response->score, 'timecreated' => transform::datetime((int) $response->timecreated), 'timemodified' => transform::datetime((int) $response->timemodified)];",
+    "mutated": "$exportedresponses[] = (object) ['responsetext' => $response->responsetext, 'resultstate' => $response->resultstate, 'accepted' => (bool) $response->accepted, 'tries' => (int) $response->tries, 'hintlevel' => (int) $response->hintlevel, 'score' => (float) $response->score, 'timecreated' => transform::datetime($response->timecreated), 'timemodified' => transform::datetime((int) $response->timemodified)];",
+    "reason": "userdate"
+   },
+   {
+    "file": "classes/privacy/provider.php",
+    "line": 244,
+    "mutator": "CastInt",
+    "original": "$exportedresponses[] = (object) ['responsetext' => $response->responsetext, 'resultstate' => $response->resultstate, 'accepted' => (bool) $response->accepted, 'tries' => (int) $response->tries, 'hintlevel' => (int) $response->hintlevel, 'score' => (float) $response->score, 'timecreated' => transform::datetime((int) $response->timecreated), 'timemodified' => transform::datetime((int) $response->timemodified)];",
+    "mutated": "$exportedresponses[] = (object) ['responsetext' => $response->responsetext, 'resultstate' => $response->resultstate, 'accepted' => (bool) $response->accepted, 'tries' => (int) $response->tries, 'hintlevel' => (int) $response->hintlevel, 'score' => (float) $response->score, 'timecreated' => transform::datetime((int) $response->timecreated), 'timemodified' => transform::datetime($response->timemodified)];",
+    "reason": "userdate"
+   },
+   {
+    "file": "classes/privacy/provider.php",
+    "line": 258,
+    "mutator": "CastInt",
+    "original": "$exportedattempts[] = (object) ['versionid' => (int) $attempt->versionid, 'attemptnumber' => (int) $attempt->attemptnumber, 'state' => $attempt->state, 'totalgaps' => (int) $attempt->totalgaps, 'answeredgaps' => (int) $attempt->answeredgaps, 'exactgaps' => (int) $attempt->exactgaps, 'correctgaps' => (int) $attempt->correctgaps, 'hintedgaps' => (int) $attempt->hintedgaps, 'score' => (float) $attempt->score, 'timestart' => transform::datetime((int) $attempt->timestart), 'timefinish' => $attempt->timefinish ? transform::datetime((int) $attempt->timefinish) : null, 'timemodified' => transform::datetime((int) $attempt->timemodified), 'responses' => $exportedresponses];",
+    "mutated": "$exportedattempts[] = (object) ['versionid' => (int) $attempt->versionid, 'attemptnumber' => (int) $attempt->attemptnumber, 'state' => $attempt->state, 'totalgaps' => (int) $attempt->totalgaps, 'answeredgaps' => (int) $attempt->answeredgaps, 'exactgaps' => (int) $attempt->exactgaps, 'correctgaps' => (int) $attempt->correctgaps, 'hintedgaps' => (int) $attempt->hintedgaps, 'score' => (float) $attempt->score, 'timestart' => transform::datetime($attempt->timestart), 'timefinish' => $attempt->timefinish ? transform::datetime((int) $attempt->timefinish) : null, 'timemodified' => transform::datetime((int) $attempt->timemodified), 'responses' => $exportedresponses];",
+    "reason": "userdate"
+   },
+   {
+    "file": "classes/privacy/provider.php",
+    "line": 259,
+    "mutator": "CastInt",
+    "original": "$exportedattempts[] = (object) ['versionid' => (int) $attempt->versionid, 'attemptnumber' => (int) $attempt->attemptnumber, 'state' => $attempt->state, 'totalgaps' => (int) $attempt->totalgaps, 'answeredgaps' => (int) $attempt->answeredgaps, 'exactgaps' => (int) $attempt->exactgaps, 'correctgaps' => (int) $attempt->correctgaps, 'hintedgaps' => (int) $attempt->hintedgaps, 'score' => (float) $attempt->score, 'timestart' => transform::datetime((int) $attempt->timestart), 'timefinish' => $attempt->timefinish ? transform::datetime((int) $attempt->timefinish) : null, 'timemodified' => transform::datetime((int) $attempt->timemodified), 'responses' => $exportedresponses];",
+    "mutated": "$exportedattempts[] = (object) ['versionid' => (int) $attempt->versionid, 'attemptnumber' => (int) $attempt->attemptnumber, 'state' => $attempt->state, 'totalgaps' => (int) $attempt->totalgaps, 'answeredgaps' => (int) $attempt->answeredgaps, 'exactgaps' => (int) $attempt->exactgaps, 'correctgaps' => (int) $attempt->correctgaps, 'hintedgaps' => (int) $attempt->hintedgaps, 'score' => (float) $attempt->score, 'timestart' => transform::datetime((int) $attempt->timestart), 'timefinish' => $attempt->timefinish ? transform::datetime($attempt->timefinish) : null, 'timemodified' => transform::datetime((int) $attempt->timemodified), 'responses' => $exportedresponses];",
+    "reason": "userdate"
+   },
+   {
+    "file": "classes/privacy/provider.php",
+    "line": 260,
+    "mutator": "CastInt",
+    "original": "$exportedattempts[] = (object) ['versionid' => (int) $attempt->versionid, 'attemptnumber' => (int) $attempt->attemptnumber, 'state' => $attempt->state, 'totalgaps' => (int) $attempt->totalgaps, 'answeredgaps' => (int) $attempt->answeredgaps, 'exactgaps' => (int) $attempt->exactgaps, 'correctgaps' => (int) $attempt->correctgaps, 'hintedgaps' => (int) $attempt->hintedgaps, 'score' => (float) $attempt->score, 'timestart' => transform::datetime((int) $attempt->timestart), 'timefinish' => $attempt->timefinish ? transform::datetime((int) $attempt->timefinish) : null, 'timemodified' => transform::datetime((int) $attempt->timemodified), 'responses' => $exportedresponses];",
+    "mutated": "$exportedattempts[] = (object) ['versionid' => (int) $attempt->versionid, 'attemptnumber' => (int) $attempt->attemptnumber, 'state' => $attempt->state, 'totalgaps' => (int) $attempt->totalgaps, 'answeredgaps' => (int) $attempt->answeredgaps, 'exactgaps' => (int) $attempt->exactgaps, 'correctgaps' => (int) $attempt->correctgaps, 'hintedgaps' => (int) $attempt->hintedgaps, 'score' => (float) $attempt->score, 'timestart' => transform::datetime((int) $attempt->timestart), 'timefinish' => $attempt->timefinish ? transform::datetime((int) $attempt->timefinish) : null, 'timemodified' => transform::datetime($attempt->timemodified), 'responses' => $exportedresponses];",
+    "reason": "userdate"
+   },
+   {
+    "file": "classes/privacy/provider.php",
+    "line": 279,
+    "mutator": "CastInt",
+    "original": "$exportedversions[] = (object) ['versionnumber' => (int) $version->versionnumber, 'status' => $version->status, 'timecreated' => transform::datetime((int) $version->timecreated)];",
+    "mutated": "$exportedversions[] = (object) ['versionnumber' => (int) $version->versionnumber, 'status' => $version->status, 'timecreated' => transform::datetime($version->timecreated)];",
+    "reason": "userdate"
+   },
+   {
+    "file": "classes/privacy/provider.php",
+    "line": 289,
+    "mutator": "CastInt",
+    "original": "$legacy = version1_data::progress((int) $cm->instance, (int) $user->id);",
+    "mutated": "$legacy = version1_data::progress($cm->instance, (int) $user->id);",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/privacy/provider.php",
+    "line": 289,
+    "mutator": "CastInt",
+    "original": "$legacy = version1_data::progress((int) $cm->instance, (int) $user->id);",
+    "mutated": "$legacy = version1_data::progress((int) $cm->instance, $user->id);",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/privacy/provider.php",
+    "line": 299,
+    "mutator": "CastInt",
+    "original": "$exportdata['migrationapprovedtime'] = transform::datetime((int) $approvedtime);",
+    "mutated": "$exportdata['migrationapprovedtime'] = transform::datetime($approvedtime);",
+    "reason": "userdate"
+   },
+   {
+    "file": "classes/privacy/provider.php",
+    "line": 326,
+    "mutator": "CastInt",
+    "original": "version1_data::delete((int) $cm->instance, null);",
+    "mutated": "version1_data::delete($cm->instance, null);",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/privacy/provider.php",
+    "line": 328,
+    "mutator": "CastInt",
+    "original": "self::anonymise_authoring_where((int) $cm->instance, ':column > 0', []);",
+    "mutated": "self::anonymise_authoring_where($cm->instance, ':column > 0', []);",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/privacy/provider.php",
+    "line": 334,
+    "mutator": "CastInt",
+    "original": "self::reset_grades((int) $cm->instance);",
+    "mutated": "self::reset_grades($cm->instance);",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/privacy/provider.php",
+    "line": 357,
+    "mutator": "CastInt",
+    "original": "version1_data::delete((int) $cm->instance, [(int) $userid]);",
+    "mutated": "version1_data::delete($cm->instance, [(int) $userid]);",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/privacy/provider.php",
+    "line": 357,
+    "mutator": "CastInt",
+    "original": "version1_data::delete((int) $cm->instance, [(int) $userid]);",
+    "mutated": "version1_data::delete((int) $cm->instance, [$userid]);",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/privacy/provider.php",
+    "line": 363,
+    "mutator": "CastInt",
+    "original": "self::anonymise_authoring_where((int) $cm->instance, ':column = :authoruserid', ['authoruserid' => $userid]);",
+    "mutated": "self::anonymise_authoring_where($cm->instance, ':column = :authoruserid', ['authoruserid' => $userid]);",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/privacy/provider.php",
+    "line": 432,
+    "mutator": "CastInt",
+    "original": "version1_data::delete((int) $cm->instance, $userids);",
+    "mutated": "version1_data::delete($cm->instance, $userids);",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/privacy/provider.php",
+    "line": 472,
+    "mutator": "UnwrapArrayMap",
+    "original": "[$insql, $inparams] = $DB->get_in_or_equal(array_map('intval', $attemptids));",
+    "mutated": "[$insql, $inparams] = $DB->get_in_or_equal($attemptids);",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/privacy/provider.php",
+    "line": 521,
+    "mutator": "FalseValue",
+    "original": "if ($course === false) {",
+    "mutated": "if ($course === true) {",
+    "reason": "unreachable_cm"
+   },
+   {
+    "file": "classes/privacy/provider.php",
+    "line": 524,
+    "mutator": "CastInt",
+    "original": "grade_update('mod/elang', (int) $course, 'mod', 'elang', $elangid, 0, null, ['reset' => true]);",
+    "mutated": "grade_update('mod/elang', $course, 'mod', 'elang', $elangid, 0, null, ['reset' => true]);",
+    "reason": "dbvalue"
+   }
+  ],
+  "media_policy": [
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 84,
+    "mutator": "FalseValue",
+    "original": "if ($parts === false || empty($parts['scheme']) || empty($parts['host'])) {",
+    "mutated": "if ($parts === true || empty($parts['scheme']) || empty($parts['host'])) {",
+    "reason": "parseurl"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 94,
+    "mutator": "CastBool",
+    "original": "return (bool) preg_match('~^(\\[[0-9a-f:.]+\\]|[\\p{L}\\p{N}](?:[\\p{L}\\p{N}.-]*[\\p{L}\\p{N}])?)$~iu', $parts['host']);",
+    "mutated": "return preg_match('~^(\\[[0-9a-f:.]+\\]|[\\p{L}\\p{N}](?:[\\p{L}\\p{N}.-]*[\\p{L}\\p{N}])?)$~iu', $parts['host']);",
+    "reason": "returntype"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 130,
+    "mutator": "CastInt",
+    "original": "$coursebytes = (int) $DB->get_field('course', 'maxbytes', ['id' => $courseid]);",
+    "mutated": "$coursebytes = $DB->get_field('course', 'maxbytes', ['id' => $courseid]);",
+    "reason": "arith"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 131,
+    "mutator": "DecrementInteger",
+    "original": "return (int) get_max_upload_file_size((int) ($CFG->maxbytes ?? 0), $coursebytes);",
+    "mutated": "return (int) get_max_upload_file_size((int) ($CFG->maxbytes ?? -1), $coursebytes);",
+    "reason": "sitebytes"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 131,
+    "mutator": "CastInt",
+    "original": "return (int) get_max_upload_file_size((int) ($CFG->maxbytes ?? 0), $coursebytes);",
+    "mutated": "return (int) get_max_upload_file_size($CFG->maxbytes ?? 0, $coursebytes);",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 131,
+    "mutator": "CastInt",
+    "original": "return (int) get_max_upload_file_size((int) ($CFG->maxbytes ?? 0), $coursebytes);",
+    "mutated": "return get_max_upload_file_size((int) ($CFG->maxbytes ?? 0), $coursebytes);",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 146,
+    "mutator": "CastString",
+    "original": "$kind = (string) ($media['kind'] ?? '');",
+    "mutated": "$kind = $media['kind'] ?? '';",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 158,
+    "mutator": "CastString",
+    "original": "$mime = trim((string) ($media['mime'] ?? ''));",
+    "mutated": "$mime = trim($media['mime'] ?? '');",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 164,
+    "mutator": "CastString",
+    "original": "$url = trim((string) ($media['url'] ?? ''));",
+    "mutated": "$url = trim($media['url'] ?? '');",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 171,
+    "mutator": "CastString",
+    "original": "$provider = (string) ($media['provider'] ?? '');",
+    "mutated": "$provider = $media['provider'] ?? '';",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 175,
+    "mutator": "CastString",
+    "original": "$reference = provider_registry::normalise_reference($provider, (string) ($media['providerref'] ?? ''));",
+    "mutated": "$reference = provider_registry::normalise_reference($provider, $media['providerref'] ?? '');",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 177,
+    "mutator": "CastString",
+    "original": "throw new \\moodle_exception('error_invalidproviderref', 'mod_elang', '', s((string) ($media['providerref'] ?? '')));",
+    "mutated": "throw new \\moodle_exception('error_invalidproviderref', 'mod_elang', '', s($media['providerref'] ?? ''));",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 214,
+    "mutator": "CastInt",
+    "original": "$usercontextid = (int) \\context_user::instance((int) $USER->id)->id;",
+    "mutated": "$usercontextid = (int) \\context_user::instance($USER->id)->id;",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 214,
+    "mutator": "CastInt",
+    "original": "$usercontextid = (int) \\context_user::instance((int) $USER->id)->id;",
+    "mutated": "$usercontextid = \\context_user::instance((int) $USER->id)->id;",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 285,
+    "mutator": "DecrementInteger",
+    "original": "$head = (string) fread($handle, 8192);",
+    "mutated": "$head = (string) fread($handle, 8191);",
+    "reason": "libmagic"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 285,
+    "mutator": "IncrementInteger",
+    "original": "$head = (string) fread($handle, 8192);",
+    "mutated": "$head = (string) fread($handle, 8193);",
+    "reason": "libmagic"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 285,
+    "mutator": "CastString",
+    "original": "$head = (string) fread($handle, 8192);",
+    "mutated": "$head = fread($handle, 8192);",
+    "reason": "libmagic"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 288,
+    "mutator": "UnwrapStrToLower",
+    "original": "return is_string($type) ? strtolower($type) : '';",
+    "mutated": "return is_string($type) ? $type : '';",
+    "reason": "libmagic"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 307,
+    "mutator": "CastString",
+    "original": "return in_array(strtolower((string) $file->get_mimetype()), $allowed, true) && in_array(self::content_type($file), $types, true);",
+    "mutated": "return in_array(strtolower($file->get_mimetype()), $allowed, true) && in_array(self::content_type($file), $types, true);",
+    "reason": "mimetype"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 329,
+    "mutator": "CastString",
+    "original": "$kind = (string) ($version->mediakind ?? '');",
+    "mutated": "$kind = $version->mediakind ?? '';",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 332,
+    "mutator": "CastString",
+    "original": "$normalised = self::normalise(['kind' => $kind, 'url' => (string) ($version->mediaurl ?? ''), 'provider' => (string) ($version->mediaprovider ?? ''), 'providerref' => (string) ($version->mediaproviderref ?? ''), 'mime' => $kind === 'file' ? '' : (string) ($version->mediamime ?? ''), 'duration' => (int) ($version->mediaduration ?? 0)]);",
+    "mutated": "$normalised = self::normalise(['kind' => $kind, 'url' => $version->mediaurl ?? '', 'provider' => (string) ($version->mediaprovider ?? ''), 'providerref' => (string) ($version->mediaproviderref ?? ''), 'mime' => $kind === 'file' ? '' : (string) ($version->mediamime ?? ''), 'duration' => (int) ($version->mediaduration ?? 0)]);",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 333,
+    "mutator": "CastString",
+    "original": "$normalised = self::normalise(['kind' => $kind, 'url' => (string) ($version->mediaurl ?? ''), 'provider' => (string) ($version->mediaprovider ?? ''), 'providerref' => (string) ($version->mediaproviderref ?? ''), 'mime' => $kind === 'file' ? '' : (string) ($version->mediamime ?? ''), 'duration' => (int) ($version->mediaduration ?? 0)]);",
+    "mutated": "$normalised = self::normalise(['kind' => $kind, 'url' => (string) ($version->mediaurl ?? ''), 'provider' => $version->mediaprovider ?? '', 'providerref' => (string) ($version->mediaproviderref ?? ''), 'mime' => $kind === 'file' ? '' : (string) ($version->mediamime ?? ''), 'duration' => (int) ($version->mediaduration ?? 0)]);",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 334,
+    "mutator": "CastString",
+    "original": "$normalised = self::normalise(['kind' => $kind, 'url' => (string) ($version->mediaurl ?? ''), 'provider' => (string) ($version->mediaprovider ?? ''), 'providerref' => (string) ($version->mediaproviderref ?? ''), 'mime' => $kind === 'file' ? '' : (string) ($version->mediamime ?? ''), 'duration' => (int) ($version->mediaduration ?? 0)]);",
+    "mutated": "$normalised = self::normalise(['kind' => $kind, 'url' => (string) ($version->mediaurl ?? ''), 'provider' => (string) ($version->mediaprovider ?? ''), 'providerref' => $version->mediaproviderref ?? '', 'mime' => $kind === 'file' ? '' : (string) ($version->mediamime ?? ''), 'duration' => (int) ($version->mediaduration ?? 0)]);",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 335,
+    "mutator": "CastString",
+    "original": "$normalised = self::normalise(['kind' => $kind, 'url' => (string) ($version->mediaurl ?? ''), 'provider' => (string) ($version->mediaprovider ?? ''), 'providerref' => (string) ($version->mediaproviderref ?? ''), 'mime' => $kind === 'file' ? '' : (string) ($version->mediamime ?? ''), 'duration' => (int) ($version->mediaduration ?? 0)]);",
+    "mutated": "$normalised = self::normalise(['kind' => $kind, 'url' => (string) ($version->mediaurl ?? ''), 'provider' => (string) ($version->mediaprovider ?? ''), 'providerref' => (string) ($version->mediaproviderref ?? ''), 'mime' => $kind === 'file' ? '' : $version->mediamime ?? '', 'duration' => (int) ($version->mediaduration ?? 0)]);",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 336,
+    "mutator": "IncrementInteger",
+    "original": "$normalised = self::normalise(['kind' => $kind, 'url' => (string) ($version->mediaurl ?? ''), 'provider' => (string) ($version->mediaprovider ?? ''), 'providerref' => (string) ($version->mediaproviderref ?? ''), 'mime' => $kind === 'file' ? '' : (string) ($version->mediamime ?? ''), 'duration' => (int) ($version->mediaduration ?? 0)]);",
+    "mutated": "$normalised = self::normalise(['kind' => $kind, 'url' => (string) ($version->mediaurl ?? ''), 'provider' => (string) ($version->mediaprovider ?? ''), 'providerref' => (string) ($version->mediaproviderref ?? ''), 'mime' => $kind === 'file' ? '' : (string) ($version->mediamime ?? ''), 'duration' => (int) ($version->mediaduration ?? 1)]);",
+    "reason": "unusedduration"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 336,
+    "mutator": "CastInt",
+    "original": "$normalised = self::normalise(['kind' => $kind, 'url' => (string) ($version->mediaurl ?? ''), 'provider' => (string) ($version->mediaprovider ?? ''), 'providerref' => (string) ($version->mediaproviderref ?? ''), 'mime' => $kind === 'file' ? '' : (string) ($version->mediamime ?? ''), 'duration' => (int) ($version->mediaduration ?? 0)]);",
+    "mutated": "$normalised = self::normalise(['kind' => $kind, 'url' => (string) ($version->mediaurl ?? ''), 'provider' => (string) ($version->mediaprovider ?? ''), 'providerref' => (string) ($version->mediaproviderref ?? ''), 'mime' => $kind === 'file' ? '' : (string) ($version->mediamime ?? ''), 'duration' => $version->mediaduration ?? 0]);",
+    "reason": "arith"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 338,
+    "mutator": "CastString",
+    "original": "if ($kind === 'provider' && $normalised['providerref'] !== (string) $version->mediaproviderref) {",
+    "mutated": "if ($kind === 'provider' && $normalised['providerref'] !== $version->mediaproviderref) {",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 339,
+    "mutator": "CastString",
+    "original": "throw new \\moodle_exception('error_invalidproviderref', 'mod_elang', '', s((string) $version->mediaproviderref));",
+    "mutated": "throw new \\moodle_exception('error_invalidproviderref', 'mod_elang', '', s($version->mediaproviderref));",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 342,
+    "mutator": "CastString",
+    "original": "if ($normalised[$key] === null && (string) ($version->{$column} ?? '') !== '') {",
+    "mutated": "if ($normalised[$key] === null && ($version->{$column} ?? '') !== '') {",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 348,
+    "mutator": "CastInt",
+    "original": "$media = $fs->get_area_files($contextid, 'mod_elang', 'media', (int) $version->id, 'id', false);",
+    "mutated": "$media = $fs->get_area_files($contextid, 'mod_elang', 'media', $version->id, 'id', false);",
+    "reason": "dbvalue"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 349,
+    "mutator": "CastInt",
+    "original": "$posters = $fs->get_area_files($contextid, 'mod_elang', 'poster', (int) $version->id, 'id', false);",
+    "mutated": "$posters = $fs->get_area_files($contextid, 'mod_elang', 'poster', $version->id, 'id', false);",
+    "reason": "dbvalue"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 362,
+    "mutator": "FalseValue",
+    "original": "$coursecontext = \\context::instance_by_id($contextid)->get_course_context(false);",
+    "mutated": "$coursecontext = \\context::instance_by_id($contextid)->get_course_context(true);",
+    "reason": "unreachable_ctx"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 363,
+    "mutator": "CastInt",
+    "original": "$maxbytes = $coursecontext ? self::max_bytes((int) $coursecontext->instanceid) : 0;",
+    "mutated": "$maxbytes = $coursecontext ? self::max_bytes($coursecontext->instanceid) : 0;",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 363,
+    "mutator": "DecrementInteger",
+    "original": "$maxbytes = $coursecontext ? self::max_bytes((int) $coursecontext->instanceid) : 0;",
+    "mutated": "$maxbytes = $coursecontext ? self::max_bytes((int) $coursecontext->instanceid) : -1;",
+    "reason": "unreachable_ctx"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 363,
+    "mutator": "IncrementInteger",
+    "original": "$maxbytes = $coursecontext ? self::max_bytes((int) $coursecontext->instanceid) : 0;",
+    "mutated": "$maxbytes = $coursecontext ? self::max_bytes((int) $coursecontext->instanceid) : 1;",
+    "reason": "unreachable_ctx"
+   },
+   {
+    "file": "classes/local/domain/media_policy.php",
+    "line": 386,
+    "mutator": "GreaterThan",
+    "original": "if ($maxbytes > 0 && $file->get_filesize() > $maxbytes) {",
+    "mutated": "if ($maxbytes >= 0 && $file->get_filesize() > $maxbytes) {",
+    "reason": "maxbytes_pos"
+   }
+  ],
+  "attempt": [
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 163,
+    "mutator": "CastInt",
+    "original": "$existing->totalgaps = (int) $DB->count_records_sql('SELECT COUNT(g.id)",
+    "mutated": "$existing->totalgaps = $DB->count_records_sql('SELECT COUNT(g.id)",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 181,
+    "mutator": "CastInt",
+    "original": "throw new \\moodle_exception('error_attemptlimitreached', 'mod_elang', '', (int) $elang->attemptlimit);",
+    "mutated": "throw new \\moodle_exception('error_attemptlimitreached', 'mod_elang', '', $elang->attemptlimit);",
+    "reason": "message"
+   },
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 197,
+    "mutator": "CastInt",
+    "original": "$totalgaps = (int) $DB->count_records_sql('SELECT COUNT(g.id)",
+    "mutated": "$totalgaps = $DB->count_records_sql('SELECT COUNT(g.id)",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 265,
+    "mutator": "DecrementInteger",
+    "original": "public function submit_response(int $attemptid, int $gapid, string $responsetext, int $expectedtries = -1): grading_result",
+    "mutated": "public function submit_response(int $attemptid, int $gapid, string $responsetext, int $expectedtries = -2): grading_result",
+    "reason": "defaultparam"
+   },
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 278,
+    "mutator": "CastInt",
+    "original": "$currenttries = $existing ? (int) $existing->tries : 0;",
+    "mutated": "$currenttries = $existing ? $existing->tries : 0;",
+    "reason": "arith"
+   },
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 287,
+    "mutator": "CastString",
+    "original": "if ($expectedtries !== $currenttries - 1 || (string) $existing->responsetext !== $responsetext) {",
+    "mutated": "if ($expectedtries !== $currenttries - 1 || $existing->responsetext !== $responsetext) {",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 290,
+    "mutator": "CastBool",
+    "original": "return new grading_result($existing->resultstate, (bool) $existing->accepted);",
+    "mutated": "return new grading_result($existing->resultstate, $existing->accepted);",
+    "reason": "returntype"
+   },
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 311,
+    "mutator": "UnwrapArrayValues",
+    "original": "$gapanswers = array_values($DB->get_records('elang_gapanswer', ['gapid' => $gapid], 'sortorder ASC'));",
+    "mutated": "$gapanswers = $DB->get_records('elang_gapanswer', ['gapid' => $gapid], 'sortorder ASC');",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 319,
+    "mutator": "CastFloat",
+    "original": "$result = $this->evaluator->evaluate($gap->solution, $gap->gradingalgorithm, $gapanswers, $version->language, $responsetext, (float) $version->jarothreshold);",
+    "mutated": "$result = $this->evaluator->evaluate($gap->solution, $gap->gradingalgorithm, $gapanswers, $version->language, $responsetext, $version->jarothreshold);",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 322,
+    "mutator": "CastInt",
+    "original": "$hintlevel = $existing ? (int) $existing->hintlevel : 0;",
+    "mutated": "$hintlevel = $existing ? $existing->hintlevel : 0;",
+    "reason": "dbvalue"
+   },
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 337,
+    "mutator": "DecrementInteger",
+    "original": "$response->score = 0;",
+    "mutated": "$response->score = -1;",
+    "reason": "recalc"
+   },
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 380,
+    "mutator": "DecrementInteger",
+    "original": "public function request_hint(int $attemptid, int $gapid, int $expectedlevel = -1): \\stdClass",
+    "mutated": "public function request_hint(int $attemptid, int $gapid, int $expectedlevel = -2): \\stdClass",
+    "reason": "defaultparam"
+   },
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 443,
+    "mutator": "DecrementInteger",
+    "original": "$response->score = 0;",
+    "mutated": "$response->score = -1;",
+    "reason": "recalc"
+   },
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 579,
+    "mutator": "GreaterThan",
+    "original": "$penalty = $response->hintlevel > 0 ? $penalties[$response->gapid . ':' . $response->hintlevel] ?? 0.0 : 0.0;",
+    "mutated": "$penalty = $response->hintlevel >= 0 ? $penalties[$response->gapid . ':' . $response->hintlevel] ?? 0.0 : 0.0;",
+    "reason": "nohint0"
+   },
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 599,
+    "mutator": "GreaterThan",
+    "original": "$attempt->score = $attempt->totalgaps > 0 ? min(1.0, max(0.0, round($points / $attempt->totalgaps, 5))) : 0;",
+    "mutated": "$attempt->score = $attempt->totalgaps >= 0 ? min(1.0, max(0.0, round($points / $attempt->totalgaps, 5))) : 0;",
+    "reason": "totalgaps"
+   },
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 599,
+    "mutator": "DecrementInteger",
+    "original": "$attempt->score = $attempt->totalgaps > 0 ? min(1.0, max(0.0, round($points / $attempt->totalgaps, 5))) : 0;",
+    "mutated": "$attempt->score = $attempt->totalgaps > 0 ? min(1.0, max(0.0, round($points / $attempt->totalgaps, 5))) : -1;",
+    "reason": "totalgaps"
+   },
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 599,
+    "mutator": "IncrementInteger",
+    "original": "$attempt->score = $attempt->totalgaps > 0 ? min(1.0, max(0.0, round($points / $attempt->totalgaps, 5))) : 0;",
+    "mutated": "$attempt->score = $attempt->totalgaps > 0 ? min(1.0, max(0.0, round($points / $attempt->totalgaps, 5))) : 1;",
+    "reason": "totalgaps"
+   },
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 616,
+    "mutator": "GreaterThan",
+    "original": "if ($response->hintlevel > 0) {",
+    "mutated": "if ($response->hintlevel >= 0) {",
+    "reason": "nohint0"
+   },
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 617,
+    "mutator": "CastInt",
+    "original": "$gapids[(int) $response->gapid] = true;",
+    "mutated": "$gapids[$response->gapid] = true;",
+    "reason": "dbvalue"
+   },
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 617,
+    "mutator": "TrueValue",
+    "original": "$gapids[(int) $response->gapid] = true;",
+    "mutated": "$gapids[(int) $response->gapid] = false;",
+    "reason": "dbvalue"
+   },
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 629,
+    "mutator": "CastFloat",
+    "original": "$penalties[$hint->gapid . ':' . $hint->level] = (float) $hint->penalty;",
+    "mutated": "$penalties[$hint->gapid . ':' . $hint->level] = $hint->penalty;",
+    "reason": "arith"
+   },
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 698,
+    "mutator": "CastInt",
+    "original": "\\mod_elang\\task\\reconcile_learner_task::queue((int) $attempt->elangid, (int) $attempt->userid);",
+    "mutated": "\\mod_elang\\task\\reconcile_learner_task::queue($attempt->elangid, (int) $attempt->userid);",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 698,
+    "mutator": "CastInt",
+    "original": "\\mod_elang\\task\\reconcile_learner_task::queue((int) $attempt->elangid, (int) $attempt->userid);",
+    "mutated": "\\mod_elang\\task\\reconcile_learner_task::queue((int) $attempt->elangid, $attempt->userid);",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 719,
+    "mutator": "CastInt",
+    "original": "return $this->with_lock(self::learner_lock_name((int) $owner->elangid, (int) $owner->userid), $callback);",
+    "mutated": "return $this->with_lock(self::learner_lock_name($owner->elangid, (int) $owner->userid), $callback);",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/attempt_manager.php",
+    "line": 719,
+    "mutator": "CastInt",
+    "original": "return $this->with_lock(self::learner_lock_name((int) $owner->elangid, (int) $owner->userid), $callback);",
+    "mutated": "return $this->with_lock(self::learner_lock_name((int) $owner->elangid, $owner->userid), $callback);",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/attempt_policy.php",
+    "line": 101,
+    "mutator": "CastInt",
+    "original": "return $limit === 0 || self::attempts_used((int) $elang->id, $userid) < $limit;",
+    "mutated": "return $limit === 0 || self::attempts_used($elang->id, $userid) < $limit;",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/attempt_policy.php",
+    "line": 112,
+    "mutator": "DecrementInteger",
+    "original": "return (int) ($elang->attemptlimit ?? 0) > 0 && !self::can_start($elang, $userid) && !self::has_attempt_in_progress((int) $elang->id, $userid);",
+    "mutated": "return (int) ($elang->attemptlimit ?? -1) > 0 && !self::can_start($elang, $userid) && !self::has_attempt_in_progress((int) $elang->id, $userid);",
+    "reason": "limitzero"
+   },
+   {
+    "file": "classes/local/domain/attempt_policy.php",
+    "line": 112,
+    "mutator": "IncrementInteger",
+    "original": "return (int) ($elang->attemptlimit ?? 0) > 0 && !self::can_start($elang, $userid) && !self::has_attempt_in_progress((int) $elang->id, $userid);",
+    "mutated": "return (int) ($elang->attemptlimit ?? 1) > 0 && !self::can_start($elang, $userid) && !self::has_attempt_in_progress((int) $elang->id, $userid);",
+    "reason": "limitzero"
+   },
+   {
+    "file": "classes/local/domain/attempt_policy.php",
+    "line": 112,
+    "mutator": "CastInt",
+    "original": "return (int) ($elang->attemptlimit ?? 0) > 0 && !self::can_start($elang, $userid) && !self::has_attempt_in_progress((int) $elang->id, $userid);",
+    "mutated": "return ($elang->attemptlimit ?? 0) > 0 && !self::can_start($elang, $userid) && !self::has_attempt_in_progress((int) $elang->id, $userid);",
+    "reason": "arith"
+   },
+   {
+    "file": "classes/local/domain/attempt_policy.php",
+    "line": 112,
+    "mutator": "GreaterThan",
+    "original": "return (int) ($elang->attemptlimit ?? 0) > 0 && !self::can_start($elang, $userid) && !self::has_attempt_in_progress((int) $elang->id, $userid);",
+    "mutated": "return (int) ($elang->attemptlimit ?? 0) >= 0 && !self::can_start($elang, $userid) && !self::has_attempt_in_progress((int) $elang->id, $userid);",
+    "reason": "limitzero"
+   },
+   {
+    "file": "classes/local/domain/attempt_policy.php",
+    "line": 114,
+    "mutator": "CastInt",
+    "original": "return (int) ($elang->attemptlimit ?? 0) > 0 && !self::can_start($elang, $userid) && !self::has_attempt_in_progress((int) $elang->id, $userid);",
+    "mutated": "return (int) ($elang->attemptlimit ?? 0) > 0 && !self::can_start($elang, $userid) && !self::has_attempt_in_progress($elang->id, $userid);",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/attempt_policy.php",
+    "line": 133,
+    "mutator": "ArrayItemRemoval",
+    "original": "$finished = $DB->record_exists('elang_attempt', ['elangid' => (int) $elang->id, 'userid' => $userid, 'versionid' => $versionid, 'state' => attempt_manager::STATE_FINISHED]);",
+    "mutated": "$finished = $DB->record_exists('elang_attempt', ['userid' => $userid, 'versionid' => $versionid, 'state' => attempt_manager::STATE_FINISHED]);",
+    "reason": "versionimplies"
+   },
+   {
+    "file": "classes/local/domain/attempt_policy.php",
+    "line": 134,
+    "mutator": "CastInt",
+    "original": "$finished = $DB->record_exists('elang_attempt', ['elangid' => (int) $elang->id, 'userid' => $userid, 'versionid' => $versionid, 'state' => attempt_manager::STATE_FINISHED]);",
+    "mutated": "$finished = $DB->record_exists('elang_attempt', ['elangid' => $elang->id, 'userid' => $userid, 'versionid' => $versionid, 'state' => attempt_manager::STATE_FINISHED]);",
+    "reason": "dbvalue"
+   },
+   {
+    "file": "classes/local/domain/attempt_policy.php",
+    "line": 165,
+    "mutator": "CastString",
+    "original": "$solution = (string) ($elang->solutionavailability ?? 'never');",
+    "mutated": "$solution = $elang->solutionavailability ?? 'never';",
+    "reason": "sametype"
+   }
+  ],
+  "version_manager": [
+   {
+    "file": "classes/local/domain/version_manager.php",
+    "line": 211,
+    "mutator": "CastInt",
+    "original": "$own = $DB->record_exists_select('elang_version', 'id = :versionid AND elangid = :elangid AND status <> :draft', ['versionid' => (int) $attempt->versionid, 'elangid' => (int) $attempt->elangid, 'draft' => self::STATUS_DRAFT]);",
+    "mutated": "$own = $DB->record_exists_select('elang_version', 'id = :versionid AND elangid = :elangid AND status <> :draft', ['versionid' => $attempt->versionid, 'elangid' => (int) $attempt->elangid, 'draft' => self::STATUS_DRAFT]);",
+    "reason": "dbvalue"
+   },
+   {
+    "file": "classes/local/domain/version_manager.php",
+    "line": 211,
+    "mutator": "CastInt",
+    "original": "$own = $DB->record_exists_select('elang_version', 'id = :versionid AND elangid = :elangid AND status <> :draft', ['versionid' => (int) $attempt->versionid, 'elangid' => (int) $attempt->elangid, 'draft' => self::STATUS_DRAFT]);",
+    "mutated": "$own = $DB->record_exists_select('elang_version', 'id = :versionid AND elangid = :elangid AND status <> :draft', ['versionid' => (int) $attempt->versionid, 'elangid' => $attempt->elangid, 'draft' => self::STATUS_DRAFT]);",
+    "reason": "dbvalue"
+   },
+   {
+    "file": "classes/local/domain/version_manager.php",
+    "line": 263,
+    "mutator": "ArrayItemRemoval",
+    "original": "return $DB->record_exists('elang_attempt', ['elangid' => $elangid, 'userid' => $userid, 'versionid' => $versionid]);",
+    "mutated": "return $DB->record_exists('elang_attempt', ['userid' => $userid, 'versionid' => $versionid]);",
+    "reason": "versionimplies"
+   },
+   {
+    "file": "classes/local/domain/version_manager.php",
+    "line": 327,
+    "mutator": "CastInt",
+    "original": "if ($previous && (int) $previous->id !== (int) $version->id) {",
+    "mutated": "if ($previous && $previous->id !== (int) $version->id) {",
+    "reason": "notdraft"
+   },
+   {
+    "file": "classes/local/domain/version_manager.php",
+    "line": 327,
+    "mutator": "CastInt",
+    "original": "if ($previous && (int) $previous->id !== (int) $version->id) {",
+    "mutated": "if ($previous && (int) $previous->id !== $version->id) {",
+    "reason": "notdraft"
+   },
+   {
+    "file": "classes/local/domain/version_manager.php",
+    "line": 391,
+    "mutator": "DecrementInteger",
+    "original": "public function save_draft_content(int $versionid, array $cues, int $expectedrevision = -1): \\stdClass",
+    "mutated": "public function save_draft_content(int $versionid, array $cues, int $expectedrevision = -2): \\stdClass",
+    "reason": "defaultparam"
+   },
+   {
+    "file": "classes/local/domain/version_manager.php",
+    "line": 397,
+    "mutator": "CastInt",
+    "original": "return $this->with_activity_lock((int) $version->elangid, function () use ($DB, $USER, $versionid, $cues, $expectedrevision) {",
+    "mutated": "return $this->with_activity_lock($version->elangid, function () use ($DB, $USER, $versionid, $cues, $expectedrevision) {",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/version_manager.php",
+    "line": 419,
+    "mutator": "CastInt",
+    "original": "$version->revision = (int) $version->revision + 1;",
+    "mutated": "$version->revision = $version->revision + 1;",
+    "reason": "arith"
+   },
+   {
+    "file": "classes/local/domain/version_manager.php",
+    "line": 420,
+    "mutator": "CastInt",
+    "original": "$version->usermodified = (int) $USER->id;",
+    "mutated": "$version->usermodified = $USER->id;",
+    "reason": "dbvalue"
+   },
+   {
+    "file": "classes/local/domain/version_manager.php",
+    "line": 772,
+    "mutator": "DecrementInteger",
+    "original": "public function set_draft_media(int $versionid, array $media, int $expectedrevision = -1): \\stdClass",
+    "mutated": "public function set_draft_media(int $versionid, array $media, int $expectedrevision = -2): \\stdClass",
+    "reason": "defaultparam"
+   },
+   {
+    "file": "classes/local/domain/version_manager.php",
+    "line": 778,
+    "mutator": "CastInt",
+    "original": "return $this->with_activity_lock((int) $version->elangid, fn() => $this->set_draft_media_locked($versionid, $media, $expectedrevision));",
+    "mutated": "return $this->with_activity_lock($version->elangid, fn() => $this->set_draft_media_locked($versionid, $media, $expectedrevision));",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/version_manager.php",
+    "line": 849,
+    "mutator": "CastInt",
+    "original": "return $this->set_draft_media_locked((int) $current->id, $media, $expectedrevision);",
+    "mutated": "return $this->set_draft_media_locked($current->id, $media, $expectedrevision);",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/version_manager.php",
+    "line": 862,
+    "mutator": "CastInt",
+    "original": "return $this->set_draft_media_locked((int) $draft->id, $media, (int) $draft->revision);",
+    "mutated": "return $this->set_draft_media_locked($draft->id, $media, (int) $draft->revision);",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/version_manager.php",
+    "line": 862,
+    "mutator": "CastInt",
+    "original": "return $this->set_draft_media_locked((int) $draft->id, $media, (int) $draft->revision);",
+    "mutated": "return $this->set_draft_media_locked((int) $draft->id, $media, $draft->revision);",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/version_manager.php",
+    "line": 894,
+    "mutator": "FalseValue",
+    "original": "$cm = get_coursemodule_from_instance('elang', $version->elangid, 0, false, MUST_EXIST);",
+    "mutated": "$cm = get_coursemodule_from_instance('elang', $version->elangid, 0, true, MUST_EXIST);",
+    "reason": "sectionnum"
+   },
+   {
+    "file": "classes/local/domain/version_manager.php",
+    "line": 895,
+    "mutator": "CastInt",
+    "original": "$contextid = (int) \\context_module::instance($cm->id)->id;",
+    "mutated": "$contextid = \\context_module::instance($cm->id)->id;",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/version_manager.php",
+    "line": 908,
+    "mutator": "CastInt",
+    "original": "$maxbytes = media_policy::max_bytes((int) $cm->course);",
+    "mutated": "$maxbytes = media_policy::max_bytes($cm->course);",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/version_manager.php",
+    "line": 909,
+    "mutator": "DecrementInteger",
+    "original": "$mediadraftid = (int) ($media['mediadraftitemid'] ?? 0);",
+    "mutated": "$mediadraftid = (int) ($media['mediadraftitemid'] ?? -1);",
+    "reason": "drafts"
+   },
+   {
+    "file": "classes/local/domain/version_manager.php",
+    "line": 909,
+    "mutator": "CastInt",
+    "original": "$mediadraftid = (int) ($media['mediadraftitemid'] ?? 0);",
+    "mutated": "$mediadraftid = $media['mediadraftitemid'] ?? 0;",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/version_manager.php",
+    "line": 910,
+    "mutator": "DecrementInteger",
+    "original": "$posterdraftid = (int) ($media['posterdraftitemid'] ?? 0);",
+    "mutated": "$posterdraftid = (int) ($media['posterdraftitemid'] ?? -1);",
+    "reason": "drafts"
+   },
+   {
+    "file": "classes/local/domain/version_manager.php",
+    "line": 910,
+    "mutator": "CastInt",
+    "original": "$posterdraftid = (int) ($media['posterdraftitemid'] ?? 0);",
+    "mutated": "$posterdraftid = $media['posterdraftitemid'] ?? 0;",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/domain/version_manager.php",
+    "line": 930,
+    "mutator": "FalseValue",
+    "original": "$mediafiles = get_file_storage()->get_area_files($contextid, 'mod_elang', 'media', $versionid, 'id', false);",
+    "mutated": "$mediafiles = get_file_storage()->get_area_files($contextid, 'mod_elang', 'media', $versionid, 'id', true);",
+    "reason": "dirs"
+   },
+   {
+    "file": "classes/local/domain/version_manager.php",
+    "line": 939,
+    "mutator": "Coalesce",
+    "original": "$version->mediamime = $mediatype ?? media_policy::content_type(reset($mediafiles));",
+    "mutated": "$version->mediamime = media_policy::content_type(reset($mediafiles)) ?? $mediatype;",
+    "reason": "samebytes"
+   },
+   {
+    "file": "classes/local/domain/version_manager.php",
+    "line": 948,
+    "mutator": "CastInt",
+    "original": "$version->revision = (int) $version->revision + 1;",
+    "mutated": "$version->revision = $version->revision + 1;",
+    "reason": "arith"
+   }
+  ],
+  "v1_decommission": [
+   {
+    "file": "classes/local/migration/v1_decommissioner.php",
+    "line": 189,
+    "mutator": "CastString",
+    "original": "$approval = $raw ? json_decode((string) $raw) : null;",
+    "mutated": "$approval = $raw ? json_decode($raw) : null;",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/migration/v1_decommissioner.php",
+    "line": 191,
+    "mutator": "InstanceOf_",
+    "original": "return $approval instanceof \\stdClass && isset($approval->digest, $approval->manifest) && $approval->manifest instanceof \\stdClass ? $approval : null;",
+    "mutated": "return true && isset($approval->digest, $approval->manifest) && $approval->manifest instanceof \\stdClass ? $approval : null;",
+    "reason": "instanceof_null"
+   },
+   {
+    "file": "classes/local/migration/v1_decommissioner.php",
+    "line": 245,
+    "mutator": "DecrementInteger",
+    "original": "return v1_lifecycle::with_lock(fn() => self::execute($result, $afterstep ?? self::$afterstep), 5);",
+    "mutated": "return v1_lifecycle::with_lock(fn() => self::execute($result, $afterstep ?? self::$afterstep), 4);",
+    "reason": "timeout"
+   },
+   {
+    "file": "classes/local/migration/v1_decommissioner.php",
+    "line": 245,
+    "mutator": "IncrementInteger",
+    "original": "return v1_lifecycle::with_lock(fn() => self::execute($result, $afterstep ?? self::$afterstep), 5);",
+    "mutated": "return v1_lifecycle::with_lock(fn() => self::execute($result, $afterstep ?? self::$afterstep), 6);",
+    "reason": "timeout"
+   },
+   {
+    "file": "classes/local/migration/v1_manifest.php",
+    "line": 192,
+    "mutator": "MethodCallRemoval",
+    "original": "$rows->close();",
+    "mutated": "",
+    "reason": "recordset"
+   },
+   {
+    "file": "classes/local/migration/v1_manifest.php",
+    "line": 260,
+    "mutator": "CastString",
+    "original": "$items[] = [(int) $row->id, (string) $row->v1state, (int) $row->v1versionid, (string) $row->v1approveddigest];",
+    "mutated": "$items[] = [(int) $row->id, $row->v1state, (int) $row->v1versionid, (string) $row->v1approveddigest];",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/migration/v1_manifest.php",
+    "line": 277,
+    "mutator": "CastInt",
+    "original": "$count += (int) $DB->count_records_sql(\"SELECT COUNT(1) FROM {{$table}} l LEFT JOIN {elang} e ON e.id = l.id_elang WHERE e.id IS NULL\");",
+    "mutated": "$count += $DB->count_records_sql(\"SELECT COUNT(1) FROM {{$table}} l LEFT JOIN {elang} e ON e.id = l.id_elang WHERE e.id IS NULL\");",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/migration/v1_decommission_blockers.php",
+    "line": 75,
+    "mutator": "UnwrapArrayValues",
+    "original": "$stale = array_values(array_diff(self::stale_signoff_ids(), $unreviewed));",
+    "mutated": "$stale = array_diff(self::stale_signoff_ids(), $unreviewed);",
+    "reason": "reindex"
+   },
+   {
+    "file": "classes/local/migration/v1_decommission_blockers.php",
+    "line": 114,
+    "mutator": "UnwrapArrayMap",
+    "original": "return array_map('intval', array_keys($DB->get_records_select('elang', 'v1state IS NULL AND (' . implode(' OR ', $where) . ')', $params, 'id ASC', 'id')));",
+    "mutated": "return array_keys($DB->get_records_select('elang', 'v1state IS NULL AND (' . implode(' OR ', $where) . ')', $params, 'id ASC', 'id'));",
+    "reason": "intkeys"
+   },
+   {
+    "file": "classes/local/migration/v1_decommission_blockers.php",
+    "line": 185,
+    "mutator": "CastInt",
+    "original": "$digests[(int) $id] = (string) $digest;",
+    "mutated": "$digests[$id] = (string) $digest;",
+    "reason": "intkeys"
+   },
+   {
+    "file": "classes/local/migration/v1_decommission_blockers.php",
+    "line": 199,
+    "mutator": "CastString",
+    "original": "return (string) v1_signoff::current_digest($elangid);",
+    "mutated": "return v1_signoff::current_digest($elangid);",
+    "reason": "approvedstring"
+   },
+   {
+    "file": "classes/local/migration/v1_decommission_journal.php",
+    "line": 47,
+    "mutator": "CastString",
+    "original": "$done = json_decode((string) self::config(v1_decommissioner::PROGRESS_CONFIG), true);",
+    "mutated": "$done = json_decode(self::config(v1_decommissioner::PROGRESS_CONFIG), true);",
+    "reason": "configfalse"
+   },
+   {
+    "file": "classes/local/migration/v1_decommission_journal.php",
+    "line": 86,
+    "mutator": "CastString",
+    "original": "set_config(v1_decommissioner::INTENT_CONFIG, json_encode(['step' => $step, 'digest' => (string) $approval->digest, 'structure' => (string) $approval->manifest->{$step}], JSON_THROW_ON_ERROR), 'mod_elang');",
+    "mutated": "set_config(v1_decommissioner::INTENT_CONFIG, json_encode(['step' => $step, 'digest' => $approval->digest, 'structure' => (string) $approval->manifest->{$step}], JSON_THROW_ON_ERROR), 'mod_elang');",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/migration/v1_decommission_journal.php",
+    "line": 87,
+    "mutator": "CastString",
+    "original": "set_config(v1_decommissioner::INTENT_CONFIG, json_encode(['step' => $step, 'digest' => (string) $approval->digest, 'structure' => (string) $approval->manifest->{$step}], JSON_THROW_ON_ERROR), 'mod_elang');",
+    "mutated": "set_config(v1_decommissioner::INTENT_CONFIG, json_encode(['step' => $step, 'digest' => (string) $approval->digest, 'structure' => $approval->manifest->{$step}], JSON_THROW_ON_ERROR), 'mod_elang');",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/migration/v1_decommission_journal.php",
+    "line": 103,
+    "mutator": "UnwrapArrayValues",
+    "original": "set_config(v1_decommissioner::PROGRESS_CONFIG, json_encode(array_values($done), JSON_THROW_ON_ERROR), 'mod_elang');",
+    "mutated": "set_config(v1_decommissioner::PROGRESS_CONFIG, json_encode($done, JSON_THROW_ON_ERROR), 'mod_elang');",
+    "reason": "progressvalues"
+   },
+   {
+    "file": "classes/local/migration/v1_decommission_journal.php",
+    "line": 156,
+    "mutator": "UnwrapArrayValues",
+    "original": "$others = array_values(array_diff(v1_manifest::differences($approval), [$step]));",
+    "mutated": "$others = array_diff(v1_manifest::differences($approval), [$step]);",
+    "reason": "reindex"
+   },
+   {
+    "file": "classes/local/migration/v1_decommission_journal.php",
+    "line": 181,
+    "mutator": "CastString",
+    "original": "return $intent->step === $next && hash_equals((string) $approval->digest, $intent->digest) && hash_equals((string) ($approval->manifest->{$next} ?? ''), $intent->structure);",
+    "mutated": "return $intent->step === $next && hash_equals($approval->digest, $intent->digest) && hash_equals((string) ($approval->manifest->{$next} ?? ''), $intent->structure);",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/migration/v1_decommission_journal.php",
+    "line": 182,
+    "mutator": "CastString",
+    "original": "return $intent->step === $next && hash_equals((string) $approval->digest, $intent->digest) && hash_equals((string) ($approval->manifest->{$next} ?? ''), $intent->structure);",
+    "mutated": "return $intent->step === $next && hash_equals((string) $approval->digest, $intent->digest) && hash_equals($approval->manifest->{$next} ?? '', $intent->structure);",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/migration/v1_decommission_journal.php",
+    "line": 204,
+    "mutator": "CastBool",
+    "original": "return (bool) self::config(v1_decommissioner::DONE_CONFIG) && !v1_lifecycle::legacy_present();",
+    "mutated": "return self::config(v1_decommissioner::DONE_CONFIG) && !v1_lifecycle::legacy_present();",
+    "reason": "boolop"
+   },
+   {
+    "file": "classes/local/migration/v1_decommissioner.php",
+    "line": 210,
+    "mutator": "CastInt",
+    "original": "if ($approval === null || (int) ($approval->format ?? 1) !== 1 || !v1_decommission_journal::in_progress()) {",
+    "mutated": "if ($approval === null || ($approval->format ?? 1) !== 1 || !v1_decommission_journal::in_progress()) {",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/migration/v1_decommissioner.php",
+    "line": 217,
+    "mutator": "CastInt",
+    "original": "if ($approval === null || (int) ($approval->format ?? 1) !== 1 || !v1_decommission_journal::in_progress() || !hash_equals((string) ($approval->manifest->activities ?? ''), v1_manifest::activities_digest_format1())) {",
+    "mutated": "if ($approval === null || ($approval->format ?? 1) !== 1 || !v1_decommission_journal::in_progress() || !hash_equals((string) ($approval->manifest->activities ?? ''), v1_manifest::activities_digest_format1())) {",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/migration/v1_decommissioner.php",
+    "line": 218,
+    "mutator": "CastString",
+    "original": "if ($approval === null || (int) ($approval->format ?? 1) !== 1 || !v1_decommission_journal::in_progress() || !hash_equals((string) ($approval->manifest->activities ?? ''), v1_manifest::activities_digest_format1())) {",
+    "mutated": "if ($approval === null || (int) ($approval->format ?? 1) !== 1 || !v1_decommission_journal::in_progress() || !hash_equals($approval->manifest->activities ?? '', v1_manifest::activities_digest_format1())) {",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/migration/v1_decommissioner.php",
+    "line": 227,
+    "mutator": "DecrementInteger",
+    "original": "}, 5);",
+    "mutated": "}, 4);",
+    "reason": "timeout"
+   },
+   {
+    "file": "classes/local/migration/v1_decommissioner.php",
+    "line": 227,
+    "mutator": "IncrementInteger",
+    "original": "}, 5);",
+    "mutated": "}, 6);",
+    "reason": "timeout"
+   },
+   {
+    "file": "classes/local/migration/v1_manifest.php",
+    "line": 92,
+    "mutator": "DecrementInteger",
+    "original": "if ((int) ($approval->format ?? 1) !== self::FORMAT) {",
+    "mutated": "if ((int) ($approval->format ?? 0) !== self::FORMAT) {",
+    "reason": "formatdefault"
+   },
+   {
+    "file": "classes/local/migration/v1_manifest.php",
+    "line": 92,
+    "mutator": "CastInt",
+    "original": "if ((int) ($approval->format ?? 1) !== self::FORMAT) {",
+    "mutated": "if (($approval->format ?? 1) !== self::FORMAT) {",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/migration/v1_manifest.php",
+    "line": 96,
+    "mutator": "CastString",
+    "original": "return !hash_equals((string) ($approval->manifest->activities ?? ''), self::activities_digest());",
+    "mutated": "return !hash_equals($approval->manifest->activities ?? '', self::activities_digest());",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/migration/v1_manifest.php",
+    "line": 187,
+    "mutator": "UnwrapFinally",
+    "original": "try { foreach ($rows as $row) { hash_update($hash, self::encode_line((array) $row, $step . ' #' . $row->id)); } } finally { $rows->close();",
+    "mutated": "foreach ($rows as $row) { hash_update($hash, self::encode_line((array) $row, $step . ' #' . $row->id)); $rows->close();",
+    "reason": "recordset"
+   },
+   {
+    "file": "classes/local/migration/v1_manifest.php",
+    "line": 227,
+    "mutator": "CastString",
+    "original": "$items[] = [(int) $row->id, (string) $row->v1state, (int) $row->v1versionid, (string) $row->v1approveddigest, $exists ? (int) $row->versionnumber : 0, $exists ? (int) $row->revision : 0, $exists ? (string) $row->contenthash : '', $exists ? $versions->compute_content_hash((int) $row->versionid) : ''];",
+    "mutated": "$items[] = [(int) $row->id, $row->v1state, (int) $row->v1versionid, (string) $row->v1approveddigest, $exists ? (int) $row->versionnumber : 0, $exists ? (int) $row->revision : 0, $exists ? (string) $row->contenthash : '', $exists ? $versions->compute_content_hash((int) $row->versionid) : ''];",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/migration/v1_manifest.php",
+    "line": 232,
+    "mutator": "CastString",
+    "original": "$items[] = [(int) $row->id, (string) $row->v1state, (int) $row->v1versionid, (string) $row->v1approveddigest, $exists ? (int) $row->versionnumber : 0, $exists ? (int) $row->revision : 0, $exists ? (string) $row->contenthash : '', $exists ? $versions->compute_content_hash((int) $row->versionid) : ''];",
+    "mutated": "$items[] = [(int) $row->id, (string) $row->v1state, (int) $row->v1versionid, (string) $row->v1approveddigest, $exists ? (int) $row->versionnumber : 0, $exists ? (int) $row->revision : 0, $exists ? $row->contenthash : '', $exists ? $versions->compute_content_hash((int) $row->versionid) : ''];",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/migration/v1_manifest.php",
+    "line": 233,
+    "mutator": "CastInt",
+    "original": "$items[] = [(int) $row->id, (string) $row->v1state, (int) $row->v1versionid, (string) $row->v1approveddigest, $exists ? (int) $row->versionnumber : 0, $exists ? (int) $row->revision : 0, $exists ? (string) $row->contenthash : '', $exists ? $versions->compute_content_hash((int) $row->versionid) : ''];",
+    "mutated": "$items[] = [(int) $row->id, (string) $row->v1state, (int) $row->v1versionid, (string) $row->v1approveddigest, $exists ? (int) $row->versionnumber : 0, $exists ? (int) $row->revision : 0, $exists ? (string) $row->contenthash : '', $exists ? $versions->compute_content_hash($row->versionid) : ''];",
+    "reason": "typed"
+   }
+  ]
+ }
+}

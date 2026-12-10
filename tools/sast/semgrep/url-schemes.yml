@@ -1,0 +1,75 @@
+# Dangerous URL schemes and unchecked URLs in link and media sinks (#54 AK5).
+rules:
+  - id: elang-javascript-url-literal
+    languages: [generic]
+    paths:
+      include: ["*.php", "*.js", "*.ts", "*.tsx", "*.mustache"]
+      exclude: ["*.min.js", "js/vendor/", "amd/build/"]
+    severity: ERROR
+    message: >-
+      A javascript:, vbscript: or data:text/html URL. Use an event handler (JS)
+      or a real http(s) URL.
+    metadata:
+      cwe: "CWE-79: Cross-site Scripting"
+      issue: "#54 AK5"
+    pattern-regex: (?i)["'`(=]\s*(javascript|vbscript)\s*:|(?i)data:text/html
+
+  - id: elang-dom-url-sink
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      A non-constant URL is assigned to $SINK. A javascript: URL there runs
+      script. Check the scheme (http/https) first, server side or here.
+    metadata:
+      cwe: "CWE-79: Cross-site Scripting / CWE-601: Open Redirect"
+      issue: "#54 AK5"
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern-either:
+                  - pattern: $E.href = $V
+                  - pattern: $E.src = $V
+                  - pattern: $E.action = $V
+                  - pattern: $E.formAction = $V
+                  - pattern: window.location = $V
+                  - pattern: window.location.href = $V
+                  - pattern: document.location = $V
+                  - pattern: location.href = $V
+                  - pattern: location.assign($V)
+                  - pattern: location.replace($V)
+                  - pattern: window.open($V, ...)
+                  - pattern: $E.setAttribute("href", $V)
+                  - pattern: $E.setAttribute("src", $V)
+                  - pattern: $E.setAttribute("action", $V)
+                  - pattern: $E.setAttribute("formaction", $V)
+              - focus-metavariable: $V
+          - patterns:
+              - pattern-either:
+                  - pattern: <$EL href={$V} />
+                  - pattern: <$EL href={$V}>$...C</$EL>
+                  - pattern: <$EL src={$V} />
+                  - pattern: <$EL src={$V}>$...C</$EL>
+              - focus-metavariable: $V
+      - pattern-not: |
+          "..."
+      # Exception E-URL-1 (amd/src/player.js): gap.linkurl. The server stores
+      # only http(s) links (content_validator::link() via
+      # media_policy::is_http_url()) and returns only http(s) links
+      # (get_attempt_cues::safe_linkurl(), PARAM_URL on the return).
+      - pattern-not: gap.linkurl
+      # Exception E-URL-2 (amd/src/player.js): media.url and file.url come
+      # from media_policy / version_manager: pluginfile
+      # URLs built by moodle_url, or a direct media URL accepted only as
+      # http(s) (media_policy::normalise()).
+      - pattern-not: media.url
+      - pattern-not: file.url
+      # Exception E-URL-3 (amd/src/player.js): builder(media.providerref) is
+      # one of the fixed provider templates (https://www.youtube-nocookie.com/
+      # embed/..., https://player.vimeo.com/video/...) with an id the server
+      # validated against the provider's id pattern.
+      - pattern-not: builder(media.providerref)
+      # Exception E-URL-4 (js/src/components/EditorApp.tsx): <video src={mediasrc}>.
+      # A media element never runs a javascript: URL, and mediasrc is
+      # get_version_content's mediafileurl (a pluginfile URL) or mediaurl
+      # (accepted only as http(s) by media_policy::normalise()).
+      - pattern-not: mediasrc

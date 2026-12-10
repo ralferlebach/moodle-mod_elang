@@ -1,0 +1,1107 @@
+{
+ "comment": "Reviewed equivalent or unreachable Stryker mutants (#49 AK4), read by tests/coverage/stryker_report.py after every Stryker run (tests/coverage/stryker.sh). A survivor counts as reviewed only with the same file, mutator, source line(s) (code), original span and replacement; a changed line needs a new review. Module editor = tests/coverage/stryker.conf.json, player = tests/coverage/stryker-player.conf.json. Built from the runs on c5f2fcf (editor) and the player run of the amd strand; 3 + 2 survivors of those runs were killed afterwards by tests, and the 10 survivors in formatBytes by js/tests/format-bytes.test.ts (0805); they are not listed (docs/dev/coverage.md section 10).",
+ "reasons": {
+  "playback_nostop": "playback.js shouldStopAtBoundary: die Abkürzung `mode === 'nostop' || !hasopengaps` liefert dasselbe wie der Rückgabeausdruck darunter, der beide Bedingungen ebenfalls auswertet.",
+  "autosave_clear": "autosave.ts: `if (handle !== null)` vor clearTimer(handle); clearTimer(null) ist ohne Wirkung, die Bedingung immer wahr zu setzen ändert nichts.",
+  "cuevalid_null": "cue-validation.ts: Vergleiche mit `null` (`duration !== null`, `nextStart !== null`, `playhead !== null`) sind in JavaScript bei null ohnehin falsch (`null > x` ist false); `playhead >= start` endet in der Schlussprüfung `endtime <= start`; der else-Zweig von repairCue wird von dieser Schlussprüfung abgedeckt; `endtime >= duration` setzt endtime auf denselben Wert.",
+  "mask_copy": "mask.ts: `.slice()` nach `.filter()` kopiert ein bereits neues Array; ein negativer Start liegt immer vor cursor = 0 und wird von der Überlappungsprüfung übersprungen.",
+  "time_empty": "time.ts: leerer Text scheitert ohnehin am Zeitstempel-Muster und liefert null wie die Abkürzung.",
+  "import_disabled": "ImportModal.tsx: unerreichbar, der Tastatur-Listener wird vor dem Unmount entfernt bzw. Prüfen/Übernehmen sind deaktiviert, solange Text leer bzw. kein Prüfergebnis vorhanden ist (React löst auf deaktivierten Schaltflächen kein onClick aus).",
+  "import_filename": "ImportModal.tsx: Anfangs-/Rücksetzwert von filename wird nie angezeigt; Text kommt nur per Einfügen (setzt '') oder Dateilesen (setzt den Namen).",
+  "import_optional": "ImportModal.tsx: optionale Verkettung auf Refs bzw. Werten, die zu diesem Zeitpunkt gesetzt sind (input.files ist bei type=file nie null).",
+  "import_regex": "ImportModal.tsx: `/^.*\\./` ohne `^`: der gierige Treffer beginnt ohnehin bei Index 0.",
+  "editor_initial": "EditorApp.tsx: Anfangs-/Rücksetzwerte, die keiner Untertitelzeile entsprechen bzw. vor der ersten Verwendung überschrieben werden.",
+  "editor_unmount": "EditorApp.tsx: Schutz gegen Zustandsupdates nach dem Unmount; React 18 verwirft sie ohne Wirkung und ohne Warnung (Test 'ignores a load that finishes after the editor was closed').",
+  "editor_deps": "EditorApp.tsx: konstante Effekt-Abhängigkeit statt []: der Effekt läuft ebenfalls genau einmal.",
+  "editor_duration": "EditorApp.tsx: Dauer 0 statt null: findCueProblems prüft die Dauer nur bei > 0.",
+  "editor_refset": "EditorApp.tsx: Ref bzw. media ist beim Aufruf gesetzt (Aufruf aus Ereignissen des gerenderten Elements).",
+  "editor_blockreturn": "EditorApp.tsx: der Rückgabewert von blockPublish wird von keinem Aufrufer verwendet.",
+  "editor_sortorder": "EditorApp.tsx: clientseitige sortorder wird nie angezeigt und von toSavePayload neu durchnummeriert (Test: gesendete sortorder 1…n).",
+  "editor_slice": "EditorApp.tsx: slice() entfernt: verändert das vorige Zustandsarray, gibt aber ein neues zurück; ohne StrictMode nicht beobachtbar.",
+  "editor_index": "EditorApp.tsx: unerreichbar, der Index stammt aus der angezeigten Liste derselben Render-Runde (docs/dev/coverage.md Abschnitt 2).",
+  "editor_media": "EditorApp.tsx: media === null nur vor dem Laden, dann gibt es ohnehin keine Vorschau; nach dem Vertrag von get_version_content ist mediaurl nur bei url, mediafileurl nur bei file gesetzt.",
+  "editor_idle": "EditorApp.tsx: Zustand idle mit Problemen ist unerreichbar, Probleme entstehen nur durch ein Speichern, das idle verlässt.",
+  "player_guard": "player.js: unerreichbare Schutzabfrage; Lücken haben immer ein Feld und eine Cue, im Overlay-Modus liegt die aktive Cue immer im Overlay, unterhalb gibt es keine Anker.",
+  "player_initial": "player.js: Anfangswert, der sofort überschrieben oder nur mit '1' verglichen wird.",
+  "player_undefined": "player.js: undefined statt null für 'keine Cue': alle Aufrufer prüfen nur auf Wahrheitswert.",
+  "player_sentinel": "player.js: nie erreichtes Sentinel-Array, das vor der ersten Verwendung gefüllt wird.",
+  "player_cleanup": "player.js: Rückgabewert eines catch-/finally-Handlers bzw. Aufräumen ohne beobachtbare Wirkung.",
+  "player_key": "player.js: info.key fehlt nur im Leerzustand, der vorher endet.",
+  "player_promise": "player.js: typeof catch-Prüfung bei einem Promise: play() liefert in allen unterstützten Browsern ein Promise.",
+  "player_landing": "player.js: 5-ms-Toleranz der eigenen Landung; die Landung liegt exakt auf dem gesetzten Wert, < und <= unterscheiden sich nur bei genau 5 ms Abstand, den der Player nie erzeugt.",
+  "player_nostop": "player.js: die nostop-Abkürzung liefert dasselbe wie shouldStopAtBoundary, das den Modus ebenfalls prüft.",
+  "player_inside": "player.js: `cue !== inside` → true: cueAt(ms) liefert eine Cue nur für start <= ms < end; ist ms >= endOf(inside), ist die Cue an ms nie inside selbst, die Teilbedingung ist dort immer wahr.",
+  "player_passive": "player.js: passive-Option des Scroll-Listeners; der Listener ruft nie preventDefault(), die Option ändert kein Verhalten.",
+  "player_pending": "player.js: Warten auf eine leere Menge laufender Absendungen (Promise.all([]) löst sofort auf).",
+  "player_empty": "player.js: Leeren eines schon leeren Felds.",
+  "player_consentid": "player.js buildProviderEmbed: die ids von Überschrift und Erläuterung müssen nur auf der Seite eindeutig und voneinander verschieden sein, damit aria-describedby beide nennt; ein abwärts zählender Zähler (-1, -2, …) oder das Fehlen eines der beiden Suffixe ('-heading' oder '-detail') lässt sie eindeutig und verschieden, aria-describedby verweist weiter auf genau diese beiden Elemente.",
+  "player_overlayscroll": "player.js attachPlaybackFlow: der Scroll-Listener setzt nur suppressuntil, das allein scrollToCurrent() liest; im Overlay-Modus wird scrollToCurrent() nie aufgerufen (die aktive Cue wandert ins Overlay), ein zusätzlicher Listener ändert dort nichts.",
+  "player_activenull": "player.js finishAttempt: document.activeElement ist nur ohne body-Element null; der Player steht immer im body, der Teilausdruck `active === null` ist nie wahr (der erreichbare Fall `active === document.body` ist getestet)."
+ },
+ "modules": {
+  "editor": [
+   {
+    "file": "amd/src/playback.js",
+    "line": 80,
+    "mutator": "ConditionalExpression",
+    "original": "mode === 'nostop'",
+    "mutated": "false",
+    "status": "Survived",
+    "code": "if (mode === 'nostop' || !hasopengaps) {",
+    "reason": "playback_nostop"
+   },
+   {
+    "file": "amd/src/playback.js",
+    "line": 80,
+    "mutator": "StringLiteral",
+    "original": "'nostop'",
+    "mutated": "\"\"",
+    "status": "Survived",
+    "code": "if (mode === 'nostop' || !hasopengaps) {",
+    "reason": "playback_nostop"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 86,
+    "mutator": "StringLiteral",
+    "original": "''",
+    "mutated": "\"Stryker was here!\"",
+    "status": "Survived",
+    "code": "const [focusedcuekey, setFocusedcuekey] = useState('');",
+    "reason": "editor_initial"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 99,
+    "mutator": "StringLiteral",
+    "original": "''",
+    "mutated": "\"Stryker was here!\"",
+    "status": "Survived",
+    "code": "const [selectedcuekey, setSelectedcuekey] = useState('');",
+    "reason": "editor_initial"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 103,
+    "mutator": "ArrayDeclaration",
+    "original": "[]",
+    "mutated": "[\"Stryker was here\"]",
+    "status": "Survived",
+    "code": "const cuesRef = useRef<Cue[]>([]);",
+    "reason": "editor_initial"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 106,
+    "mutator": "BooleanLiteral",
+    "original": "false",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "const justLoadedRef = useRef(false);",
+    "reason": "editor_initial"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 111,
+    "mutator": "BlockStatement",
+    "original": "{ return; }",
+    "mutated": "{}",
+    "status": "Survived",
+    "code": "if (!active) { return; }",
+    "reason": "editor_unmount"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 111,
+    "mutator": "ConditionalExpression",
+    "original": "!active",
+    "mutated": "false",
+    "status": "Survived",
+    "code": "if (!active) {",
+    "reason": "editor_unmount"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 128,
+    "mutator": "ConditionalExpression",
+    "original": "active",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "if (active) {",
+    "reason": "editor_unmount"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 133,
+    "mutator": "BlockStatement",
+    "original": "{ active = false; }",
+    "mutated": "{}",
+    "status": "Survived",
+    "code": "return () => { active = false; };",
+    "reason": "editor_unmount"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 134,
+    "mutator": "BooleanLiteral",
+    "original": "false",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "active = false;",
+    "reason": "editor_unmount"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 138,
+    "mutator": "ArrayDeclaration",
+    "original": "[]",
+    "mutated": "[\"Stryker was here\"]",
+    "status": "Survived",
+    "code": "}, []);",
+    "reason": "editor_deps"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 163,
+    "mutator": "ConditionalExpression",
+    "original": "durationRef.current > 0",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "durationRef.current > 0 ? durationRef.current : null",
+    "reason": "editor_duration"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 163,
+    "mutator": "EqualityOperator",
+    "original": "durationRef.current > 0",
+    "mutated": "durationRef.current >= 0",
+    "status": "Survived",
+    "code": "durationRef.current > 0 ? durationRef.current : null",
+    "reason": "editor_duration"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 190,
+    "mutator": "ArrayDeclaration",
+    "original": "[]",
+    "mutated": "[\"Stryker was here\"]",
+    "status": "Survived",
+    "code": "}, []);",
+    "reason": "editor_deps"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 201,
+    "mutator": "OptionalChaining",
+    "original": "autosaveRef.current?.markDirty",
+    "mutated": "autosaveRef.current.markDirty",
+    "status": "Survived",
+    "code": "autosaveRef.current?.markDirty();",
+    "reason": "editor_refset"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 246,
+    "mutator": "BooleanLiteral",
+    "original": "true",
+    "mutated": "false",
+    "status": "Survived",
+    "code": "return true;",
+    "reason": "editor_blockreturn"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 300,
+    "mutator": "ArithmeticOperator",
+    "original": "index + 1",
+    "mutated": "index - 1",
+    "status": "Survived",
+    "code": "sortorder: index + 1,",
+    "reason": "editor_sortorder"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 308,
+    "mutator": "MethodExpression",
+    "original": "current.slice()",
+    "mutated": "current",
+    "status": "Survived",
+    "code": "const next = current.slice();",
+    "reason": "editor_slice"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 310,
+    "mutator": "ArithmeticOperator",
+    "original": "i + 1",
+    "mutated": "i - 1",
+    "status": "Survived",
+    "code": "return next.map((cue, i) => ({...cue, sortorder: i + 1}));",
+    "reason": "editor_sortorder"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 318,
+    "mutator": "ConditionalExpression",
+    "original": "going",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "if (going) {",
+    "reason": "editor_index"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 336,
+    "mutator": "BlockStatement",
+    "original": "{ return null; }",
+    "mutated": "{}",
+    "status": "NoCoverage",
+    "code": "if (index < 0) { return null; }",
+    "reason": "editor_index"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 336,
+    "mutator": "ConditionalExpression",
+    "original": "index < 0",
+    "mutated": "false",
+    "status": "Survived",
+    "code": "if (index < 0) {",
+    "reason": "editor_index"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 365,
+    "mutator": "BlockStatement",
+    "original": "{ return current; }",
+    "mutated": "{}",
+    "status": "NoCoverage",
+    "code": "if (index < 0) { return current; }",
+    "reason": "editor_index"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 365,
+    "mutator": "ConditionalExpression",
+    "original": "index < 0",
+    "mutated": "false",
+    "status": "Survived",
+    "code": "if (index < 0) {",
+    "reason": "editor_index"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 398,
+    "mutator": "StringLiteral",
+    "original": "''",
+    "mutated": "\"Stryker was here!\"",
+    "status": "Survived",
+    "code": "let firstimportedkey = '';",
+    "reason": "editor_initial"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 415,
+    "mutator": "ArithmeticOperator",
+    "original": "base.length + index",
+    "mutated": "base.length - index",
+    "status": "Survived",
+    "code": "sortorder: base.length + index + 1,",
+    "reason": "editor_sortorder"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 415,
+    "mutator": "ArithmeticOperator",
+    "original": "base.length + index + 1",
+    "mutated": "base.length + index - 1",
+    "status": "Survived",
+    "code": "sortorder: base.length + index + 1,",
+    "reason": "editor_sortorder"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 425,
+    "mutator": "ArithmeticOperator",
+    "original": "gapindex + 1",
+    "mutated": "gapindex - 1",
+    "status": "Survived",
+    "code": "sortorder: gapindex + 1,",
+    "reason": "editor_sortorder"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 456,
+    "mutator": "StringLiteral",
+    "original": "''",
+    "mutated": "\"Stryker was here!\"",
+    "status": "Survived",
+    "code": "window.setTimeout(() => setFocusedcuekey(''), 1500);",
+    "reason": "editor_initial"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 469,
+    "mutator": "StringLiteral",
+    "original": "''",
+    "mutated": "\"Stryker was here!\"",
+    "status": "Survived",
+    "code": "const mediasrc = media ? (media.mediafileurl || media.mediaurl || '') : '';",
+    "reason": "editor_media"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 470,
+    "mutator": "ConditionalExpression",
+    "original": "media !== null && (media.mediakind === 'file' || media.mediakind === 'url')",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "const showpreview = media !== null && (media.mediakind === 'file' || media.mediakind === 'url') && mediasrc !== '';",
+    "reason": "editor_media"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 470,
+    "mutator": "ConditionalExpression",
+    "original": "media.mediakind === 'file' || media.mediakind === 'url'",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "const showpreview = media !== null && (media.mediakind === 'file' || media.mediakind === 'url') && mediasrc !== '';",
+    "reason": "editor_media"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 491,
+    "mutator": "ConditionalExpression",
+    "original": "savestate === 'idle'",
+    "mutated": "false",
+    "status": "Survived",
+    "code": "const savestatekey = hasproblems && (savestate === 'saved' || savestate === 'idle')",
+    "reason": "editor_idle"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 491,
+    "mutator": "StringLiteral",
+    "original": "'idle'",
+    "mutated": "\"\"",
+    "status": "Survived",
+    "code": "const savestatekey = hasproblems && (savestate === 'saved' || savestate === 'idle')",
+    "reason": "editor_idle"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 550,
+    "mutator": "OptionalChaining",
+    "original": "mediaRef.current?.currentTime",
+    "mutated": "mediaRef.current.currentTime",
+    "status": "Survived",
+    "code": "onTimeUpdate={() => setCurrentms(Math.round((mediaRef.current?.currentTime || 0) * 1000))}",
+    "reason": "editor_refset"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 553,
+    "mutator": "OptionalChaining",
+    "original": "el?.duration",
+    "mutated": "el.duration",
+    "status": "Survived",
+    "code": "setDurationms(Math.round((el?.duration || 0) * 1000));",
+    "reason": "editor_refset"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 554,
+    "mutator": "ConditionalExpression",
+    "original": "el !== null",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "setNovideotrack(el !== null",
+    "reason": "editor_refset"
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 572,
+    "mutator": "ConditionalExpression",
+    "original": "media !== null",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "<Onboarding t={t} hasmedia={media !== null && media.mediakind !== '' && media.mediakind !== 'none'} />",
+    "reason": "editor_refset"
+   },
+   {
+    "file": "js/src/components/ImportModal.tsx",
+    "line": 135,
+    "mutator": "StringLiteral",
+    "original": "''",
+    "mutated": "\"Stryker was here!\"",
+    "status": "Survived",
+    "code": "const [filename, setFilename] = useState('');",
+    "reason": "import_filename"
+   },
+   {
+    "file": "js/src/components/ImportModal.tsx",
+    "line": 153,
+    "mutator": "OptionalChaining",
+    "original": "closeref.current?.focus",
+    "mutated": "closeref.current.focus",
+    "status": "Survived",
+    "code": "closeref.current?.focus();",
+    "reason": "import_optional"
+   },
+   {
+    "file": "js/src/components/ImportModal.tsx",
+    "line": 165,
+    "mutator": "OptionalChaining",
+    "original": "dialogref.current?.querySelectorAll",
+    "mutated": "dialogref.current.querySelectorAll",
+    "status": "Survived",
+    "code": "dialogref.current?.querySelectorAll<HTMLElement>(",
+    "reason": "import_optional"
+   },
+   {
+    "file": "js/src/components/ImportModal.tsx",
+    "line": 168,
+    "mutator": "ArrayDeclaration",
+    "original": "[]",
+    "mutated": "[\"Stryker was here\"]",
+    "status": "NoCoverage",
+    "code": ") ?? /* istanbul ignore next: listener removed before unmount (docs/dev/coverage.md) */ []",
+    "reason": "import_disabled"
+   },
+   {
+    "file": "js/src/components/ImportModal.tsx",
+    "line": 200,
+    "mutator": "OptionalChaining",
+    "original": "dialogref.current?.contains",
+    "mutated": "dialogref.current.contains",
+    "status": "Survived",
+    "code": "} else if (!dialogref.current?.contains(active)) {",
+    "reason": "import_optional"
+   },
+   {
+    "file": "js/src/components/ImportModal.tsx",
+    "line": 211,
+    "mutator": "OptionalChaining",
+    "original": "opener?.focus",
+    "mutated": "opener.focus",
+    "status": "Survived",
+    "code": "opener?.focus();",
+    "reason": "import_optional"
+   },
+   {
+    "file": "js/src/components/ImportModal.tsx",
+    "line": 232,
+    "mutator": "Regex",
+    "original": "/^.*\\./",
+    "mutated": "/.*\\./",
+    "status": "Survived",
+    "code": "const extension = file.name.toLowerCase().replace(/^.*\\./, '');",
+    "reason": "import_regex"
+   },
+   {
+    "file": "js/src/components/ImportModal.tsx",
+    "line": 268,
+    "mutator": "BlockStatement",
+    "original": "{ return; }",
+    "mutated": "{}",
+    "status": "NoCoverage",
+    "code": "if (text.trim() === '') { return; }",
+    "reason": "import_disabled"
+   },
+   {
+    "file": "js/src/components/ImportModal.tsx",
+    "line": 268,
+    "mutator": "ConditionalExpression",
+    "original": "text.trim() === ''",
+    "mutated": "false",
+    "status": "Survived",
+    "code": "if (text.trim() === '') {",
+    "reason": "import_disabled"
+   },
+   {
+    "file": "js/src/components/ImportModal.tsx",
+    "line": 268,
+    "mutator": "MethodExpression",
+    "original": "text.trim()",
+    "mutated": "text",
+    "status": "Survived",
+    "code": "if (text.trim() === '') {",
+    "reason": "import_disabled"
+   },
+   {
+    "file": "js/src/components/ImportModal.tsx",
+    "line": 268,
+    "mutator": "StringLiteral",
+    "original": "''",
+    "mutated": "\"Stryker was here!\"",
+    "status": "Survived",
+    "code": "if (text.trim() === '') {",
+    "reason": "import_disabled"
+   },
+   {
+    "file": "js/src/components/ImportModal.tsx",
+    "line": 302,
+    "mutator": "BlockStatement",
+    "original": "{ return; }",
+    "mutated": "{}",
+    "status": "NoCoverage",
+    "code": "if (parsed === null) { return; }",
+    "reason": "import_disabled"
+   },
+   {
+    "file": "js/src/components/ImportModal.tsx",
+    "line": 302,
+    "mutator": "ConditionalExpression",
+    "original": "parsed === null",
+    "mutated": "false",
+    "status": "Survived",
+    "code": "if (parsed === null) {",
+    "reason": "import_disabled"
+   },
+   {
+    "file": "js/src/components/ImportModal.tsx",
+    "line": 311,
+    "mutator": "StringLiteral",
+    "original": "''",
+    "mutated": "\"Stryker was here!\"",
+    "status": "Survived",
+    "code": "setFilename('');",
+    "reason": "import_filename"
+   },
+   {
+    "file": "js/src/components/ImportModal.tsx",
+    "line": 385,
+    "mutator": "OptionalChaining",
+    "original": "input.files?.[0]",
+    "mutated": "input.files[0]",
+    "status": "Survived",
+    "code": "const file = input.files?.[0];",
+    "reason": "import_optional"
+   },
+   {
+    "file": "js/src/studio/autosave.ts",
+    "line": 127,
+    "mutator": "ConditionalExpression",
+    "original": "handle !== null",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "if (handle !== null) {",
+    "reason": "autosave_clear"
+   },
+   {
+    "file": "js/src/studio/autosave.ts",
+    "line": 141,
+    "mutator": "ConditionalExpression",
+    "original": "handle !== null",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "if (handle !== null) {",
+    "reason": "autosave_clear"
+   },
+   {
+    "file": "js/src/studio/autosave.ts",
+    "line": 149,
+    "mutator": "ConditionalExpression",
+    "original": "handle !== null",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "if (handle !== null) {",
+    "reason": "autosave_clear"
+   },
+   {
+    "file": "js/src/studio/cue-validation.ts",
+    "line": 62,
+    "mutator": "ConditionalExpression",
+    "original": "duration !== null",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "if (duration !== null && duration > 0 && cue.endtime > duration) {",
+    "reason": "cuevalid_null"
+   },
+   {
+    "file": "js/src/studio/cue-validation.ts",
+    "line": 132,
+    "mutator": "ConditionalExpression",
+    "original": "nextStart !== null",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "if (nextStart !== null && nextStart > cue.starttime) {",
+    "reason": "cuevalid_null"
+   },
+   {
+    "file": "js/src/studio/cue-validation.ts",
+    "line": 134,
+    "mutator": "ConditionalExpression",
+    "original": "playhead !== null",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "} else if (playhead !== null && playhead > cue.starttime) {",
+    "reason": "cuevalid_null"
+   },
+   {
+    "file": "js/src/studio/cue-validation.ts",
+    "line": 134,
+    "mutator": "ConditionalExpression",
+    "original": "playhead !== null && playhead > cue.starttime",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "} else if (playhead !== null && playhead > cue.starttime) {",
+    "reason": "cuevalid_null"
+   },
+   {
+    "file": "js/src/studio/cue-validation.ts",
+    "line": 134,
+    "mutator": "ConditionalExpression",
+    "original": "playhead > cue.starttime",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "} else if (playhead !== null && playhead > cue.starttime) {",
+    "reason": "cuevalid_null"
+   },
+   {
+    "file": "js/src/studio/cue-validation.ts",
+    "line": 134,
+    "mutator": "EqualityOperator",
+    "original": "playhead > cue.starttime",
+    "mutated": "playhead >= cue.starttime",
+    "status": "Survived",
+    "code": "} else if (playhead !== null && playhead > cue.starttime) {",
+    "reason": "cuevalid_null"
+   },
+   {
+    "file": "js/src/studio/cue-validation.ts",
+    "line": 134,
+    "mutator": "LogicalOperator",
+    "original": "playhead !== null && playhead > cue.starttime",
+    "mutated": "playhead !== null || playhead > cue.starttime",
+    "status": "Survived",
+    "code": "} else if (playhead !== null && playhead > cue.starttime) {",
+    "reason": "cuevalid_null"
+   },
+   {
+    "file": "js/src/studio/cue-validation.ts",
+    "line": 138,
+    "mutator": "BlockStatement",
+    "original": "{ return null; }",
+    "mutated": "{}",
+    "status": "Survived",
+    "code": "} else { return null; }",
+    "reason": "cuevalid_null"
+   },
+   {
+    "file": "js/src/studio/cue-validation.ts",
+    "line": 143,
+    "mutator": "ConditionalExpression",
+    "original": "duration !== null",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "if (duration !== null && duration > 0 && endtime > duration) {",
+    "reason": "cuevalid_null"
+   },
+   {
+    "file": "js/src/studio/cue-validation.ts",
+    "line": 143,
+    "mutator": "EqualityOperator",
+    "original": "endtime > duration",
+    "mutated": "endtime >= duration",
+    "status": "Survived",
+    "code": "if (duration !== null && duration > 0 && endtime > duration) {",
+    "reason": "cuevalid_null"
+   },
+   {
+    "file": "js/src/studio/mask.ts",
+    "line": 46,
+    "mutator": "MethodExpression",
+    "original": "gaps .filter((gap) => gap.charlength > 0 && gap.charstart >= 0 && gap.charstart + gap.charlength <= cp.length) .slice()",
+    "mutated": "gaps.filter(gap => gap.charlength > 0 && gap.charstart >= 0 && gap.charstart + gap.charlength <= cp.length)",
+    "status": "Survived",
+    "code": "const ordered = gaps .filter((gap) => gap.charlength > 0 && gap.charstart >= 0 && gap.charstart + gap.charlength <= cp.length) .slice()",
+    "reason": "mask_copy"
+   },
+   {
+    "file": "js/src/studio/mask.ts",
+    "line": 47,
+    "mutator": "ConditionalExpression",
+    "original": "gap.charstart >= 0",
+    "mutated": "true",
+    "status": "Survived",
+    "code": ".filter((gap) => gap.charlength > 0 && gap.charstart >= 0 && gap.charstart + gap.charlength <= cp.length)",
+    "reason": "mask_copy"
+   },
+   {
+    "file": "js/src/studio/time.ts",
+    "line": 81,
+    "mutator": "BlockStatement",
+    "original": "{ return null; }",
+    "mutated": "{}",
+    "status": "Survived",
+    "code": "if (trimmed === '') { return null; }",
+    "reason": "time_empty"
+   },
+   {
+    "file": "js/src/studio/time.ts",
+    "line": 81,
+    "mutator": "ConditionalExpression",
+    "original": "trimmed === ''",
+    "mutated": "false",
+    "status": "Survived",
+    "code": "if (trimmed === '') {",
+    "reason": "time_empty"
+   },
+   {
+    "file": "js/src/studio/time.ts",
+    "line": 81,
+    "mutator": "StringLiteral",
+    "original": "''",
+    "mutated": "\"Stryker was here!\"",
+    "status": "Survived",
+    "code": "if (trimmed === '') {",
+    "reason": "time_empty"
+   }
+  ],
+  "player": [
+   {
+    "file": "amd/src/player.js",
+    "line": 686,
+    "mutator": "ConditionalExpression",
+    "original": "info.key",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "if (info.key) {",
+    "reason": "player_key"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 751,
+    "mutator": "ArrowFunction",
+    "original": "() => pendingSubmits.delete(tracked)",
+    "mutated": "() => undefined",
+    "status": "Survived",
+    "code": "return tracked.finally(() => pendingSubmits.delete(tracked));",
+    "reason": "player_cleanup"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 866,
+    "mutator": "StringLiteral",
+    "original": "'text'",
+    "mutated": "\"\"",
+    "status": "Survived",
+    "code": "input.type = 'text';",
+    "reason": "player_initial"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 890,
+    "mutator": "StringLiteral",
+    "original": "'0'",
+    "mutated": "\"\"",
+    "status": "Survived",
+    "code": "wrap.dataset.submitting = '0';",
+    "reason": "player_initial"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1103,
+    "mutator": "ConditionalExpression",
+    "original": "index >= 0",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "return index >= 0 ? items[index] : null;",
+    "reason": "player_undefined"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1116,
+    "mutator": "ArrayDeclaration",
+    "original": "[]",
+    "mutated": "[\"Stryker was here\"]",
+    "status": "Survived",
+    "code": "const gaps = [];",
+    "reason": "player_sentinel"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1135,
+    "mutator": "ConditionalExpression",
+    "original": "input !== null",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "return input !== null && input.value.trim() === '';",
+    "reason": "player_guard"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1142,
+    "mutator": "ConditionalExpression",
+    "original": "input",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "if (input) {",
+    "reason": "player_guard"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1147,
+    "mutator": "BlockStatement",
+    "original": "{ return; }",
+    "mutated": "{}",
+    "status": "NoCoverage",
+    "code": "if (!cue) { return; }",
+    "reason": "player_guard"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1147,
+    "mutator": "ConditionalExpression",
+    "original": "!cue",
+    "mutated": "false",
+    "status": "Survived",
+    "code": "if (!cue) {",
+    "reason": "player_guard"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1160,
+    "mutator": "ConditionalExpression",
+    "original": "typeof played.catch === 'function'",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "if (played && typeof played.catch === 'function') {",
+    "reason": "player_promise"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1162,
+    "mutator": "ArrowFunction",
+    "original": "() => null",
+    "mutated": "() => undefined",
+    "status": "Survived",
+    "code": "played.catch(() => null);",
+    "reason": "player_cleanup"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1189,
+    "mutator": "ConditionalExpression",
+    "original": "Math.abs(ms - landing) < LANDING_TOLERANCE",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "const ownlanding = landing !== null && Math.abs(ms - landing) < LANDING_TOLERANCE;",
+    "reason": "player_landing"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1189,
+    "mutator": "EqualityOperator",
+    "original": "Math.abs(ms - landing) < LANDING_TOLERANCE",
+    "mutated": "Math.abs(ms - landing) <= LANDING_TOLERANCE",
+    "status": "Survived",
+    "code": "const ownlanding = landing !== null && Math.abs(ms - landing) < LANDING_TOLERANCE;",
+    "reason": "player_landing"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1197,
+    "mutator": "ConditionalExpression",
+    "original": "mode === 'nostop'",
+    "mutated": "false",
+    "status": "Survived",
+    "code": "if (mode === 'nostop' || mediaEl.paused) {",
+    "reason": "player_nostop"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1197,
+    "mutator": "StringLiteral",
+    "original": "'nostop'",
+    "mutated": "\"\"",
+    "status": "Survived",
+    "code": "if (mode === 'nostop' || mediaEl.paused) {",
+    "reason": "player_nostop"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1204,
+    "mutator": "ConditionalExpression",
+    "original": "cue !== inside",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "if (inside && cue !== inside && ms >= endOf(inside)) {",
+    "reason": "player_inside"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1254,
+    "mutator": "BooleanLiteral",
+    "original": "false",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "let selfscrolling = false;",
+    "reason": "player_initial"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1263,
+    "mutator": "BooleanLiteral",
+    "original": "true",
+    "mutated": "false",
+    "status": "Survived",
+    "code": "}, {passive: true});",
+    "reason": "player_passive"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1263,
+    "mutator": "ObjectLiteral",
+    "original": "{passive: true}",
+    "mutated": "{}",
+    "status": "Survived",
+    "code": "}, {passive: true});",
+    "reason": "player_passive"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1301,
+    "mutator": "ConditionalExpression",
+    "original": "current.parentElement === overlay",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "if (overlaymode && current.parentElement === overlay) {",
+    "reason": "player_guard"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1301,
+    "mutator": "ConditionalExpression",
+    "original": "overlaymode && current.parentElement === overlay",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "if (overlaymode && current.parentElement === overlay) {",
+    "reason": "player_guard"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1301,
+    "mutator": "LogicalOperator",
+    "original": "overlaymode && current.parentElement === overlay",
+    "mutated": "overlaymode || current.parentElement === overlay",
+    "status": "Survived",
+    "code": "if (overlaymode && current.parentElement === overlay) {",
+    "reason": "player_guard"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1305,
+    "mutator": "ConditionalExpression",
+    "original": "anchor",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "if (anchor) {",
+    "reason": "player_guard"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1376,
+    "mutator": "ConditionalExpression",
+    "original": "pendingSubmits.size > 0",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "if (pendingSubmits.size > 0) {",
+    "reason": "player_pending"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1376,
+    "mutator": "EqualityOperator",
+    "original": "pendingSubmits.size > 0",
+    "mutated": "pendingSubmits.size >= 0",
+    "status": "Survived",
+    "code": "if (pendingSubmits.size > 0) {",
+    "reason": "player_pending"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1478,
+    "mutator": "ArrowFunction",
+    "original": "() => null",
+    "mutated": "() => undefined",
+    "status": "Survived",
+    "code": ").then(finish).catch(() => null);",
+    "reason": "player_cleanup"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1550,
+    "mutator": "ConditionalExpression",
+    "original": "response.responsetext !== ''",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "if (response.responsetext !== '') {",
+    "reason": "player_empty"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1550,
+    "mutator": "StringLiteral",
+    "original": "''",
+    "mutated": "\"Stryker was here!\"",
+    "status": "Survived",
+    "code": "if (response.responsetext !== '') {",
+    "reason": "player_empty"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 392,
+    "mutator": "AssignmentOperator",
+    "original": "consentCount += 1",
+    "mutated": "consentCount -= 1",
+    "status": "Survived",
+    "code": "consentCount += 1;",
+    "reason": "player_consentid"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 397,
+    "mutator": "StringLiteral",
+    "original": "'-heading'",
+    "mutated": "\"\"",
+    "status": "Survived",
+    "code": "heading.id = idprefix + '-heading';",
+    "reason": "player_consentid"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 403,
+    "mutator": "StringLiteral",
+    "original": "'-detail'",
+    "mutated": "\"\"",
+    "status": "Survived",
+    "code": "detail.id = idprefix + '-detail';",
+    "reason": "player_consentid"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1281,
+    "mutator": "ConditionalExpression",
+    "original": "!overlaymode",
+    "mutated": "true",
+    "status": "Survived",
+    "code": "if (!overlaymode) {",
+    "reason": "player_overlayscroll"
+   },
+   {
+    "file": "amd/src/player.js",
+    "line": 1416,
+    "mutator": "ConditionalExpression",
+    "original": "active === null",
+    "mutated": "false",
+    "status": "Survived",
+    "code": "const stranded = active === null || active === document.body || locked.includes(active);",
+    "reason": "player_activenull"
+   }
+  ]
+ }
+}

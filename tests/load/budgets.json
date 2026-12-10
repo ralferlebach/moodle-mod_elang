@@ -1,0 +1,560 @@
+{
+  "_comment": [
+    "Performance budgets of mod_elang (#52), checked by tests/load/bench.php; derivation in docs/dev/load-testing.md.",
+    "queries: maximum statements per operation; deterministic, measured on PostgreSQL 16 and MariaDB 10.11 (Moodle 4.5),",
+    "  +3 for driver differences, linear operations (one write per stored row) +2 % +5.",
+    "p95_ms: 5 x the slowest measured p95 (2-vCPU sandbox), at least 1000 ms (shared, loaded machines): a guard against regressions by",
+    "concurrent.*: +10 further statements: under contention the lock wait and the cold start of each worker process vary.",
+    "  multiples, not a promise about any production server. peak_mb: 2 x the measured peak + 4 MB.",
+    "flat_queries: operations whose statement count must not grow from the small (50 cues) to the large",
+    "  (1000 cues x 2 gaps) activity by more than flat_slack (N+1 guard). Baseline: docs/dev/load-testing.md.",
+    "2026120805: report.list_filtered/count_filtered/filter_users, export.report_xlsx/report_pdf, backup.activity and",
+    "  restore.activity (replacing restore.backup_and_restore) budgeted by the same rules from PostgreSQL 16, MariaDB 10.11",
+    "  (Moodle 4.5) and PostgreSQL 17 (Moodle 5.3), the highest of the three."
+  ],
+  "baseline": {
+    "postgres 16.15": {
+      "php": "8.3.6",
+      "moodle": "4.5.17 (Build: 20261207)",
+      "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "cores": 2
+    },
+    "mariadb 10.11.14": {
+      "php": "8.3.6",
+      "moodle": "4.5.17 (Build: 20261207)",
+      "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "cores": 2
+    }
+  },
+  "ops": {
+    "authoring.get_version_content": {
+      "queries": {
+        "small": 15,
+        "large": 15
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 4000
+      },
+      "peak_mb": {
+        "small": 7,
+        "large": 22
+      }
+    },
+    "authoring.new_draft_from_published": {
+      "queries": {
+        "small": 181,
+        "large": 5128
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 13000
+      },
+      "peak_mb": {
+        "small": 5,
+        "large": 17
+      }
+    },
+    "authoring.publish_version": {
+      "queries": {
+        "small": 42,
+        "large": 42
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 3050
+      },
+      "peak_mb": {
+        "small": 5,
+        "large": 24
+      }
+    },
+    "authoring.save_draft_cues": {
+      "queries": {
+        "small": 30,
+        "large": 32
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1050
+      },
+      "peak_mb": {
+        "small": 5,
+        "large": 5
+      }
+    },
+    "authoring.save_draft_version": {
+      "queries": {
+        "small": 182,
+        "large": 5128
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 21350
+      },
+      "peak_mb": {
+        "small": 8,
+        "large": 21
+      }
+    },
+    "authoring.set_draft_media": {
+      "queries": {
+        "small": 35,
+        "large": 35
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1000
+      },
+      "peak_mb": {
+        "small": 7,
+        "large": 7
+      }
+    },
+    "backup.activity": {
+      "queries": {
+        "small": 1360,
+        "large": 31034
+      },
+      "p95_ms": {
+        "small": 2650,
+        "large": 62500
+      },
+      "peak_mb": {
+        "small": 12,
+        "large": 14
+      }
+    },
+    "concurrent.read.get_attempt_cues": {
+      "queries": {
+        "small": 23,
+        "large": 23
+      },
+      "p95_ms": {
+        "small": 1200,
+        "large": 1550
+      },
+      "peak_mb": {
+        "small": 5,
+        "large": 5
+      }
+    },
+    "concurrent.read.get_attempt_exercise": {
+      "queries": {
+        "small": 27,
+        "large": 26
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1050
+      },
+      "peak_mb": {
+        "small": 7,
+        "large": 7
+      }
+    },
+    "concurrent.read.get_attempt_state": {
+      "queries": {
+        "small": 21,
+        "large": 21
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1000
+      },
+      "peak_mb": {
+        "small": 5,
+        "large": 5
+      }
+    },
+    "concurrent.write.finish_attempt": {
+      "queries": {
+        "small": 90,
+        "large": 85
+      },
+      "p95_ms": {
+        "small": 1950,
+        "large": 2600
+      },
+      "peak_mb": {
+        "small": 8,
+        "large": 8
+      }
+    },
+    "concurrent.write.request_hint": {
+      "queries": {
+        "small": 41,
+        "large": 40
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1000
+      },
+      "peak_mb": {
+        "small": 7,
+        "large": 7
+      }
+    },
+    "concurrent.write.start_attempt": {
+      "queries": {
+        "small": 46,
+        "large": 42
+      },
+      "p95_ms": {
+        "small": 3300,
+        "large": 3950
+      },
+      "peak_mb": {
+        "small": 14,
+        "large": 13
+      }
+    },
+    "concurrent.write.submit_response": {
+      "queries": {
+        "small": 42,
+        "large": 40
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1150
+      },
+      "peak_mb": {
+        "small": 7,
+        "large": 7
+      }
+    },
+    "export.report_csv": {
+      "queries": {
+        "small": 6,
+        "large": 6
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1000
+      },
+      "peak_mb": {
+        "small": 5,
+        "large": 5
+      }
+    },
+    "export.report_pdf": {
+      "queries": {
+        "small": 6,
+        "large": 6
+      },
+      "p95_ms": {
+        "small": 8000,
+        "large": 14600
+      },
+      "peak_mb": {
+        "small": 39,
+        "large": 39
+      }
+    },
+    "export.report_xlsx": {
+      "queries": {
+        "small": 6,
+        "large": 6
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1000
+      },
+      "peak_mb": {
+        "small": 6,
+        "large": 6
+      }
+    },
+    "export.transcript_docx": {
+      "queries": {
+        "small": 5,
+        "large": 5
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1000
+      },
+      "peak_mb": {
+        "small": 5,
+        "large": 9
+      }
+    },
+    "export.transcript_odt": {
+      "queries": {
+        "small": 5,
+        "large": 5
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1000
+      },
+      "peak_mb": {
+        "small": 5,
+        "large": 9
+      }
+    },
+    "export.transcript_txt": {
+      "queries": {
+        "small": 5,
+        "large": 5
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1000
+      },
+      "peak_mb": {
+        "small": 5,
+        "large": 9
+      }
+    },
+    "full.read.get_attempt_state": {
+      "queries": {
+        "small": 11,
+        "large": 11
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1050
+      },
+      "peak_mb": {
+        "small": 5,
+        "large": 12
+      }
+    },
+    "full.write.finish_attempt": {
+      "queries": {
+        "small": 74,
+        "large": 78
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1000
+      },
+      "peak_mb": {
+        "small": 7,
+        "large": 7
+      }
+    },
+    "migration.migrate_activity": {
+      "queries": {
+        "small": 704,
+        "large": 12725
+      },
+      "p95_ms": {
+        "small": 3050,
+        "large": 52300
+      },
+      "peak_mb": {
+        "small": 6,
+        "large": 24
+      }
+    },
+    "read.get_attempt_cues": {
+      "queries": {
+        "small": 13,
+        "large": 13
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1000
+      },
+      "peak_mb": {
+        "small": 5,
+        "large": 5
+      }
+    },
+    "read.get_attempt_exercise": {
+      "queries": {
+        "small": 16,
+        "large": 16
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1000
+      },
+      "peak_mb": {
+        "small": 7,
+        "large": 7
+      }
+    },
+    "read.get_attempt_state": {
+      "queries": {
+        "small": 11,
+        "large": 11
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1000
+      },
+      "peak_mb": {
+        "small": 5,
+        "large": 5
+      }
+    },
+    "report.aggregate": {
+      "queries": {
+        "small": 4,
+        "large": 4
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1000
+      },
+      "peak_mb": {
+        "small": 5,
+        "large": 5
+      }
+    },
+    "report.count_filtered": {
+      "queries": {
+        "small": 4,
+        "large": 4
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1000
+      },
+      "peak_mb": {
+        "small": 5,
+        "large": 5
+      }
+    },
+    "report.filter_users": {
+      "queries": {
+        "small": 4,
+        "large": 4
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1000
+      },
+      "peak_mb": {
+        "small": 5,
+        "large": 5
+      }
+    },
+    "report.list_filtered": {
+      "queries": {
+        "small": 4,
+        "large": 4
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1000
+      },
+      "peak_mb": {
+        "small": 5,
+        "large": 5
+      }
+    },
+    "report.list_page": {
+      "queries": {
+        "small": 4,
+        "large": 4
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1000
+      },
+      "peak_mb": {
+        "small": 5,
+        "large": 5
+      }
+    },
+    "restore.activity": {
+      "queries": {
+        "small": 1685,
+        "large": 33307
+      },
+      "p95_ms": {
+        "small": 12500,
+        "large": 125700
+      },
+      "peak_mb": {
+        "small": 15,
+        "large": 30
+      }
+    },
+    "write.finish_attempt": {
+      "queries": {
+        "small": 77,
+        "large": 77
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1000
+      },
+      "peak_mb": {
+        "small": 7,
+        "large": 7
+      }
+    },
+    "write.request_hint": {
+      "queries": {
+        "small": 30,
+        "large": 30
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1000
+      },
+      "peak_mb": {
+        "small": 7,
+        "large": 7
+      }
+    },
+    "write.start_attempt": {
+      "queries": {
+        "small": 33,
+        "large": 30
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1000
+      },
+      "peak_mb": {
+        "small": 7,
+        "large": 7
+      }
+    },
+    "write.submit_response": {
+      "queries": {
+        "small": 31,
+        "large": 31
+      },
+      "p95_ms": {
+        "small": 1000,
+        "large": 1000
+      },
+      "peak_mb": {
+        "small": 7,
+        "large": 7
+      }
+    }
+  },
+  "flat_queries": [
+    "authoring.get_version_content",
+    "authoring.publish_version",
+    "authoring.save_draft_cues",
+    "authoring.set_draft_media",
+    "export.report_csv",
+    "export.report_pdf",
+    "export.report_xlsx",
+    "export.transcript_docx",
+    "export.transcript_odt",
+    "export.transcript_txt",
+    "read.get_attempt_cues",
+    "read.get_attempt_exercise",
+    "read.get_attempt_state",
+    "report.aggregate",
+    "report.count_filtered",
+    "report.filter_users",
+    "report.list_filtered",
+    "report.list_page",
+    "write.finish_attempt",
+    "write.request_hint",
+    "write.start_attempt",
+    "write.submit_response"
+  ],
+  "flat_slack": 3
+}

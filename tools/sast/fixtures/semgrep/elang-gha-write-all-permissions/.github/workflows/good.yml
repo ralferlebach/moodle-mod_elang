@@ -1,0 +1,10 @@
+# Fixture (#54 DoD2): read-only by default.
+name: Fixture
+on: push
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo build

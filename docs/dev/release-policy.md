@@ -16,7 +16,8 @@ Sinn ergibt.
 | `makefile` | dasselbe |
 | `.github/` | Pipelines |
 | `lang/` außer `lang/en/` | Übersetzungen sind Sache von AMOS, sobald das Plugin im Verzeichnis ist — eine Kopie im Archiv liefe unbemerkt auseinander |
-| `.gitattributes`, `.gitignore`, `.phpcsignore` | bedeutungslos außerhalb eines Checkouts |
+| `.gitattributes`, `.gitignore`, `.phpcsignore`, `.phpmd-baseline.xml`, `.gitleaks.toml`, `.gitleaksignore` | bedeutungslos außerhalb eines Checkouts |
+| `CONTRIBUTING.md`, `GOVERNANCE.md` | richten sich an Beitragende, nicht an eine Site |
 
 `tests/` bleibt drin: `moodle-plugin-ci` erwartet die Tests im Plugin, die
 Prüfung durch das Plugin-Verzeichnis führt sie aus, und eine Administration kann
@@ -36,24 +37,47 @@ Zustand fehlen. Konkret:
   Repository. `db/removed_files.txt` liegt bei, damit die Liste der zu
   entfernenden Pfade auf der Site verfügbar ist, auch wenn das Werkzeug selbst
   es nicht ist.
-- README und die Strings sind die einzige Dokumentation, die mitgeht. Was dort
-  steht, muss ohne `docs/` verständlich sein.
+- README, `SECURITY.md` (Meldeweg, unterstützte Versionen, Prüfung der
+  Signatur) und die Strings sind die einzige Dokumentation, die mitgeht. Was
+  dort steht, muss ohne `docs/` verständlich sein.
 
 ## Ein Format, nicht zwei
 
-Erzeugt wird das Archiv mit `git archive`, nicht mit einer eigenen
+Erzeugt wird das Archiv mit `git archive --format=zip`, nicht mit einer eigenen
 Ausschlussliste. Damit enthält unser ZIP genau dasselbe wie das Archiv, das
 GitHub für einen Tag erzeugt — zwei Archive mit unterschiedlichem Inhalt wären
 die Sorte Unterschied, die bei jedem Fehlerbericht zuerst geklärt werden müsste.
+`git archive` schreibt die Einträge in Baumreihenfolge mit dem Zeitstempel des
+Commits: derselbe Commit ergibt auf jeder Maschine, an jedem Tag dasselbe ZIP,
+Byte für Byte (#51 AK2; der Release-Workflow baut es zweimal und vergleicht).
+
+## Was ein Release zusätzlich trägt (#51)
+
+| Asset | Zweck |
+|---|---|
+| `moodle-mod_elang-<release>-<version>.zip` | das Plugin |
+| `….zip.sha256`, `SHA256SUMS` | Unversehrtheit |
+| `….zip.cdx.json` | SBOM (CycloneDX 1.6): die ins Editor-Bundle kompilierten npm-Pakete mit Registry-Hashes; Wurzelkomponente trägt Commit und SHA-256 des ZIP |
+| `….zip.sigstore.json`, `….cdx.json.sigstore.json` | Sigstore-Signatur (keyless, Identität = Release-Workflow am Tag) |
+| GitHub-Attestierungen | Build-Provenienz (ZIP, SBOM) und SBOM-Attestierung, prüfbar mit `gh attestation verify` |
+
+Die SHA-256 wird **einmal** im Build-Job festgehalten; Install-, Upgrade-,
+Release- und Offer-Job prüfen die empfangene Datei gegen diesen Wert. Prüfung
+durch Dritte: `SECURITY.md`, „Verifying a release". Regeln und Isolation:
+`docs/dev/ci-security-policy.md`; Tag-/Commit-Zuordnung: `docs/dev/release-tags.md`.
 
 ## Wie ein Release entsteht
 
 1. Der Stand ist ein grüner CI-Lauf. Welche Prüfungen das einschließt und welche
-   **nicht**, steht in `docs/dev/ci-gates.md`.
-2. Playwright/Axe, k6, JMeter **und der Migrationslauf 1.3.5 → 2.0** laufen
-   zusätzlich und bewusst. Keines der
-   drei ist blockierend, keines wird von einem grünen Pipeline-Lauf belegt, und
-   alle drei müssen denselben SHA betreffen — sonst vergleichen sie nichts.
+   **nicht**, steht in `docs/dev/ci-gates.md`. Maschinell erzwungen: jeder Job
+   aus `.github/release-gate-required.tsv` muss in einem Push-Lauf auf genau
+   dem getaggten Commit `completed/success` sein, sonst veröffentlicht
+   `release-artefact.yml` nicht.
+2. Playwright/Axe und der Migrationslauf 1.3.5 → 2.0 sind eigene Workflows,
+   aber Teil des Release-Gates: ohne ihren grünen Push-Lauf auf demselben SHA
+   gibt es kein Release. k6 und JMeter laufen manuell und sind **nicht** Teil
+   des Gates (#52); auch sie müssen denselben SHA betreffen — sonst vergleichen
+   sie nichts.
 3. Das ZIP wird aus **genau diesem** Commit erzeugt, ohne die oben genannten
    erzeugten Verzeichnisse.
 4. `tools/check_amd_builds.sh` läuft vorher: die eingecheckten Build-Artefakte
@@ -71,7 +95,8 @@ die Sorte Unterschied, die bei jedem Fehlerbericht zuerst geklärt werden müsst
    | k6 | Szenario, p95, Anteil unter dem Ziel, Fehlerrate |
    | JMeter | Szenario, Threads/Loops, Grenze, Fehlerrate |
    | Migration 1.3.5 → 2.0 | Moodle-Branch, Ergebnis der 32 Prüfungen |
-   | Dependency-Audit | Kommandos und Befunde, oder „keine" |
+   | Dependency-Audit | Lauf von `Supply chain` (osv-scanner, npm audit), Befunde und Ausnahmen aus `.github/osv-scanner.toml`, oder „keine" |
+   | SBOM, Signatur, Attestierung | Asset-Namen, `cosign verify-blob` und `gh attestation verify` erfolgreich (im Release-Job geprüft) |
    | A11y-Smoke | welche Assistenztechnik, welcher Ablauf, Datum |
 
    Eine Freigabe-Notiz ohne diese Zeilen sagt „es lief", nicht „es wurde

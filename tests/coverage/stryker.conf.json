@@ -1,0 +1,26 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stryker-mutator/stryker-js/v8.7.1/packages/api/schema/stryker-core.json",
+  "_comment": "Targeted mutation testing of the critical TypeScript/AMD modules (#49 AK4): editor autosave and conflict handling, the web service client, cue validation, the editor's save/publish/refusal decisions (EditorApp) and import validation (ImportModal), the learner-preview mask, timestamp parsing and the player's playback decisions. Run by tests/coverage/stryker.sh with @stryker-mutator/core and @stryker-mutator/jest-runner 8.7.1.",
+  "packageManager": "npm",
+  "testRunner": "jest",
+  "jest": {"projectType": "custom", "configFile": "package.json", "enableFindRelatedTests": true},
+  "coverageAnalysis": "perTest",
+  "mutate": [
+    "js/src/studio/autosave.ts",
+    "js/src/api/service.ts",
+    "js/src/studio/cue-validation.ts",
+    "js/src/studio/mediacheck.ts",
+    "js/src/studio/mask.ts",
+    "js/src/studio/time.ts",
+    "js/src/components/EditorApp.tsx",
+    "js/src/components/ImportModal.tsx",
+    "amd/src/playback.js"
+  ],
+  "thresholds": {"high": 95, "low": 90, "break": 90},
+  "reporters": ["clear-text", "html", "json", "progress"],
+  "htmlReporter": {"fileName": "reports/mutation/stryker.html"},
+  "jsonReporter": {"fileName": "reports/mutation/stryker.json"},
+  "tempDirName": ".stryker-tmp",
+  "concurrency": 1,
+  "timeoutMS": 20000
+}

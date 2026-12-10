@@ -7,15 +7,20 @@
 # version.php declares in $plugin->supported. Moodle main (the release after
 # 5.3) runs in the experimental jobs only and is not a support claim.
 #
-# The matrix deliberately samples that range instead of forming the full cross
-# product, and it respects the per-release PHP and database bounds:
-#   Moodle 4.5 → PHP 8.2 – 8.3   (Moodle's minimum is 8.1; not executed, #31)
-#   Moodle 5.0 → PHP 8.2 – 8.3   (minimum 8.2)
-#   Moodle 5.2 → PHP 8.3 – 8.4   (minimum 8.3)
-#   Moodle 5.3 → PHP 8.3 – 8.4   (minimum 8.3; PostgreSQL 17+, MariaDB 11.4+)
-# The database images therefore come from the matrix: 5.3 refuses to install
-# on PostgreSQL 16 or MariaDB 10.11, and the older releases keep the versions
-# they have been proven against.
+# The support contract (.github/support-matrix.json, checked by the job
+# support-contract) decides the matrix instead of the full cross product:
+#   PHPUnit  every declared release × its lowest and highest official PHP ×
+#            every declared database family (PostgreSQL, MariaDB, MySQL):
+#              Moodle 4.5 → PHP 8.1 – 8.3   (PostgreSQL 13+, MariaDB 10.6.7+, MySQL 8.0+)
+#              Moodle 5.0 → PHP 8.2 – 8.4   (PostgreSQL 14+, MariaDB/MySQL as 5.1)
+#              Moodle 5.1 → PHP 8.2 – 8.4   (PostgreSQL 15+, MariaDB 10.11+, MySQL 8.4+)
+#              Moodle 5.2 → PHP 8.3 – 8.4   (PostgreSQL 16+)
+#              Moodle 5.3 → PHP 8.3 – 8.4   (PostgreSQL 17+, MariaDB 11.4+, MySQL 8.4+)
+#   Behat    every declared release (MariaDB)
+# The database image is part of each cell: 5.3 refuses to install on
+# PostgreSQL 16 or MariaDB 10.11, and the check holds every image against the
+# release's official minimum. Playwright and the release ZIP run on the lowest
+# and the highest release (playwright.yml, release-artefact.yml).
 #
 # Code coverage: exactly one PHPUnit cell and one Behat cell (both Moodle 5.3)
 # record coverage, and the Jest run in lint-js does. Each keeps its report as
@@ -66,6 +71,11 @@ on:
 concurrency:
   group: ci-dev-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
+
+# Least privilege (#51): every job only reads the repository. No job uses the
+# token for anything else; artefacts and caches use the runner's own token.
+permissions:
+  contents: read
 
 env:
   MOODLE_CI: '^4'
@@ -127,11 +137,12 @@ jobs:
     runs-on: ubuntu-24.04
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           path: plugin
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.3'
           extensions: mbstring, pdo, pdo_mysql, gd, xml, zip, intl, sodium
@@ -150,7 +161,7 @@ jobs:
           echo "TRAVIS_BRANCH=${BRANCH:-main}" >> "$GITHUB_ENV"
 
       - name: Cache Composer downloads
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/composer
           key: composer-${{ runner.os }}-${{ github.sha }}
@@ -189,7 +200,7 @@ jobs:
 
       - name: Set Node.js to 22
         if: ${{ always() }}
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
 
@@ -224,6 +235,19 @@ jobs:
         if: ${{ always() }}
         run: set -o pipefail; moodle-plugin-ci savepoints 2>&1 | tee ci-logs/savepoints.log
 
+      # #46 DoD1: every visible literal in PHP, AMD, TS/TSX and Mustache goes
+      # through the Language API or is a reasoned exception in
+      # tools/i18n_scan_exceptions.txt. The fixture script first proves the
+      # scanner finds each kind of hard-coded text and refuses to report a scan
+      # that could not run; then the real tree is scanned.
+      - name: I18n scan – visible text through the Language API
+        if: ${{ always() }}
+        working-directory: ${{ github.workspace }}/plugin
+        run: |
+          set -o pipefail
+          bash tools/test_i18n_scan.sh 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/i18n-scan-fixtures.log"
+          php tools/i18n_scan.php --list 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/i18n-scan.log"
+
       # ── The React/TypeScript editor ──────────────────────────────────────
       #
       # moodle-plugin-ci knows nothing about this part of the plugin: grunt
@@ -246,6 +270,29 @@ jobs:
         run: set -o pipefail; npm run typecheck 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/tsc.log"
         working-directory: ${{ github.workspace }}/plugin
 
+      # The Playwright suite is TypeScript too and has its own project
+      # (tests/playwright/tsconfig.json, strict). Playwright transpiles specs
+      # without checking types, so without this step a type error there only
+      # surfaced as a wrong test at run time (#54 AK6).
+      - name: TypeScript type check – Playwright tests
+        if: ${{ always() }}
+        run: |
+          set -o pipefail
+          npm ci --no-audit --no-fund 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/npm-ci-playwright.log"
+          npm run typecheck 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/tsc-playwright.log"
+        working-directory: ${{ github.workspace }}/plugin/tests/playwright
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+
+      # #48 AK1/AK4: reference inventory (PHP, TS, assets, exports, owners),
+      # suppression inventory (every exception justified), knip (pinned) and
+      # both type checks; a new unreferenced symbol, export, dependency or an
+      # unjustified suppression fails.
+      - name: Dead-code scan
+        if: ${{ always() }}
+        run: set -o pipefail; bash tools/dead_code_scan.sh . 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/dead-code-scan.log"
+        working-directory: ${{ github.workspace }}/plugin
+
       - name: Jest – editor unit tests
         if: ${{ always() }}
         run: set -o pipefail; npm test -- --coverage 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/jest.log"
@@ -257,7 +304,7 @@ jobs:
 
       - name: Upload the Jest coverage report
         if: ${{ always() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage-jest
           path: coverage-out
@@ -305,40 +352,89 @@ jobs:
 
       - name: Upload diagnostics
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: diagnostics-lint-js
           path: ci-logs
           retention-days: 7
           if-no-files-found: ignore
 
-  # ── 2. PHPUnit (blocking — Moodle 4.5, 5.0, 5.1, 5.2) ────────────────────
+  # ── 1c. Support contract (#50) ─────────────────────────────────────────
+  #
+  # version.php, README.md and every CI matrix against .github/support-matrix.json:
+  # each declared Moodle release with its official lowest and highest PHP and
+  # every declared database family, nothing below an official minimum, nothing
+  # undeclared, no silently dropped cell. The negative fixtures prove that the
+  # check rejects, among others, a matrix without Moodle 5.3.
+  support-contract:
+    name: "Support contract (version.php / README / matrices)"
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Contract against version.php, README and the matrices
+        shell: bash
+        run: |
+          python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --user --quiet "PyYAML==6.0.2"
+          python3 .github/scripts/check-support-matrix.py
+
+      - name: Negative fixtures – the check rejects every drift
+        shell: bash
+        run: bash .github/scripts/test-support-matrix.sh
+
+  # ── 2. PHPUnit (blocking — every declared release, PHP bound and database) ─
+  #
+  # The cells are what .github/support-matrix.json demands and what
+  # .github/scripts/check-support-matrix.py (job support-contract) enforces:
+  # every declared Moodle release runs with its lowest AND its highest official
+  # PHP version and on every declared database family (PostgreSQL, MariaDB,
+  # MySQL), each at or above that release's official minimum. Removing a cell
+  # fails the support-contract job instead of quietly shrinking the claim.
+  #
+  # PHP 8.1 (#31): Moodle 4.5 runs on 8.1 and the plugin declares it, so a cell
+  # executes it again (4.5 / 8.1 / MySQL 8.0, both lower bounds at once). The
+  # static PHPCompatibility check in the gate core stays as the fast guard.
   phpunit:
     name: "PHPUnit (${{ matrix.moodle }} / PHP ${{ matrix.php }} / ${{ matrix.db.engine }})"
     runs-on: ubuntu-24.04
-    needs: [lint-php]
+    needs: [lint-php, support-contract]
     strategy:
       fail-fast: false
       matrix:
         include:
-          # 8.2, not 8.1: PHP 8.1 is no longer executed in CI (#31).
-          - { moodle: MOODLE_405_STABLE, php: '8.2', db: { engine: pgsql,   type: pgsql,   port: 5432, user: moodle, pass: moodle } }
-          - { moodle: MOODLE_405_STABLE, php: '8.3', db: { engine: mariadb, type: mariadb, port: 3306, user: root,   pass: root   } }
-          - { moodle: MOODLE_500_STABLE, php: '8.2', db: { engine: mariadb, type: mariadb, port: 3306, user: root,   pass: root   } }
-          # 5.1 is inside the declared support range (supported = [405, 502]),
-          # so it has to be tested. Leaving it out meant claiming support for a
-          # version no job had ever installed the plugin on.
-          - { moodle: MOODLE_501_STABLE, php: '8.3', db: { engine: pgsql,   type: pgsql,   port: 5432, user: moodle, pass: moodle } }
-          - { moodle: MOODLE_502_STABLE, php: '8.3', db: { engine: pgsql,   type: pgsql,   port: 5432, user: moodle, pass: moodle } }
-          - { moodle: MOODLE_502_STABLE, php: '8.4', db: { engine: mariadb, type: mariadb, port: 3306, user: root,   pass: root   } }
-          # 5.3 LTS needs PostgreSQL 17+ / MariaDB 11.4+. The PostgreSQL cell is
-          # the one canonical coverage run for PHPUnit.
-          - { moodle: MOODLE_503_STABLE, php: '8.3', pgimage: 'postgres:17', coverage: true, db: { engine: pgsql,   type: pgsql,   port: 5432, user: moodle, pass: moodle } }
-          - { moodle: MOODLE_503_STABLE, php: '8.4', mariaimage: 'mariadb:11.4', db: { engine: mariadb, type: mariadb, port: 3306, user: root,   pass: root   } }
+          # Moodle 4.5 LTS: PHP 8.1–8.3; PostgreSQL 13+, MariaDB 10.6.7+, MySQL 8.0+.
+          - { moodle: MOODLE_405_STABLE, php: '8.1', db: { engine: mysql,   type: mysqli,  image: 'mysql:8.0',     port: 3307, user: root,   pass: root   } }
+          - { moodle: MOODLE_405_STABLE, php: '8.2', bench: true, db: { engine: pgsql,   type: pgsql,   image: 'postgres:16',   port: 5432, user: moodle, pass: moodle } }
+          - { moodle: MOODLE_405_STABLE, php: '8.3', bench: true, db: { engine: mariadb, type: mariadb, image: 'mariadb:10.11', port: 3306, user: root,   pass: root   } }
+          # Moodle 5.0: PHP 8.2–8.4; PostgreSQL 14+, MariaDB 10.11+, MySQL 8.4+.
+          - { moodle: MOODLE_500_STABLE, php: '8.2', db: { engine: mariadb, type: mariadb, image: 'mariadb:10.11', port: 3306, user: root,   pass: root   } }
+          - { moodle: MOODLE_500_STABLE, php: '8.3', db: { engine: mysql,   type: mysqli,  image: 'mysql:8.4',     port: 3307, user: root,   pass: root   } }
+          - { moodle: MOODLE_500_STABLE, php: '8.4', db: { engine: pgsql,   type: pgsql,   image: 'postgres:16',   port: 5432, user: moodle, pass: moodle } }
+          # Moodle 5.1: PHP 8.2–8.4; PostgreSQL 15+, MariaDB 10.11+, MySQL 8.4+.
+          - { moodle: MOODLE_501_STABLE, php: '8.2', db: { engine: mariadb, type: mariadb, image: 'mariadb:10.11', port: 3306, user: root,   pass: root   } }
+          - { moodle: MOODLE_501_STABLE, php: '8.3', db: { engine: pgsql,   type: pgsql,   image: 'postgres:16',   port: 5432, user: moodle, pass: moodle } }
+          - { moodle: MOODLE_501_STABLE, php: '8.4', db: { engine: mysql,   type: mysqli,  image: 'mysql:8.4',     port: 3307, user: root,   pass: root   } }
+          # Moodle 5.2: PHP 8.3–8.4; PostgreSQL 16+, MariaDB 10.11+, MySQL 8.4+.
+          - { moodle: MOODLE_502_STABLE, php: '8.3', db: { engine: pgsql,   type: pgsql,   image: 'postgres:16',   port: 5432, user: moodle, pass: moodle } }
+          - { moodle: MOODLE_502_STABLE, php: '8.4', db: { engine: mariadb, type: mariadb, image: 'mariadb:10.11', port: 3306, user: root,   pass: root   } }
+          - { moodle: MOODLE_502_STABLE, php: '8.4', db: { engine: mysql,   type: mysqli,  image: 'mysql:8.4',     port: 3307, user: root,   pass: root   } }
+          # Moodle 5.3 LTS: PHP 8.3–8.4; PostgreSQL 17+, MariaDB 11.4+, MySQL 8.4+.
+          # The PostgreSQL cell is the one canonical coverage run for PHPUnit.
+          - { moodle: MOODLE_503_STABLE, php: '8.3', coverage: true, bench: true, db: { engine: pgsql,   type: pgsql,   image: 'postgres:17',  port: 5432, user: moodle, pass: moodle } }
+          - { moodle: MOODLE_503_STABLE, php: '8.4', db: { engine: mariadb, type: mariadb, image: 'mariadb:11.4', port: 3306, user: root,   pass: root   } }
+          - { moodle: MOODLE_503_STABLE, php: '8.3', db: { engine: mysql,   type: mysqli,  image: 'mysql:8.4',    port: 3307, user: root,   pass: root   } }
 
+    # Only the cell's own database starts: a service whose image is the empty
+    # string is not created (the pattern moodle-plugin-ci's reference workflow
+    # uses). The image therefore always comes from the cell, which is what the
+    # support-contract check verifies.
     services:
       mariadb:
-        image: ${{ matrix.mariaimage || 'mariadb:10.11' }}
+        image: ${{ matrix.db.engine == 'mariadb' && matrix.db.image || '' }}
         env:
           MYSQL_ROOT_PASSWORD: root
         ports: ['3306:3306']
@@ -348,8 +444,16 @@ jobs:
         options: >-
           --health-cmd="healthcheck.sh --connect --innodb_initialized || mysqladmin ping --silent"
           --health-interval=10s --health-retries=10
+      mysql:
+        image: ${{ matrix.db.engine == 'mysql' && matrix.db.image || '' }}
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports: ['3307:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot --silent"
+          --health-interval=10s --health-retries=10
       pgsql:
-        image: ${{ matrix.pgimage || 'postgres:16' }}
+        image: ${{ matrix.db.engine == 'pgsql' && matrix.db.image || '' }}
         env:
           POSTGRES_USER:     moodle
           POSTGRES_PASSWORD: moodle
@@ -360,11 +464,12 @@ jobs:
           --health-interval=10s --health-retries=5
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           path: plugin
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php }}
           extensions: mbstring, pdo, pdo_mysql, pdo_pgsql, gd, xml, zip, intl, sodium
@@ -383,7 +488,7 @@ jobs:
           echo "TRAVIS_BRANCH=${BRANCH:-main}" >> "$GITHUB_ENV"
 
       - name: Cache Composer downloads
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/composer
           key: composer-${{ runner.os }}-${{ github.sha }}
@@ -419,13 +524,42 @@ jobs:
           fi
           moodle-plugin-ci phpunit "${args[@]}" 2>&1 | tee ci-logs/phpunit.log
 
+      # Performance budgets (#52): the plugin's own entry points on a small
+      # and a large activity, sequential and with eight concurrent learner
+      # processes, against tests/load/budgets.json — statements per operation,
+      # no growth with the activity (N+1), peak memory, p95, no error — and the
+      # query plan of every hot statement on a plugin table (index usable).
+      # Runs on the PHPUnit site the step above initialised, in the cells whose
+      # databases the budgets were measured on. Then the gate's own negative
+      # fixtures. See docs/dev/load-testing.md.
+      - name: Performance budgets and query plans
+        if: ${{ always() && matrix.bench }}
+        shell: bash
+        run: |
+          plugin=moodle/mod/elang
+          if [ -d moodle/public/mod/elang ]; then plugin=moodle/public/mod/elang; fi
+          php "$plugin/tests/load/bench.php" --explain --json=ci-logs/bench.json 2>&1 | tee ci-logs/bench.log
+          bash "$plugin/tests/load/test-bench-gate.sh" 2>&1 | tee ci-logs/bench-gate.log
+
+      - name: Keep the performance measurements
+        if: ${{ always() && matrix.bench }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: bench-${{ matrix.moodle }}-${{ matrix.db.engine }}
+          path: |
+            ci-logs/bench.json
+            ci-logs/bench.log
+            ci-logs/bench-gate.log
+          retention-days: 30
+          if-no-files-found: error
+
       - name: Keep the PHPUnit coverage report
         if: ${{ always() && matrix.coverage }}
         run: bash plugin/tests/coverage/keep.sh phpunit coverage.xml
 
       - name: Upload the PHPUnit coverage report
         if: ${{ always() && matrix.coverage }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage-phpunit
           path: coverage-out
@@ -450,7 +584,7 @@ jobs:
 
       - name: Upload diagnostics
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: diagnostics-phpunit-${{ matrix.moodle }}-${{ matrix.php }}-${{ matrix.db.engine }}
           path: ci-logs
@@ -468,18 +602,20 @@ jobs:
         include:
           # Every declared version (4.5 to 5.3): a version that no browser test
           # ever touched is a claim rather than a result. 5.0 runs with its
-          # lowest PHP (8.2), the others with 8.3.
-          - { moodle: MOODLE_405_STABLE, php: '8.3' }
-          - { moodle: MOODLE_500_STABLE, php: '8.2' }
-          - { moodle: MOODLE_501_STABLE, php: '8.3' }
-          - { moodle: MOODLE_502_STABLE, php: '8.3' }
+          # lowest PHP (8.2), the others with 8.3. The database image is named
+          # per cell so the support-contract check can hold it against the
+          # release's official minimum.
+          - { moodle: MOODLE_405_STABLE, php: '8.3', dbimage: 'mariadb:10.11' }
+          - { moodle: MOODLE_500_STABLE, php: '8.2', dbimage: 'mariadb:10.11' }
+          - { moodle: MOODLE_501_STABLE, php: '8.3', dbimage: 'mariadb:10.11' }
+          - { moodle: MOODLE_502_STABLE, php: '8.3', dbimage: 'mariadb:10.11' }
           # 5.3 LTS needs MariaDB 11.4+. This cell also records which plugin
           # lines the browser scenarios reach on the server (coverage).
-          - { moodle: MOODLE_503_STABLE, php: '8.3', mariaimage: 'mariadb:11.4', coverage: true }
+          - { moodle: MOODLE_503_STABLE, php: '8.3', dbimage: 'mariadb:11.4', coverage: true }
 
     services:
       mariadb:
-        image: ${{ matrix.mariaimage || 'mariadb:10.11' }}
+        image: ${{ matrix.dbimage }}
         env:
           MYSQL_ROOT_PASSWORD: root
         ports: ['3306:3306']
@@ -488,11 +624,12 @@ jobs:
           --health-interval=10s --health-retries=10
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           path: plugin
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php }}
           extensions: mbstring, pdo, pdo_mysql, gd, xml, zip, intl, sodium
@@ -514,7 +651,7 @@ jobs:
           echo "TRAVIS_BRANCH=${BRANCH:-main}" >> "$GITHUB_ENV"
 
       - name: Cache Composer downloads
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/composer
           key: composer-${{ runner.os }}-${{ github.sha }}
@@ -564,6 +701,17 @@ jobs:
           echo "Das ist Registry-Infrastruktur, kein Plugin-Fehler - Job bitte neu starten."
           exit 1
 
+      # Branch measurement of the entry points (#49, docs/dev/coverage.md
+      # section 8): instrumented copies of every production PHP file, served on
+      # include by tests/coverage/branch_include.php (loaded by prepend.php
+      # when ELANG_BRANCH_INCLUDE is set). The plugin on disk stays the original.
+      - name: Instrumented copies for the branch measurement of the entry points
+        if: ${{ matrix.coverage }}
+        run: |
+          set -euo pipefail
+          plugindir="$(bash plugin/tests/coverage/plugindir.sh)"
+          php plugin/tests/coverage/branches.php instrument moodle "$plugindir" "$RUNNER_TEMP/instr"
+
       - name: Behat – plugin scenarios
         id: behat
         if: ${{ always() }}
@@ -571,11 +719,15 @@ jobs:
           set -o pipefail
           if [ "${{ matrix.coverage }}" = "true" ]; then
             # Read by tests/coverage/prepend.php inside the web server that
-            # moodle-plugin-ci starts; it inherits this environment.
+            # moodle-plugin-ci starts, and in the CLI scripts the Behat step
+            # starts (tests/behat/behat_mod_elang_cli.php); both inherit
+            # this environment.
             export ELANG_COVERAGE_DIR="$RUNNER_TEMP/coverage-behat"
             ELANG_COVERAGE_PLUGINDIR="$(bash plugin/tests/coverage/plugindir.sh)"
             export ELANG_COVERAGE_PLUGINDIR
-            mkdir -p "$ELANG_COVERAGE_DIR"
+            export ELANG_BRANCH_INCLUDE="$RUNNER_TEMP/instr/includemap.json"
+            export ELANG_BRANCH_DIR="$RUNNER_TEMP/branches-behat"
+            mkdir -p "$ELANG_COVERAGE_DIR" "$ELANG_BRANCH_DIR"
           fi
           moodle-plugin-ci behat \
             --profile chrome \
@@ -583,15 +735,23 @@ jobs:
             --start-servers \
             --dump 2>&1 | tee ci-logs/behat.log
 
-      - name: Keep the Behat coverage report
+      # Lines counted as PHPUnit counts them (static analysis of the Moodle
+      # tree's php-code-coverage), branches from the probes; both kept for the
+      # collector (coverage.yml), which judges scope php_entry over them.
+      - name: Keep the Behat coverage reports
         if: ${{ always() && matrix.coverage }}
         run: |
-          php plugin/tests/coverage/merge.php "$RUNNER_TEMP/coverage-behat" behat.lcov
+          set -euo pipefail
+          plugindir="$(bash plugin/tests/coverage/plugindir.sh)"
+          php plugin/tests/coverage/merge.php "$RUNNER_TEMP/coverage-behat" behat.lcov moodle "$plugindir"
+          php plugin/tests/coverage/branches.php report "$RUNNER_TEMP/instr/branchmap.json" "$RUNNER_TEMP/branches-behat" \
+            behatbranches.lcov
           bash plugin/tests/coverage/keep.sh behat behat.lcov
+          bash plugin/tests/coverage/keep.sh behatbranches behatbranches.lcov
 
-      - name: Upload the Behat coverage report
+      - name: Upload the Behat coverage reports
         if: ${{ always() && matrix.coverage }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage-behat
           path: coverage-out
@@ -629,7 +789,7 @@ jobs:
 
       - name: Upload diagnostics
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: diagnostics-behat-${{ matrix.moodle }}-${{ matrix.php }}
           path: ci-logs
@@ -664,12 +824,13 @@ jobs:
           --health-interval=10s --health-retries=5
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         continue-on-error: true
         with:
+          persist-credentials: false
           path: plugin
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         continue-on-error: true
         with:
           php-version: '8.4'
@@ -742,12 +903,13 @@ jobs:
           --health-interval=10s --health-retries=10
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         continue-on-error: true
         with:
+          persist-credentials: false
           path: plugin
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         continue-on-error: true
         with:
           php-version: '8.4'
@@ -832,7 +994,7 @@ jobs:
       - name: Upload failure screenshots
         if: failure()
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: behat-screenshots-main-experimental
           path: ${{ github.workspace }}/moodledata/behat_dump
@@ -842,19 +1004,20 @@ jobs:
   # ── Gate — only the blocking jobs decide the outcome ─────────────────────
   ci-complete:
     name: CI complete
-    needs: [lint-php, lint-js, phpunit, behat]
+    needs: [lint-php, lint-js, support-contract, phpunit, behat]
     runs-on: ubuntu-24.04
     if: always()
     steps:
       - name: All blocking matrix jobs must have succeeded
         run: |
-          result="${{ needs.lint-php.result }}-${{ needs.lint-js.result }}-${{ needs.phpunit.result }}-${{ needs.behat.result }}"
-          if [[ "$result" == "success-success-success-success" ]]; then
+          result="${{ needs.lint-php.result }}-${{ needs.lint-js.result }}-${{ needs.support-contract.result }}-${{ needs.phpunit.result }}-${{ needs.behat.result }}"
+          if [[ "$result" == "success-success-success-success-success" ]]; then
             echo "All blocking CI jobs passed. (Moodle main results are informational only — see the phpunit-experimental / behat-experimental jobs.)"
           else
             echo "CI result: $result – one or more blocking jobs failed or were cancelled."
             echo "gate core (lint-php, incl. stale files): ${{ needs.lint-php.result }}"
             echo "lint-js:     ${{ needs.lint-js.result }}"
+            echo "support:     ${{ needs.support-contract.result }}"
             echo "phpunit:     ${{ needs.phpunit.result }}"
             echo "behat:       ${{ needs.behat.result }}"
             exit 1

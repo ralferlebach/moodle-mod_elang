@@ -223,16 +223,18 @@ final class version_revision_test extends \advanced_testcase {
     public function test_activity_media_goes_to_the_named_draft(): void {
         global $DB;
         $draft = $this->manager->create_draft((int) $this->x->id, 2);
+        $publishedid = (int) $this->manager->get_published((int) $this->x->id)->id;
         $set = $this->manager->set_activity_media(
             (int) $this->x->id,
             (int) $draft->id,
             1,
+            $publishedid,
             ['kind' => 'url', 'url' => 'https://example.org/a.mp4']
         );
         $this->assertSame((int) $draft->id, (int) $set->id);
         $this->assertSame('url', $DB->get_field('elang_version', 'mediakind', ['id' => $draft->id]));
         try {
-            $this->manager->set_activity_media((int) $this->x->id, (int) $draft->id + 1000, 2, ['kind' => '']);
+            $this->manager->set_activity_media((int) $this->x->id, (int) $draft->id + 1000, 2, $publishedid, ['kind' => '']);
             $this->fail('a draft id that is not the activity\'s draft');
         } catch (\moodle_exception $e) {
             $this->assertSame('error_draftchanged', $e->errorcode);

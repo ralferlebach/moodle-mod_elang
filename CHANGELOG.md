@@ -11,6 +11,68 @@ in the historical `ChangeLog` file of the 1.x repository and is not continued he
 
 ## [Unreleased]
 
+## [2.1.0] — 2026-12-10 (2026120805)
+
+### Migration — the removal of the version 1 data is journalled and crash-safe (#36, #37)
+Every DROP of the removal is journalled: an intent naming the step and the
+approval is written before the DDL, progress and the cleared intent after it,
+in one transaction. A run that finds an open intent accepts a missing
+structure as done only if it is exactly the next approved step and everything
+else still matches the manifest; otherwise it drops nothing. Once a removal has
+begun, a new approval (which used to reset the progress), a withdrawal,
+verification, sign-off and migration are refused, and a busy lock or a change
+from the approval fails the upgrade (the plugin version stays, the same
+upgrade resumes) instead of ending in the savepoint. The manifest now also
+binds each migrated version (number, revision, stored and recomputed content
+hash); later V2 publishing stays allowed. Digests fail closed on data
+`json_encode()` cannot encode. Upgrade step 2026120805 sends sign-offs without a
+review digest back to review unless the removal is proved complete; a sign-off
+check no longer skips a missing cue table, and options-only V1 activities
+without a state block the removal. `docs/dev/v1-legacy-exit.md`.
+The migration page and `cli/decommission_v1.php --check` report an open intent.
+
+### Authoring — stale media forms without a draft (#43)
+The media page token also names the published version it showed, so a form
+opened without a draft is refused once someone else has created and published
+a draft in the meantime. **Web service contract change:**
+`mod_elang_save_draft_cues`, `mod_elang_save_draft_version`,
+`mod_elang_set_draft_media` and `mod_elang_publish_version` refuse a negative
+`expectedrevision` with `invalidparameter`; `-1` no longer saves
+unconditionally and is no longer clamped to 0. The plugin's own editor always
+sends the server's revision and is not affected.
+
+### Security, privacy, exports (#47)
+A test derives every entry point (web services, page actions, file areas,
+export formats, tasks, CLI, capabilities, output kinds) from the code and
+requires a row with an existing positive and negative test in
+`docs/dev/authorization-matrix.md`; 63 page cases run the real scripts and
+check that refused calls leave data unchanged. The core CSV/Excel/ODS writers
+are shown to neutralise formula prefixes. Every personal field of
+`install.xml` is checked for metadata, export and deletion. The security
+review maps every sink to its guard and test and inventories cryptography.
+
+### Code inventory and suppressions (#48)
+The reference inventory covers TypeScript modules, assets, export kinds and
+ownership; every suppression or exception (235) carries a reason and the CI
+dead-code scan fails on one without; LOC and bundle deltas are recorded.
+
+### Coverage and mutation (#49)
+Branch outcomes are counted per operand of `&&`/`||`; the gate accounts for
+every outcome of every report and excludes only exact, justified entries
+(none for PHP). Two mutants listed as equivalent were not and are now killed;
+the Stryker equivalents are versioned and gate the run. ELA-01 to ELA-24 are
+mapped to their regression tests and CI jobs and checked.
+
+### CI, SAST, load (#50, #52, #54)
+The plugin layout check accepts test fixtures and declared subplugins but
+still rejects nested plugins (the Playwright jobs failed on a fixture's
+`version.php`). The support contract check rejects `continue-on-error` on
+blocking jobs; the release ZIP is checked for absent analysis tools and
+fixtures; Psalm's informational diagnostics are classified in
+`docs/dev/sast.md`. New load scenarios (report filters, XLSX/PDF export,
+backup and restore separately) with budgets; the budget gate also runs in the
+release workflow.
+
 ## [2.1.0] — 2026-12-10 (2026120804)
 
 ### Migration — the removal of the version 1 data is bound to what was approved (#36, #37)

@@ -21,6 +21,7 @@ use core_external\external_function_parameters;
 use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
+use mod_elang\local\domain\revision_token;
 
 /**
  * Overwrite a draft version's content with the editor's current state.
@@ -42,8 +43,8 @@ class save_draft_version extends external_api {
             'versionid' => new external_value(PARAM_INT, 'Id of the draft version to overwrite'),
             'expectedrevision' => new external_value(
                 PARAM_INT,
-                'The revision the caller last saw for this draft, for optimistic concurrency; '
-                    . '-1 saves unconditionally'
+                'The revision the caller last saw for this draft (0 or more, as returned by the server), '
+                    . 'for optimistic concurrency; refused with error_draftrevisionmismatch if it has moved on'
             ),
             'cues' => new external_multiple_structure(self::cue_structure(), 'The draft\'s full cue list'),
         ]);
@@ -53,7 +54,7 @@ class save_draft_version extends external_api {
      * Overwrite the draft's content and return its new revision.
      *
      * @param int $versionid Id of the draft version to overwrite
-     * @param int $expectedrevision The revision the caller last saw, or -1 to save unconditionally
+     * @param int $expectedrevision The revision the caller last saw (0 or more)
      * @param mixed[] $cues The draft's full cue list, each with nested gaps/answers/hints
      * @return array<string, mixed> The saved draft's new revision, see execute_returns()
      */
@@ -67,6 +68,10 @@ class save_draft_version extends external_api {
             'expectedrevision' => $expectedrevision,
             'cues' => $cues,
         ]);
+
+        // A token the server never issued is refused before anything else
+        // (#43): -1 would skip the check inside and save unconditionally.
+        $expectedrevision = revision_token::from_request($expectedrevision);
 
         [, $context] = self::require_manage_version($versionid);
         self::require_useregex_if_needed($cues, $context);

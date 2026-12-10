@@ -25,16 +25,52 @@
 /**
  * Carry out an approved removal of the V1 legacy data, if there is one, and
  * report the outcome. Called inside the newest upgrade step, before its
- * savepoint (see v1_decommissioner).
+ * savepoint (see v1_decommissioner and docs/dev/v1-legacy-exit.md).
+ *
+ * A removal that has not begun yet and cannot run now (blocked, changed
+ * since the approval, lock busy) is only reported: the site keeps its data
+ * and the next upgrade tries again. A removal that has begun — a DROP
+ * journalled or done — and cannot go on is an upgrade error instead: the
+ * exception keeps the savepoint from being reached, so the plugin version
+ * stays and running the upgrade again resumes the same step (#37 AK2/AK4).
  *
  * @return void
+ * @throws moodle_exception error_v1removalinterrupted_busy or _stale when a begun removal cannot go on
  */
 function elang_upgrade_retire_v1_legacy_data(): void {
     $result = \mod_elang\local\migration\v1_decommissioner::run_from_upgrade();
     $listsep = get_string('listsep', 'langconfig') . ' ';
     if ($result->executed) {
         mtrace(get_string('upgrade_v1removed', 'mod_elang', implode($listsep, $result->dropped)));
-    } else if (in_array($result->reason, ['blocked', 'stale', 'busy'], true)) {
-        mtrace(get_string('upgrade_v1notremoved_' . $result->reason, 'mod_elang', implode($listsep, $result->changed)));
+        return;
+    }
+    if (!in_array($result->reason, ['blocked', 'stale', 'busy'], true)) {
+        return;
+    }
+    $changed = implode($listsep, $result->changed);
+    if ($result->reason !== 'blocked' && \mod_elang\local\migration\v1_decommission_journal::in_progress()) {
+        throw new moodle_exception('error_v1removalinterrupted_' . $result->reason, 'mod_elang', '', $changed);
+    }
+    mtrace(get_string('upgrade_v1notremoved_' . $result->reason, 'mod_elang', $changed));
+}
+
+/**
+ * Prepare the V1 lifecycle for this version's removal step (2026120805):
+ * carry a removal under way over to the manifest format that binds the
+ * migrated versions, and send sign-offs without a review digest back to
+ * review (#36 AK5). Reports what it changed.
+ *
+ * @return void
+ */
+function elang_upgrade_review_v1_signoffs(): void {
+    if (\mod_elang\local\migration\v1_decommissioner::adopt_format1_approval()) {
+        mtrace(get_string('upgrade_v1approvaladopted', 'mod_elang'));
+    }
+    $ids = \mod_elang\local\migration\v1_classifier::review_unproven_signoffs();
+    if ($ids !== []) {
+        mtrace(get_string('upgrade_v1signoffsreview', 'mod_elang', (object) [
+            'count' => count($ids),
+            'ids' => implode(get_string('listsep', 'langconfig') . ' ', $ids),
+        ]));
     }
 }

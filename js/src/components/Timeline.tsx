@@ -28,6 +28,7 @@
 import {useRef} from 'react';
 import {Cue, Translator} from '../types';
 import {msToPercent, pxToMs, snapMs} from '../studio/snapping';
+import {formatTime} from '../studio/time';
 import {Waveform} from './Waveform';
 
 interface Props {
@@ -126,6 +127,9 @@ export function Timeline({cues, durationms, currentms, mediasrc, t, onSeek, onEd
                 aria-valuemin={0}
                 aria-valuemax={total}
                 aria-valuenow={value}
+                // Read as a time, not as a count of milliseconds: Orca said
+                // "Start time slider 2000" until this was set (#53 DoD1).
+                aria-valuetext={formatTime(value)}
                 onPointerDown={(event) => {
                     (event.target as HTMLElement).setPointerCapture(event.pointerId);
                     event.stopPropagation();
@@ -190,7 +194,12 @@ export function Timeline({cues, durationms, currentms, mediasrc, t, onSeek, onEd
                                 <span className="sr-only visually-hidden">{t('editor_cuenotsaved')}</span>
                             </span>
                         )}
-                        {cue.transcript.slice(0, 20)}
+                        {/* The segment shows the first words; a screen reader gets
+                            the whole subtitle. Its name used to be the cut-off
+                            text ("Le chat dort ici mai"), which names no
+                            subtitle anyone wrote (#53 DoD1). */}
+                        <span aria-hidden="true">{cue.transcript.slice(0, 20)}</span>
+                        <span className="sr-only visually-hidden">{cue.transcript}</span>
                     </span>
                     {handle(cue, 'end')}
                 </div>

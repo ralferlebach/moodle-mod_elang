@@ -313,6 +313,7 @@ final class lang_strings_test extends \basic_testcase {
         // migration page shows verbatim when a review cannot be computed.
         'chat',
         'elang_check',
+        'elang_users',
         'has not been migrated',
         // Learner names from report_groups.feature, asserted on to prove whose
         // attempts a teacher can or cannot see.

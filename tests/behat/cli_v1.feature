@@ -127,6 +127,10 @@ Feature: The version 1 command line scripts report, refuse and record exactly wh
       | v1decommissionprogress | ["elang_check"] | mod_elang |
     When I run the elang command line script "decommission_v1.php" with "--check"
     Then the elang command line output should contain "Already removed by an interrupted upgrade: elang_check"
+    Given the following config values are set as admin:
+      | v1decommissionintent | {"step":"elang_users"} | mod_elang |
+    When I run the elang command line script "decommission_v1.php" with "--check"
+    Then the elang command line output should contain "An upgrade stopped while removing elang_users"
     When I run the elang command line script "decommission_v1.php" with "--revoke"
     Then the elang command line script should exit with status 0
     And the elang command line output should contain "No approval was recorded."

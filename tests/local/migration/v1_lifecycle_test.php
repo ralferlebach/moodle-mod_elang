@@ -222,14 +222,15 @@ final class v1_lifecycle_test extends \advanced_testcase {
     }
 
     /**
-     * Where the legacy tables were removed by the recorded removal, a
-     * recorded sign-off is historical and stays approved; nothing is left to
-     * compare or remove. Where they vanished without it, the sign-off cannot
-     * be proved and the activity waits for review (#36 AK5: fail closed).
+     * An old sign-off without any legacy row left proves nothing, with or
+     * without a recorded removal: a row still to classify always has some
+     * legacy structure left (here the options column), so the removal is not
+     * proved complete, and the activity waits for review (#36 AK5: fail
+     * closed, no sign-off taken over without a review digest).
      *
      * @return void
      */
-    public function test_a_sign_off_after_removal_is_historical(): void {
+    public function test_a_sign_off_without_legacy_rows_is_not_taken_over(): void {
         global $DB;
 
         $this->before_2_1(2);
@@ -239,8 +240,9 @@ final class v1_lifecycle_test extends \advanced_testcase {
 
         $DB->set_field('elang', 'v1state', null, ['id' => 1]);
         set_config(v1_decommissioner::DONE_CONFIG, time(), 'mod_elang');
+        $this->assertFalse(v1_decommission_journal::completed(), 'the options column is still there');
         $row = $this->classified();
-        $this->assertSame(v1_lifecycle::STATE_APPROVED, $row->v1state);
+        $this->assertSame(v1_lifecycle::STATE_MIGRATED, $row->v1state);
         $this->assertNull($row->v1approveddigest);
     }
 

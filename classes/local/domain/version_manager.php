@@ -292,7 +292,8 @@ class version_manager {
      * a publish confirms exactly the content and medium the author saw, and a
      * change from another tab in between refuses it instead of going live
      * unseen. -1 skips the check (internal callers such as the migration,
-     * which hold the only reference to their own draft).
+     * which hold the only reference to their own draft); the web service
+     * refuses a negative token before it gets here (revision_token).
      *
      * @param int $versionid The elang_version id to publish
      * @param int|null $userid Id to record as usermodified; defaults to the current user
@@ -374,7 +375,8 @@ class version_manager {
      * stored revision has moved on, another save committed in the meantime and
      * this one is refused so the editor reloads rather than silently clobbering
      * the other change. $expectedrevision of -1 (the default) saves
-     * unconditionally. Version-stable cuekey/gapkey identities are taken as
+     * unconditionally — for internal callers only; a token from a request is
+     * refused when negative (revision_token). Version-stable cuekey/gapkey identities are taken as
      * given from the payload; the editor generates them for new content and
      * echoes them back for existing content. Only the storable invariants are
      * checked here (content_validator): a half-finished draft is a legitimate
@@ -448,7 +450,7 @@ class version_manager {
      * @param int $versionid The draft version
      * @param mixed[] $cues Shaped cues to insert or replace, keyed by nothing in particular
      * @param mixed[] $removedcuekeys Cue keys to delete outright
-     * @param int $expectedrevision Revision the caller believes it holds, or -1 to skip the check
+     * @param int $expectedrevision Revision the caller believes it holds, or -1 to skip the check (internal callers only)
      * @return \stdClass The updated version record
      */
     public function save_draft_cues(
@@ -780,37 +782,76 @@ class version_manager {
 
     /**
      * Set the medium of an activity's draft from a form that showed a given
-     * draft (or none) at a given revision (#43): media.php.
+     * state of the activity (#43): media.php.
      *
-     * Everything happens under one activity lock: the draft the form showed
-     * must still be the activity's draft, at the revision shown. A form shown
-     * without a draft may create one only if there still is none. A form that
-     * is stale — the draft was published or replaced, or changed in another
-     * tab — is refused, and nothing is written; the page reloads with the
-     * current state.
+     * The form's token is the whole state it showed: the draft (or 0 for
+     * none), that draft's revision (0 without a draft), and the published
+     * version (or 0 for none). The draft alone is not enough: a form shown
+     * without a draft would otherwise still match after someone else opened a
+     * draft, changed it and published it — "no draft" again — and the stale
+     * form would open a new draft from the newer published version with the
+     * old form's medium. Published versions never change and each publish
+     * publishes a newer draft, so the published id stands for everything the
+     * form showed when there was no draft.
+     *
+     * Everything is compared under one activity lock, the same one every
+     * draft change and every publish takes. A form that is stale — the draft
+     * was published, discarded or replaced, a different version is published,
+     * or the draft changed in another tab — is refused, and nothing is
+     * written: no draft is opened, and the form's file draft areas are not
+     * taken over. The page reloads with the current state.
+     *
+     * The token comes from a request, so a negative value is refused outright
+     * as a token the page never issued (error_draftrevisionmismatch): -1,
+     * the internal "skip the check", is not reachable from here. media.php
+     * refuses such a token even earlier (media_form::submitted_token()), the
+     * web services with invalid_parameter_exception (revision_token).
      *
      * @param int $elangid The activity
      * @param int $draftid The draft the form showed, 0 for none
-     * @param int $expectedrevision The revision the form showed (ignored when $draftid is 0)
+     * @param int $expectedrevision The revision of that draft the form showed, 0 without a draft
+     * @param int $publishedid The published version the form showed, 0 for none
      * @param mixed[] $media See set_draft_media()
      * @param int|null $userid Who creates a draft, if one is created; defaults to the current user
      * @return \stdClass The updated draft
-     * @throws \moodle_exception error_draftchanged, error_draftrevisionmismatch or a media policy error
+     * @throws \moodle_exception error_draftchanged, error_draftrevisionmismatch (also for a negative token value)
+     *         or a media policy error
      */
     public function set_activity_media(
         int $elangid,
         int $draftid,
         int $expectedrevision,
+        int $publishedid,
         array $media,
         ?int $userid = null
     ): \stdClass {
-        return $this->with_activity_lock($elangid, function () use ($elangid, $draftid, $expectedrevision, $media, $userid) {
+        // The token comes from a request. A negative value is one this page
+        // never issued — and -1 would skip the revision check of an existing
+        // draft below — so it is refused before anything is read.
+        if ($draftid < 0 || $expectedrevision < 0 || $publishedid < 0) {
+            throw new \moodle_exception('error_draftrevisionmismatch', 'mod_elang');
+        }
+
+        return $this->with_activity_lock($elangid, function () use (
+            $elangid,
+            $draftid,
+            $expectedrevision,
+            $publishedid,
+            $media,
+            $userid
+        ) {
             $current = $this->get_draft($elangid);
-            if ((int) ($current->id ?? 0) !== $draftid) {
+            $published = $this->get_published($elangid);
+            if ((int) ($current->id ?? 0) !== $draftid || (int) ($published->id ?? 0) !== $publishedid) {
                 throw new \moodle_exception('error_draftchanged', 'mod_elang');
             }
             if ($current !== null) {
                 return $this->set_draft_media_locked((int) $current->id, $media, $expectedrevision);
+            }
+            // No draft has no revision but 0: anything else is a token this
+            // page never issued.
+            if ($expectedrevision !== 0) {
+                throw new \moodle_exception('error_draftrevisionmismatch', 'mod_elang');
             }
 
             // A draft opened for this medium only exists with it: a refused

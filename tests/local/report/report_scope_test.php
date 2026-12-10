@@ -146,7 +146,7 @@ final class report_scope_test extends \advanced_testcase {
      *
      * @return \cm_info
      */
-    private function cm(): \cm_info {
+    private function course_module(): \cm_info {
         return get_fast_modinfo($this->course->id)->get_cm($this->elang->cmid);
     }
 
@@ -209,7 +209,7 @@ final class report_scope_test extends \advanced_testcase {
         $this->build(NOGROUPS);
         $this->teacher(false);
 
-        $scope = report_scope::for_activity($this->cm(), $this->context(), 0);
+        $scope = report_scope::for_activity($this->course_module(), $this->context(), 0);
         $this->assertTrue($scope->is_all());
         $this->assertSame(['anna', 'bert', 'cleo', 'dora'], $this->visible($scope));
     }
@@ -226,7 +226,7 @@ final class report_scope_test extends \advanced_testcase {
         $this->teacher(false);
 
         // Read the group the way report.php does, through core.
-        $scope = report_scope::for_activity($this->cm(), $this->context());
+        $scope = report_scope::for_activity($this->course_module(), $this->context());
         $this->assertTrue($scope->is_none());
         $this->assertSame([], $this->visible($scope));
         $this->assertSame(0, (new attempt_report())->aggregate_for_activity((int) $this->elang->id, $scope)['finished']);
@@ -243,17 +243,17 @@ final class report_scope_test extends \advanced_testcase {
         $this->teacher(false, ['a']);
 
         foreach (['b', 'c'] as $letter) {
-            $scope = report_scope::for_activity($this->cm(), $this->context(), (int) $this->groups[$letter]->id);
+            $scope = report_scope::for_activity($this->course_module(), $this->context(), (int) $this->groups[$letter]->id);
             $this->assertTrue($scope->is_none(), "group $letter must not be selectable");
             $this->assertSame([], $this->visible($scope));
         }
 
         // A group id that does not exist at all.
-        $this->assertTrue(report_scope::for_activity($this->cm(), $this->context(), 999999)->is_none());
+        $this->assertTrue(report_scope::for_activity($this->course_module(), $this->context(), 999999)->is_none());
 
         // In separate groups without accessallgroups there is no "All
         // participants" choice — 0 must not mean everyone.
-        $this->assertTrue(report_scope::for_activity($this->cm(), $this->context(), 0)->is_none());
+        $this->assertTrue(report_scope::for_activity($this->course_module(), $this->context(), 0)->is_none());
     }
 
     /**
@@ -266,12 +266,12 @@ final class report_scope_test extends \advanced_testcase {
         $this->build(SEPARATEGROUPS);
         $this->teacher(false, ['a']);
 
-        $scope = report_scope::for_activity($this->cm(), $this->context(), (int) $this->groups['a']->id);
+        $scope = report_scope::for_activity($this->course_module(), $this->context(), (int) $this->groups['a']->id);
         $this->assertSame('groups:' . $this->groups['a']->id, (string) $scope);
         $this->assertSame(['anna', 'cleo'], $this->visible($scope));
 
         // Core's own choice of the active group lands on the same answer.
-        $this->assertSame(['anna', 'cleo'], $this->visible(report_scope::for_activity($this->cm(), $this->context())));
+        $this->assertSame(['anna', 'cleo'], $this->visible(report_scope::for_activity($this->course_module(), $this->context())));
     }
 
     /**
@@ -284,7 +284,7 @@ final class report_scope_test extends \advanced_testcase {
         $this->build(SEPARATEGROUPS);
         $this->teacher(false, ['a']);
 
-        $scope = report_scope::for_activity($this->cm(), $this->context(), (int) $this->groups['a']->id);
+        $scope = report_scope::for_activity($this->course_module(), $this->context(), (int) $this->groups['a']->id);
         foreach (['bert', 'dora'] as $name) {
             $filters = ['userid' => (int) $this->learners[$name]->id];
             $this->assertSame([], $this->visible($scope, $filters), "$name leaked through the person filter");
@@ -307,11 +307,11 @@ final class report_scope_test extends \advanced_testcase {
         $this->build(SEPARATEGROUPS);
         $this->teacher(true);
 
-        $all = report_scope::for_activity($this->cm(), $this->context(), 0);
+        $all = report_scope::for_activity($this->course_module(), $this->context(), 0);
         $this->assertTrue($all->is_all());
         $this->assertSame(['anna', 'bert', 'cleo', 'dora'], $this->visible($all));
 
-        $b = report_scope::for_activity($this->cm(), $this->context(), (int) $this->groups['b']->id);
+        $b = report_scope::for_activity($this->course_module(), $this->context(), (int) $this->groups['b']->id);
         $this->assertSame(['bert', 'cleo'], $this->visible($b));
     }
 
@@ -325,9 +325,9 @@ final class report_scope_test extends \advanced_testcase {
         $this->build(VISIBLEGROUPS);
         $this->teacher(false);
 
-        $this->assertTrue(report_scope::for_activity($this->cm(), $this->context(), 0)->is_all());
+        $this->assertTrue(report_scope::for_activity($this->course_module(), $this->context(), 0)->is_all());
 
-        $b = report_scope::for_activity($this->cm(), $this->context(), (int) $this->groups['b']->id);
+        $b = report_scope::for_activity($this->course_module(), $this->context(), (int) $this->groups['b']->id);
         $this->assertSame(['bert', 'cleo'], $this->visible($b));
     }
 
@@ -341,10 +341,10 @@ final class report_scope_test extends \advanced_testcase {
         $this->build(SEPARATEGROUPS, true);
         $this->teacher(true);
 
-        $c = report_scope::for_activity($this->cm(), $this->context(), (int) $this->groups['c']->id);
+        $c = report_scope::for_activity($this->course_module(), $this->context(), (int) $this->groups['c']->id);
         $this->assertTrue($c->is_none());
 
-        $a = report_scope::for_activity($this->cm(), $this->context(), (int) $this->groups['a']->id);
+        $a = report_scope::for_activity($this->course_module(), $this->context(), (int) $this->groups['a']->id);
         $this->assertSame(['anna', 'cleo'], $this->visible($a));
     }
 
@@ -398,9 +398,9 @@ final class report_scope_test extends \advanced_testcase {
                 // What the menu could ever show: "All participants" where it
                 // exists, and each group the person may pick.
                 $listable = [];
-                $choices = array_merge([0], array_keys(groups_get_activity_allowed_groups($this->cm())));
+                $choices = array_merge([0], array_keys(groups_get_activity_allowed_groups($this->course_module())));
                 foreach ($choices as $choice) {
-                    $scope = report_scope::for_activity($this->cm(), $this->context(), (int) $choice);
+                    $scope = report_scope::for_activity($this->course_module(), $this->context(), (int) $choice);
                     $listable = array_merge($listable, $this->visible($scope));
                 }
                 $listable = array_values(array_unique($listable));
@@ -412,7 +412,7 @@ final class report_scope_test extends \advanced_testcase {
                         (new attempt_report())->require_attempt_access(
                             (int) $attempt->id,
                             (int) $this->elang->id,
-                            $this->cm(),
+                            $this->course_module(),
                             $this->context()
                         );
                         $openable[] = $name;
@@ -439,13 +439,15 @@ final class report_scope_test extends \advanced_testcase {
 
         $this->teacher(false, ['a']);
         $elangid = (int) $this->elang->id;
-        $granted = $report->require_attempt_access((int) $this->attempts['cleo']->id, $elangid, $this->cm(), $this->context());
+        $cm = $this->course_module();
+        $granted = $report->require_attempt_access((int) $this->attempts['cleo']->id, $elangid, $cm, $this->context());
         $this->assertSame((int) $this->learners['cleo']->id, (int) $granted->userid);
 
         $this->teacher(false);
+        $cm = $this->course_module();
         foreach (['anna', 'bert', 'cleo', 'dora'] as $name) {
             try {
-                $report->require_attempt_access((int) $this->attempts[$name]->id, $elangid, $this->cm(), $this->context());
+                $report->require_attempt_access((int) $this->attempts[$name]->id, $elangid, $cm, $this->context());
                 $this->fail("ungrouped teacher reached $name's attempt");
             } catch (\moodle_exception $e) {
                 // A refusal must not name the learner.

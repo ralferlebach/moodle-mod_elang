@@ -130,7 +130,8 @@ final class set_draft_media_test extends \advanced_testcase {
     }
     /**
      * A medium sent against an older revision is refused and changes
-     * nothing (#43); a negative token cannot skip the check.
+     * nothing (#43). A negative token is refused as a parameter before that
+     * (revision_token_test).
      *
      * @return void
      */
@@ -142,13 +143,11 @@ final class set_draft_media_test extends \advanced_testcase {
         set_draft_media::execute((int) $this->draft->id, $seen, 'url', 'https://example.org/first.mp4');
         $before = $DB->get_record('elang_version', ['id' => $this->draft->id]);
 
-        foreach ([$seen, -1] as $token) {
-            try {
-                set_draft_media::execute((int) $this->draft->id, $token, 'url', 'https://example.org/second.mp4');
-                $this->fail("token $token was accepted");
-            } catch (\moodle_exception $e) {
-                $this->assertSame('error_draftrevisionmismatch', $e->errorcode);
-            }
+        try {
+            set_draft_media::execute((int) $this->draft->id, $seen, 'url', 'https://example.org/second.mp4');
+            $this->fail("token $seen was accepted");
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error_draftrevisionmismatch', $e->errorcode);
         }
         $this->assertEquals($before, $DB->get_record('elang_version', ['id' => $this->draft->id]));
     }

@@ -20,6 +20,7 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
+use mod_elang\local\domain\revision_token;
 
 /**
  * Publish a draft version, making it the activity's live content.
@@ -41,7 +42,8 @@ class publish_version extends external_api {
             'versionid' => new external_value(PARAM_INT, 'Id of the draft version to publish'),
             'expectedrevision' => new external_value(
                 PARAM_INT,
-                'Draft revision the publisher confirms; refused with error_draftrevisionmismatch if it has moved on'
+                'Draft revision the publisher confirms (0 or more, as returned by the server); '
+                    . 'refused with error_draftrevisionmismatch if it has moved on'
             ),
         ]);
     }
@@ -61,13 +63,18 @@ class publish_version extends external_api {
             ['versionid' => $versionid, 'expectedrevision' => $expectedrevision]
         );
 
+        // A token the server never issued is refused before anything else
+        // (#43): -1 would skip the check inside, and clamping it to 0 would
+        // turn it into a valid revision.
+        $expectedrevision = revision_token::from_request($expectedrevision);
+
         self::require_manage_version($versionid);
 
         // Publishing always validates: an incoherent draft is refused with the
         // collected problems rather than shipped to learners.
         // Exactly the revision the publisher saw goes live (#43): a change
         // from another tab or editor in between refuses the publish.
-        $published = self::get_version_manager()->publish($versionid, (int) $USER->id, max(0, $expectedrevision));
+        $published = self::get_version_manager()->publish($versionid, (int) $USER->id, $expectedrevision);
 
         return [
             'versionid' => (int) $published->id,

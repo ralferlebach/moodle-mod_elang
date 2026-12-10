@@ -80,6 +80,9 @@ if ($status->approval !== null) {
         cli_writeln(get_string('migratev1_decommissionprogress', 'mod_elang', implode($listsep, $status->progress)));
     }
 }
+if ($status->intent !== null) {
+    cli_writeln(get_string('migratev1_decommissionintent', 'mod_elang', $status->intent->step));
+}
 
 if (!empty($status->blockers)) {
     cli_writeln(get_string('cli_decommission_blocked', 'mod_elang'));

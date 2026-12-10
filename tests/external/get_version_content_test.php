@@ -49,6 +49,18 @@ final class get_version_content_test extends \advanced_testcase {
     }
 
     /**
+     * The draft's stored revision: the token a client holds after loading it.
+     * The web services refuse a negative token (#43), so the tests send this.
+     *
+     * @return int
+     */
+    private function revision(): int {
+        global $DB;
+
+        return (int) $DB->get_field('elang_version', 'revision', ['id' => $this->draft->id], MUST_EXIST);
+    }
+
+    /**
      * Build a one-cue, one-gap payload with the given gap solution.
      *
      * @param string $solution The gap solution to embed
@@ -66,7 +78,7 @@ final class get_version_content_test extends \advanced_testcase {
      */
     public function test_manager_reads_content_including_solutions(): void {
         $this->setUser($this->teacher);
-        save_draft_version::execute((int) $this->draft->id, -1, $this->payload('chat'));
+        save_draft_version::execute((int) $this->draft->id, $this->revision(), $this->payload('chat'));
 
         $result = get_version_content::execute((int) $this->draft->id);
         $result = external_api::clean_returnvalue(get_version_content::execute_returns(), $result);
@@ -89,7 +101,7 @@ final class get_version_content_test extends \advanced_testcase {
      */
     public function test_saved_content_round_trips(): void {
         $this->setUser($this->teacher);
-        save_draft_version::execute((int) $this->draft->id, -1, $this->payload('chien'));
+        save_draft_version::execute((int) $this->draft->id, $this->revision(), $this->payload('chien'));
 
         $result = get_version_content::execute((int) $this->draft->id);
         $result = external_api::clean_returnvalue(get_version_content::execute_returns(), $result);

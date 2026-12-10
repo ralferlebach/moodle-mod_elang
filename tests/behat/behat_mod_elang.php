@@ -457,6 +457,8 @@ JS;
      *
      * Placeholders in the parameters: {cmid} for the activity's module id,
      * {elangid} for its instance id, {digest} for its recorded V1 review digest,
+     * {published} for the id of its published version (0 for none), as the
+     * media form carries it in its revision token,
      * {attempt:username} for the newest attempt
      * of that user, {draft:username} for the newest file upload area (draft
      * item id) of that user. The session key is taken from the page the session is on
@@ -539,6 +541,10 @@ JS;
                 [(string) $cm->id, (string) $elang->id, (string) $elang->v1digest],
                 (string) $value
             );
+            if ($value === '{published}') {
+                $published = (new \mod_elang\local\domain\version_manager())->get_published((int) $elang->id);
+                $value = (string) ($published !== null ? (int) $published->id : 0);
+            }
             if (preg_match('/^\{attempt:(.+)\}$/', $value, $m)) {
                 $userid = $DB->get_field('user', 'id', ['username' => $m[1]], MUST_EXIST);
                 $where = ['elangid' => $elang->id, 'userid' => $userid];

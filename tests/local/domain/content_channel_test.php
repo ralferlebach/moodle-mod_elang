@@ -116,7 +116,12 @@ final class content_channel_test extends \advanced_testcase {
      */
     public function test_saving_channels_refuse(array $cues, string $errorcode): void {
         $draft = $this->manager->get_or_create_draft($this->elang->id);
-        $this->manager->save_draft_content($draft->id, \mod_elang\fixtures\content_fixtures::payload());
+        // The web services get the real revision: a negative token would be
+        // refused as a parameter before the content is looked at at all.
+        $revision = (int) $this->manager->save_draft_content(
+            $draft->id,
+            \mod_elang\fixtures\content_fixtures::payload()
+        )->revision;
 
         $this->assert_refused(
             fn() => $this->manager->save_draft_content($draft->id, $cues),
@@ -131,13 +136,13 @@ final class content_channel_test extends \advanced_testcase {
             'save_draft_cues'
         );
         $this->assert_refused(
-            fn() => \mod_elang\external\save_draft_version::execute($draft->id, -1, $cues),
+            fn() => \mod_elang\external\save_draft_version::execute($draft->id, $revision, $cues),
             $draft->id,
             $errorcode,
             'web service save_draft_version'
         );
         $this->assert_refused(
-            fn() => \mod_elang\external\save_draft_cues::execute($draft->id, -1, $cues, []),
+            fn() => \mod_elang\external\save_draft_cues::execute($draft->id, $revision, $cues, []),
             $draft->id,
             $errorcode,
             'web service save_draft_cues'

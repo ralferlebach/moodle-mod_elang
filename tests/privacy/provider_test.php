@@ -275,19 +275,19 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
             }
         }
 
-        $expectedattemptfields = [
+        $attemptfields = [
             'versionid', 'userid', 'attemptnumber', 'state', 'totalgaps', 'answeredgaps',
             'exactgaps', 'correctgaps', 'hintedgaps', 'score', 'timestart', 'timefinish', 'timemodified',
         ];
-        foreach ($expectedattemptfields as $field) {
+        foreach ($attemptfields as $field) {
             $this->assertContains($field, $fieldsbytable['elang_attempt'], "elang_attempt.$field is not described in metadata");
         }
 
-        $expectedresponsefields = [
+        $responsefields = [
             'responsetext', 'resultstate', 'accepted', 'tries', 'hintlevel', 'score',
             'timecreated', 'timemodified',
         ];
-        foreach ($expectedresponsefields as $field) {
+        foreach ($responsefields as $field) {
             $this->assertContains($field, $fieldsbytable['elang_response'], "elang_response.$field is not described in metadata");
         }
     }

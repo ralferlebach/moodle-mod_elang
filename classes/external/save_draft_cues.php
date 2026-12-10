@@ -21,6 +21,7 @@ use core_external\external_function_parameters;
 use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
+use mod_elang\local\domain\revision_token;
 
 /**
  * Save some of a draft's cues and leave the rest as they are.
@@ -54,8 +55,8 @@ class save_draft_cues extends external_api {
             'versionid' => new external_value(PARAM_INT, 'Id of the draft version to write to'),
             'expectedrevision' => new external_value(
                 PARAM_INT,
-                'The revision the caller last saw for this draft, for optimistic concurrency; '
-                    . '-1 saves unconditionally'
+                'The revision the caller last saw for this draft (0 or more, as returned by the server), '
+                    . 'for optimistic concurrency; refused with error_draftrevisionmismatch if it has moved on'
             ),
             'cues' => new external_multiple_structure(
                 self::cue_structure(),
@@ -75,7 +76,7 @@ class save_draft_cues extends external_api {
      * Write the given cues, remove the named ones, and return the new revision.
      *
      * @param int $versionid Id of the draft version to write to
-     * @param int $expectedrevision The revision the caller last saw, or -1 to save unconditionally
+     * @param int $expectedrevision The revision the caller last saw (0 or more)
      * @param mixed[] $cues Cues to insert or replace, each with nested gaps/answers/hints
      * @param mixed[] $removedcuekeys Cue keys to delete outright
      * @return array<string, mixed> The saved draft's new revision, see execute_returns()
@@ -97,6 +98,10 @@ class save_draft_cues extends external_api {
             'cues' => $cues,
             'removedcuekeys' => $removedcuekeys,
         ]);
+
+        // A token the server never issued is refused before anything else
+        // (#43): -1 would skip the check inside and save unconditionally.
+        $expectedrevision = revision_token::from_request($expectedrevision);
 
         [, $context] = self::require_manage_version($versionid);
 

@@ -17,10 +17,12 @@
 namespace mod_elang\local\migration;
 
 /**
- * What keeps the V1 legacy data from being retired (#36 AK5, #37): V1
- * activities not yet migrated or not yet signed off, activities that legacy
- * rows refer to without a recorded origin, sign-offs that no longer cover
- * their source, and queued migrations. Fail closed: anything unknown blocks.
+ * What keeps the V1 legacy data from being retired (#36 AK3/AK5, #37): V1
+ * activities not yet migrated or not yet signed off, activities of V1 origin
+ * (legacy rows or only the options blob) without a recorded state, sign-offs
+ * without a review digest, sign-offs that no longer cover their source or
+ * whose data has no canonical form, and queued migrations. Fail closed:
+ * anything unknown blocks.
  *
  * @package    mod_elang
  * @copyright  2026 Ralf Erlebach
@@ -63,7 +65,14 @@ final class v1_decommission_blockers {
                 count($unclassified)
             ));
         }
-        $stale = self::stale_signoff_ids();
+        $unreviewed = self::unreviewed_signoff_ids();
+        if ($unreviewed !== []) {
+            $blockers[] = get_string('decommission_blocker_unreviewedsignoff', 'mod_elang', self::examples(
+                array_slice($unreviewed, 0, self::BLOCKER_EXAMPLES),
+                count($unreviewed)
+            ));
+        }
+        $stale = array_values(array_diff(self::stale_signoff_ids(), $unreviewed));
         if ($stale !== []) {
             $blockers[] = get_string('decommission_blocker_stalesignoff', 'mod_elang', self::examples(
                 array_slice($stale, 0, self::BLOCKER_EXAMPLES),
@@ -78,8 +87,10 @@ final class v1_decommission_blockers {
     }
 
     /**
-     * Existing activities that legacy rows refer to but whose V1 origin was
-     * never classified: unknown, so nothing may be removed (fail closed).
+     * Existing activities of V1 origin whose origin was never classified:
+     * legacy rows refer to them, or they carry only the options blob
+     * (options-only provenance). Unknown, so nothing may be removed (fail
+     * closed).
      *
      * @return int[]
      */
@@ -87,44 +98,111 @@ final class v1_decommission_blockers {
         global $DB;
 
         $ids = v1_lifecycle::legacy_referenced_ids();
-        if ($ids === []) {
+        $where = [];
+        $params = [];
+        if ($ids !== []) {
+            [$insql, $params] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'ref');
+            $where[] = "id $insql";
+        }
+        if ($DB->get_manager()->field_exists(new \xmldb_table('elang'), new \xmldb_field('options'))) {
+            $where[] = 'options IS NOT NULL';
+        }
+        if ($where === []) {
             return [];
         }
-        [$insql, $params] = $DB->get_in_or_equal($ids);
 
-        return array_map('intval', $DB->get_fieldset_select('elang', 'id', "id $insql AND v1state IS NULL", $params));
+        return array_map('intval', array_keys($DB->get_records_select(
+            'elang',
+            'v1state IS NULL AND (' . implode(' OR ', $where) . ')',
+            $params,
+            'id ASC',
+            'id'
+        )));
     }
 
     /**
-     * Approved activities whose sign-off no longer covers their source: the
-     * review digest, computed now, differs from the approved one. Checked only
-     * while the source is complete (before the first DROP); afterwards the
-     * manifest guards what is left.
+     * Approved activities without a review digest: a sign-off that was never
+     * checked against a reviewed state (#36 AK3). They block like a stale
+     * sign-off. While a removal is under way the manifest guards them
+     * instead (see stale_signoff_ids()).
+     *
+     * @return int[]
+     */
+    public static function unreviewed_signoff_ids(): array {
+        if (v1_decommission_journal::in_progress()) {
+            return [];
+        }
+
+        return array_keys(array_filter(self::approved_digests(), fn($digest) => $digest === ''));
+    }
+
+    /**
+     * Approved activities whose sign-off does not cover their source now:
+     * no review digest at all, a digest that differs from the review digest
+     * computed now over the migrated version and every legacy source of the
+     * activity (all four tables and options), or data that has no canonical
+     * form. Missing tables are not skipped: they are part of what the digest
+     * compares.
+     *
+     * Only while a recorded removal is under way is this check left to the
+     * approval's manifest, which holds the approved decisions and is compared
+     * before every DROP: the source is then incomplete by design, and every
+     * sign-off would look stale.
      *
      * @return int[]
      */
     public static function stale_signoff_ids(): array {
-        global $DB;
-
-        if (!v1_lifecycle::has_legacy_table('elang_cues')) {
+        if (v1_decommission_journal::in_progress()) {
             return [];
         }
         $stale = [];
-        $rows = $DB->get_records_select(
-            'elang',
-            'v1state = :approved AND v1approveddigest IS NOT NULL',
-            ['approved' => v1_lifecycle::STATE_APPROVED],
-            'id ASC',
-            'id, v1approveddigest, v1discrepancies'
-        );
-        foreach ($rows as $row) {
-            $current = v1_signoff::current_digest((int) $row->id);
-            if ($current === null || !hash_equals((string) $row->v1approveddigest, $current)) {
-                $stale[] = (int) $row->id;
+        foreach (self::approved_digests() as $elangid => $approved) {
+            if ($approved === '' || !hash_equals($approved, self::review_digest($elangid))) {
+                $stale[] = $elangid;
             }
         }
 
         return $stale;
+    }
+
+    /**
+     * The approved digest of every approved activity, '' where there is none.
+     *
+     * @return array<int, string> elang id => approved digest, ascending
+     */
+    private static function approved_digests(): array {
+        global $DB;
+
+        $rows = $DB->get_records_select_menu(
+            'elang',
+            'v1state = :approved',
+            ['approved' => v1_lifecycle::STATE_APPROVED],
+            'id ASC',
+            'id, v1approveddigest'
+        );
+        $digests = [];
+        foreach ($rows as $id => $digest) {
+            $digests[(int) $id] = (string) $digest;
+        }
+
+        return $digests;
+    }
+
+    /**
+     * The review digest of an activity now, '' when it has no canonical form.
+     *
+     * @param int $elangid The activity
+     * @return string
+     */
+    private static function review_digest(int $elangid): string {
+        try {
+            return (string) v1_signoff::current_digest($elangid);
+        } catch (\moodle_exception $e) {
+            if ($e->errorcode !== 'error_v1digestencoding') {
+                throw $e;
+            }
+            return '';
+        }
     }
 
     /**

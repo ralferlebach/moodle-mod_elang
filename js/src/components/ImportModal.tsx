@@ -59,21 +59,21 @@ const ACCEPTED_EXTENSIONS = ['vtt', 'srt'];
 const ACCEPTED_MIME = ['text/vtt', 'text/plain', 'application/x-subrip', 'text/srt'];
 
 /**
- * A file size a person can read.
+ * A file size a person can read: bytes below 1 KB, whole kilobytes below 1 MB, megabytes with one decimal above.
+ *
+ * Exported for its own unit test (js/tests/format-bytes.test.ts): the dialog
+ * itself only shows the 2 MB limit and a larger file.
  *
  * @param bytes The size in bytes.
+ * @param t Translator for the unit strings.
  * @returns The size with a unit.
  */
-function formatBytes(bytes: number, t: Translator): string {
+export function formatBytes(bytes: number, t: Translator): string {
     // The unit comes from the language pack and the number is formatted for
     // the page's language (1,5 MB in German), not glued together in code.
-    // The byte and kilobyte units are not reached today: the only callers
-    // pass the 2 MB limit and a file above it (docs/dev/coverage.md).
-    /* istanbul ignore if */
     if (bytes < 1024) {
         return fillString(t('editor_sizebytes'), formatNumber(bytes));
     }
-    /* istanbul ignore if */
     if (bytes < 1024 * 1024) {
         return fillString(t('editor_sizekb'), formatNumber(Math.round(bytes / 1024)));
     }

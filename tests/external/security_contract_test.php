@@ -208,7 +208,7 @@ final class security_contract_test extends \advanced_testcase {
             'get_version_content' => fn() => get_version_content::execute($versionid),
             'publish_version' => fn() => publish_version::execute($versionid, 1),
             'preview_import' => fn() => preview_import::execute($versionid, 'WEBVTT', false),
-            'save_draft_version' => fn() => save_draft_version::execute($versionid, -1, []),
+            'save_draft_version' => fn() => save_draft_version::execute($versionid, 0, []),
         ];
 
         foreach ($calls as $name => $call) {
@@ -550,8 +550,10 @@ final class security_contract_test extends \advanced_testcase {
             'foreigndraft' => $world->foreigndraftid,
         ];
         // A stale revision is one the draft never had; a version that is no
-        // draft (or not this activity's) is asked without a revision check.
-        $revisions = ['staledraft' => $world->draftrevision + 7, 'published' => -1, 'foreigndraft' => -1];
+        // draft (or not this activity's) is asked with revision 0, a real
+        // token: the version check refuses it, not the token check (#43:
+        // a negative token is refused as a parameter before anything else).
+        $revisions = ['staledraft' => $world->draftrevision + 7, 'published' => 0, 'foreigndraft' => 0];
         $answers = $target === 'regexdraft' ? [['sortorder' => 1, 'answer' => 'ch.t', 'isregex' => 1]] : [];
         $values = [
             '@attempt' => $attempts[$target] ?? 0,

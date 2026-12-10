@@ -440,6 +440,27 @@ describe('stopping at the end of a cue', () => {
         expect(p.clock.pause$).toHaveBeenCalledTimes(2);
     });
 
+    test('stop: a seek back while playing crosses no boundary, even before seeked arrives', async() => {
+        const p = await start('below', 'stop');
+        p.clock.play();
+        p.clock.playTo(1);
+        p.clock.playTo(2.05);
+        expect(p.clock.pause$).toHaveBeenCalledTimes(1);
+        await settle();
+        p.clock.play();
+        p.clock.playTo(4);
+        expect(current(p)).toBe('12');
+
+        // A browser reports the new position with a timeupdate before the
+        // seeked event: leaving cue 12 backwards is not reaching its end.
+        p.media().currentTime = 0.5;
+        p.clock.playTo(0.5);
+
+        expect(p.clock.pause$).toHaveBeenCalledTimes(1);
+        await settle();
+        expect(current(p)).toBe('11');
+    });
+
     test('nostop: never stops, even at the cue being worked on', async() => {
         const p = await start('below', 'nostop');
         workOn(p, 101, 1.5);

@@ -144,7 +144,9 @@ describe('provider embeds', () => {
 
         const frame = region(p.player).querySelector('iframe') as HTMLIFrameElement;
         expect(frame.src).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
-        expect(frame.title).toBe('youtube');
+        // Named for the provider as people know it, from the language pack.
+        expect(frame.title).toBe(p.str.pack.provider_youtube);
+        expect(frame.title).toBe('YouTube');
         expect(frame.className).toBe('mod_elang-embed');
         expect(frame.getAttribute('allowfullscreen')).toBe('allowfullscreen');
         expect(frame.getAttribute('loading')).toBe('lazy');
@@ -181,17 +183,25 @@ describe('provider embeds', () => {
             const placeholder = region(p.player).querySelector('[data-region="providerconsent"]') as HTMLElement;
             expect(region(p.player).querySelector('iframe')).toBeNull();
             expect(placeholder.className).toBe('mod_elang-consent');
-            expect(placeholder.querySelector('.mod_elang-consent-heading')?.textContent)
-                .toBe('This video is provided by youtube');
-            const detail = placeholder.querySelector('.mod_elang-consent-detail')?.textContent as string;
+            const heading = placeholder.querySelector('.mod_elang-consent-heading') as HTMLElement;
+            expect(heading.textContent).toBe('This video is provided by YouTube');
+            const detailelement = placeholder.querySelector('.mod_elang-consent-detail') as HTMLElement;
+            const detail = detailelement.textContent as string;
             // Every placeholder of the translation is filled, not only the first.
             expect(detail).not.toContain('{$a}');
-            expect(detail).toBe(p.str.pack.player_consentdetail.split('{$a}').join('youtube'));
+            expect(detail).toBe(p.str.pack.player_consentdetail.split('{$a}').join('YouTube'));
             const button = placeholder.querySelector('button') as HTMLButtonElement;
             expect(button.type).toBe('button');
             expect(button.className).toBe('btn btn-primary');
             expect(button.dataset.action).toBe('acceptprovider');
-            expect(button.textContent).toBe('Load the video from youtube');
+            expect(button.textContent).toBe('Load the video from YouTube');
+            // What agreeing means is read with the button, not only placed
+            // above it where a screen-reader user tabbing to it never hears
+            // it (#53 DoD1, Orca 46).
+            expect(heading.id).not.toBe('');
+            expect(detailelement.id).not.toBe('');
+            expect(button.getAttribute('aria-describedby')).toBe(heading.id + ' ' + detailelement.id);
+            expect(document.querySelectorAll('#' + heading.id)).toHaveLength(1);
         });
 
         test('agreeing loads the embed in place of the question and remembers it for the session', async() => {
@@ -200,8 +210,11 @@ describe('provider embeds', () => {
             (region(p.player).querySelector('[data-action="acceptprovider"]') as HTMLButtonElement).click();
 
             expect(region(p.player).querySelector('[data-region="providerconsent"]')).toBeNull();
-            expect((region(p.player).querySelector('iframe') as HTMLIFrameElement).src)
-                .toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+            const frame = region(p.player).querySelector('iframe') as HTMLIFrameElement;
+            expect(frame.src).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+            // The pressed button is gone; the focus goes to what replaced it
+            // rather than falling to the document (#53 DoD1).
+            expect(document.activeElement).toBe(frame);
             expect(window.sessionStorage.getItem('mod_elang_provider_consent_youtube')).toBe('1');
             expect(window.localStorage.getItem('mod_elang_provider_consent_youtube')).toBeNull();
         });

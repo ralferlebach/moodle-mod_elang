@@ -29,6 +29,38 @@ namespace mod_elang\form;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class media_form extends \moodleform {
+    /** @var string[] The hidden fields that carry the form's concurrency token, in token order. */
+    public const TOKEN_FIELDS = ['versionid', 'revision', 'publishedid'];
+
+    /**
+     * The concurrency token this form was submitted with (#43), read from the
+     * request as sent.
+     *
+     * The values the form hands out are cleaned with PARAM_INT, and that is
+     * not enough here: it keeps "-1", which the version manager would read as
+     * "skip the check", and turns anything that is not a number into 0, which
+     * reads as "no draft". And a token field missing from the submission
+     * would fall back to the default the page sets on this very request — the
+     * current state, so a stale form would always match. Each field therefore
+     * has to be present and a plain non-negative integer as submitted. Called
+     * only after get_data(), i.e. for a submission moodleform has accepted.
+     *
+     * @return int[]|null [draft id, revision, published version id], or null
+     *         when a field is missing or not a non-negative integer
+     */
+    public static function submitted_token(): ?array {
+        $token = [];
+        foreach (self::TOKEN_FIELDS as $field) {
+            $value = optional_param($field, null, PARAM_RAW);
+            if (!is_string($value) || !preg_match('/^[0-9]{1,10}$/', $value)) {
+                return null;
+            }
+            $token[] = (int) $value;
+        }
+
+        return $token;
+    }
+
     /**
      * Define the form fields.
      *
@@ -39,12 +71,14 @@ class media_form extends \moodleform {
 
         $mform->addElement('hidden', 'id');
         $mform->setType('id', PARAM_INT);
-        // The draft and its revision this form shows (#43): the save is
-        // refused if either has moved on, instead of overwriting silently.
-        $mform->addElement('hidden', 'versionid');
-        $mform->setType('versionid', PARAM_INT);
-        $mform->addElement('hidden', 'revision');
-        $mform->setType('revision', PARAM_INT);
+        // The state this form shows (#43): the draft (0 for none), its
+        // revision and the published version (0 for none). The save is
+        // refused if any of them has moved on, instead of overwriting
+        // silently; submitted_token() reads them strictly.
+        foreach (self::TOKEN_FIELDS as $field) {
+            $mform->addElement('hidden', $field);
+            $mform->setType($field, PARAM_INT);
+        }
 
         $mform->addElement(
             'filemanager',

@@ -20,6 +20,7 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
+use mod_elang\local\domain\revision_token;
 use mod_elang\local\media\provider_registry;
 
 /**
@@ -42,7 +43,8 @@ class set_draft_media extends external_api {
             'versionid' => new external_value(PARAM_INT, 'Id of the draft version to set the medium on'),
             'expectedrevision' => new external_value(
                 PARAM_INT,
-                'Draft revision the caller last saw; refused with error_draftrevisionmismatch if it has moved on'
+                'Draft revision the caller last saw (0 or more, as returned by the server); '
+                    . 'refused with error_draftrevisionmismatch if it has moved on'
             ),
             'kind' => new external_value(PARAM_ALPHA, 'file, url, provider, or empty for no medium'),
             'url' => new external_value(PARAM_URL, 'Direct media URL when kind is url', VALUE_DEFAULT, ''),
@@ -115,6 +117,11 @@ class set_draft_media extends external_api {
             'files' => $files,
         ]);
 
+        // A token the server never issued is refused before anything else
+        // (#43): -1 would skip the check inside, and clamping it to 0 would
+        // turn it into a valid revision.
+        $expectedrevision = revision_token::from_request($expectedrevision);
+
         self::require_manage_version($versionid);
 
         if ($kind === 'provider') {
@@ -137,7 +144,7 @@ class set_draft_media extends external_api {
             'duration' => $duration,
             'mediadraftitemid' => (int) ($files['mediadraftitemid'] ?? 0),
             'posterdraftitemid' => (int) ($files['posterdraftitemid'] ?? 0),
-        ], max(0, $expectedrevision));
+        ], $expectedrevision);
 
         return [
             'versionid' => (int) $version->id,

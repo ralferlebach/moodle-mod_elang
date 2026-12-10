@@ -27,23 +27,30 @@ use mod_elang\fixtures\v1_legacy_schema;
  * Covered: the removal happens inside the newest step before its savepoint;
  * a failure after any DROP leaves the plugin version where it was, and the
  * next run of the same upgrade resumes; an approval recorded after an upgrade
- * is carried out by the next one; any change to an approved structure, an
+ * is carried out by an upgrade from another installed version, through a
+ * different real block; any change to an approved structure, an
  * orphan row added after the approval, or a changed sign-off stops the run
  * before the next DROP (also after a partial removal); V2 data is identical
  * row by row before and after; the schema ends as install.xml declares.
- * The restore afterwards: v1_decommission_restore_test.
+ * The restore afterwards: v1_decommission_restore_test. A crash between a
+ * DROP and its progress, and the refusals while a removal is under way:
+ * v1_decommission_journal_test.
  *
  * @package    mod_elang
  * @copyright  2026 Ralf Erlebach
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \mod_elang\local\migration\v1_decommissioner
+ * @covers     \mod_elang\local\migration\v1_decommission_journal
  * @covers     \mod_elang\local\migration\v1_manifest
  * @covers     \xmldb_elang_upgrade
  * @covers     \elang_upgrade_retire_v1_legacy_data
  */
 final class v1_decommission_upgrade_test extends \advanced_testcase {
     /** @var int The version before the step that carries out the removal. */
-    private const PREVIOUS = 2026120803;
+    private const PREVIOUS = 2026120804;
+
+    /** @var int An earlier installed version: its upgrade runs two real blocks, 2026120804 and 2026120805. */
+    private const EARLIER = 2026120803;
 
     /** @var \stdClass */
     private $course;
@@ -129,15 +136,26 @@ final class v1_decommission_upgrade_test extends \advanced_testcase {
      * afterwards is carried out by the next upgrade, inside its step, and the
      * schema ends exactly as install.xml declares.
      *
+     * Two real installed versions, two real paths through upgrade_plugins():
+     * a site at 2026120803 runs the blocks 2026120804 and 2026120805 without
+     * an approval and keeps its data; after the approval, a site at
+     * 2026120804 (the version that ran the removal before this release) runs
+     * only the block 2026120805, which carries it out. The plugin code on disk
+     * is one release, so the installed version is set as it would be on such
+     * a site; no block is run twice under the same number. Later releases get
+     * the same guarantee from the contract in tests/upgrade_test.php: their
+     * newest block calls the removal before its savepoint.
+     *
      * @return void
      */
     public function test_a_later_approval_is_carried_out_by_the_next_core_upgrade(): void {
         global $DB;
 
         $before = v1_decommission_fixture::v2_snapshot();
-        v1_decommission_fixture::core_upgrade(self::PREVIOUS);
+        $output = v1_decommission_fixture::core_upgrade(self::EARLIER);
         $this->assertSame($this->target(), $this->installed());
         $this->assertCount(5, v1_decommission_fixture::left(), 'no approval: nothing removed');
+        $this->assertStringNotContainsString('version 1 legacy data removed', $output);
 
         $sink = $this->redirectEvents();
         $approval = v1_decommissioner::approve(2);
@@ -145,8 +163,9 @@ final class v1_decommission_upgrade_test extends \advanced_testcase {
         $sink->close();
         $this->assertCount(5, v1_decommission_fixture::left(), 'approving removes nothing');
         $this->assertSame(array_merge(['activities'], v1_decommissioner::STEPS), array_keys((array) $approval->manifest));
+        $this->assertSame(v1_manifest::FORMAT, $approval->format);
 
-        // The next release's upgrade: from the previous version again.
+        // A site that had installed the previous version: only its next block runs.
         $output = v1_decommission_fixture::core_upgrade(self::PREVIOUS);
         $this->assertStringContainsString('version 1 legacy data removed', $output);
         $this->assertSame($this->target(), $this->installed());
@@ -154,6 +173,7 @@ final class v1_decommission_upgrade_test extends \advanced_testcase {
         $this->assertSame($before, v1_decommission_fixture::v2_snapshot(), 'every V2 row unchanged');
         $this->assertNull(v1_decommissioner::approval());
         $this->assertSame([], v1_decommissioner::progress());
+        $this->assertNull(v1_decommissioner::intent());
         $this->assertTrue(v1_lifecycle::removal_started());
         $this->assertSame(v1_lifecycle::STATE_APPROVED, v1_lifecycle::state((int) $this->elang->id), 'the audit state stays');
         $this->assertSame(2, (int) $DB->get_field('elang', 'migrationapproveduserid', ['id' => $this->elang->id]));

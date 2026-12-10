@@ -187,7 +187,11 @@ describe('Timeline', () => {
         expect(segments.map((segment) => [segment.style.left, segment.style.width])).toEqual([['0%', '20%'], ['30%', '20%']]);
         expect(segments.map((segment) => segment.className.includes('active'))).toEqual([false, false]);
         expect((line.container.querySelector('[data-region="playhead"]') as HTMLElement).style.left).toBe('26%');
-        expect(segments[0].querySelector('.mod_elang-editor-timeline-label')?.textContent).toBe('Erste Zeile mit viel');
+        // The segment shows the first words; its accessible text is the whole
+        // subtitle, not the cut-off that names no subtitle anyone wrote (#53).
+        const label = segments[0].querySelector('.mod_elang-editor-timeline-label') as HTMLElement;
+        expect(label.querySelector('[aria-hidden="true"]')?.textContent).toBe('Erste Zeile mit viel');
+        expect(label.querySelector('.sr-only')?.textContent).toBe('Erste Zeile mit viel Text');
 
         const start = line.handle('c2', 'start');
         expect(start.getAttribute('role')).toBe('slider');
@@ -195,6 +199,9 @@ describe('Timeline', () => {
         expect(line.handle('c2', 'end').getAttribute('aria-label')).toBe(en('editor_endtime'));
         expect([start.getAttribute('aria-valuemin'), start.getAttribute('aria-valuemax'), start.getAttribute('aria-valuenow')])
             .toEqual(['0', '10000', '3000']);
+        // A screen reader reads the time, not "3000" (#53 DoD1).
+        expect(start.getAttribute('aria-valuetext')).toBe('00:03.000');
+        expect(line.handle('c2', 'end').getAttribute('aria-valuetext')).toBe('00:05.000');
 
         line.rerender(<Timeline cues={cues} durationms={0} currentms={4000} mediasrc="" t={t}
             onSeek={line.calls.seek} onEdit={line.calls.edit} />);

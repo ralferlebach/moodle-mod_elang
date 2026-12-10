@@ -104,12 +104,12 @@ Feature: The plugin's pages refuse what a request may not do and take every docu
       | activity | course | name       | idnumber |
       | elang    | C1     | Test elang | elang1   |
     And I am on the "Test elang" "elang activity" page logged in as teacher1
-    When I send a POST request to "media.php" of elang "Test elang" with "id={cmid}&_qf__mod_elang_form_media_form=1&versionid=0&revision=0&mediaurl=https://example.org/never.mp4&cancel=Cancel" and a valid session key
+    When I send a POST request to "media.php" of elang "Test elang" with "id={cmid}&_qf__mod_elang_form_media_form=1&versionid=0&revision=0&publishedid={published}&mediaurl=https://example.org/never.mp4&cancel=Cancel" and a valid session key
     Then the elang request should have been carried out
     And elang "Test elang" should have 0 drafts
     # No mediaurl field at all and an empty upload area: the form is read as
     # an upload without a file, which leaves the draft without a medium.
-    When I send a POST request to "media.php" of elang "Test elang" with "id={cmid}&_qf__mod_elang_form_media_form=1&versionid=0&revision=0&mediafiles=0&posterfiles=0&submitbutton=1" and a valid session key
+    When I send a POST request to "media.php" of elang "Test elang" with "id={cmid}&_qf__mod_elang_form_media_form=1&versionid=0&revision=0&publishedid={published}&mediafiles=0&posterfiles=0&submitbutton=1" and a valid session key
     Then the elang request should have been carried out
     And elang "Test elang" should have 1 draft
     And elang "Test elang" draft medium should be ""
@@ -125,7 +125,7 @@ Feature: The plugin's pages refuse what a request may not do and take every docu
     And I select "Media" from secondary navigation
     And I log out
     And I am on the "Test elang" "elang activity" page logged in as teacher1
-    When I send a POST request to "media.php" of elang "Test elang" with "id={cmid}&_qf__mod_elang_form_media_form=1&versionid=0&revision=0&mediaurl=&mediafiles={draft:teacher2}&posterfiles=0&submitbutton=1" and a valid session key
+    When I send a POST request to "media.php" of elang "Test elang" with "id={cmid}&_qf__mod_elang_form_media_form=1&versionid=0&revision=0&publishedid={published}&mediaurl=&mediafiles={draft:teacher2}&posterfiles=0&submitbutton=1" and a valid session key
     Then the elang request should have been refused with "The upload area does not belong to you. Upload the file again."
 
   Scenario: Every report filter and the sort order travel in the URL, and a filter request with missing fields shows everything

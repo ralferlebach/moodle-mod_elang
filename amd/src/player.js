@@ -227,6 +227,13 @@ let attemptId = null;
 const strings = {};
 
 /**
+ * Consent placeholders built so far, for ids that stay unique on the page.
+ *
+ * @type {Number}
+ */
+let consentCount = 0;
+
+/**
  * The language of the exercise content, as a BCP 47 tag, or '' if unknown.
  *
  * Put on every cue as its lang attribute (WCAG 3.1.2, language of parts): a
@@ -340,10 +347,16 @@ const buildProviderEmbed = (media) => {
      *
      * @returns {Element} The iframe
      */
+    // The provider by its name ("YouTube"), not by its key ("youtube"): the
+    // consent text and the frame's accessible name are read out (#53 DoD1).
+    // Every provider with a builder has its provider_<key> string, loaded
+    // with the player's other strings.
+    const name = strings['provider_' + media.provider];
+
     const buildFrame = () => {
         const iframe = document.createElement('iframe');
         iframe.src = builder(media.providerref);
-        iframe.title = media.provider;
+        iframe.title = name;
         iframe.className = 'mod_elang-embed';
         iframe.setAttribute('allowfullscreen', 'allowfullscreen');
         iframe.setAttribute('loading', 'lazy');
@@ -376,22 +389,30 @@ const buildProviderEmbed = (media) => {
     const placeholder = document.createElement('div');
     placeholder.className = 'mod_elang-consent';
     placeholder.dataset.region = 'providerconsent';
+    consentCount += 1;
+    const idprefix = 'mod_elang-consent-' + consentCount;
 
     const heading = document.createElement('p');
     heading.className = 'mod_elang-consent-heading';
-    heading.textContent = fill(strings.player_consentheading, media.provider);
+    heading.id = idprefix + '-heading';
+    heading.textContent = fill(strings.player_consentheading, name);
     placeholder.appendChild(heading);
 
     const detail = document.createElement('p');
     detail.className = 'mod_elang-consent-detail';
-    detail.textContent = fill(strings.player_consentdetail, media.provider);
+    detail.id = idprefix + '-detail';
+    detail.textContent = fill(strings.player_consentdetail, name);
     placeholder.appendChild(detail);
 
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'btn btn-primary';
     button.dataset.action = 'acceptprovider';
-    button.textContent = fill(strings.player_consentaccept, media.provider);
+    button.textContent = fill(strings.player_consentaccept, name);
+    // What agreeing means is read with the button. Tabbing straight to it
+    // used to give "Load the video from youtube" and nothing about the data
+    // that leaves the browser, so the consent was given uninformed (#53 DoD1).
+    button.setAttribute('aria-describedby', heading.id + ' ' + detail.id);
     button.addEventListener('click', () => {
         try {
             window.sessionStorage.setItem(remembered, '1');
@@ -400,6 +421,9 @@ const buildProviderEmbed = (media) => {
         }
         const frame = buildFrame();
         placeholder.replaceWith(frame);
+        // The button the focus was on is gone. Without this the focus fell to
+        // the document and the next Tab left the player (#53 DoD1).
+        frame.focus();
     });
     placeholder.appendChild(button);
 
@@ -1379,15 +1403,29 @@ const finishAttempt = async(player) => {
 
     const result = await callWs('mod_elang_finish_attempt', {attemptid: attemptId});
 
-    player.querySelectorAll('.mod_elang-gap, .mod_elang-hintbtn, .mod_elang-finishbtn')
-        .forEach((element) => {
-            element.disabled = true;
-        });
+    // The check buttons too: left enabled, they stayed in the Tab order of a
+    // finished attempt and only led to a refused submission (#53 DoD1).
+    const locked = Array.from(player.querySelectorAll(
+        '.mod_elang-gap, .mod_elang-gapsubmit, .mod_elang-hintbtn, .mod_elang-finishbtn'
+    ));
+    // Disabling the control that holds the focus drops it to the document:
+    // Orca 46 then said only the page title, and the next Tab went to the
+    // footer (#53 DoD1). Where that is about to happen, the focus goes to the
+    // result instead.
+    const active = document.activeElement;
+    const stranded = active === null || active === document.body || locked.includes(active);
+    locked.forEach((element) => {
+        element.disabled = true;
+    });
 
     const score = Math.round(result.score * 100);
     const status = player.querySelector(SELECTORS.STATUS);
     if (status) {
         status.textContent = strings.player_finished.replace('%score%', score);
+        if (stranded) {
+            status.setAttribute('tabindex', '-1');
+            status.focus();
+        }
     }
     updateScore(result);
 };
@@ -1506,6 +1544,7 @@ const loadStrings = async() => {
         'player_submitfailed', 'player_scorelabel', 'player_ready',
         'player_novideotrack', 'player_outdatedattempt',
         'player_fullscreen', 'player_exitfullscreen',
+        'provider_youtube', 'provider_vimeo',
     ];
     const values = await getStrings(keys.map((key) => ({key, component: 'mod_elang'})));
     keys.forEach((key, index) => {

@@ -59,6 +59,18 @@ final class save_draft_version_security_test extends \advanced_testcase {
     }
 
     /**
+     * The draft's stored revision: the token a client holds after loading it.
+     * The web services refuse a negative token (#43), so the tests send this.
+     *
+     * @return int
+     */
+    private function revision(): int {
+        global $DB;
+
+        return (int) $DB->get_field('elang_version', 'revision', ['id' => $this->draft->id], MUST_EXIST);
+    }
+
+    /**
      * Start from the shared one-cue, one-gap payload and apply a mutation to it,
      * so each test states only what it changes from a valid baseline.
      *
@@ -85,7 +97,7 @@ final class save_draft_version_security_test extends \advanced_testcase {
         });
 
         $this->expectException(\required_capability_exception::class);
-        save_draft_version::execute((int) $this->draft->id, -1, $payload);
+        save_draft_version::execute((int) $this->draft->id, $this->revision(), $payload);
     }
 
     /**
@@ -104,7 +116,7 @@ final class save_draft_version_security_test extends \advanced_testcase {
             $payload[0]['gaps'][0]['answers'][] = ['sortorder' => 2, 'answer' => 'ch.t', 'isregex' => 1];
         });
 
-        save_draft_version::execute((int) $this->draft->id, -1, $payload);
+        save_draft_version::execute((int) $this->draft->id, $this->revision(), $payload);
 
         $cue = $DB->get_record('elang_cue', ['versionid' => $this->draft->id], '*', MUST_EXIST);
         $gap = $DB->get_record('elang_gap', ['cueid' => $cue->id], '*', MUST_EXIST);
@@ -126,7 +138,7 @@ final class save_draft_version_security_test extends \advanced_testcase {
 
         $this->expectException(\moodle_exception::class);
         $this->expectExceptionMessageMatches('/between 0 and 1/');
-        save_draft_version::execute((int) $this->draft->id, -1, $payload);
+        save_draft_version::execute((int) $this->draft->id, $this->revision(), $payload);
     }
 
     /**
@@ -142,7 +154,7 @@ final class save_draft_version_security_test extends \advanced_testcase {
         });
 
         $this->expectException(\moodle_exception::class);
-        save_draft_version::execute((int) $this->draft->id, -1, $payload);
+        save_draft_version::execute((int) $this->draft->id, $this->revision(), $payload);
     }
 
     /**
@@ -158,7 +170,7 @@ final class save_draft_version_security_test extends \advanced_testcase {
         });
 
         $this->expectException(\moodle_exception::class);
-        save_draft_version::execute((int) $this->draft->id, -1, $payload);
+        save_draft_version::execute((int) $this->draft->id, $this->revision(), $payload);
     }
 
     /**
@@ -176,7 +188,7 @@ final class save_draft_version_security_test extends \advanced_testcase {
         });
 
         $this->expectException(\moodle_exception::class);
-        save_draft_version::execute((int) $this->draft->id, -1, $payload);
+        save_draft_version::execute((int) $this->draft->id, $this->revision(), $payload);
     }
 
     /**
@@ -192,7 +204,7 @@ final class save_draft_version_security_test extends \advanced_testcase {
         });
 
         $this->expectException(\moodle_exception::class);
-        save_draft_version::execute((int) $this->draft->id, -1, $payload);
+        save_draft_version::execute((int) $this->draft->id, $this->revision(), $payload);
     }
 
     /**
@@ -208,7 +220,7 @@ final class save_draft_version_security_test extends \advanced_testcase {
         });
 
         $this->expectException(\moodle_exception::class);
-        save_draft_version::execute((int) $this->draft->id, -1, $payload);
+        save_draft_version::execute((int) $this->draft->id, $this->revision(), $payload);
     }
 
     /**
@@ -227,7 +239,7 @@ final class save_draft_version_security_test extends \advanced_testcase {
 
         $this->expectException(\moodle_exception::class);
         $this->expectExceptionMessageMatches('/cues share the key/');
-        save_draft_version::execute((int) $this->draft->id, -1, $payload);
+        save_draft_version::execute((int) $this->draft->id, $this->revision(), $payload);
     }
 
     /**
@@ -245,7 +257,7 @@ final class save_draft_version_security_test extends \advanced_testcase {
 
         $this->expectException(\moodle_exception::class);
         $this->expectExceptionMessageMatches('/gaps in one cue share/');
-        save_draft_version::execute((int) $this->draft->id, -1, $payload);
+        save_draft_version::execute((int) $this->draft->id, $this->revision(), $payload);
     }
 
     /**
@@ -269,7 +281,7 @@ final class save_draft_version_security_test extends \advanced_testcase {
 
         $this->expectException(\moodle_exception::class);
         $this->expectExceptionMessageMatches('/hints at level/');
-        save_draft_version::execute((int) $this->draft->id, -1, $payload);
+        save_draft_version::execute((int) $this->draft->id, $this->revision(), $payload);
     }
 
     /**
@@ -287,7 +299,7 @@ final class save_draft_version_security_test extends \advanced_testcase {
 
         $this->expectException(\moodle_exception::class);
         $this->expectExceptionMessageMatches('/must not be negative/');
-        save_draft_version::execute((int) $this->draft->id, -1, $payload);
+        save_draft_version::execute((int) $this->draft->id, $this->revision(), $payload);
     }
 
     /**
@@ -304,6 +316,6 @@ final class save_draft_version_security_test extends \advanced_testcase {
 
         $this->expectException(\moodle_exception::class);
         $this->expectExceptionMessageMatches('/no longer exists/');
-        save_draft_version::execute(999999, -1, $payload);
+        save_draft_version::execute(999999, 0, $payload);
     }
 }

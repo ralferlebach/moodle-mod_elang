@@ -17,6 +17,7 @@
 namespace mod_elang\local\domain;
 
 use mod_elang\fixtures\authoring_test_fixture_builder;
+use mod_elang\fixtures\media_revision_fixture;
 
 /**
  * The medium and the publish are bound to the draft and the revision the
@@ -24,7 +25,8 @@ use mod_elang\fixtures\authoring_test_fixture_builder;
  * publish against an autosave, a foreign draft or an old token are refused,
  * and the refused call changes nothing.
  *
- * The same races between two real processes: media_revision_race_test.
+ * The same races between two real processes: media_revision_race_test;
+ * the forms shown without a draft: media_revision_nodraft_test.
  *
  * @package    mod_elang
  * @copyright  2026 Ralf Erlebach
@@ -44,6 +46,7 @@ final class media_revision_test extends \advanced_testcase {
         // Refusals roll back real transactions.
         $this->preventResetByRollback();
         require_once(__DIR__ . '/../../fixtures/authoring_test_fixture.php');
+        require_once(__DIR__ . '/../../fixtures/media_revision_fixture.php');
         $this->fixture = authoring_test_fixture_builder::create($this);
         $this->manager = new version_manager();
         $this->setUser($this->fixture->teacher);
@@ -56,36 +59,17 @@ final class media_revision_test extends \advanced_testcase {
      * @return \stdClass The draft
      */
     private function publishable_draft(int $elangid): \stdClass {
-        $draft = $this->manager->get_or_create_draft($elangid);
-        $this->manager->save_draft_content((int) $draft->id, authoring_test_fixture_builder::payload('chat'));
-        return $this->manager->set_draft_media((int) $draft->id, ['kind' => 'url', 'url' => 'https://example.org/first.mp4']);
+        return media_revision_fixture::publishable_draft($this->manager, $elangid);
     }
 
     /**
-     * Everything a refused call must leave as it was: the version rows and
-     * every media and poster file of the activity.
+     * Everything a refused call must leave as it was.
      *
      * @param int $elangid The activity
      * @return array
      */
     private function snapshot(int $elangid): array {
-        global $DB;
-
-        $cm = get_coursemodule_from_instance('elang', $elangid, 0, false, MUST_EXIST);
-        $files = [];
-        foreach (['media', 'poster'] as $area) {
-            foreach (get_file_storage()->get_area_files(\context_module::instance($cm->id)->id, 'mod_elang', $area) as $file) {
-                $files[] = [$area, $file->get_itemid(), $file->get_filename(), $file->get_contenthash()];
-            }
-        }
-
-        return [
-            $DB->get_records('elang_version', ['elangid' => $elangid], 'id'),
-            $DB->get_field('elang', 'currentversionid', ['id' => $elangid]),
-            $DB->get_fieldset_sql('SELECT c.transcript FROM {elang_cue} c JOIN {elang_version} v ON v.id = c.versionid
-                WHERE v.elangid = ? ORDER BY c.id', [$elangid]),
-            $files,
-        ];
+        return media_revision_fixture::snapshot($elangid);
     }
 
     /**
@@ -97,14 +81,7 @@ final class media_revision_test extends \advanced_testcase {
      * @return void
      */
     private function assert_refused(string $errorcode, int $elangid, callable $call): void {
-        $before = $this->snapshot($elangid);
-        try {
-            $call();
-            $this->fail("expected $errorcode");
-        } catch (\moodle_exception $e) {
-            $this->assertSame($errorcode, $e->errorcode);
-        }
-        $this->assertEquals($before, $this->snapshot($elangid), 'a refused call changed something');
+        media_revision_fixture::assert_refused($this, $errorcode, $elangid, $call);
     }
 
     /** @var array A medium a stale form would send. */
@@ -124,7 +101,7 @@ final class media_revision_test extends \advanced_testcase {
         $this->assert_refused(
             'error_draftchanged',
             $elangid,
-            fn() => $this->manager->set_activity_media($elangid, (int) $draft->id, (int) $draft->revision, self::OTHER)
+            fn() => $this->manager->set_activity_media($elangid, (int) $draft->id, (int) $draft->revision, 0, self::OTHER)
         );
         $this->assertNull($this->manager->get_draft($elangid), 'no new draft was created');
     }
@@ -145,7 +122,7 @@ final class media_revision_test extends \advanced_testcase {
         $this->assert_refused(
             'error_draftchanged',
             $elangid,
-            fn() => $this->manager->set_activity_media($elangid, (int) $draft->id, (int) $draft->revision, self::OTHER)
+            fn() => $this->manager->set_activity_media($elangid, (int) $draft->id, (int) $draft->revision, 0, self::OTHER)
         );
     }
 
@@ -163,7 +140,7 @@ final class media_revision_test extends \advanced_testcase {
         );
         $this->assertNull($this->manager->get_draft($elangid));
 
-        $saved = $this->manager->set_activity_media($elangid, 0, 0, self::OTHER);
+        $saved = $this->manager->set_activity_media($elangid, 0, 0, 0, self::OTHER);
         $this->assertSame('https://example.org/other.mp4', $saved->mediaurl);
         $this->assertSame((int) $saved->id, (int) $this->manager->get_draft($elangid)->id);
 
@@ -171,7 +148,7 @@ final class media_revision_test extends \advanced_testcase {
         $this->assert_refused(
             'error_draftchanged',
             $elangid,
-            fn() => $this->manager->set_activity_media($elangid, 0, 0, ['kind' => 'url', 'url' => 'https://example.org/x.mp4'])
+            fn() => $this->manager->set_activity_media($elangid, 0, 0, 0, ['kind' => 'url', 'url' => 'https://example.org/x.mp4'])
         );
     }
 
@@ -187,7 +164,7 @@ final class media_revision_test extends \advanced_testcase {
         $draft = $this->publishable_draft($elangid);
         $seen = (int) $draft->revision;
 
-        $changed = $this->manager->set_activity_media($elangid, (int) $draft->id, $seen, self::OTHER);
+        $changed = $this->manager->set_activity_media($elangid, (int) $draft->id, $seen, 0, self::OTHER);
         $this->assertSame($seen + 1, (int) $changed->revision);
         $this->assert_refused(
             'error_draftrevisionmismatch',
@@ -199,7 +176,7 @@ final class media_revision_test extends \advanced_testcase {
         $this->assert_refused(
             'error_draftrevisionmismatch',
             $elangid,
-            fn() => $this->manager->set_activity_media($elangid, (int) $draft->id, $seen + 1, self::OTHER)
+            fn() => $this->manager->set_activity_media($elangid, (int) $draft->id, $seen + 1, 0, self::OTHER)
         );
         $this->assertSame($seen + 2, (int) $saved->revision);
     }
@@ -252,7 +229,7 @@ final class media_revision_test extends \advanced_testcase {
         $this->assert_refused(
             'error_draftchanged',
             (int) $other->id,
-            fn() => $this->manager->set_activity_media($elangid, (int) $foreign->id, (int) $foreign->revision, self::OTHER)
+            fn() => $this->manager->set_activity_media($elangid, (int) $foreign->id, (int) $foreign->revision, 0, self::OTHER)
         );
     }
 
@@ -279,6 +256,7 @@ final class media_revision_test extends \advanced_testcase {
                 $elangid,
                 (int) $draft->id,
                 (int) $draft->revision,
+                0,
                 ['kind' => 'file', 'mediadraftitemid' => $itemid, 'posterdraftitemid' => 0]
             );
             $this->fail('two media files were accepted');
@@ -302,7 +280,7 @@ final class media_revision_test extends \advanced_testcase {
         $this->assert_refused(
             'error_invalidsourceurl',
             $elangid,
-            fn() => $this->manager->set_activity_media($elangid, 0, 0, $media)
+            fn() => $this->manager->set_activity_media($elangid, 0, 0, 0, $media)
         );
         $this->assertNull($this->manager->get_draft($elangid));
     }

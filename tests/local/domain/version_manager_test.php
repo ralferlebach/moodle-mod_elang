@@ -225,8 +225,8 @@ final class version_manager_test extends \advanced_testcase {
             'transcriptformat' => FORMAT_PLAIN,
         ]);
         $generator->create_gap(['cueid' => $cuetwo->id, 'solution' => 'monde', 'maxlength' => 5]);
-        $hashdifferentmaxlength = $this->manager->compute_content_hash($versiontwo->id);
-        $this->assertNotSame($hashbase, $hashdifferentmaxlength);
+        $hashmaxlength = $this->manager->compute_content_hash($versiontwo->id);
+        $this->assertNotSame($hashbase, $hashmaxlength);
 
         $versionthree = $this->manager->create_draft($this->elang->id, 2);
         $cuethree = $generator->create_cue([

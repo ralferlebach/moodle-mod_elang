@@ -42,7 +42,8 @@ final class media_form_test extends \advanced_testcase {
     }
 
     /**
-     * The form carries the draft id and revision a save is checked against,
+     * The form carries the draft id, revision and published version id a
+     * save is checked against (#43),
      * the two file managers with the policy's accepted types, and the source
      * URL field.
      *
@@ -52,11 +53,12 @@ final class media_form_test extends \advanced_testcase {
         $this->resetAfterTest();
         $this->setAdminUser();
         $form = self::form();
-        $form->set_data(['id' => 3, 'versionid' => 11, 'revision' => 4]);
+        $form->set_data(['id' => 3, 'versionid' => 11, 'revision' => 4, 'publishedid' => 9]);
         $html = $form->render();
 
         $this->assertMatchesRegularExpression('/name="versionid"[^>]*value="11"|value="11"[^>]*name="versionid"/', $html);
         $this->assertMatchesRegularExpression('/name="revision"[^>]*value="4"|value="4"[^>]*name="revision"/', $html);
+        $this->assertMatchesRegularExpression('/name="publishedid"[^>]*value="9"|value="9"[^>]*name="publishedid"/', $html);
         $this->assertStringContainsString('name="mediafiles"', $html);
         $this->assertStringContainsString('name="posterfiles"', $html);
         $this->assertStringContainsString('name="mediaurl"', $html);
@@ -89,6 +91,44 @@ final class media_form_test extends \advanced_testcase {
         ) {
             $errors = $form->validation($base + ['mediaurl' => $url], []);
             $this->assertSame(get_string('error_invalidsourceurl', 'mod_elang'), $errors['mediaurl'] ?? null, $url);
+        }
+    }
+
+    /**
+     * The token is read strictly from the submission (#43 AK1): present and
+     * a plain non-negative integer in all three fields, or no token at all.
+     * PARAM_INT cleaning alone would let -1 (the internal "skip the check")
+     * through and turn garbage into 0 ("no draft"); a missing field would
+     * fall back to the default the page sets from the current state.
+     *
+     * @return void
+     */
+    public function test_the_submitted_token_is_read_strictly(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $valid = ['id' => '3', 'versionid' => '11', 'revision' => '4', 'publishedid' => '9'];
+
+        media_form::mock_submit($valid);
+        $this->assertSame([11, 4, 9], media_form::submitted_token());
+        media_form::mock_submit(['versionid' => '0', 'revision' => '0', 'publishedid' => '0'] + $valid);
+        $this->assertSame([0, 0, 0], media_form::submitted_token(), 'no draft, nothing published');
+
+        foreach (media_form::TOKEN_FIELDS as $field) {
+            // A hexadecimal string is built, not written: PHPCompatibility flags
+            // the literal as hex string arithmetic, which this test does not use.
+            $hex = '0' . 'x1';
+            foreach (['-1', '-0', '', 'abc', '1.5', ' 4', '4 ', $hex, '1e3', '12345678901'] as $value) {
+                media_form::mock_submit([$field => $value] + $valid);
+                $this->assertNull(media_form::submitted_token(), "$field = '$value'");
+            }
+            $missing = $valid;
+            unset($missing[$field]);
+            media_form::mock_submit($missing);
+            // The page sets the current state as defaults on every request;
+            // a missing field must not fall back to it.
+            $form = self::form();
+            $form->set_data(['versionid' => 11, 'revision' => 4, 'publishedid' => 9]);
+            $this->assertNull(media_form::submitted_token(), "$field missing");
         }
     }
 }

@@ -133,20 +133,39 @@ final class v1_decommission_records_test extends \advanced_testcase {
     }
 
     /**
-     * The activities digest is the SHA-256 of the JSON list of id, state,
-     * version and signed-off digest — integers as integers, missing values
-     * as 0 and "".
+     * The activities digest (format 2) is the SHA-256 of the JSON list of id,
+     * state, migrated version id, signed-off digest and that version's
+     * number, revision, stored and recomputed content hash — integers as
+     * integers, missing values as 0 and "" (also for a version id that names
+     * no version). Format 1 is the first four only.
      *
      * @return void
      */
     public function test_activities_digest_encoding(): void {
+        global $DB;
         [$first] = $this->activities(1, ['v1state' => v1_lifecycle::STATE_MIGRATED, 'v1versionid' => null,
             'v1approveddigest' => null]);
-        [$second] = $this->activities(1, ['v1state' => v1_lifecycle::STATE_APPROVED, 'v1versionid' => 42,
+        [$second] = $this->activities(1, ['v1state' => v1_lifecycle::STATE_APPROVED, 'v1versionid' => 424242,
             'v1approveddigest' => 'abc']);
-        $expected = hash('sha256', json_encode([[$first, v1_lifecycle::STATE_MIGRATED, 0, ''],
-            [$second, v1_lifecycle::STATE_APPROVED, 42, 'abc']]));
+        [$third] = $this->activities(1, ['v1state' => v1_lifecycle::STATE_VERIFIED]);
+        $version = $DB->get_record('elang_version', ['id' => $this->getDataGenerator()->get_plugin_generator('mod_elang')
+            ->create_version(['elangid' => $third, 'status' => 'published', 'revision' => 3])->id]);
+        $DB->set_field('elang', 'v1versionid', $version->id, ['id' => $third]);
+        $recomputed = (new \mod_elang\local\domain\version_manager())->compute_content_hash((int) $version->id);
+
+        $expected = hash('sha256', json_encode([
+            [$first, v1_lifecycle::STATE_MIGRATED, 0, '', 0, 0, '', ''],
+            [$second, v1_lifecycle::STATE_APPROVED, 424242, 'abc', 0, 0, '', ''],
+            [$third, v1_lifecycle::STATE_VERIFIED, (int) $version->id, '', (int) $version->versionnumber,
+                (int) $version->revision, (string) $version->contenthash, $recomputed],
+        ]));
         $this->assertSame($expected, v1_manifest::activities_digest());
+        $format1 = hash('sha256', json_encode([
+            [$first, v1_lifecycle::STATE_MIGRATED, 0, ''],
+            [$second, v1_lifecycle::STATE_APPROVED, 424242, 'abc'],
+            [$third, v1_lifecycle::STATE_VERIFIED, (int) $version->id, ''],
+        ]));
+        $this->assertSame($format1, v1_manifest::activities_digest_format1());
     }
 
     /**
@@ -183,9 +202,10 @@ final class v1_decommission_records_test extends \advanced_testcase {
     }
 
     /**
-     * Approving records who, when, what and its digest, restarts the
-     * progress, and is reported current; a change of one step is found when
-     * asking for that step, and two changes are both named.
+     * Approving records who, when, what (in the current manifest format) and
+     * its digest, and is reported current — but never over a removal under
+     * way, whose progress it would otherwise restart; a change of one step is
+     * found when asking for that step, and two changes are both named.
      *
      * @return void
      */
@@ -195,13 +215,22 @@ final class v1_decommission_records_test extends \advanced_testcase {
         v1_legacy_schema::insert_sample_activity();
         v1_decommission_fixture::approve_sample();
         set_config(v1_decommissioner::PROGRESS_CONFIG, json_encode(['elang_check']), 'mod_elang');
+        try {
+            v1_decommissioner::approve(7);
+            $this->fail('a new approval over a removal under way');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error_v1removalinprogress', $e->errorcode);
+        }
+        $this->assertSame(['elang_check'], v1_decommissioner::progress(), 'the progress is not reset');
+        $this->assertNull(v1_decommissioner::approval());
+        unset_config(v1_decommissioner::PROGRESS_CONFIG, 'mod_elang');
 
         $approval = v1_decommissioner::approve(7);
         $stored = v1_decommissioner::approval();
         $this->assertSame(7, $stored->userid);
         $this->assertSame($approval->time, $stored->time);
+        $this->assertSame(v1_manifest::FORMAT, $stored->format);
         $this->assertSame(hash('sha256', json_encode($stored->manifest)), $stored->digest);
-        $this->assertSame([], v1_decommissioner::progress(), 'a new approval starts from the first step');
         $status = v1_decommissioner::status();
         $this->assertTrue($status->approvalcurrent);
         $this->assertArrayHasKey('elang_help', $status->inventory);

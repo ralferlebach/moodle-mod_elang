@@ -20,14 +20,28 @@ namespace mod_elang\local\migration;
  * The manifest an approval to retire the V1 legacy data is bound to (#37
  * AK3/AK4): one SHA-256 per legacy structure — every row in id order with all
  * its fields, orphans included, or (id, options) of every activity that has
- * options — plus one over the decision about every V1 activity. Compared
- * again under the lifecycle lock right before each DROP.
+ * options — plus one over the decision about every V1 activity, including the
+ * version its migration made. Compared again under the lifecycle lock right
+ * before each DROP.
+ *
+ * Fail closed on data that has no canonical form: a value json_encode()
+ * cannot encode (invalid UTF-8, for example) never contributes an empty
+ * string to a digest; it raises error_v1digestencoding, which refuses an
+ * approval and counts as a difference for a run (#36 AK3).
  *
  * @package    mod_elang
  * @copyright  2026 Ralf Erlebach
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class v1_manifest {
+    /**
+     * @var int Format of the manifest an approval records. 1 (up to
+     *      2026120804): activities as id, state, migrated version id and
+     *      approved digest. 2: also the migrated version's number, revision,
+     *      stored and recomputed content hash (#37 AK3).
+     */
+    public const FORMAT = 2;
+
     /**
      * The manifest of the legacy data as it is now: one SHA-256 per existing
      * structure, and one over the V1 activities' decisions.
@@ -47,7 +61,9 @@ final class v1_manifest {
     }
 
     /**
-     * Where the current data differs from an approval's manifest.
+     * Where the current data differs from an approval's manifest. A digest
+     * that cannot be computed canonically is a difference (fail closed), and
+     * so are the activities of an approval recorded in another format.
      *
      * @param \stdClass $approval The approval
      * @param string|null $step Only this structure (plus the activities); null for all not yet dropped
@@ -55,22 +71,92 @@ final class v1_manifest {
      */
     public static function differences(\stdClass $approval, ?string $step = null): array {
         $done = v1_decommissioner::progress();
-        $changed = [];
-        if (!hash_equals((string) ($approval->manifest->activities ?? ''), self::activities_digest())) {
-            $changed[] = 'activities';
-        }
+        $changed = self::activities_differ($approval) ? ['activities'] : [];
         foreach ($step === null ? v1_decommissioner::STEPS : [$step] as $name) {
-            if (in_array($name, $done, true)) {
-                continue;
-            }
-            $approved = $approval->manifest->{$name} ?? null;
-            $current = self::structure_digest($name);
-            if ($approved !== $current) {
+            if (!in_array($name, $done, true) && self::structure_differs($approval, $name)) {
                 $changed[] = $name;
             }
         }
 
         return $changed;
+    }
+
+    /**
+     * Whether the decision about the V1 activities differs from the approved
+     * one, was approved in another format or has no canonical form now.
+     *
+     * @param \stdClass $approval The approval
+     * @return bool
+     */
+    private static function activities_differ(\stdClass $approval): bool {
+        if ((int) ($approval->format ?? 1) !== self::FORMAT) {
+            return true;
+        }
+        try {
+            return !hash_equals((string) ($approval->manifest->activities ?? ''), self::activities_digest());
+        } catch (\moodle_exception $e) {
+            return self::not_encodable($e);
+        }
+    }
+
+    /**
+     * Whether one structure differs from its approved digest (or its absence)
+     * or has no canonical form now.
+     *
+     * @param \stdClass $approval The approval
+     * @param string $name A STEPS entry
+     * @return bool
+     */
+    private static function structure_differs(\stdClass $approval, string $name): bool {
+        try {
+            return ($approval->manifest->{$name} ?? null) !== self::structure_digest($name);
+        } catch (\moodle_exception $e) {
+            return self::not_encodable($e);
+        }
+    }
+
+    /**
+     * True for error_v1digestencoding — a difference, fail closed; any other
+     * error is rethrown.
+     *
+     * @param \moodle_exception $e The error
+     * @return bool
+     * @throws \moodle_exception
+     */
+    private static function not_encodable(\moodle_exception $e): bool {
+        if ($e->errorcode !== 'error_v1digestencoding') {
+            throw $e;
+        }
+
+        return true;
+    }
+
+    /**
+     * One line of a digest: the JSON list of the values, ended by a newline.
+     *
+     * @param mixed[] $values The values, in column order
+     * @param string $where What they belong to, for the message
+     * @return string
+     * @throws \moodle_exception error_v1digestencoding when json_encode() cannot encode them
+     */
+    public static function encode_line(array $values, string $where): string {
+        return self::encode(array_values($values), $where) . "\n";
+    }
+
+    /**
+     * JSON of a value, failing closed.
+     *
+     * @param mixed $value The value
+     * @param string $where What it belongs to, for the message
+     * @return string
+     * @throws \moodle_exception error_v1digestencoding when json_encode() cannot encode it
+     */
+    public static function encode($value, string $where): string {
+        try {
+            return json_encode($value, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) {
+            throw new \moodle_exception('error_v1digestencoding', 'mod_elang', '', $where, $e->getMessage());
+        }
     }
 
     /**
@@ -80,6 +166,7 @@ final class v1_manifest {
      *
      * @param string $step A STEPS entry
      * @return string|null
+     * @throws \moodle_exception error_v1digestencoding when a row has no canonical form
      */
     public static function structure_digest(string $step): ?string {
         global $DB;
@@ -97,24 +184,68 @@ final class v1_manifest {
             }
             $rows = $DB->get_recordset($step, null, 'id ASC');
         }
-        foreach ($rows as $row) {
-            // A row json_encode() cannot encode contributes the separator
-            // only, as before: the explicit (string) keeps false as '' (#54
-            // Psalm, docs/dev/sast.md F-12).
-            hash_update($hash, (string) json_encode(array_values((array) $row)) . "\n");
+        try {
+            foreach ($rows as $row) {
+                hash_update($hash, self::encode_line((array) $row, $step . ' #' . $row->id));
+            }
+        } finally {
+            $rows->close();
         }
-        $rows->close();
 
         return hash_final($hash);
     }
 
     /**
-     * SHA-256 over the decision about every V1 activity: id, state, migrated
-     * version and the digest it was signed off against.
+     * SHA-256 over the decision about every V1 activity (format 2): id,
+     * state, the digest it was signed off against, and the version its
+     * migration made — id, number, revision, the stored content hash and the
+     * content hash recomputed from its cues, gaps, answers, hints and media.
+     * A published version cannot be edited through the plugin (every content
+     * change needs a draft), so later V2 publishing leaves all of this
+     * unchanged; only an edit of the migrated version behind the plugin's back
+     * or a changed decision does not.
      *
      * @return string
      */
     public static function activities_digest(): string {
+        global $DB;
+
+        $rows = $DB->get_records_sql(
+            'SELECT e.id, e.v1state, e.v1versionid, e.v1approveddigest, v.id AS versionid, v.versionnumber,
+                    v.revision, v.contenthash
+               FROM {elang} e
+          LEFT JOIN {elang_version} v ON v.id = e.v1versionid
+              WHERE e.v1state IS NOT NULL
+           ORDER BY e.id ASC'
+        );
+        $versions = new \mod_elang\local\domain\version_manager();
+        $items = [];
+        foreach ($rows as $row) {
+            $exists = $row->versionid !== null;
+            $items[] = [
+                (int) $row->id,
+                (string) $row->v1state,
+                (int) $row->v1versionid,
+                (string) $row->v1approveddigest,
+                $exists ? (int) $row->versionnumber : 0,
+                $exists ? (int) $row->revision : 0,
+                $exists ? (string) $row->contenthash : '',
+                $exists ? $versions->compute_content_hash((int) $row->versionid) : '',
+            ];
+        }
+
+        return hash('sha256', self::encode($items, 'activities'));
+    }
+
+    /**
+     * SHA-256 over the decision about every V1 activity as format 1 recorded
+     * it: id, state, migrated version id and the digest it was signed off
+     * against. Only for carrying an approval under way over to format 2
+     * (v1_decommissioner::adopt_format1_approval()).
+     *
+     * @return string
+     */
+    public static function activities_digest_format1(): string {
         global $DB;
 
         $rows = $DB->get_records_select(
@@ -129,7 +260,7 @@ final class v1_manifest {
             $items[] = [(int) $row->id, (string) $row->v1state, (int) $row->v1versionid, (string) $row->v1approveddigest];
         }
 
-        return hash('sha256', json_encode($items, JSON_THROW_ON_ERROR));
+        return hash('sha256', self::encode($items, 'activities'));
     }
 
     /**

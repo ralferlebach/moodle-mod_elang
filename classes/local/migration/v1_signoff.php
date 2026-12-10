@@ -36,6 +36,10 @@ namespace mod_elang\local\migration;
  * same error as an unmigrated one, whatever its currentversionid says.
  *
  * Decommissioning reads the approved state (v1_decommission_blockers::all()).
+ * Once a recorded removal of the legacy data has begun and is not finished
+ * (v1_decommission_journal::in_progress()), the states are frozen: verification
+ * and sign-off are refused, because the rest of the removal is checked
+ * against exactly the decisions that were approved (#37 AK4).
  *
  * @package    mod_elang
  * @copyright  2026 Ralf Erlebach
@@ -56,12 +60,14 @@ final class v1_signoff {
      *
      * @param int $elangid The activity
      * @return object{elangid: int, discrepancies: string[], digest: string}
-     * @throws \moodle_exception When the activity has no migrated V1 state
+     * @throws \moodle_exception When the activity has no migrated V1 state, a removal of the legacy
+     *         data is under way or its data has no canonical form (error_v1digestencoding)
      */
     public static function record_verification(int $elangid): object {
         return v1_lifecycle::with_lock(function () use ($elangid) {
             global $DB;
 
+            self::require_no_removal_under_way();
             self::require_state($elangid, self::MIGRATED);
             $findings = self::findings($elangid);
             $digest = v1_lifecycle::digest($elangid, $findings);
@@ -147,8 +153,8 @@ final class v1_signoff {
      * @param callable|null $beforecommit Instrumentation only: called after the write and before
      *        the commit, so a test can prove that a failure there leaves nothing behind
      * @return void
-     * @throws \moodle_exception When the activity is not verified, the digest is stale or
-     *         findings exist and were not explicitly accepted
+     * @throws \moodle_exception When the activity is not verified, the digest is stale,
+     *         findings exist and were not explicitly accepted or a removal of the legacy data is under way
      */
     public static function approve(
         int $elangid,
@@ -162,6 +168,7 @@ final class v1_signoff {
 
             $transaction = $DB->start_delegated_transaction();
             try {
+                self::require_no_removal_under_way();
                 $discrepancies = self::reviewed_findings($elangid, $digest);
                 if ($discrepancies !== [] && $acceptedfindings !== count($discrepancies)) {
                     throw new \moodle_exception('error_v1findingsnotaccepted', 'mod_elang', '', count($discrepancies));
@@ -293,6 +300,19 @@ final class v1_signoff {
      */
     public static function count_pending_approval(): int {
         return v1_lifecycle::count_in_states(self::AWAITING);
+    }
+
+    /**
+     * Refuse while a recorded removal of the legacy data has begun and is
+     * not finished.
+     *
+     * @return void
+     * @throws \moodle_exception error_v1removalinprogress
+     */
+    private static function require_no_removal_under_way(): void {
+        if (v1_decommission_journal::in_progress()) {
+            throw new \moodle_exception('error_v1removalinprogress', 'mod_elang');
+        }
     }
 
     /**

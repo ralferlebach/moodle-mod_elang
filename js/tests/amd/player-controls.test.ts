@@ -108,7 +108,66 @@ describe('finishing', () => {
         expect(p.inputs().every((input) => input.disabled)).toBe(true);
         expect(Array.from(p.player.querySelectorAll('.mod_elang-hintbtn'))
             .every((button) => (button as HTMLButtonElement).disabled)).toBe(true);
+        // The check buttons as well: Orca's keyboard run reached them after
+        // finishing, still enabled (#53 DoD1).
+        const checks = Array.from(p.player.querySelectorAll('.mod_elang-gapsubmit')) as HTMLButtonElement[];
+        expect(checks.length).toBeGreaterThan(0);
+        expect(checks.every((button) => button.disabled)).toBe(true);
         expect(finishButton(p).disabled).toBe(true);
+    });
+
+    // Disabling the focused button dropped the focus to the document: Orca 46
+    // said the page title and the next Tab went to the footer (#53 DoD1).
+    test('the focus on the finish button moves to the result instead of being lost', async() => {
+        const p = await startPlayer();
+        type(p.inputs()[0], 'chat');
+        type(p.inputs()[1], 'poisson');
+        type(p.inputs()[2], 'Il');
+        finishButton(p).focus();
+
+        finishButton(p).click();
+        await settle();
+
+        const status = p.player.querySelector('[data-region="status"]') as HTMLElement;
+        expect(document.activeElement).toBe(status);
+        expect(status.getAttribute('tabindex')).toBe('-1');
+        expect(status.textContent).toBe('Attempt finished. Score: 0%');
+    });
+
+    test('a focus outside the player is left where it is', async() => {
+        const p = await startPlayer();
+        type(p.inputs()[0], 'chat');
+        type(p.inputs()[1], 'poisson');
+        type(p.inputs()[2], 'Il');
+        const elsewhere = document.createElement('button');
+        document.body.appendChild(elsewhere);
+        elsewhere.focus();
+
+        finishButton(p).click();
+        await settle();
+
+        expect(document.activeElement).toBe(elsewhere);
+        expect((p.player.querySelector('[data-region="status"]') as HTMLElement).hasAttribute('tabindex')).toBe(false);
+        elsewhere.remove();
+    });
+
+    // A pointer click on a button that takes no focus (Safari) or a finish
+    // after the focus was lost leaves it on the page itself; disabling the
+    // gaps must not leave it there either (#53 DoD1).
+    test('a focus that is on the page itself also moves to the result', async() => {
+        const p = await startPlayer();
+        type(p.inputs()[0], 'chat');
+        type(p.inputs()[1], 'poisson');
+        type(p.inputs()[2], 'Il');
+        (document.activeElement as HTMLElement | null)?.blur();
+        expect(document.activeElement).toBe(document.body);
+
+        finishButton(p).click();
+        await settle();
+
+        const status = p.player.querySelector('[data-region="status"]') as HTMLElement;
+        expect(document.activeElement).toBe(status);
+        expect(status.getAttribute('tabindex')).toBe('-1');
     });
 
     test('an incomplete attempt asks first, in Moodle\'s dialogue, naming how many gaps are empty', async() => {

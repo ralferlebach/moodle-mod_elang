@@ -188,7 +188,15 @@ final class upgrade_test extends \advanced_testcase {
      * An approved removal of the V1 legacy data runs inside an upgrade step,
      * before its savepoint (#37 AK1/AK2). So that an approval recorded after
      * a site's last upgrade is carried out by its next one, the newest step
-     * has to be this version's and has to call the removal before saving.
+     * has to be this version's and has to call the removal before saving —
+     * and only there, so no older step can end a site's upgrade before the
+     * newest one has run it.
+     *
+     * This is the binding agreement for every future version: whoever adds a
+     * new upgrade step moves the call into it (before its savepoint and
+     * before any change to data the removal's manifest binds); this test
+     * fails until they do (docs/dev/v1-legacy-exit.md, "Verpflichtung für
+     * künftige Upgrade-Schritte").
      *
      * @return void
      */

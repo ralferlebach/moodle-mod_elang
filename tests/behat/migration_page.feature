@@ -79,6 +79,14 @@ Feature: The version 1 migration page shows every state of the migration and ask
     Then I should see "Already removed by an interrupted upgrade:"
     And I should see "elang_check"
     And "Withdraw the approval" "button" should not exist
+    Given the following config values are set as admin:
+      | v1decommissionprogress |                        | mod_elang |
+      | v1decommissionintent   | {"step":"elang_users"} | mod_elang |
+    When I am on the elang version 1 migration page
+    Then I should see "An upgrade stopped while removing"
+    And I should see "elang_users"
+    And I should not see "Already removed by an interrupted upgrade:"
+    And "Withdraw the approval" "button" should not exist
 
   Scenario: Without legacy data the page says there is nothing to do, or when the data was removed
     Given the elang version 1 legacy structures do not exist

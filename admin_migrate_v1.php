@@ -237,12 +237,21 @@ if ($retirement->approval !== null) {
         ),
         $retirement->approvalcurrent ? \core\output\notification::NOTIFY_INFO : \core\output\notification::NOTIFY_WARNING
     );
-    if ($retirement->progress !== []) {
-        // Part of it is gone: there is no source left to withdraw it for.
+    if ($retirement->intent !== null) {
+        // An upgrade stopped between announcing a DROP and recording it.
         echo $OUTPUT->notification(
-            get_string('migratev1_decommissionprogress', 'mod_elang', implode($listsep, $retirement->progress)),
+            get_string('migratev1_decommissionintent', 'mod_elang', s($retirement->intent->step)),
             \core\output\notification::NOTIFY_WARNING
         );
+    }
+    if ($retirement->progress !== [] || $retirement->intent !== null) {
+        // Part of it is or may be gone: there is no source left to withdraw it for.
+        if ($retirement->progress !== []) {
+            echo $OUTPUT->notification(
+                get_string('migratev1_decommissionprogress', 'mod_elang', implode($listsep, $retirement->progress)),
+                \core\output\notification::NOTIFY_WARNING
+            );
+        }
     } else {
         echo $OUTPUT->single_button(
             new moodle_url($pageurl, ['action' => 'revokedecommission']),

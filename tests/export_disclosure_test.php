@@ -300,6 +300,46 @@ final class export_disclosure_test extends \advanced_testcase {
     }
 
     /**
+     * The PDF export: core's PDF writer embeds font subsets, so the names
+     * cannot be read back from its bytes. What the real writer is handed is
+     * recorded instead, through the very callback report.php passes: the
+     * separate-groups teacher's own group only, every text escaped (the
+     * writer renders HTML), and the result is a PDF document.
+     *
+     * @return void
+     */
+    public function test_report_pdf_export_is_written_from_scoped_escaped_rows(): void {
+        $this->resetAfterTest();
+        [$elang, $context, $teacher] = $this->report_fixture();
+        $this->setUser($teacher);
+
+        $cm = get_coursemodule_from_instance('elang', $elang->id);
+        $scope = report_scope::for_activity($cm, $context);
+        $report = new attempt_report();
+        $formatter = attempt_report::export_formatter();
+        $written = [];
+        $recording = static function (array $row, bool $supportshtml) use ($formatter, &$written): array {
+            $written[] = $formatter($row, $supportshtml);
+            return end($written);
+        };
+        $path = \core\dataformat::write_data(
+            'attempts',
+            'pdf',
+            $report->export_columns(),
+            $report->export_rows((int) $elang->id, $scope),
+            $recording
+        );
+
+        $this->assertStringStartsWith('%PDF-', file_get_contents($path));
+        $this->assertCount(count(self::FORMULAS) + 1, $written);
+        $cells = json_encode($written);
+        $this->assertStringNotContainsString(self::HIDDEN, $cells);
+        $this->assertStringNotContainsString(self::SOLUTION, $cells);
+        $this->assertStringNotContainsString(self::SCRIPT, $cells);
+        $this->assertStringContainsString(trim(json_encode(s(self::SCRIPT)), '"'), $cells);
+    }
+
+    /**
      * The report overview and the attempt detail render a learner's name and
      * typed answer as text: the script fixture appears escaped, never as an
      * element.

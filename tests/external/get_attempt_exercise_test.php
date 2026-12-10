@@ -353,7 +353,6 @@ final class get_attempt_exercise_test extends \advanced_testcase {
      * @return void
      */
     public function test_a_provider_medium_requires_consent_by_default(): void {
-        global $DB;
         $this->resetAfterTest();
 
         [$elang, $version, $student] = $this->make_provider_exercise();
@@ -376,7 +375,6 @@ final class get_attempt_exercise_test extends \advanced_testcase {
      * @return void
      */
     public function test_an_unset_setting_still_requires_consent(): void {
-        global $DB;
         $this->resetAfterTest();
 
         unset_config('providerconsent', 'mod_elang');

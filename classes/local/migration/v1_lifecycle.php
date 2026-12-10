@@ -126,10 +126,11 @@ final class v1_lifecycle {
     }
 
     /**
-     * Whether an approved removal of the legacy data has dropped anything
-     * yet (v1_decommissioner records each step). From then on the source is
-     * incomplete: nothing may be migrated or queued any more. Read from the
-     * database, not from the per-process configuration cache.
+     * Whether an approved removal of the legacy data has begun a DROP or
+     * dropped anything yet (v1_decommissioner journals each step), or has
+     * finished. From then on the source is incomplete: nothing may be
+     * migrated or queued any more. Read from the database, not from the
+     * per-process configuration cache.
      *
      * @return bool
      */
@@ -138,14 +139,15 @@ final class v1_lifecycle {
 
         $settings = $DB->get_records_select_menu(
             'config_plugins',
-            "plugin = 'mod_elang' AND name IN ('v1decommissionprogress', 'v1decommissioned')",
+            "plugin = 'mod_elang' AND name IN ('v1decommissionprogress', 'v1decommissioned', 'v1decommissionintent')",
             [],
             '',
             'name, value'
         );
         $progress = json_decode((string) ($settings['v1decommissionprogress'] ?? ''), true);
 
-        return !empty($settings['v1decommissioned']) || (is_array($progress) && $progress !== []);
+        return !empty($settings['v1decommissioned']) || (string) ($settings['v1decommissionintent'] ?? '') !== ''
+            || (is_array($progress) && $progress !== []);
     }
 
     /**
@@ -284,11 +286,17 @@ final class v1_lifecycle {
      * not invalidate the sign-off; any change to the migrated version or to
      * the V1 source does.
      *
+     * Fail closed: a row or finding json_encode() cannot encode (invalid
+     * UTF-8, for example) raises error_v1digestencoding instead of entering
+     * the hash as an empty string, so nothing built on such data can be
+     * verified, signed off or counted as unchanged.
+     *
      * @param int $elangid The activity
      * @param mixed[][] $discrepancies The findings of the review, language-independent
      *        (v1_verifier::finding()), so the digest is the same whichever
      *        language the reviewer works in (#46)
      * @return string SHA-256, hex
+     * @throws \moodle_exception error_v1digestencoding
      */
     public static function digest(int $elangid, array $discrepancies): string {
         global $DB;
@@ -307,16 +315,16 @@ final class v1_lifecycle {
                 continue;
             }
             $rows = $DB->get_recordset($table, ['id_elang' => $elangid], 'id ASC');
-            foreach ($rows as $row) {
-                // A row json_encode() cannot encode contributes the separator
-                // only, as before: the explicit (string) keeps false as '' (#54
-                // Psalm, docs/dev/sast.md F-12).
-                hash_update($source, (string) json_encode(array_values((array) $row)) . "\n");
+            try {
+                foreach ($rows as $row) {
+                    hash_update($source, v1_manifest::encode_line((array) $row, $table . ' #' . $row->id));
+                }
+            } finally {
+                $rows->close();
             }
-            $rows->close();
         }
 
-        return hash('sha256', json_encode([
+        return hash('sha256', v1_manifest::encode([
             'elangid' => (int) $elang->id,
             'versionid' => $version ? (int) $version->id : 0,
             'contenthash' => $version ? (string) $version->contenthash : '',
@@ -324,6 +332,6 @@ final class v1_lifecycle {
             'options' => (string) ($elang->options ?? ''),
             'source' => hash_final($source),
             'discrepancies' => array_values($discrepancies),
-        ], JSON_THROW_ON_ERROR));
+        ], 'elang #' . $elangid));
     }
 }

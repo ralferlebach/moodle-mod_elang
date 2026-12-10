@@ -175,8 +175,6 @@ final class v1_detector_test extends \advanced_testcase {
      * @return void
      */
     public function test_unparseable_cue_is_reported_not_fatal(): void {
-        global $DB;
-
         $this->resetAfterTest();
 
         v1_legacy_schema::create_tables();

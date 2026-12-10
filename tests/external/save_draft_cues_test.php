@@ -52,6 +52,18 @@ final class save_draft_cues_test extends \advanced_testcase {
     }
 
     /**
+     * The draft's stored revision: the token a client holds after loading it.
+     * The web services refuse a negative token (#43), so the tests send this.
+     *
+     * @return int
+     */
+    private function revision(): int {
+        global $DB;
+
+        return (int) $DB->get_field('elang_version', 'revision', ['id' => $this->draft->id], MUST_EXIST);
+    }
+
+    /**
      * One shaped cue.
      *
      * @param string $key The cue key
@@ -90,7 +102,7 @@ final class save_draft_cues_test extends \advanced_testcase {
     private function seed_three(): int {
         global $DB;
 
-        save_draft_version::execute((int) $this->draft->id, -1, [
+        save_draft_version::execute((int) $this->draft->id, $this->revision(), [
             $this->cue('a', 1, 'Le chat dort'),
             $this->cue('b', 2, 'Le chien court'),
             $this->cue('c', 3, 'La souris mange'),
@@ -166,8 +178,6 @@ final class save_draft_cues_test extends \advanced_testcase {
      * @return void
      */
     public function test_a_stale_expected_revision_is_rejected(): void {
-        global $DB;
-
         $this->setUser($this->teacher);
         $revision = $this->seed_three();
 
@@ -191,7 +201,7 @@ final class save_draft_cues_test extends \advanced_testcase {
         $DB->set_field('elang_version', 'status', 'published', ['id' => $this->draft->id]);
 
         $this->expectException(\moodle_exception::class);
-        save_draft_cues::execute((int) $this->draft->id, -1, [$this->cue('a', 1, 'Le chat rêve')]);
+        save_draft_cues::execute((int) $this->draft->id, $this->revision(), [$this->cue('a', 1, 'Le chat rêve')]);
     }
 
     /**
@@ -205,7 +215,7 @@ final class save_draft_cues_test extends \advanced_testcase {
 
         $this->setUser($this->student);
         $this->expectException(\moodle_exception::class);
-        save_draft_cues::execute((int) $this->draft->id, -1, [$this->cue('a', 1, 'Le chat rêve')]);
+        save_draft_cues::execute((int) $this->draft->id, $this->revision(), [$this->cue('a', 1, 'Le chat rêve')]);
     }
 
     /**

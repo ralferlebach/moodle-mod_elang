@@ -181,6 +181,7 @@ final class version_manager_decisions_test extends \advanced_testcase {
                 $this->elang->id,
                 (int) $old->id,
                 (int) $old->revision,
+                0,
                 ['mediakind' => 'url', 'mediaurl' => 'https://example.com/a.mp4']
             );
             $this->fail('a stale draft id must be refused');
@@ -196,7 +197,7 @@ final class version_manager_decisions_test extends \advanced_testcase {
      */
     public function test_set_activity_media_without_a_draft_creates_one(): void {
         $this->assertNull($this->manager->get_draft($this->elang->id));
-        $saved = $this->manager->set_activity_media($this->elang->id, 0, 99, ['mediakind' => '', 'mediaurl' => ''], 2);
+        $saved = $this->manager->set_activity_media($this->elang->id, 0, 0, 0, ['mediakind' => '', 'mediaurl' => ''], 2);
         $this->assertSame(version_manager::STATUS_DRAFT, $saved->status);
         $this->assertSame((int) $saved->id, (int) $this->manager->get_draft($this->elang->id)->id);
     }

@@ -47,7 +47,8 @@ $versionmanager = new \mod_elang\local\domain\version_manager();
 // version's medium (or none), and the draft is created only when the form is
 // submitted — a POST that moodleform checks for a valid session key.
 $draft = $versionmanager->get_draft((int) $elang->id);
-$shown = $draft ?? $versionmanager->get_published((int) $elang->id);
+$published = $versionmanager->get_published((int) $elang->id);
+$shown = $draft ?? $published;
 
 $mediaurl = new moodle_url('/mod/elang/media.php', ['id' => $cm->id]);
 
@@ -75,10 +76,14 @@ $form = new \mod_elang\form\media_form(null, [
     'posteroptions' => $posteroptions,
     'providers' => $providers,
 ]);
+// The token of the state this page shows (#43): draft, its revision and the
+// published version, each 0 for none. On a submission the form's own values
+// are used (submitted_token()), never these.
 $form->set_data([
     'id' => $cm->id,
     'versionid' => $draft !== null ? (int) $draft->id : 0,
     'revision' => $draft !== null ? (int) $draft->revision : 0,
+    'publishedid' => $published !== null ? (int) $published->id : 0,
     'mediafiles' => $mediadraftid,
     'posterfiles' => $posterdraftid,
     // Guarded with ??: a freshly inserted record does not carry its nullable
@@ -89,6 +94,14 @@ $form->set_data([
 if ($form->is_cancelled()) {
     redirect($mediaurl);
 } else if ($data = $form->get_data()) {
+    // A token that is missing, negative or not a number was never issued by
+    // this page: refused like a stale form, before anything is looked at.
+    $token = \mod_elang\form\media_form::submitted_token();
+    if ($token === null) {
+        redirect($mediaurl, get_string('error_mediaformstale', 'mod_elang'), null, \core\output\notification::NOTIFY_ERROR);
+    }
+    [$draftid, $revision, $publishedid] = $token;
+
     $source = trim((string) ($data->mediaurl ?? ''));
 
     if ($source !== '') {
@@ -116,12 +129,13 @@ if ($form->is_cancelled()) {
         ];
     }
 
-    // Bound to the draft and revision this form showed (#43): published or
-    // replaced in the meantime, or changed in another tab or the editor, the
-    // save is refused and the page shows what is stored now. Nothing is
-    // overwritten unseen.
+    // Bound to the draft, revision and published version this form showed
+    // (#43): published, discarded or replaced in the meantime, a different
+    // version published, or changed in another tab or the editor, the save is
+    // refused and the page shows what is stored now. Nothing is overwritten
+    // unseen, and the form's uploads are not taken over.
     try {
-        $versionmanager->set_activity_media((int) $elang->id, (int) $data->versionid, (int) $data->revision, $medium);
+        $versionmanager->set_activity_media((int) $elang->id, $draftid, $revision, $publishedid, $medium);
     } catch (\moodle_exception $e) {
         if (!in_array($e->errorcode, ['error_draftchanged', 'error_draftrevisionmismatch'], true)) {
             throw $e;

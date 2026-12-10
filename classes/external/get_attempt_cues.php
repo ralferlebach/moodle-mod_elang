@@ -74,7 +74,7 @@ class get_attempt_cues extends external_api {
      * @param int $attemptid Attempt id
      * @param int $offset Number of cues to skip
      * @param int $limit Maximum number of cues to return
-     * @return array See execute_returns()
+     * @return array<string, mixed> See execute_returns()
      */
     public static function execute(int $attemptid, int $offset = 0, int $limit = 50): array {
         global $DB;

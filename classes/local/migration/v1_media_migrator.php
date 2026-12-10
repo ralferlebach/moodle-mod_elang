@@ -56,7 +56,7 @@ final class v1_media_migrator {
      *
      * @param int $elangid The activity being migrated
      * @param int $versionid The freshly created version to attach the media to
-     * @return object {mediafiles: int, posterfiles: int} Counts of files copied
+     * @return \stdClass Counts of files copied: ->mediafiles and ->posterfiles (int)
      */
     public function migrate(int $elangid, int $versionid): object {
         global $DB;

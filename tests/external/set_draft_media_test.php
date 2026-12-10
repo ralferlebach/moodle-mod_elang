@@ -58,6 +58,7 @@ final class set_draft_media_test extends \advanced_testcase {
 
         $result = set_draft_media::execute(
             (int) $this->draft->id,
+            (int) $this->draft->revision,
             'url',
             'https://example.org/video.mp4',
             '',
@@ -68,6 +69,7 @@ final class set_draft_media_test extends \advanced_testcase {
         $result = external_api::clean_returnvalue(set_draft_media::execute_returns(), $result);
 
         $this->assertSame('url', $result['mediakind']);
+        $this->assertSame((int) $this->draft->revision + 1, $result['revision'], 'a new medium is a new revision');
         $this->assertSame('https://example.org/video.mp4', $result['mediaurl']);
         $this->assertSame('video/mp4', $result['mediamime']);
         $this->assertSame(120, $result['mediaduration']);
@@ -77,6 +79,7 @@ final class set_draft_media_test extends \advanced_testcase {
      * A file uploaded to a draft area is saved onto the version, and
      * get_version_content then hands back its name and URL for the editor.
      *
+     * @covers \mod_elang\external\get_version_content
      * @return void
      */
     public function test_file_media_is_saved_and_exposed_by_get_version_content(): void {
@@ -92,7 +95,17 @@ final class set_draft_media_test extends \advanced_testcase {
             'filename' => 'clip.mp4',
         ], file_get_contents(__DIR__ . '/../fixtures/media/ratio-16x9.mp4'));
 
-        $saved = set_draft_media::execute((int) $this->draft->id, 'file', '', '', '', 'video/mp4', 0, $draftitemid, 0);
+        $saved = set_draft_media::execute(
+            (int) $this->draft->id,
+            (int) $this->draft->revision,
+            'file',
+            '',
+            '',
+            '',
+            'video/mp4',
+            0,
+            ['mediadraftitemid' => $draftitemid, 'posterdraftitemid' => 0]
+        );
         $saved = external_api::clean_returnvalue(set_draft_media::execute_returns(), $saved);
         $this->assertSame('file', $saved['mediakind']);
 
@@ -113,6 +126,30 @@ final class set_draft_media_test extends \advanced_testcase {
         $this->setUser($this->student);
 
         $this->expectException(\required_capability_exception::class);
-        set_draft_media::execute((int) $this->draft->id, 'url', 'https://example.org/video.mp4');
+        set_draft_media::execute((int) $this->draft->id, (int) $this->draft->revision, 'url', 'https://example.org/video.mp4');
+    }
+    /**
+     * A medium sent against an older revision is refused and changes
+     * nothing (#43); a negative token cannot skip the check.
+     *
+     * @return void
+     */
+    public function test_an_older_revision_is_refused(): void {
+        global $DB;
+
+        $this->setUser($this->teacher);
+        $seen = (int) $this->draft->revision;
+        set_draft_media::execute((int) $this->draft->id, $seen, 'url', 'https://example.org/first.mp4');
+        $before = $DB->get_record('elang_version', ['id' => $this->draft->id]);
+
+        foreach ([$seen, -1] as $token) {
+            try {
+                set_draft_media::execute((int) $this->draft->id, $token, 'url', 'https://example.org/second.mp4');
+                $this->fail("token $token was accepted");
+            } catch (\moodle_exception $e) {
+                $this->assertSame('error_draftrevisionmismatch', $e->errorcode);
+            }
+        }
+        $this->assertEquals($before, $DB->get_record('elang_version', ['id' => $this->draft->id]));
     }
 }

@@ -45,46 +45,6 @@ final class attempt_report {
         'finished' => 'a.timefinish',
     ];
 
-    /** The states an attempt may be filtered to. */
-    private const STATES = ['inprogress', 'finished', 'abandoned'];
-
-    /**
-     * Normalise a set of request filters to the ones this report understands.
-     *
-     * Every value is cast and range-checked here rather than at the call site,
-     * so a filter can only ever reach the query in a shape the query expects.
-     *
-     * @param array $filters Raw filters: userid, state, from, to, attemptnumber
-     * @return array The accepted filters, with anything unusable removed
-     */
-    public static function clean_filters(array $filters): array {
-        $clean = [];
-
-        if (!empty($filters['userid'])) {
-            $clean['userid'] = (int) $filters['userid'];
-        }
-        if (!empty($filters['state']) && in_array($filters['state'], self::STATES, true)) {
-            $clean['state'] = (string) $filters['state'];
-        }
-        if (!empty($filters['from'])) {
-            $clean['from'] = (int) $filters['from'];
-        }
-        if (!empty($filters['to'])) {
-            $clean['to'] = (int) $filters['to'];
-        }
-        if (!empty($filters['attemptnumber'])) {
-            $clean['attemptnumber'] = (int) $filters['attemptnumber'];
-        }
-
-        // A reversed range would silently return nothing and look like a bug in
-        // the data rather than a typo in the form.
-        if (isset($clean['from'], $clean['to']) && $clean['from'] > $clean['to']) {
-            unset($clean['to']);
-        }
-
-        return $clean;
-    }
-
     /**
      * List the attempts for an activity within the caller's scope, optionally
      * narrowed by a set of filters, sorted and paged.
@@ -93,10 +53,10 @@ final class attempt_report {
      * @param report_scope $scope Whose attempts the caller may see
      * @param int $page The zero-based page to return
      * @param int $perpage The page size, or 0 to return every attempt unpaged
-     * @param array $filters Filters as accepted by clean_filters()
+     * @param mixed[] $filters Filters as accepted by report_filters::clean()
      * @param string $sort A key of SORT_COLUMNS, or an empty string for the default order
      * @param string $direction ASC or DESC
-     * @return array A list of attempt summary arrays
+     * @return array<int, array<string, mixed>> A list of attempt summary arrays
      */
     public function list_for_activity(
         int $elangid,
@@ -168,7 +128,7 @@ final class attempt_report {
      *
      * @param int $elangid The activity id
      * @param report_scope $scope Whose attempts the caller may see
-     * @param array $filters Filters as accepted by clean_filters()
+     * @param mixed[] $filters Filters as accepted by report_filters::clean()
      * @return int The total number of matching attempts
      */
     public function count_for_activity(int $elangid, report_scope $scope, array $filters = []): int {
@@ -188,8 +148,8 @@ final class attempt_report {
      *
      * @param int $elangid The activity id
      * @param report_scope $scope Whose attempts the caller may see
-     * @param array $filters Filters as accepted by clean_filters()
-     * @return array total, finished, averagescore (of finished attempts) and hinted counts
+     * @param mixed[] $filters Filters as accepted by report_filters::clean()
+     * @return array<string, mixed> total, finished, averagescore (of finished attempts) and hinted counts
      */
     public function aggregate_for_activity(int $elangid, report_scope $scope, array $filters = []): array {
         global $DB;
@@ -236,7 +196,7 @@ final class attempt_report {
      *
      * @param int $elangid The activity id
      * @param report_scope $scope Whose attempts the caller may see
-     * @return array User id => full name, sorted by name
+     * @return array<string, mixed> User id => full name, sorted by name
      */
     public function filter_users(int $elangid, report_scope $scope): array {
         global $DB;
@@ -270,8 +230,8 @@ final class attempt_report {
      *
      * @param int $elangid The activity id
      * @param report_scope $scope Whose attempts the caller may see
-     * @param array $filters Filters as accepted by clean_filters()
-     * @return array{0: string, 1: string, 2: array} The FROM, the WHERE and their params
+     * @param mixed[] $filters Filters as accepted by report_filters::clean()
+     * @return array{0: string, 1: string, 2: array<string, mixed>} The FROM, the WHERE and their params
      */
     private function build_list_query(int $elangid, report_scope $scope, array $filters = []): array {
         global $DB;
@@ -295,7 +255,7 @@ final class attempt_report {
             $params += $inparams;
         }
 
-        $filters = self::clean_filters($filters);
+        $filters = report_filters::clean($filters);
 
         if (isset($filters['userid'])) {
             $where[] = 'a.userid = :filteruserid';
@@ -343,6 +303,28 @@ final class attempt_report {
     }
 
     /**
+     * The row callback for the Dataformat API: escape every text cell for the
+     * formats that render HTML (HTML, PDF).
+     *
+     * Core's HTML and PDF writers declare supports_html() and write each cell
+     * as it is given, leaving escaping to the caller; the spreadsheet writers
+     * write text and neutralise formulas themselves. A learner's name is data
+     * the plugin does not control (an external user source can deliver
+     * markup), so it must reach an HTML export as text (#47 AK4).
+     *
+     * @return callable(array<string, mixed>, bool): array<string, mixed> From the row and whether the
+     *         format supports HTML to the row to write
+     */
+    public static function export_formatter(): callable {
+        return static function (array $row, bool $supportshtml): array {
+            if (!$supportshtml) {
+                return $row;
+            }
+            return array_map(static fn($value) => is_string($value) ? s($value) : $value, $row);
+        };
+    }
+
+    /**
      * Flatten an activity's attempt summaries into export rows keyed by the
      * stable column names of export_columns(), streamed through the Moodle
      * Dataformat API (CSV/Excel/ODS/JSON). Rows are yielded one at a time from a
@@ -352,7 +334,7 @@ final class attempt_report {
      *
      * @param int $elangid The activity id
      * @param report_scope $scope Whose attempts the caller may see
-     * @param array $filters Filters as accepted by clean_filters()
+     * @param mixed[] $filters Filters as accepted by report_filters::clean()
      * @param string $sort A key of SORT_COLUMNS, or an empty string for the default order
      * @param string $direction ASC or DESC
      * @return \Generator<int, array<string, string|int|float>> One associative row per attempt, yielded lazily
@@ -387,6 +369,11 @@ final class attempt_report {
         $recordset = $DB->get_recordset_sql($sql, $params);
         try {
             foreach ($recordset as $record) {
+                // Every driver's recordset yields stdClass rows; the check
+                // types the row for fullname() (#54, PHPStan).
+                if (!$record instanceof \stdClass) {
+                    continue;
+                }
                 yield [
                     // The attempt id is always set; whether the learner's
                     // user record still exists is what decides between a name
@@ -484,7 +471,7 @@ final class attempt_report {
      * order.
      *
      * @param int $attemptid The attempt id
-     * @return array An array with an 'attempt' summary and an ordered 'gaps' list
+     * @return array<string, mixed> An array with an 'attempt' summary and an ordered 'gaps' list
      */
     public function detail(int $attemptid): array {
         global $DB;

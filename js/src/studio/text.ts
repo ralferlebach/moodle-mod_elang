@@ -44,7 +44,7 @@ export function codepoints(text: string): string[] {
  * @param text The text to measure.
  * @returns The codepoint length.
  */
-export function codepointLength(text: string): number {
+function codepointLength(text: string): number {
     return codepoints(text).length;
 }
 
@@ -62,17 +62,4 @@ export function utf16ToCodepoint(text: string, u16index: number): number {
         return 0;
     }
     return codepointLength(text.slice(0, u16index));
-}
-
-/**
- * Extract a codepoint-addressed substring, mirroring PHP mb_substr with a start
- * and a length.
- *
- * @param text The full text.
- * @param start The codepoint start offset.
- * @param length The number of codepoints to take.
- * @returns The extracted substring.
- */
-export function codepointSlice(text: string, start: number, length: number): string {
-    return codepoints(text).slice(start, start + length).join('');
 }

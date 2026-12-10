@@ -37,9 +37,11 @@ require(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
 
+use mod_elang\local\migration\v1_decommission_blockers;
 use mod_elang\local\migration\v1_decommissioner;
 use mod_elang\local\migration\v1_detector;
 use mod_elang\local\migration\v1_lifecycle;
+use mod_elang\local\migration\v1_manifest;
 use mod_elang\local\migration\v1_review_view;
 use mod_elang\local\migration\v1_signoff;
 use mod_elang\task\migrate_v1_activities_task;
@@ -93,14 +95,14 @@ if ($action === 'decommission') {
     // Records the decision only. The legacy data is removed by the next
     // plugin upgrade, inside the upgrade pipeline (#37); nothing here drops
     // anything.
-    if (v1_decommissioner::blockers() !== []) {
+    if (v1_decommission_blockers::all() !== []) {
         redirect($pageurl, get_string('migratev1_decommissionblocked', 'mod_elang'), null, \core\output\notification::NOTIFY_ERROR);
     }
 
     if (!$confirmed) {
         echo $OUTPUT->header();
         echo $OUTPUT->confirm(
-            get_string('migratev1_confirmdecommission', 'mod_elang', v1_decommissioner::orphan_rows()),
+            get_string('migratev1_confirmdecommission', 'mod_elang', v1_manifest::orphan_rows()),
             new single_button(
                 new moodle_url($pageurl, ['action' => 'decommission', 'confirm' => 1]),
                 get_string('continue'),
@@ -157,7 +159,7 @@ if (empty($pending)) {
     foreach ($pending as $entry) {
         $issuecount = count($entry->parseerrors);
         $table->data[] = [
-            s($entry->name) . ' (id ' . $entry->elangid . ')',
+            get_string('migratev1_activitylabel', 'mod_elang', (object) ['name' => s($entry->name), 'id' => $entry->elangid]),
             $entry->cuecount,
             $entry->gapcount,
             $entry->learnercount,
@@ -223,7 +225,9 @@ echo $OUTPUT->heading(get_string('migratev1_decommissionheading', 'mod_elang'), 
 
 $retirement = v1_decommissioner::status();
 $left = array_keys(array_filter($retirement->inventory));
-echo html_writer::tag('p', get_string('migratev1_legacyleft', 'mod_elang', implode(', ', $left)));
+// Lists are joined with the language's own separator, not a literal comma.
+$listsep = get_string('listsep', 'langconfig') . ' ';
+echo html_writer::tag('p', get_string('migratev1_legacyleft', 'mod_elang', implode($listsep, $left)));
 if ($retirement->approval !== null) {
     echo $OUTPUT->notification(
         get_string(
@@ -233,11 +237,19 @@ if ($retirement->approval !== null) {
         ),
         $retirement->approvalcurrent ? \core\output\notification::NOTIFY_INFO : \core\output\notification::NOTIFY_WARNING
     );
-    echo $OUTPUT->single_button(
-        new moodle_url($pageurl, ['action' => 'revokedecommission']),
-        get_string('migratev1_decommissionrevokebutton', 'mod_elang'),
-        'post'
-    );
+    if ($retirement->progress !== []) {
+        // Part of it is gone: there is no source left to withdraw it for.
+        echo $OUTPUT->notification(
+            get_string('migratev1_decommissionprogress', 'mod_elang', implode($listsep, $retirement->progress)),
+            \core\output\notification::NOTIFY_WARNING
+        );
+    } else {
+        echo $OUTPUT->single_button(
+            new moodle_url($pageurl, ['action' => 'revokedecommission']),
+            get_string('migratev1_decommissionrevokebutton', 'mod_elang'),
+            'post'
+        );
+    }
 } else if (!empty($retirement->blockers)) {
     echo html_writer::tag('p', get_string('migratev1_decommissionblockedintro', 'mod_elang'));
     echo html_writer::alist(array_map('s', $retirement->blockers));

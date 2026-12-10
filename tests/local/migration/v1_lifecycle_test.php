@@ -32,6 +32,7 @@ use mod_elang\fixtures\v1_legacy_schema;
  * @copyright  2026 Ralf Erlebach
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \mod_elang\local\migration\v1_lifecycle
+ * @covers     \mod_elang\local\migration\v1_classifier
  */
 final class v1_lifecycle_test extends \advanced_testcase {
     public static function setUpBeforeClass(): void {
@@ -79,7 +80,7 @@ final class v1_lifecycle_test extends \advanced_testcase {
     private function classified(): \stdClass {
         global $DB;
 
-        v1_lifecycle::classify();
+        v1_classifier::classify();
         return $DB->get_record('elang', ['id' => 1], 'v1state, v1digest, v1approveddigest, migrationapproveduserid');
     }
 
@@ -101,20 +102,66 @@ final class v1_lifecycle_test extends \advanced_testcase {
     }
 
     /**
-     * A V1 row without legacy cue rows has nothing to migrate and blocks
-     * nothing.
+     * A V1 row without legacy rows in any of the four tables has nothing to
+     * migrate and blocks nothing.
      *
      * @return void
      */
     public function test_a_v1_row_without_content_is_nocontent(): void {
         global $DB;
 
-        $DB->delete_records('elang_cues', ['id_elang' => 1]);
+        foreach (v1_lifecycle::LEGACY_TABLES as $table) {
+            $DB->delete_records($table, ['id_elang' => 1]);
+        }
         $DB->set_field('elang', 'v1state', null, ['id' => 1]);
 
         $this->assertSame(v1_lifecycle::STATE_NOCONTENT, $this->classified()->v1state);
         $this->assertSame([], v1_detector::pending_activity_ids());
         $this->assertSame([], v1_signoff::pending_approval_ids());
+    }
+
+    /**
+     * Ambiguous partial data (#36 AK5): without cues, but with learner, help
+     * or check rows left, the activity is not "without content" — it waits
+     * for a decision, and so does an activity without options that only
+     * legacy rows refer to.
+     *
+     * @return void
+     */
+    public function test_partial_legacy_data_is_never_nocontent(): void {
+        global $DB;
+
+        foreach (['elang_users', 'elang_help', 'elang_check'] as $left) {
+            foreach (v1_lifecycle::LEGACY_TABLES as $table) {
+                $DB->delete_records($table, ['id_elang' => 1]);
+            }
+            $this->insert_one_row($left);
+            $DB->set_field('elang', 'v1state', null, ['id' => 1]);
+            $this->assertSame(v1_lifecycle::STATE_PENDING, $this->classified()->v1state, "only a $left row left");
+        }
+
+        $DB->set_field('elang', 'options', null, ['id' => 1]);
+        $DB->set_field('elang', 'v1state', null, ['id' => 1]);
+        $this->assertSame(v1_lifecycle::STATE_PENDING, $this->classified()->v1state, 'no options, rows only');
+    }
+
+    /**
+     * Insert one legacy row of activity 1.
+     *
+     * @param string $table elang_users, elang_help or elang_check
+     * @return void
+     */
+    private function insert_one_row(string $table): void {
+        $fields = ['id' => 9000, 'id_elang' => 1];
+        if ($table === 'elang_users') {
+            $fields += ['id_cue' => 10, 'id_user' => 2, 'json' => '{}'];
+        } else {
+            $fields += ['cue' => 1, 'guess' => 0, 'info' => 'x'];
+        }
+        if ($table === 'elang_check') {
+            $fields['user'] = 'x';
+        }
+        v1_legacy_schema::insert_row($table, (object) $fields);
     }
 
     /**
@@ -175,15 +222,23 @@ final class v1_lifecycle_test extends \advanced_testcase {
     }
 
     /**
-     * Where the legacy tables were already removed, a recorded sign-off is
-     * historical and stays approved; nothing is left to compare or remove.
+     * Where the legacy tables were removed by the recorded removal, a
+     * recorded sign-off is historical and stays approved; nothing is left to
+     * compare or remove. Where they vanished without it, the sign-off cannot
+     * be proved and the activity waits for review (#36 AK5: fail closed).
      *
      * @return void
      */
     public function test_a_sign_off_after_removal_is_historical(): void {
+        global $DB;
+
         $this->before_2_1(2);
         v1_legacy_schema::drop_tables();
+        $row = $this->classified();
+        $this->assertSame(v1_lifecycle::STATE_MIGRATED, $row->v1state, 'tables gone without the recorded removal');
 
+        $DB->set_field('elang', 'v1state', null, ['id' => 1]);
+        set_config(v1_decommissioner::DONE_CONFIG, time(), 'mod_elang');
         $row = $this->classified();
         $this->assertSame(v1_lifecycle::STATE_APPROVED, $row->v1state);
         $this->assertNull($row->v1approveddigest);

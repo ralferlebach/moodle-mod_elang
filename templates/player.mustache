@@ -22,11 +22,16 @@
     API once the attempt has started; the status region is an aria-live area
     the module writes progress and errors into.
 
+    data-loaderror carries the load-failure message, rendered here in the
+    page's language: when the player cannot start because core/str itself
+    failed, there is no second chance to fetch a string, and the message must
+    not fall back to English (#46).
+
     Example context (json):
     {
     }
 }}
-<div class="mod_elang-player" data-region="mod_elang/player">
+<div class="mod_elang-player" data-region="mod_elang/player" data-loaderror="{{#cleanstr}} player_loaderror, mod_elang {{/cleanstr}}">
     <div class="mod_elang-media" data-region="media"></div>
 
     <p class="mod_elang-status" data-region="status" role="status" aria-live="polite">

@@ -397,7 +397,7 @@ final class v1_legacy_schema {
         global $DB;
 
         if ($DB->get_manager()->field_exists(new \xmldb_table('elang'), new \xmldb_field('v1state'))) {
-            \mod_elang\local\migration\v1_lifecycle::classify();
+            \mod_elang\local\migration\v1_classifier::classify();
         }
     }
 }

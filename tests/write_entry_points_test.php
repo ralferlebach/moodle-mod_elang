@@ -46,7 +46,8 @@ final class write_entry_points_test extends \basic_testcase {
 
     /** @var string[] Calls that change exercise, attempt or migration state. */
     private const MUTATIONS = [
-        'get_or_create_draft', 'create_draft', 'set_draft_media', 'save_draft_', '->publish(', 'delete_attempt',
+        'get_or_create_draft', 'create_draft', 'set_draft_media', 'set_activity_media', 'save_draft_', '->publish(',
+        'delete_attempt',
         'start_attempt', 'finish_attempt', 'submit_response', 'request_hint', 'v1_signoff::approve',
         'v1_signoff::record_verification', 'v1_decommissioner::approve', 'v1_decommissioner::revoke',
         'migrate_v1_activities_task::queue', 'elang_update_grades',
@@ -111,7 +112,7 @@ final class write_entry_points_test extends \basic_testcase {
             } else if ($guard === 'moodleform') {
                 $dataat = strpos($source, '->get_data()');
                 $this->assertNotFalse($dataat, "$page writes outside its form submission");
-                foreach (['get_or_create_draft', 'set_draft_media'] as $call) {
+                foreach (['set_activity_media'] as $call) {
                     $first = strpos($source, $call);
                     $this->assertNotFalse($first);
                     $this->assertGreaterThan($dataat, $first, "$page calls $call before the form was submitted");

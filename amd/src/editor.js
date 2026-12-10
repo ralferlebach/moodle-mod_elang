@@ -63,7 +63,7 @@ const STRING_KEYS = [
     'editor_importpastedtext', 'editor_importreaderror', 'editor_importready',
     'editor_importreplace', 'editor_importreplacedcues', 'editor_importsource',
     'editor_importsummary',
-    'editor_loaderror', 'editor_loading', 'editor_media', 'editor_mediafile', 'editor_mediakind',
+    'editor_loaderror', 'editor_loaderrorreason', 'editor_loading', 'editor_media', 'editor_mediafile', 'editor_mediakind',
     'editor_medianone', 'editor_mediaprovider', 'editor_mediaproviderref', 'editor_mediaproviderrefhint',
     'editor_mediasaved',
     'editor_mediaurl', 'editor_nocues', 'editor_nogaps', 'editor_nomedia', 'editor_novideotrack',
@@ -88,6 +88,9 @@ const STRING_KEYS = [
     'editor_gapmode_exact', 'editor_gapmode_wordrecognized',
     'editor_gaphasalternatives', 'editor_gaphashints',
     'editor_gapunplaceable_outofrange', 'editor_gapunplaceable_overlap',
+
+    // Values filled into strings rather than glued to them (#46).
+    'editor_gaprangevalue', 'editor_sizebytes', 'editor_sizekb', 'editor_sizemb', 'editor_timerange',
 ];
 
 /**
@@ -146,6 +149,26 @@ const loadEditor = () => new Promise((resolve, reject) => {
 });
 
 /**
+ * Tell the author the editor could not start, in the page's language.
+ *
+ * The message is rendered by the server into the editorroot region
+ * (templates/editor.mustache, data-loaderror) rather than fetched now: the
+ * failure being reported may be core/str itself, and a second request for a
+ * string would then fail the same way and leave either the key, an English
+ * literal or a permanent "Loading" on the screen (#46).
+ *
+ * @param {HTMLElement} element The editorroot region
+ */
+const showLoadError = (element) => {
+    const status = element.querySelector('[data-region="status"]');
+    if (!status || !element.dataset.loaderror) {
+        return;
+    }
+    status.textContent = element.dataset.loaderror;
+    status.classList.add('alert', 'alert-danger');
+};
+
+/**
  * Initialise the editor for a draft version.
  *
  * @param {Number} draftVersionId The draft elang_version id to edit
@@ -167,15 +190,6 @@ export const init = async(draftVersionId) => {
         });
     } catch (error) {
         Log.error(error);
-        const status = element.querySelector('[data-region="status"]');
-        if (status) {
-            try {
-                const [loaderror] = await getStrings([{key: 'editor_loaderror', component: 'mod_elang'}]);
-                status.textContent = loaderror;
-            } catch (stringerror) {
-                Log.error(stringerror);
-                status.textContent = 'The editor could not be loaded.';
-            }
-        }
+        showLoadError(element);
     }
 };

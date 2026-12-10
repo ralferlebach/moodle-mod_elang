@@ -33,7 +33,7 @@
  */
 
 import Ajax from 'core/ajax';
-import {getString, getStrings} from 'core/str';
+import {getStrings} from 'core/str';
 import Log from 'core/log';
 import Notification from 'core/notification';
 import {
@@ -186,6 +186,13 @@ const watchAvailableHeight = (player, overlaymode) => {
  */
 const MANUAL_SCROLL_GRACE = 4000;
 
+/**
+ * How close (ms) a reported seek must be to a stop's own landing to be that
+ * landing. Browsers report the position they were given, up to rounding; a
+ * learner's seek is never this precise by accident.
+ */
+const LANDING_TOLERANCE = 5;
+
 const GAP_TOKEN = /\{\{gap:([^}]+)\}\}/g;
 
 // Provider refs arrive already normalised to the canonical video id by the
@@ -219,9 +226,33 @@ const STATE_CLASSES = ['mod_elang-correct', 'mod_elang-accepted', 'mod_elang-inc
 let attemptId = null;
 const strings = {};
 
+/**
+ * The language of the exercise content, as a BCP 47 tag, or '' if unknown.
+ *
+ * Put on every cue as its lang attribute (WCAG 3.1.2, language of parts): a
+ * French dictation on a German page is read by a screen reader with French
+ * pronunciation, and the browser picks French hyphenation and quotation
+ * rules for it.
+ *
+ * @type {String}
+ */
+let contentLanguage = '';
+
 // In-flight submit_response promises, so finishing the attempt can wait for a
 // just-typed answer that is still being sent instead of racing it.
 const pendingSubmits = new Set();
+
+/**
+ * The answer each gap last had graded, by gap wrapper.
+ *
+ * Leaving a field submits it, and a learner tabbing through the transcript
+ * leaves every field on the way. Without this an unchanged answer was sent
+ * again each time, and each time the server counted another try — the
+ * teacher's report then showed tries nobody made.
+ *
+ * @type {WeakMap<Element, String>}
+ */
+const gradedAnswers = new WeakMap();
 
 /**
  * Hooks the playback flow installs once the medium is known.
@@ -246,6 +277,42 @@ const playbackFlow = {
  * @returns {Promise} Resolves with the function's return value
  */
 const callWs = (methodname, args) => Ajax.call([{methodname, args}])[0];
+
+/**
+ * The text to show a learner for a failed request.
+ *
+ * Only a Moodle exception carries a message meant for the person in front of
+ * the screen: it was produced by get_string on the server, in their language,
+ * and carries no debugging detail unless the site has debugging switched on.
+ * Anything else — a network failure, a script error — has a message written
+ * for developers, in the browser's or the engine's language, and sometimes
+ * with internals in it. Those are logged, and the learner reads the plugin's
+ * own message instead (#46, #53).
+ *
+ * @param {*} error What the request rejected with
+ * @returns {String} The message to display
+ */
+const errorText = (error) => {
+    if (error && typeof error.errorcode === 'string' && typeof error.message === 'string' && error.message !== '') {
+        return error.message;
+    }
+    return strings.player_submitfailed;
+};
+
+/**
+ * Fill every {$a} placeholder of a string.
+ *
+ * Every occurrence, not the first: a translation may name the value twice
+ * (the consent text names the provider in two sentences), and a replace() of
+ * the first left the second on screen as a literal "{$a}". Split and join
+ * rather than a replacement string, so that a "$&" or "$1" in author content
+ * is inserted as typed rather than interpreted as a replacement pattern.
+ *
+ * @param {String} text The string with its placeholders
+ * @param {String} value The value
+ * @returns {String} The filled string
+ */
+const fill = (text, value) => text.split('{$a}').join(value);
 
 /**
  * Whether a MIME type denotes audio rather than video.
@@ -312,19 +379,19 @@ const buildProviderEmbed = (media) => {
 
     const heading = document.createElement('p');
     heading.className = 'mod_elang-consent-heading';
-    heading.textContent = strings.player_consentheading.replace('{$a}', media.provider);
+    heading.textContent = fill(strings.player_consentheading, media.provider);
     placeholder.appendChild(heading);
 
     const detail = document.createElement('p');
     detail.className = 'mod_elang-consent-detail';
-    detail.textContent = strings.player_consentdetail.replace('{$a}', media.provider);
+    detail.textContent = fill(strings.player_consentdetail, media.provider);
     placeholder.appendChild(detail);
 
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'btn btn-primary';
     button.dataset.action = 'acceptprovider';
-    button.textContent = strings.player_consentaccept.replace('{$a}', media.provider);
+    button.textContent = fill(strings.player_consentaccept, media.provider);
     button.addEventListener('click', () => {
         try {
             window.sessionStorage.setItem(remembered, '1');
@@ -669,11 +736,12 @@ const submitGap = (wrap, input, state) => {
                 expectedtries: parseInt(wrap.dataset.tries, 10),
             });
             wrap.dataset.tries = String(parseInt(wrap.dataset.tries, 10) + 1);
+            gradedAnswers.set(wrap, value);
             applyResultState(wrap, state, result.resultstate);
             updateScore(result);
         } catch (error) {
             Log.error(error);
-            state.textContent = error.message || strings.player_submitfailed;
+            state.textContent = errorText(error);
         } finally {
             wrap.dataset.submitting = '0';
         }
@@ -700,12 +768,12 @@ const requestHint = async(wrap, input, state) => {
         });
         wrap.dataset.hintlevel = String(hint.level);
         wrap.classList.add('mod_elang-hinted');
-        state.textContent = `${strings.player_statehinted}: ${hint.hinttext}`;
+        state.textContent = fill(strings.player_statehintedwith, hint.hinttext);
         updateScore(hint);
         input.focus();
     } catch (error) {
         Log.error(error);
-        state.textContent = error.message || strings.player_submitfailed;
+        state.textContent = errorText(error);
     }
 };
 
@@ -799,6 +867,10 @@ const buildGap = (gap, label) => {
     input.className = 'mod_elang-gap';
     input.setAttribute('autocomplete', 'off');
     input.setAttribute('aria-label', label);
+    // What a learner types is shown in its own direction: an Arabic answer
+    // reads right to left even in a left-to-right page, and the other way
+    // round (#53).
+    input.dir = 'auto';
 
     const state = document.createElement('span');
     state.className = 'mod_elang-gapstate';
@@ -841,11 +913,16 @@ const buildGap = (gap, label) => {
     });
     input.addEventListener('blur', (event) => {
         // Leaving the field to click this gap's own submit or hint button is
-        // not a separate submit — that button's own handler covers it.
+        // not a separate submit — that button's own handler covers it. Another
+        // gap's buttons are not: moving on to them leaves this answer behind,
+        // and it has to be sent like any other leaving of the field.
         const related = event.relatedTarget;
-        const isowncontrol = !!related && (related.classList.contains('mod_elang-hintbtn')
-            || related.classList.contains('mod_elang-gapsubmit'));
-        if (isowncontrol) {
+        const isowncontrol = !!related && wrap.contains(related)
+            && (related.classList.contains('mod_elang-hintbtn') || related.classList.contains('mod_elang-gapsubmit'));
+        // Leaving is not asking for a grade again: an answer that has not
+        // changed since it was graded is not a new try. Enter and the check
+        // button still resend on purpose.
+        if (isowncontrol || input.value.trim() === gradedAnswers.get(wrap)) {
             return;
         }
         submitGap(wrap, input, state);
@@ -862,7 +939,7 @@ const buildGap = (gap, label) => {
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
         link.textContent = strings.player_gaplink;
-        link.setAttribute('aria-label', `${strings.player_gaplink}: ${label}`);
+        link.setAttribute('aria-label', fill(strings.player_gaplinkfor, label));
         wrap.appendChild(link);
     }
     return wrap;
@@ -915,6 +992,13 @@ const appendCues = (list, cues, nextLabel) => {
     cues.forEach((cue) => {
         const item = document.createElement('li');
         item.className = 'mod_elang-cue';
+        // Each cue takes the direction of its own text, so a right-to-left
+        // sentence in a left-to-right page (or the reverse) keeps its word
+        // order and puts its gaps where the reader expects them (#53).
+        item.dir = 'auto';
+        if (contentLanguage !== '') {
+            item.lang = contentLanguage;
+        }
         item.dataset.cueid = cue.id;
         item.dataset.starttime = cue.starttime;
         item.dataset.endtime = cue.endtime;
@@ -1003,6 +1087,13 @@ const attachPlaybackFlow = (mediaEl, list, mode) => {
     let inside = null;
     /** @type {?String} The cue we already stopped for, so play() gets past it. */
     let stoppedfor = null;
+    /**
+     * Where the last stop parked playback (ms), until the seek it caused is
+     * reported. That seek is not the learner choosing a position.
+     *
+     * @type {?Number}
+     */
+    let landing = null;
 
     const startOf = (cue) => parseFloat(cue.dataset.starttime);
     const endOf = (cue) => parseFloat(cue.dataset.endtime);
@@ -1081,18 +1172,25 @@ const attachPlaybackFlow = (mediaEl, list, mode) => {
     // A seek is the learner choosing a position, which ends whatever was being
     // worked on before it unless they land back in the same cue.
     mediaEl.addEventListener('seeked', () => {
-        const cue = cueAt(mediaEl.currentTime * 1000);
+        const ms = mediaEl.currentTime * 1000;
+        const cue = cueAt(ms);
         if (cue !== engaged) {
             engaged = null;
         }
         inside = cue;
-        stoppedfor = null;
-    });
 
-    // Resuming means "carry on past this boundary", so the cue we stopped for
-    // stops counting.
-    mediaEl.addEventListener('play', () => {
-        stoppedfor = null;
+        // Except the seek a stop makes itself. It parks playback just inside
+        // the cue that was crossed, so the crossing is still ahead; forgetting
+        // the stop here (or on play, as this once did) meant pressing play
+        // stopped at the same boundary again a moment later, and a learner
+        // could not get past a cue without filling it in. Resuming is
+        // "carry on past this boundary": the cue we stopped for stays
+        // stopped-for until the learner seeks somewhere themselves.
+        const ownlanding = landing !== null && Math.abs(ms - landing) < LANDING_TOLERANCE;
+        landing = null;
+        if (!ownlanding) {
+            stoppedfor = null;
+        }
     });
 
     mediaEl.addEventListener('timeupdate', () => {
@@ -1121,7 +1219,8 @@ const attachPlaybackFlow = (mediaEl, list, mode) => {
                 // from skipping the first word of the following cue, and keeps
                 // that cue the active one — parking exactly on the edge would
                 // leave no cue active at all and blank an overlay caption.
-                mediaEl.currentTime = pauseLandingTime({endtime: endOf(crossed)}) / 1000;
+                landing = pauseLandingTime({endtime: endOf(crossed)});
+                mediaEl.currentTime = landing / 1000;
             }
             return;
         }
@@ -1353,7 +1452,7 @@ const renderControls = (player) => {
         Log.error(error);
         const status = player.querySelector(SELECTORS.STATUS);
         if (status) {
-            status.textContent = error.message || strings.player_submitfailed;
+            status.textContent = errorText(error);
         }
     });
 
@@ -1400,10 +1499,11 @@ const renderControls = (player) => {
 const loadStrings = async() => {
     const keys = [
         'player_consentaccept', 'player_consentdetail', 'player_consentheading',
-    'player_gaplabel', 'player_gaplink', 'player_check', 'player_hint', 'player_finish', 'player_finished',
+        'player_gaplabel', 'player_gaplink', 'player_check', 'player_hint', 'player_finish', 'player_finished',
         'player_finishincomplete', 'player_progress',
         'player_statecorrect', 'player_stateaccepted', 'player_stateincorrect',
-        'player_statehinted', 'player_submitfailed', 'player_scorelabel', 'player_ready',
+        'player_statehinted', 'player_statehintedwith', 'player_gaplinkfor',
+        'player_submitfailed', 'player_scorelabel', 'player_ready',
         'player_novideotrack', 'player_outdatedattempt',
         'player_fullscreen', 'player_exitfullscreen',
     ];
@@ -1452,6 +1552,7 @@ const restoreState = async(list) => {
         }
 
         if (response.tries > 0) {
+            gradedAnswers.set(wrap, response.responsetext);
             applyResultState(wrap, gapstate, response.resultstate);
         } else if (response.hintlevel > 0) {
             gapstate.textContent = strings.player_statehinted;
@@ -1475,6 +1576,7 @@ const bootstrap = async(cmid, player) => {
     attemptId = attempt.attemptid;
 
     const exercise = await callWs('mod_elang_get_attempt_exercise', {attemptid: attemptId});
+    contentLanguage = String(exercise.language || '').replace(/_/g, '-');
 
     // The effective position, not the stored one: the server has already
     // resolved what this medium can honour, so the client never has to decide
@@ -1567,11 +1669,15 @@ export const init = (cmid) => {
     if (!player) {
         return;
     }
-    bootstrap(cmid, player).catch(async(error) => {
+    bootstrap(cmid, player).catch((error) => {
         Log.error(error);
+        // Rendered by the server in the page's language (templates/
+        // player.mustache): the failure may be core/str itself, and asking it
+        // for one more string would fail the same way (#46).
         const status = player.querySelector(SELECTORS.STATUS);
-        if (status) {
-            status.textContent = await getString('player_loaderror', 'mod_elang');
+        if (status && player.dataset.loaderror) {
+            status.textContent = player.dataset.loaderror;
+            status.classList.add('alert', 'alert-danger');
         }
     });
 };

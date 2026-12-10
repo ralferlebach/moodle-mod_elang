@@ -20,9 +20,9 @@ use action_menu;
 use action_menu_link;
 use moodle_url;
 use pix_icon;
-use renderable;
-use renderer_base;
-use templatable;
+use core\output\renderable;
+use core\output\renderer_base;
+use core\output\templatable;
 
 /**
  * The attempt overview: figures, then the table those figures describe.
@@ -42,10 +42,10 @@ class report_overview implements renderable, templatable {
     /** @var moodle_url The page URL, carrying the filters currently in force */
     private moodle_url $baseurl;
 
-    /** @var array The attempt summaries for this page */
+    /** @var array<int, mixed> The attempt summaries for this page */
     private array $attempts;
 
-    /** @var array The aggregate figures for the whole filtered set */
+    /** @var array<string, mixed> The aggregate figures for the whole filtered set */
     private array $aggregate;
 
     /** @var string The active sort key */
@@ -67,8 +67,8 @@ class report_overview implements renderable, templatable {
      * Build the overview description.
      *
      * @param moodle_url $baseurl The page URL carrying the active filters
-     * @param array $attempts The attempt summaries for this page
-     * @param array $aggregate The aggregate figures for the filtered set
+     * @param mixed[] $attempts The attempt summaries for this page
+     * @param mixed[] $aggregate The aggregate figures for the filtered set
      * @param string $sort The active sort key
      * @param string $direction The active sort direction
      * @param bool $candelete Whether the user holds mod/elang:deleteattempts
@@ -98,7 +98,7 @@ class report_overview implements renderable, templatable {
     /**
      * The four headline figures.
      *
-     * @return array Each with a label and a value
+     * @return array<int, array<string, string>> Each with a label and a value
      */
     private function figures(): array {
         $total = (int) $this->aggregate['total'];
@@ -125,7 +125,10 @@ class report_overview implements renderable, templatable {
             [
                 'label' => get_string('report_kpihinted', 'mod_elang'),
                 'value' => $total > 0
-                    ? $hinted . ' (' . round(($hinted / $total) * 100) . '%)'
+                    ? get_string('report_countpercent', 'mod_elang', (object) [
+                        'count' => $hinted,
+                        'percent' => round(($hinted / $total) * 100),
+                    ])
                     : '0',
             ],
         ];
@@ -134,7 +137,7 @@ class report_overview implements renderable, templatable {
     /**
      * The table headings, each carrying the URL that sorts by it.
      *
-     * @return array The headings
+     * @return array<int, array<string, string|bool>> The headings
      */
     private function headings(): array {
         $headings = [];
@@ -164,7 +167,7 @@ class report_overview implements renderable, templatable {
     /**
      * The export menu, or an empty array when the user may not export.
      *
-     * @return array The formats, spreadsheet ones first
+     * @return array<int, array<string, string>> The formats, spreadsheet ones first
      */
     private function exportformats(): array {
         if (!$this->canexport) {
@@ -190,7 +193,7 @@ class report_overview implements renderable, templatable {
      * Export the overview for the template.
      *
      * @param renderer_base $output The renderer
-     * @return array The template context
+     * @return array<string, mixed> The template context
      */
     public function export_for_template(renderer_base $output): array {
         $states = [
@@ -239,7 +242,7 @@ class report_overview implements renderable, templatable {
                 'statelabel' => get_string('report_state_' . $attempt['state'], 'mod_elang'),
                 'stateclass' => $states[$attempt['state']] ?? 'badge-secondary bg-secondary',
                 'score' => format_float((float) $attempt['score'], 2),
-                'answered' => $answered . ' / ' . $total,
+                'answered' => get_string('report_fraction', 'mod_elang', (object) ['part' => $answered, 'total' => $total]),
                 'answeredpercent' => $total > 0 ? round(($answered / $total) * 100) : 0,
                 'correct' => $attempt['correctgaps'],
                 'exact' => $attempt['exactgaps'],

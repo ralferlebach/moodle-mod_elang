@@ -11,6 +11,56 @@ in the historical `ChangeLog` file of the 1.x repository and is not continued he
 
 ## [Unreleased]
 
+## [2.1.0] — 2026-12-10 (2026120804)
+
+### Migration — the removal of the version 1 data is bound to what was approved (#36, #37)
+The approval of the removal now records a manifest: one SHA-256 per legacy
+structure (every row of `elang_check`, `elang_help`, `elang_users`,
+`elang_cues` in id order, orphans included; `elang.options`) and one over the
+decision about every V1 activity. The removal runs inside the newest upgrade
+step before its savepoint, compares every remaining structure with the
+manifest before each DROP, records each step durably and stops on any
+difference, also after a partial removal; a failed step leaves the plugin
+version in place, so running the same upgrade again resumes. A sign-off covers
+the version the migration created (`elang.v1versionid`, new) and all four
+legacy tables; publishing later versions leaves it valid, a changed source
+needs a new sign-off. Ambiguous partial data is never treated as having no
+content. `docs/dev/v1-legacy-exit.md`.
+
+### Authoring — media and publish are bound to the draft revision (#43)
+The media page, `mod_elang_set_draft_media` and `mod_elang_publish_version`
+require the draft revision the author saw (`expectedrevision`); every change
+to cues, gaps or the medium bumps it. A stale form, editor or publisher is
+refused instead of overwriting or publishing content nobody reviewed.
+`set_draft_media` groups the upload's draft areas into `files`.
+
+### Assessment — warning and attempt limit (#39)
+The settings form warns by the same rule as the activity page.
+
+### Security, privacy, exports (#47)
+Report exports as HTML or PDF escape learner names. The privacy provider now
+covers the V1 learner table and the decommission approval, resets grades when
+all users' data of an activity is erased, and the reconcile task skips deleted
+learners. Authorization matrix, privacy matrix, security review and threat
+model in `docs/dev/`.
+
+### Player and editor — defects found by coverage and mutation testing (#43, #49)
+The player no longer counts a second try when a learner leaves a gap, sends
+the typed answer before Check or Hint, fills both placeholders of the consent
+text and lets playback continue past a stop. The editor no longer reports a
+refused save as saved, no longer lets publishing overtake a running save, and
+"Replace all" on import now also deletes the old subtitles on the server.
+
+### Quality and supply chain (#46, #48–#55)
+SAST gate (PHPStan level 8, Psalm level 2 with taint analysis, Semgrep);
+coverage gates per scope (PHP 98.94 % lines / 95.35 % branches, entry scripts
+100 / 98.58, AMD 99.86 / 99.46, TypeScript 100 / 100) and mutation gates for
+the critical modules, published to Coveralls through the official action;
+exact-commit release gate, pinned actions, SCA, SBOM, signed and attested
+release assets; support contract checked against the CI matrix (PHP 8.1 runs
+again); load budgets, query plans and restart tests; dead code removed;
+`SECURITY.md`, governance and OpenSSF matrices.
+
 ## [2.1.0] — 2026-12-08 (2026120803)
 
 ### Assessment integrity — the solution belongs to one version; graded use can wait for the last attempt (#39)

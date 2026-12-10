@@ -14,6 +14,8 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
     "@types/jest": "^29.5.0",
     "@types/react": "^18.3.0",
     "@types/react-dom": "^18.3.0",
@@ -30,9 +32,20 @@
       "**/js/tests/**/*.test.ts",
       "**/js/tests/**/*.test.tsx"
     ],
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/.stryker-tmp/"
+    ],
+    "modulePathIgnorePatterns": [
+      "<rootDir>/.stryker-tmp/"
+    ],
     "setupFiles": [
       "<rootDir>/js/tests/setup.ts"
     ],
+    "moduleNameMapper": {
+      "^core/(.*)$": "<rootDir>/js/tests/support/core/$1",
+      "^mod_elang/(.*)$": "<rootDir>/amd/src/$1"
+    },
     "transform": {
       "^.+\\.[jt]sx?$": [
         "ts-jest",
@@ -41,12 +54,17 @@
     },
     "collectCoverageFrom": [
       "js/src/**/*.{ts,tsx}",
-      "!js/src/**/*.d.ts"
+      "!js/src/**/*.d.ts",
+      "amd/src/**/*.js"
     ],
     "coverageReporters": [
       "lcov",
+      "cobertura",
+      "clover",
+      "json-summary",
       "text-summary"
     ],
-    "coverageDirectory": "coverage"
+    "coverageDirectory": "coverage",
+    "coverageProvider": "babel"
   }
 }

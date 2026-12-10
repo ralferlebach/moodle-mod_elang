@@ -17,9 +17,9 @@
 namespace mod_elang\output;
 
 use moodle_url;
-use renderable;
-use renderer_base;
-use templatable;
+use core\output\renderable;
+use core\output\renderer_base;
+use core\output\templatable;
 
 /**
  * One attempt, read as a piece of work rather than as a row dump.
@@ -50,10 +50,10 @@ class attempt_detail implements renderable, templatable {
         '' => ['icon' => 'fa-minus', 'class' => 'text-muted', 'key' => 'report_result_empty'],
     ];
 
-    /** @var array The attempt summary from attempt_report::detail() */
+    /** @var array<string, mixed> The attempt summary from attempt_report::detail() */
     private array $attempt;
 
-    /** @var array The gap rows from attempt_report::detail() */
+    /** @var array<int, mixed> The gap rows from attempt_report::detail() */
     private array $gaps;
 
     /** @var string The learner's name */
@@ -65,8 +65,8 @@ class attempt_detail implements renderable, templatable {
     /**
      * Build the detail description.
      *
-     * @param array $attempt The attempt summary
-     * @param array $gaps The gap rows, in cue order
+     * @param mixed[] $attempt The attempt summary
+     * @param mixed[] $gaps The gap rows, in cue order
      * @param string $fullname The learner's name
      * @param int $cmid The course module id
      */
@@ -80,7 +80,7 @@ class attempt_detail implements renderable, templatable {
     /**
      * The counts a teacher checks before reading anything else.
      *
-     * @return array Each with a label and a value
+     * @return array<int, array<string, string>> Each with a label and a value
      */
     private function figures(): array {
         $total = (int) $this->attempt['totalgaps'];
@@ -89,7 +89,7 @@ class attempt_detail implements renderable, templatable {
         return [
             [
                 'label' => get_string('report_kpianswered', 'mod_elang'),
-                'value' => $answered . ' / ' . $total,
+                'value' => get_string('report_fraction', 'mod_elang', (object) ['part' => $answered, 'total' => $total]),
             ],
             [
                 'label' => get_string('report_kpicorrect', 'mod_elang'),
@@ -115,7 +115,7 @@ class attempt_detail implements renderable, templatable {
      * with identical text would read the same either way.
      *
      * @param renderer_base $output The renderer
-     * @return array The cues, each with its gaps
+     * @return array<int, array<string, mixed>> The cues, each with its gaps
      */
     private function cues(renderer_base $output): array {
         $cues = [];
@@ -164,7 +164,7 @@ class attempt_detail implements renderable, templatable {
      * Export the detail for the template.
      *
      * @param renderer_base $output The renderer
-     * @return array The template context
+     * @return array<string, mixed> The template context
      */
     public function export_for_template(renderer_base $output): array {
         $states = [

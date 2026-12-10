@@ -22,31 +22,35 @@ namespace mod_elang\local\migration;
  * Two separate acts, deliberately:
  *
  * 1. Approval — admin_migrate_v1.php or cli/decommission_v1.php records an
- *    explicit, auditable decision (who, when, for exactly which approved set,
- *    logged as \mod_elang\event\v1_decommission_approved). Nothing is dropped.
- *    Possible only while nothing blocks it; it can be withdrawn until it has
- *    been carried out.
+ *    explicit, auditable decision: who, when, and a manifest of exactly what
+ *    is approved for removal (logged as \mod_elang\event\v1_decommission_approved).
+ *    Nothing is dropped. Possible only while nothing blocks it; it can be
+ *    withdrawn until it has been carried out.
  *
- * 2. Execution — inside the Moodle upgrade pipeline only. db/upgrade.php calls
- *    run_from_upgrade() at the end of every plugin upgrade, independent of
- *    the version a site comes from: a site that approves after its last
- *    upgrade reaches the step with its next one, and a site that never
- *    approves keeps its data for good. No page and no CLI script drops
- *    anything at run time any more.
+ * 2. Execution — inside a versioned XMLDB upgrade step only, before that
+ *    step's savepoint (db/upgrade.php; tests/upgrade_test.php checks that the
+ *    newest step calls elang_upgrade_retire_v1_legacy_data(), and so run_from_upgrade(), before its savepoint). A failure
+ *    leaves the plugin version unchanged, so running the upgrade again
+ *    resumes the same target version; a site that approves after its last
+ *    upgrade reaches the removal with the next release's upgrade; a site that
+ *    never approves keeps its data. No page and no CLI script drops anything.
  *
- * Execution takes the lifecycle lock that migration and sign-off share,
- * checks the blockers again and compares the approved set with the current
- * one immediately before the first DDL statement. Each step drops one
- * structure and is skipped when it is already gone, so a run interrupted
- * after any step continues at the next upgrade and converges on the schema
- * db/install.xml declares. Legacy rows of activities that no longer exist
- * (orphans) carry no migration to protect; the approval names their number
- * explicitly, and they go with their tables.
+ * The manifest binds the decision to the data (#37 AK3/AK4): per structure a
+ * SHA-256 over every row in id order (all fields, orphans included) or, for
+ * elang.options, over (id, options) of every row that has one; plus the V1
+ * activities with their state, migrated version and approved digest. Right
+ * before each DROP the structure is hashed again and compared with its
+ * manifest entry, under the lifecycle lock that migration, verification,
+ * sign-off and the queueing of migrations share. A structure that changed,
+ * appeared or vanished unexpectedly stops the run (fail closed); the steps
+ * already done are recorded durably (PROGRESS_CONFIG), so the check never has
+ * to be switched off to resume. Normal V2 data is not part of the manifest
+ * and is never touched.
  *
  * DDL is not transactional on every database (MySQL/MariaDB commit each
- * statement), which is why the steps are idempotent rather than wrapped in a
- * transaction. Take a database backup before the upgrade that carries out an
- * approval; docs/dev/v1-legacy-exit.md describes recovery.
+ * statement), which is why the steps are recorded one by one rather than
+ * wrapped in a transaction. Take a database backup before the upgrade that
+ * carries out an approval; docs/dev/v1-legacy-exit.md describes recovery.
  *
  * @package    mod_elang
  * @copyright  2026 Ralf Erlebach
@@ -59,61 +63,36 @@ final class v1_decommissioner {
     /** @var string Plugin config holding the time the legacy data was removed. */
     public const DONE_CONFIG = 'v1decommissioned';
 
-    /** @var string[] Drop order: elang_cues last, so its presence marks an unfinished run. */
+    /** @var string Plugin config listing the structures an approved run has dropped so far. */
+    public const PROGRESS_CONFIG = 'v1decommissionprogress';
+
+    /** @var string[] Drop order: elang_cues last of the tables, elang.options at the very end. */
     public const STEPS = ['elang_check', 'elang_help', 'elang_users', 'elang_cues', 'elang.options'];
 
-    /** @var int How many example activity ids a blocker quotes. */
-    private const BLOCKER_EXAMPLES = 20;
-
     /**
-     * Reasons the legacy data may not be retired now. Empty means nothing
-     * blocks it; an empty list on a site without legacy data is no approval.
-     *
-     * @return string[] Localised, one per blocker
+     * @var callable|null Instrumentation for the real-upgrade tests only:
+     *      called with the name of each completed step, so a test can make
+     *      the core upgrade fail after any of them.
      */
-    public static function blockers(): array {
-        if (!v1_lifecycle::legacy_present()) {
-            return [];
-        }
-
-        $blockers = [];
-        foreach (
-            [
-                'decommission_blocker_pending' => [v1_lifecycle::STATE_PENDING],
-                'decommission_blocker_unapproved' => v1_signoff::AWAITING,
-            ] as $stringid => $states
-        ) {
-            $count = v1_lifecycle::count_in_states($states);
-            if ($count > 0) {
-                $blockers[] = get_string($stringid, 'mod_elang', (object) [
-                    'count' => $count,
-                    'examples' => self::examples(v1_lifecycle::ids_in_states($states, self::BLOCKER_EXAMPLES), $count),
-                ]);
-            }
-        }
-        if (\core\task\manager::get_adhoc_tasks(\mod_elang\task\migrate_v1_activities_task::class)) {
-            $blockers[] = get_string('decommission_blocker_queued', 'mod_elang');
-        }
-
-        return $blockers;
-    }
+    public static $afterstep = null;
 
     /**
      * What is there to retire and what has been decided about it.
      *
-     * @return object{inventory: array<string, bool>, orphanrows: int, approval: ?object,
-     *         approvalcurrent: bool, done: ?int, blockers: string[]}
+     * @return object{inventory: array<string, bool>, orphanrows: int, approval: ?\stdClass,
+     *         approvalcurrent: bool, done: ?int, progress: string[], blockers: string[]}
      */
     public static function status(): object {
         $approval = self::approval();
 
         return (object) [
             'inventory' => v1_lifecycle::legacy_inventory(),
-            'orphanrows' => self::orphan_rows(),
+            'orphanrows' => v1_manifest::orphan_rows(),
             'approval' => $approval,
-            'approvalcurrent' => $approval !== null && hash_equals($approval->digest, self::snapshot_digest()),
-            'done' => get_config('mod_elang', self::DONE_CONFIG) ? (int) get_config('mod_elang', self::DONE_CONFIG) : null,
-            'blockers' => self::blockers(),
+            'approvalcurrent' => $approval !== null && v1_manifest::differences($approval) === [],
+            'done' => self::config(self::DONE_CONFIG) ? (int) self::config(self::DONE_CONFIG) : null,
+            'progress' => self::progress(),
+            'blockers' => v1_decommission_blockers::all(),
         ];
     }
 
@@ -121,7 +100,7 @@ final class v1_decommissioner {
      * Record the explicit decision to retire the legacy data. Drops nothing.
      *
      * @param int $userid Who decides
-     * @return object The recorded approval
+     * @return \stdClass The recorded approval
      * @throws \moodle_exception When nothing is left to retire or something blocks it
      */
     public static function approve(int $userid): object {
@@ -129,17 +108,20 @@ final class v1_decommissioner {
             if (!v1_lifecycle::legacy_present()) {
                 throw new \moodle_exception('error_v1nolegacydata', 'mod_elang');
             }
-            $blockers = self::blockers();
+            $blockers = v1_decommission_blockers::all();
             if ($blockers !== []) {
                 throw new \moodle_exception('error_v1decommissionblocked', 'mod_elang', '', implode('; ', $blockers));
             }
+            $manifest = v1_manifest::current();
             $approval = (object) [
                 'userid' => $userid,
                 'time' => time(),
-                'digest' => self::snapshot_digest(),
-                'orphanrows' => self::orphan_rows(),
+                'manifest' => $manifest,
+                'digest' => hash('sha256', json_encode($manifest, JSON_THROW_ON_ERROR)),
+                'orphanrows' => v1_manifest::orphan_rows(),
             ];
             set_config(self::APPROVAL_CONFIG, json_encode($approval), 'mod_elang');
+            unset_config(self::PROGRESS_CONFIG, 'mod_elang');
             \mod_elang\event\v1_decommission_approved::create([
                 'context' => \context_system::instance(),
                 'userid' => $userid,
@@ -151,53 +133,59 @@ final class v1_decommissioner {
     }
 
     /**
-     * Withdraw a recorded approval that has not been carried out yet.
+     * Withdraw a recorded approval that has not been carried out yet. A run
+     * that has already dropped some structures cannot be withdrawn: the rest
+     * of it would have no source left to protect.
      *
-     * @return bool Whether there was one
+     * @return bool Whether there was one to withdraw
      */
     public static function revoke(): bool {
         return v1_lifecycle::with_lock(function () {
-            $had = self::approval() !== null;
+            if (self::approval() === null || self::progress() !== []) {
+                return false;
+            }
             unset_config(self::APPROVAL_CONFIG, 'mod_elang');
 
-            return $had;
+            return true;
         });
     }
 
     /**
-     * The recorded approval, if any.
+     * The recorded approval, read from the database (not the configuration
+     * cache another process may not have purged yet).
      *
-     * @return object|null {userid, time, digest, orphanrows}
+     * @return \stdClass|null With ->userid, ->time, ->manifest, ->digest and ->orphanrows
      */
     public static function approval(): ?object {
-        $raw = get_config('mod_elang', self::APPROVAL_CONFIG);
+        $raw = self::config(self::APPROVAL_CONFIG);
         $approval = $raw ? json_decode((string) $raw) : null;
 
-        return is_object($approval) && isset($approval->digest) ? $approval : null;
+        return $approval instanceof \stdClass && isset($approval->digest, $approval->manifest)
+                && $approval->manifest instanceof \stdClass
+            ? $approval : null;
     }
 
     /**
-     * Carry out a recorded approval. Called by db/upgrade.php at the end of
-     * every plugin upgrade; does nothing without an approval.
+     * Carry out a recorded approval. Called by db/upgrade.php inside the
+     * newest upgrade step, before its savepoint; does nothing without an
+     * approval.
      *
      * @param callable|null $afterstep Instrumentation only: called with the name of each completed
      *        step, so a test can interrupt the run after any of them
-     * @return object{executed: bool, reason: string, dropped: string[]}
+     * @return object{executed: bool, reason: string, dropped: string[], changed: string[]}
      */
     public static function run_from_upgrade(?callable $afterstep = null): object {
-        $result = (object) ['executed' => false, 'reason' => '', 'dropped' => []];
-        if (self::approval() === null) {
-            $result->reason = 'noapproval';
-            return $result;
-        }
+        $result = (object) ['executed' => false, 'reason' => '', 'dropped' => [], 'changed' => []];
         try {
-            // A migration step holding the lock is a reason to wait for the
-            // next upgrade, never a reason to fail this one.
-            return v1_lifecycle::with_lock(fn () => self::execute($result, $afterstep), 5);
+            // Everything, the approval included, is read under the lock: a
+            // withdrawal or a queued migration in another process either
+            // happened before this run or waits for it.
+            return v1_lifecycle::with_lock(fn () => self::execute($result, $afterstep ?? self::$afterstep), 5);
         } catch (\moodle_exception $e) {
             if ($e->errorcode !== 'error_v1lifecyclebusy') {
                 throw $e;
             }
+            // Another lifecycle step holds the lock: wait for the next upgrade.
             $result->reason = 'busy';
             return $result;
         }
@@ -206,40 +194,47 @@ final class v1_decommissioner {
     /**
      * The steps, under the lifecycle lock.
      *
-     * @param object $result Filled in and returned
+     * @param \stdClass $result Filled in and returned
      * @param callable|null $afterstep See run_from_upgrade()
-     * @return object
+     * @return \stdClass
      */
-    private static function execute(object $result, ?callable $afterstep): object {
+    private static function execute(\stdClass $result, ?callable $afterstep): object {
         global $DB;
 
-        // Checked again immediately before the first DDL statement.
-        if (self::blockers() !== []) {
-            $result->reason = 'blocked';
+        // Another process may have dropped structures since this one cached
+        // the schema metadata; decide on what is there now.
+        $DB->reset_caches();
+        $approval = self::approval();
+        if ($approval === null) {
+            $result->reason = 'noapproval';
             return $result;
         }
-        $approval = self::approval();
-        if (!hash_equals($approval->digest, self::snapshot_digest())) {
-            $result->reason = 'stale';
+        $done = self::progress();
+        if ($done === [] && v1_decommission_blockers::all() !== []) {
+            $result->reason = 'blocked';
             return $result;
         }
 
         $dbman = $DB->get_manager();
         foreach (self::STEPS as $step) {
-            if ($step === 'elang.options') {
-                $table = new \xmldb_table('elang');
-                $field = new \xmldb_field('options');
-                if ($dbman->field_exists($table, $field)) {
-                    $dbman->drop_field($table, $field);
-                    $result->dropped[] = $step;
-                }
-            } else {
-                $table = new \xmldb_table($step);
-                if ($dbman->table_exists($table)) {
-                    $dbman->drop_table($table);
-                    $result->dropped[] = $step;
-                }
+            if (in_array($step, $done, true)) {
+                continue;
             }
+            // Checked again immediately before each DROP: every structure not
+            // yet dropped and the decision about the V1 activities must still
+            // be exactly what was approved — a change anywhere stops the run
+            // before anything else goes.
+            $result->changed = v1_manifest::differences($approval);
+            if ($result->changed !== []) {
+                $result->reason = 'stale';
+                return $result;
+            }
+            if (isset($approval->manifest->{$step})) {
+                self::drop($dbman, $step);
+                $result->dropped[] = $step;
+            }
+            $done[] = $step;
+            set_config(self::PROGRESS_CONFIG, json_encode($done), 'mod_elang');
             if ($afterstep !== null) {
                 $afterstep($step);
             }
@@ -247,6 +242,7 @@ final class v1_decommissioner {
 
         set_config(self::DONE_CONFIG, time(), 'mod_elang');
         unset_config(self::APPROVAL_CONFIG, 'mod_elang');
+        unset_config(self::PROGRESS_CONFIG, 'mod_elang');
         $result->executed = true;
         $result->reason = 'done';
 
@@ -254,53 +250,41 @@ final class v1_decommissioner {
     }
 
     /**
-     * The digest of what an approval covers: every V1 activity with its
-     * state and the digest it was signed off against. Unchanged by the drop
-     * steps themselves, so an interrupted run resumes under its approval; a
-     * newly approved, migrated or restored V1 activity changes it.
+     * Drop one structure.
      *
-     * @return string SHA-256, hex
+     * @param \database_manager $dbman The database manager
+     * @param string $step A STEPS entry
+     * @return void
      */
-    public static function snapshot_digest(): string {
-        global $DB;
-
-        $rows = $DB->get_records_select('elang', 'v1state IS NOT NULL', [], 'id ASC', 'id, v1state, v1approveddigest');
-        $items = [];
-        foreach ($rows as $row) {
-            $items[] = [(int) $row->id, (string) $row->v1state, (string) $row->v1approveddigest];
+    private static function drop(\database_manager $dbman, string $step): void {
+        if ($step === 'elang.options') {
+            $dbman->drop_field(new \xmldb_table('elang'), new \xmldb_field('options'));
+        } else {
+            $dbman->drop_table(new \xmldb_table($step));
         }
-
-        return hash('sha256', json_encode($items));
     }
 
     /**
-     * Legacy rows whose activity no longer exists.
+     * The structures an approved run has dropped so far.
      *
-     * @return int
+     * @return string[]
      */
-    public static function orphan_rows(): int {
-        global $DB;
+    public static function progress(): array {
+        $done = json_decode((string) self::config(self::PROGRESS_CONFIG), true);
 
-        $count = 0;
-        foreach (['elang_cues', 'elang_users', 'elang_help', 'elang_check'] as $table) {
-            if (v1_lifecycle::has_legacy_table($table)) {
-                $count += (int) $DB->count_records_sql(
-                    "SELECT COUNT(1) FROM {{$table}} l LEFT JOIN {elang} e ON e.id = l.id_elang WHERE e.id IS NULL"
-                );
-            }
-        }
-
-        return $count;
+        return is_array($done) ? array_values(array_intersect(self::STEPS, $done)) : [];
     }
 
     /**
-     * A bounded list of example ids.
+     * A plugin setting read from the database itself. get_config() serves a
+     * per-process copy, which a withdrawal in another process does not reach.
      *
-     * @param int[] $examples Example ids
-     * @param int $total How many there are
-     * @return string
+     * @param string $name The setting
+     * @return string|false
      */
-    private static function examples(array $examples, int $total): string {
-        return implode(', ', $examples) . ($total > count($examples) ? ', …' : '');
+    private static function config(string $name) {
+        global $DB;
+
+        return $DB->get_field('config_plugins', 'value', ['plugin' => 'mod_elang', 'name' => $name]);
     }
 }

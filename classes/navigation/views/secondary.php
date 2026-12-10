@@ -55,7 +55,7 @@ class secondary extends core_secondary {
      * fractional ones nest under the node at the integer part, which is why
      * the inherited role entries keep their 7.x positions.
      *
-     * @return array The node position map, keyed by node type
+     * @return array<int|string, array<string, int|float>> The node position map, keyed by node type
      */
     protected function get_default_module_mapping(): array {
         $mapping = parent::get_default_module_mapping();
@@ -87,7 +87,7 @@ class secondary extends core_secondary {
      * here; when the caller passes an explicit limit of its own, it is left
      * alone.
      *
-     * @param array $defaultmoremenunodes Keys of nodes that always belong in "More"
+     * @param mixed[] $defaultmoremenunodes Keys of nodes that always belong in "More"
      * @param int|null $maxdisplayednodes The maximum number of nodes shown as tabs
      * @return void No return value.
      */

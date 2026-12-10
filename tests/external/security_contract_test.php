@@ -34,6 +34,20 @@ use core_external\external_api;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \mod_elang\external\attempt_helper
  * @covers     \mod_elang\external\authoring_helper
+ * @covers     \mod_elang\external\get_attempt_exercise
+ * @covers     \mod_elang\external\get_attempt_cues
+ * @covers     \mod_elang\external\get_attempt_state
+ * @covers     \mod_elang\external\start_attempt
+ * @covers     \mod_elang\external\submit_response
+ * @covers     \mod_elang\external\request_hint
+ * @covers     \mod_elang\external\finish_attempt
+ * @covers     \mod_elang\external\get_version_content
+ * @covers     \mod_elang\external\preview_import
+ * @covers     \mod_elang\external\generate_rule_gaps
+ * @covers     \mod_elang\external\save_draft_cues
+ * @covers     \mod_elang\external\save_draft_version
+ * @covers     \mod_elang\external\publish_version
+ * @covers     \mod_elang\external\set_draft_media
  */
 final class security_contract_test extends \advanced_testcase {
     /**
@@ -192,7 +206,7 @@ final class security_contract_test extends \advanced_testcase {
         $versionid = (int) $version->id;
         $calls = [
             'get_version_content' => fn() => get_version_content::execute($versionid),
-            'publish_version' => fn() => publish_version::execute($versionid),
+            'publish_version' => fn() => publish_version::execute($versionid, 1),
             'preview_import' => fn() => preview_import::execute($versionid, 'WEBVTT', false),
             'save_draft_version' => fn() => save_draft_version::execute($versionid, -1, []),
         ];
@@ -326,5 +340,343 @@ final class security_contract_test extends \advanced_testcase {
                 $this->assertStringNotContainsString('Class', $message, "$name: $message");
             }
         }
+    }
+
+    /** @var string The solution of the published gap: no learner response may carry it. */
+    private const SECRET_SOLUTION = 'zyxsecret';
+
+    /** @var string What the other learner typed: nobody but that learner may see it. */
+    private const SECRET_RESPONSE = 'FOREIGNRESPONSEqvw';
+
+    /** @var string[] The tables whose content a refused call must leave exactly as it was. */
+    private const STATE_TABLES = [
+        'elang', 'elang_version', 'elang_cue', 'elang_gap', 'elang_gapanswer', 'elang_gaphint',
+        'elang_attempt', 'elang_response',
+    ];
+
+    /**
+     * The authorization matrix of the web services (docs/dev/authorization-matrix.md, #47).
+     *
+     * One row per actor and target that the matrix document names: who calls,
+     * on what, and whether it must succeed. Every function has allowed and
+     * refused rows; the refused ones cover the capability (role), the context
+     * (another course), the ownership (another learner's attempt, a gap of
+     * another exercise), the version state (published instead of draft, a stale
+     * revision), the attempt state (finished) and the privileged regular
+     * expression answer.
+     *
+     * @return array Row name => [function, actor, target, allowed]
+     */
+    public static function authorization_matrix_provider(): array {
+        $rows = [];
+        $learnerreads = ['mod_elang_get_attempt_exercise', 'mod_elang_get_attempt_cues', 'mod_elang_get_attempt_state'];
+        foreach ($learnerreads as $function) {
+            $rows[] = [$function, 'owner', 'ownattempt', true];
+            $rows[] = [$function, 'other', 'ownattempt', false];
+            $rows[] = [$function, 'teacher', 'ownattempt', false];
+            $rows[] = [$function, 'editor', 'ownattempt', false];
+            $rows[] = [$function, 'outsider', 'ownattempt', false];
+            $rows[] = [$function, 'owner', 'otherattempt', false];
+        }
+        $rows[] = ['mod_elang_start_attempt', 'owner', 'cm', true];
+        $rows[] = ['mod_elang_start_attempt', 'teacher', 'cm', false];
+        $rows[] = ['mod_elang_start_attempt', 'outsider', 'cm', false];
+        $rows[] = ['mod_elang_start_attempt', 'owner', 'foreigncm', false];
+        foreach (['mod_elang_submit_response', 'mod_elang_request_hint'] as $function) {
+            $rows[] = [$function, 'owner', 'ownattempt', true];
+            $rows[] = [$function, 'other', 'ownattempt', false];
+            $rows[] = [$function, 'teacher', 'ownattempt', false];
+            $rows[] = [$function, 'owner', 'foreigngap', false];
+            $rows[] = [$function, 'owner', 'finishedattempt', false];
+        }
+        $rows[] = ['mod_elang_finish_attempt', 'owner', 'ownattempt', true];
+        $rows[] = ['mod_elang_finish_attempt', 'other', 'ownattempt', false];
+        $rows[] = ['mod_elang_finish_attempt', 'teacher', 'ownattempt', false];
+        // Finishing again is an idempotent replay (#42): allowed, and it changes nothing.
+        $rows[] = ['mod_elang_finish_attempt', 'owner', 'finishedattempt', true];
+        $rows[] = ['mod_elang_finish_attempt', 'other', 'finishedattempt', false];
+
+        $authoring = [
+            'mod_elang_get_version_content', 'mod_elang_preview_import', 'mod_elang_generate_rule_gaps',
+            'mod_elang_save_draft_cues', 'mod_elang_save_draft_version', 'mod_elang_publish_version',
+            'mod_elang_set_draft_media',
+        ];
+        foreach ($authoring as $function) {
+            $rows[] = [$function, 'editor', 'draft', true];
+            $rows[] = [$function, 'teacher', 'draft', false];
+            $rows[] = [$function, 'owner', 'draft', false];
+            $rows[] = [$function, 'outsider', 'draft', false];
+            $rows[] = [$function, 'editor', 'foreigndraft', false];
+        }
+        $drafts = [
+            'mod_elang_save_draft_cues', 'mod_elang_save_draft_version', 'mod_elang_publish_version', 'mod_elang_set_draft_media',
+        ];
+        foreach ($drafts as $function) {
+            $rows[] = [$function, 'editor', 'published', false];
+            $rows[] = [$function, 'editor', 'staledraft', false];
+        }
+        foreach (['mod_elang_save_draft_cues', 'mod_elang_save_draft_version'] as $function) {
+            $rows[] = [$function, 'editor', 'regexdraft', false];
+            $rows[] = [$function, 'regexauthor', 'regexdraft', true];
+        }
+
+        $named = [];
+        foreach ($rows as $row) {
+            $named[substr($row[0], 10) . ' ' . $row[1] . ' ' . $row[2] . ($row[3] ? ' allowed' : ' refused')] = $row;
+        }
+
+        return $named;
+    }
+
+    /**
+     * Build the world every matrix row runs in.
+     *
+     * Course A holds activity E with a published version (one gap whose
+     * solution is SECRET_SOLUTION) and a draft, the owner's attempt in progress
+     * and the other learner's attempt with SECRET_RESPONSE recorded, and
+     * activity G with the owner's finished attempt. Course B holds activity F
+     * with a draft, which nobody in course A may author.
+     *
+     * @return \stdClass Users, ids and the draft revision
+     */
+    private function matrix_world(): \stdClass {
+        global $DB;
+
+        $gen = $this->getDataGenerator();
+        /** @var \mod_elang_generator $generator */
+        $generator = $gen->get_plugin_generator('mod_elang');
+        $versions = new \mod_elang\local\domain\version_manager();
+        $attempts = \mod_elang\local\domain\attempt_manager::create();
+
+        $course = $gen->create_course();
+        $foreigncourse = $gen->create_course();
+        $world = (object) [
+            'owner' => $gen->create_and_enrol($course, 'student'),
+            'other' => $gen->create_and_enrol($course, 'student'),
+            'teacher' => $gen->create_and_enrol($course, 'teacher'),
+            'editor' => $gen->create_and_enrol($course, 'editingteacher'),
+            'regexauthor' => $gen->create_and_enrol($course, 'manager'),
+            'outsider' => $gen->create_user(),
+        ];
+        $gen->enrol_user($world->editor->id, $foreigncourse->id, 'student');
+
+        $publish = function (\stdClass $elang, string $transcript, string $solution) use ($generator, $versions, $world) {
+            $draft = $versions->create_draft((int) $elang->id, (int) $world->editor->id);
+            $cue = $generator->create_cue(['versionid' => $draft->id, 'transcript' => $transcript]);
+            $gap = $generator->create_gap(['cueid' => $cue->id, 'solution' => $solution, 'charstart' => 3]);
+            $generator->create_gaphint(['gapid' => $gap->id, 'level' => 1, 'hinttype' => 'text', 'hinttext' => 'An animal']);
+            $versions->publish((int) $draft->id, (int) $world->editor->id);
+            return [$draft, $gap];
+        };
+
+        $elang = $generator->create_instance(['course' => $course->id]);
+        [$published, $gap] = $publish($elang, 'Le ' . self::SECRET_SOLUTION . ' dort', self::SECRET_SOLUTION);
+        $draft = $versions->create_draft((int) $elang->id, (int) $world->editor->id);
+
+        $world->cmid = (int) get_coursemodule_from_instance('elang', $elang->id)->id;
+        $world->publishedid = (int) $published->id;
+        $world->draftid = (int) $draft->id;
+        $world->draftrevision = (int) $DB->get_field('elang_version', 'revision', ['id' => $draft->id]);
+        $world->gapid = (int) $gap->id;
+
+        $world->ownattempt = (int) $attempts->start_attempt((int) $elang->id, (int) $world->owner->id, (int) $published->id)->id;
+        $otherattempt = $attempts->start_attempt((int) $elang->id, (int) $world->other->id, (int) $published->id);
+        $attempts->submit_response((int) $otherattempt->id, (int) $gap->id, self::SECRET_RESPONSE);
+        $world->otherattempt = (int) $otherattempt->id;
+
+        $practice = $generator->create_instance(['course' => $course->id]);
+        [$practiceversion, $practicegap] = $publish($practice, 'Le chat dort', 'chat');
+        $finished = $attempts->start_attempt((int) $practice->id, (int) $world->owner->id, (int) $practiceversion->id);
+        $attempts->finish_attempt((int) $finished->id, \mod_elang\local\domain\learner_projection::for_attempt());
+        $world->finishedattempt = (int) $finished->id;
+        $world->foreigngapid = (int) $practicegap->id;
+
+        $foreign = $generator->create_instance(['course' => $foreigncourse->id]);
+        $publish($foreign, 'Le chien dort', 'chien');
+        $world->foreigncmid = (int) get_coursemodule_from_instance('elang', $foreign->id)->id;
+        $world->foreigndraftid = (int) $versions->create_draft((int) $foreign->id, (int) $world->editor->id)->id;
+
+        return $world;
+    }
+
+    /**
+     * The arguments of each web service in the matrix. A value starting with
+     * "@" is filled in from the row's target (matrix_arguments()).
+     */
+    private const MATRIX_ARGUMENTS = [
+        'mod_elang_get_attempt_exercise' => ['attemptid' => '@attempt'],
+        'mod_elang_get_attempt_cues' => ['attemptid' => '@attempt', 'offset' => 0, 'limit' => 10],
+        'mod_elang_get_attempt_state' => ['attemptid' => '@attempt'],
+        'mod_elang_start_attempt' => ['cmid' => '@cm'],
+        'mod_elang_submit_response' => ['attemptid' => '@attempt', 'gapid' => '@gap', 'responsetext' => 'wrong'],
+        'mod_elang_request_hint' => ['attemptid' => '@attempt', 'gapid' => '@gap'],
+        'mod_elang_finish_attempt' => ['attemptid' => '@attempt'],
+        'mod_elang_get_version_content' => ['versionid' => '@version'],
+        'mod_elang_preview_import' => [
+            'versionid' => '@version', 'subtitles' => "WEBVTT\n\n00:00.000 --> 00:01.000\nHallo\n",
+        ],
+        'mod_elang_generate_rule_gaps' => [
+            'versionid' => '@version', 'transcript' => 'Le chat dort', 'rule' => ['type' => 'words', 'words' => ['chat']],
+        ],
+        'mod_elang_save_draft_cues' => ['versionid' => '@version', 'expectedrevision' => '@revision', 'cues' => '@cues'],
+        'mod_elang_save_draft_version' => ['versionid' => '@version', 'expectedrevision' => '@revision', 'cues' => '@cues'],
+        'mod_elang_publish_version' => ['versionid' => '@version', 'expectedrevision' => '@revision'],
+        'mod_elang_set_draft_media' => [
+            'versionid' => '@version', 'expectedrevision' => '@revision', 'kind' => 'url',
+            'url' => 'https://example.org/matrix.mp4',
+        ],
+    ];
+
+    /**
+     * The arguments of one matrix call.
+     *
+     * @param string $function The web service
+     * @param string $target What the call aims at, as named in the provider
+     * @param \stdClass $world The world from matrix_world()
+     * @return array Arguments by name
+     */
+    private function matrix_arguments(string $function, string $target, \stdClass $world): array {
+        $attempts = [
+            'ownattempt' => $world->ownattempt,
+            'otherattempt' => $world->otherattempt,
+            'foreigngap' => $world->ownattempt,
+            'finishedattempt' => $world->finishedattempt,
+        ];
+        $versions = [
+            'draft' => $world->draftid,
+            'staledraft' => $world->draftid,
+            'regexdraft' => $world->draftid,
+            'published' => $world->publishedid,
+            'foreigndraft' => $world->foreigndraftid,
+        ];
+        // A stale revision is one the draft never had; a version that is no
+        // draft (or not this activity's) is asked without a revision check.
+        $revisions = ['staledraft' => $world->draftrevision + 7, 'published' => -1, 'foreigndraft' => -1];
+        $answers = $target === 'regexdraft' ? [['sortorder' => 1, 'answer' => 'ch.t', 'isregex' => 1]] : [];
+        $values = [
+            '@attempt' => $attempts[$target] ?? 0,
+            // A finished attempt and a foreign gap are asked about the practice
+            // exercise's gap, so the attempt state or the gap alone refuses them.
+            '@gap' => in_array($target, ['foreigngap', 'finishedattempt'], true) ? $world->foreigngapid : $world->gapid,
+            '@cm' => $target === 'foreigncm' ? $world->foreigncmid : $world->cmid,
+            '@version' => $versions[$target] ?? 0,
+            '@revision' => $revisions[$target] ?? $world->draftrevision,
+            '@cues' => [[
+                'cuekey' => 'matrixcue', 'sortorder' => 1, 'starttime' => 0, 'endtime' => 2000,
+                'transcript' => 'Le chat dort', 'transcriptformat' => FORMAT_PLAIN,
+                'gaps' => [[
+                    'gapkey' => 'matrixgap', 'sortorder' => 1, 'charstart' => 3, 'charlength' => 4, 'solution' => 'chat',
+                    'gradingalgorithm' => 'exact', 'maxlength' => 0, 'linkurl' => '', 'hints' => [], 'answers' => $answers,
+                ]],
+            ]],
+        ];
+
+        return array_map(
+            static fn($value) => is_string($value) && array_key_exists($value, $values) ? $values[$value] : $value,
+            self::MATRIX_ARGUMENTS[$function]
+        );
+    }
+
+    /**
+     * Everything a refused call must not have changed, as one fingerprint.
+     *
+     * @return string
+     */
+    private function state_fingerprint(): string {
+        global $DB;
+
+        $state = [];
+        foreach (self::STATE_TABLES as $table) {
+            $state[$table] = array_values($DB->get_records($table, null, 'id ASC'));
+        }
+        $state['files'] = array_values($DB->get_records(
+            'files',
+            ['component' => 'mod_elang'],
+            'id ASC',
+            'id, contenthash, filearea, itemid, filename'
+        ));
+        $state['grades'] = array_values($DB->get_records_sql(
+            "SELECT gg.id, gg.userid, gg.rawgrade, gg.finalgrade
+               FROM {grade_grades} gg
+               JOIN {grade_items} gi ON gi.id = gg.itemid
+              WHERE gi.itemmodule = 'elang'
+           ORDER BY gg.id"
+        ));
+
+        return sha1(json_encode($state));
+    }
+
+    /**
+     * Every row of the matrix, called the way a client calls it: through the
+     * external API dispatcher, with a session key, as the named actor.
+     *
+     * An allowed call succeeds and hands a learner neither the solution nor
+     * anybody else's answer. A refused call fails with a Moodle error, changes
+     * no row of the plugin's tables, no file and no grade, and its error
+     * carries neither secret either.
+     *
+     * @dataProvider authorization_matrix_provider
+     * @param string $function The web service
+     * @param string $actor Who calls it
+     * @param string $target What it is called on
+     * @param bool $allowed Whether the call must succeed
+     * @return void
+     */
+    public function test_authorization_matrix(string $function, string $actor, string $target, bool $allowed): void {
+        $this->resetAfterTest();
+        // A refused write rolls back a real delegated transaction.
+        $this->preventResetByRollback();
+
+        $world = $this->matrix_world();
+        $this->setUser($world->{$actor});
+        $_POST['sesskey'] = sesskey();
+
+        $before = $this->state_fingerprint();
+        try {
+            $response = external_api::call_external_function($function, $this->matrix_arguments($function, $target, $world));
+        } finally {
+            unset($_POST['sesskey']);
+        }
+        $after = $this->state_fingerprint();
+        $payload = json_encode($response);
+
+        $this->assertStringNotContainsString(self::SECRET_RESPONSE, $payload, "$function disclosed another learner's answer");
+        if ($allowed) {
+            $this->assertFalse($response['error'], "$function refused $actor on $target: " . $payload);
+            if (strpos($function, 'mod_elang_get_attempt_') === 0 || $function === 'mod_elang_start_attempt') {
+                $this->assertSame($before, $after, "$function is a read but changed stored state");
+            }
+            if ($target === 'finishedattempt') {
+                $this->assertSame($before, $after, "$function replayed on a finished attempt changed stored state");
+            }
+            if (!in_array($actor, ['editor', 'regexauthor'], true)) {
+                $this->assertStringNotContainsString(self::SECRET_SOLUTION, $payload, "$function disclosed the solution");
+            }
+        } else {
+            $this->assertTrue($response['error'], "$function let $actor through on $target");
+            $this->assertNotEmpty($response['exception']->errorcode);
+            $this->assertSame($before, $after, "$function was refused but changed stored state");
+            $this->assertStringNotContainsString(self::SECRET_SOLUTION, $payload, "$function's refusal disclosed the solution");
+        }
+    }
+
+    /**
+     * The matrix covers every declared web service, each with at least one
+     * allowed and one refused row, so a function added later cannot ship
+     * without its own rows.
+     *
+     * @return void
+     */
+    public function test_the_matrix_covers_every_service(): void {
+        $outcomes = [];
+        foreach (self::authorization_matrix_provider() as [$function, , , $allowed]) {
+            $outcomes[$function][$allowed ? 'allowed' : 'refused'] = true;
+        }
+        foreach (array_keys($this->services()) as $name) {
+            $this->assertArrayHasKey($name, $outcomes, "$name has no row in the authorization matrix");
+            $this->assertArrayHasKey('allowed', $outcomes[$name], "$name has no allowed row");
+            $this->assertArrayHasKey('refused', $outcomes[$name], "$name has no refused row");
+        }
+        $this->assertCount(14, $outcomes);
     }
 }

@@ -18,8 +18,6 @@ namespace mod_elang\task;
 
 use mod_elang\local\domain\attempt_manager;
 use mod_elang\local\domain\learner_projection;
-use mod_elang\local\grading\answer_evaluator;
-use mod_elang\local\grading\script_handler_manager;
 
 /**
  * Durable retry of a learner's grade and completion projection (#42).
@@ -29,7 +27,8 @@ use mod_elang\local\grading\script_handler_manager;
  * learner_projection under the same learner lock; if it fails again, Moodle's
  * adhoc task retry with back-off runs it later. The custom data names only
  * the activity and the learner, so a deleted attempt does not stand in the
- * way of the retry.
+ * way of the retry; nothing else about the learner is stored in the queue,
+ * and a run for a deleted activity or a deleted learner does nothing.
  *
  * @package    mod_elang
  * @copyright  2026 Ralf Erlebach
@@ -65,7 +64,11 @@ class reconcile_learner_task extends \core\task\adhoc_task {
         if (!$elangid || !$userid || !$DB->record_exists('elang', ['id' => $elangid])) {
             return;
         }
-        $manager = new attempt_manager(new answer_evaluator(new script_handler_manager()));
-        $manager->reconcile_learner($elangid, $userid, learner_projection::for_attempt());
+        // So may the learner. Core removes a deleted user's grades; projecting
+        // now would write a grade for that user again (#47, retention).
+        if (!$DB->record_exists('user', ['id' => $userid, 'deleted' => 0])) {
+            return;
+        }
+        attempt_manager::create()->reconcile_learner($elangid, $userid, learner_projection::for_attempt());
     }
 }

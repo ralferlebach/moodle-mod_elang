@@ -54,8 +54,11 @@ final class v1_verifier {
      * Verify one already-migrated activity.
      *
      * @param int $elangid The V1/V2 shared activity id
-     * @return object{elangid: int, ok: bool, discrepancies: string[]} ->ok is
-     *         true only when ->discrepancies is empty
+     * @return object{elangid: int, ok: bool, findings: array<int, array<string, mixed>>, discrepancies: string[]} ->ok
+     *         is true only when there are no findings; ->findings are the
+     *         language-independent form (string identifier and its
+     *         argument), ->discrepancies the same findings in the current
+     *         language
      * @throws \coding_exception if the activity does not exist, was never
      *         migrated (no currentversionid), or its V1 legacy rows are
      *         gone (elang_cues has no rows for it — nothing left to verify
@@ -65,7 +68,10 @@ final class v1_verifier {
         global $DB;
 
         $elang = $DB->get_record('elang', ['id' => $elangid], '*', MUST_EXIST);
-        if (empty($elang->currentversionid)) {
+        // The migration is compared, not whatever was published after it:
+        // later versions are normal V2 authoring (#36 AK3).
+        $versionid = (int) ($elang->v1versionid ?? 0) ?: (int) $elang->currentversionid;
+        if ($versionid === 0) {
             throw new \coding_exception("elang $elangid has not been migrated (no currentversionid); nothing to verify");
         }
 
@@ -82,12 +88,15 @@ final class v1_verifier {
         $options = json_decode((string) $elang->options, true) ?? [];
         [$expectedalgorithm, $expectedjarothreshold] = v1_options_mapper::map_grading_algorithm($options);
 
-        $this->verify_cues_and_gaps($elangid, $elang->currentversionid, $v1cues, $expectedalgorithm, $discrepancies);
-        $this->verify_learners($elangid, $elang->currentversionid, $discrepancies);
+        $this->verify_cues_and_gaps($elangid, $versionid, $v1cues, $expectedalgorithm, $discrepancies);
+        $this->verify_learners($elangid, $versionid, $discrepancies);
 
-        $actualjarothreshold = (float) $elang->jarothreshold;
+        // The threshold the migrated version pinned, which is what grades its
+        // attempts; the activity default may change later like any setting.
+        $pinned = $DB->get_field('elang_version', 'jarothreshold', ['id' => $versionid]);
+        $actualjarothreshold = (float) ($pinned !== false && $pinned !== null ? $pinned : $elang->jarothreshold);
         if (abs($actualjarothreshold - $expectedjarothreshold) > 0.00001) {
-            $discrepancies[] = get_string('verify_jarothreshold', 'mod_elang', (object) [
+            $discrepancies[] = self::finding('verify_jarothreshold', (object) [
                 'actual' => $actualjarothreshold,
                 'expected' => $expectedjarothreshold,
             ]);
@@ -96,8 +105,42 @@ final class v1_verifier {
         return (object) [
             'elangid' => $elangid,
             'ok' => empty($discrepancies),
-            'discrepancies' => $discrepancies,
+            'findings' => $discrepancies,
+            'discrepancies' => self::render($discrepancies),
         ];
+    }
+
+    /**
+     * One finding, kept as the string identifier and its argument rather than
+     * as text (#46).
+     *
+     * The findings enter the review digest a sign-off is bound to
+     * (v1_lifecycle::digest()). As translated text they would make that digest
+     * depend on the language of whoever looked: an activity verified by an
+     * administrator working in German and approved by one working in English —
+     * or reviewed on the page and checked from the CLI — would be refused as
+     * stale although nothing changed. Kept structured, the digest covers what
+     * was found, and the text is produced only where someone reads it.
+     *
+     * @param string $identifier A verify_* string of mod_elang
+     * @param mixed $a Its argument
+     * @return array{identifier: string, a: mixed}
+     */
+    public static function finding(string $identifier, $a = null): array {
+        return ['identifier' => $identifier, 'a' => $a];
+    }
+
+    /**
+     * Findings as text in the current language, for display.
+     *
+     * @param mixed[][] $findings As returned in ->findings
+     * @return string[]
+     */
+    public static function render(array $findings): array {
+        return array_map(
+            static fn(array $finding): string => get_string($finding['identifier'], 'mod_elang', $finding['a']),
+            $findings
+        );
     }
 
     /**
@@ -108,7 +151,7 @@ final class v1_verifier {
      * @param int $versionid The published version to check cues/gaps against
      * @param \stdClass[] $v1cues The v1cues to use.
      * @param string $expectedalgorithm The expectedalgorithm to use.
-     * @param string[] $discrepancies Mutated in place
+     * @param mixed[][] $discrepancies Findings (see finding()), mutated in place
      * @return void No return value.
      */
     private function verify_cues_and_gaps(
@@ -165,12 +208,12 @@ final class v1_verifier {
             $cuekey = 'v1-cue-' . $v1cue->id;
             $cue = $cuesbykey[$cuekey] ?? null;
             if (!$cue) {
-                $discrepancies[] = get_string('verify_missingcue', 'mod_elang', $cuekey);
+                $discrepancies[] = self::finding('verify_missingcue', $cuekey);
                 continue;
             }
 
             if ($cue->transcript !== $parsed->transcript) {
-                $discrepancies[] = get_string('verify_transcriptmismatch', 'mod_elang', $cuekey);
+                $discrepancies[] = self::finding('verify_transcriptmismatch', $cuekey);
             }
 
             foreach ($parsed->gaps as $gapindex => $gap) {
@@ -180,22 +223,22 @@ final class v1_verifier {
 
                 $gaprecord = $gapsbycueandkey[(int) $cue->id][$gapkey] ?? null;
                 if (!$gaprecord) {
-                    $discrepancies[] = get_string('verify_missinggap', 'mod_elang', $gapkey);
+                    $discrepancies[] = self::finding('verify_missinggap', $gapkey);
                     continue;
                 }
 
                 if ($gaprecord->solution !== $gap->solution) {
-                    $discrepancies[] = get_string('verify_solutionmismatch', 'mod_elang', (object) [
+                    $discrepancies[] = self::finding('verify_solutionmismatch', (object) [
                         'gapkey' => $gapkey,
                         'actual' => $gaprecord->solution,
                         'expected' => $gap->solution,
                     ]);
                 }
                 if ((int) $gaprecord->charstart !== $gap->charstart || (int) $gaprecord->charlength !== $gap->charlength) {
-                    $discrepancies[] = get_string('verify_rangemismatch', 'mod_elang', $gapkey);
+                    $discrepancies[] = self::finding('verify_rangemismatch', $gapkey);
                 }
                 if ($gaprecord->gradingalgorithm !== $expectedalgorithm) {
-                    $discrepancies[] = get_string('verify_algorithmmismatch', 'mod_elang', (object) [
+                    $discrepancies[] = self::finding('verify_algorithmmismatch', (object) [
                         'gapkey' => $gapkey,
                         'actual' => $gaprecord->gradingalgorithm,
                         'expected' => $expectedalgorithm,
@@ -204,9 +247,9 @@ final class v1_verifier {
 
                 $hashint = isset($hintedgapids[(int) $gaprecord->id]);
                 if ($gap->hintsallowed && !$hashint) {
-                    $discrepancies[] = get_string('verify_missinghint', 'mod_elang', $gapkey);
+                    $discrepancies[] = self::finding('verify_missinghint', $gapkey);
                 } else if (!$gap->hintsallowed && $hashint) {
-                    $discrepancies[] = get_string('verify_unexpectedhint', 'mod_elang', $gapkey);
+                    $discrepancies[] = self::finding('verify_unexpectedhint', $gapkey);
                 }
             }
         }
@@ -218,13 +261,13 @@ final class v1_verifier {
         $expectedcuekeys = array_map(static fn ($v1cue) => 'v1-cue-' . $v1cue->id, $v1cues);
         foreach ($v2cues as $v2cue) {
             if (!in_array($v2cue->cuekey, $expectedcuekeys, true)) {
-                $discrepancies[] = get_string('verify_orphancue', 'mod_elang', $v2cue->cuekey);
+                $discrepancies[] = self::finding('verify_orphancue', $v2cue->cuekey);
                 continue;
             }
 
             foreach ($gapsbycueandkey[(int) $v2cue->id] ?? [] as $v2gap) {
                 if (!isset($expectedgapkeys[$v2gap->gapkey])) {
-                    $discrepancies[] = get_string('verify_orphangap', 'mod_elang', $v2gap->gapkey);
+                    $discrepancies[] = self::finding('verify_orphangap', $v2gap->gapkey);
                 }
             }
         }
@@ -243,7 +286,7 @@ final class v1_verifier {
      *
      * @param int $elangid The activity instance id.
      * @param int $versionid The content version id.
-     * @param string[] $discrepancies Mutated in place
+     * @param mixed[][] $discrepancies Findings (see finding()), mutated in place
      * @return void No return value.
      */
     private function verify_learners(int $elangid, int $versionid, array &$discrepancies): void {
@@ -255,7 +298,7 @@ final class v1_verifier {
         );
         $actuallearnercount = (int) $DB->count_records('elang_attempt', ['elangid' => $elangid, 'versionid' => $versionid]);
         if ($expectedlearnercount !== $actuallearnercount) {
-            $discrepancies[] = get_string('verify_attemptcount', 'mod_elang', (object) [
+            $discrepancies[] = self::finding('verify_attemptcount', (object) [
                 'actual' => $actuallearnercount,
                 'expected' => $expectedlearnercount,
             ]);
@@ -305,13 +348,13 @@ final class v1_verifier {
         foreach ($expectedresponsesperuser as $userid => $expectedcount) {
             $attempt = $attemptsbyuser[(int) $userid] ?? null;
             if (!$attempt) {
-                $discrepancies[] = get_string('verify_missingattempt', 'mod_elang', $userid);
+                $discrepancies[] = self::finding('verify_missingattempt', $userid);
                 continue;
             }
 
             $actualcount = $responsecounts[(int) $attempt->id] ?? 0;
             if ($actualcount !== $expectedcount) {
-                $discrepancies[] = get_string('verify_responsecount', 'mod_elang', (object) [
+                $discrepancies[] = self::finding('verify_responsecount', (object) [
                     'userid' => $userid,
                     'actual' => $actualcount,
                     'expected' => $expectedcount,

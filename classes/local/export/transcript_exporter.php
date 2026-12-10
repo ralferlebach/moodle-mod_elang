@@ -58,7 +58,7 @@ final class transcript_exporter {
         global $DB;
 
         $cues = $DB->get_records('elang_cue', ['versionid' => $versionid], 'sortorder ASC, id ASC', 'id, transcript');
-        $gapsbycue = $masked ? $this->gaps_by_cue(array_keys($cues)) : [];
+        $gapsbycue = $masked ? $this->gaps_by_cue(array_map('intval', array_keys($cues))) : [];
 
         $paragraphs = [];
         foreach ($cues as $cue) {

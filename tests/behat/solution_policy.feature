@@ -68,7 +68,7 @@ Feature: The solution is released for the exported version only, and graded use 
     And I should not see "attempts allowed for this activity"
     Given elang "Graded task" has a finished attempt by "student1" answering "chat"
     When I am on the "Graded task" "elang activity" page
-    Then I should see "You have used all 2 attempts allowed for this activity."
+    Then I should see "You have used all attempts allowed for this activity (maximum: 2)."
     When I send a GET request to "transcript.php" of elang "Graded task" with "id={cmid}&format=txt&solution=1" and no session key
     Then the elang request should have been carried out
     And elang "Graded task" should have 2 attempts
@@ -102,3 +102,24 @@ Feature: The solution is released for the exported version only, and graded use 
       | Attempts allowed | 3 |
     And I press "Save and display"
     Then I should not see "The solution can only wait for the last attempt"
+
+  Scenario: The settings form warns by the same rule as the activity page, also for "Any time" with "the last allowed attempt" still selected
+    Given the following "activities" exist:
+      | activity | course | name       | idnumber | grade | solutionavailability | solutionrelease | attemptlimit |
+      | elang    | C1     | Exam task  | elang1   | 100   | aftersubmission      | final           | 3            |
+      | elang    | C1     | Drill task | elang2   | 0     | always               | finished        | 0            |
+    When I am on the "Exam task" "elang activity editing" page logged in as teacher1
+    Then I should not see "they can raise their grade with the solution at hand"
+    When I set the following fields to these values:
+      | Full transcript with answers for learners | Any time |
+    And I press "Save and return to course"
+    And I am on the "Exam task" "elang activity" page
+    Then I should see "they can raise their grade with the solution at hand"
+    When I am on the "Exam task" "elang activity editing" page
+    Then I should see "they can raise their grade with the solution at hand"
+    When I set the following fields to these values:
+      | Full transcript with answers for learners | After the attempt is finished |
+    And I press "Save and display"
+    Then I should not see "they can raise their grade with the solution at hand"
+    When I am on the "Drill task" "elang activity editing" page
+    Then I should not see "they can raise their grade with the solution at hand"

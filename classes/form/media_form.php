@@ -39,8 +39,12 @@ class media_form extends \moodleform {
 
         $mform->addElement('hidden', 'id');
         $mform->setType('id', PARAM_INT);
+        // The draft and its revision this form shows (#43): the save is
+        // refused if either has moved on, instead of overwriting silently.
         $mform->addElement('hidden', 'versionid');
         $mform->setType('versionid', PARAM_INT);
+        $mform->addElement('hidden', 'revision');
+        $mform->setType('revision', PARAM_INT);
 
         $mform->addElement(
             'filemanager',
@@ -82,9 +86,9 @@ class media_form extends \moodleform {
      * Reject a source URL that is neither a usable media URL nor a provider we
      * can embed, rather than storing something the player cannot play.
      *
-     * @param array $data The submitted values
-     * @param array $files The submitted files
-     * @return array Field name => error message
+     * @param array<int|string,mixed> $data The submitted values
+     * @param array<int|string,mixed> $files The submitted files
+     * @return array<string, string> Field name => error message
      */
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);

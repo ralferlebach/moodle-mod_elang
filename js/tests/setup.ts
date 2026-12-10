@@ -28,9 +28,12 @@
 
 // jsdom has no layout, so it implements no scrolling. Every browser the plugin
 // supports has had this since 2015.
-Element.prototype.scrollIntoView = Element.prototype.scrollIntoView || function scrollIntoView(): void {
-    // Intentionally empty: the tests assert on state and markup, not on
-    // scroll position, which jsdom could not report anyway.
-};
+// Suites that run without a DOM (@jest-environment node) have no Element.
+if (typeof Element !== 'undefined') {
+    Element.prototype.scrollIntoView = Element.prototype.scrollIntoView || function scrollIntoView(): void {
+        // Intentionally empty: the tests assert on state and markup, not on
+        // scroll position, which jsdom could not report anyway.
+    };
+}
 
 export {};

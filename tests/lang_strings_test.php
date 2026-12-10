@@ -308,6 +308,12 @@ final class lang_strings_test extends \basic_testcase {
         'court',
         'Student One',
         'dQw4w9WgXcQ',
+        // The gap word of the entry-page fixtures, a table name the upgrade
+        // reports back, and the developer message of the coding_exception the
+        // migration page shows verbatim when a review cannot be computed.
+        'chat',
+        'elang_check',
+        'has not been migrated',
         // Learner names from report_groups.feature, asserted on to prove whose
         // attempts a teacher can or cannot see.
         'Anna Alpha',

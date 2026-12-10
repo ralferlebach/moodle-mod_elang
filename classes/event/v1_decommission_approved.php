@@ -20,8 +20,8 @@ namespace mod_elang\event;
  * Retiring the V1 legacy data was approved (#37). The upgrade carries the
  * approval out; this entry is the audit record of the decision.
  *
- * @property-read array $other {
- *      - string digest: the approved set (v1_decommissioner::snapshot_digest())
+ * @property-read array<string, mixed> $other {
+ *      - string digest: SHA-256 of the approved manifest (v1_manifest::current())
  *      - int orphanrows: legacy rows without an activity, named in the approval
  * }
  * @package    mod_elang
@@ -83,7 +83,7 @@ class v1_decommission_approved extends \core\event\base {
     /**
      * Nothing in other needs mapping.
      *
-     * @return array|false False: nothing in other is an id to map (the core convention)
+     * @return array<string, mixed>|false False: nothing in other is an id to map (the core convention)
      */
     public static function get_other_mapping() {
         return false;

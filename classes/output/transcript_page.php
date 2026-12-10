@@ -17,9 +17,9 @@
 namespace mod_elang\output;
 
 use moodle_url;
-use renderer_base;
-use templatable;
-use renderable;
+use core\output\renderer_base;
+use core\output\templatable;
+use core\output\renderable;
 
 /**
  * The transcript export page: one card per export product.
@@ -96,7 +96,7 @@ class transcript_page implements renderable, templatable {
      * The formats offered behind the "more formats" menu of one product.
      *
      * @param bool $solution Whether this is the solution product
-     * @return array The secondary formats, each with a label and a URL
+     * @return array<int, array<string, string>> The secondary formats, each with a label and a URL
      */
     private function secondary_formats(bool $solution): array {
         $formats = [
@@ -163,7 +163,7 @@ class transcript_page implements renderable, templatable {
      * Export the page for the template.
      *
      * @param renderer_base $output The renderer
-     * @return array The template context
+     * @return array<string, mixed> The template context
      */
     public function export_for_template(renderer_base $output): array {
         $cards = [];

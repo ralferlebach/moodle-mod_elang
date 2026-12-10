@@ -46,6 +46,7 @@ require_once($CFG->dirroot . '/mod/elang/db/upgrade.php');
  * @copyright  2026 Ralf Erlebach
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \xmldb_elang_upgrade
+ * @covers     \elang_upgrade_retire_v1_legacy_data
  */
 final class upgrade_test extends \advanced_testcase {
     /** The V1 mod_elang version; anything below the first savepoint is "V1". */
@@ -63,7 +64,7 @@ final class upgrade_test extends \advanced_testcase {
         'subtitleposition', 'cuepausemode',
         'allowtranscriptdownload', 'solutionavailability',
         'migrationapproveduserid', 'migrationapprovedtime',
-        'v1state', 'v1digest', 'v1discrepancies', 'v1approveddigest',
+        'v1state', 'v1digest', 'v1discrepancies', 'v1approveddigest', 'v1versionid',
     ];
 
     /**
@@ -181,5 +182,34 @@ final class upgrade_test extends \advanced_testcase {
                 $dbman->drop_field($elang, $field);
             }
         }
+    }
+
+    /**
+     * An approved removal of the V1 legacy data runs inside an upgrade step,
+     * before its savepoint (#37 AK1/AK2). So that an approval recorded after
+     * a site's last upgrade is carried out by its next one, the newest step
+     * has to be this version's and has to call the removal before saving.
+     *
+     * @return void
+     */
+    public function test_the_newest_upgrade_step_retires_the_legacy_data_before_its_savepoint(): void {
+        global $CFG;
+
+        $plugin = new \stdClass();
+        require($CFG->dirroot . '/mod/elang/version.php');
+        $code = file_get_contents($CFG->dirroot . '/mod/elang/db/upgrade.php');
+        $step = '/^    if \(\$oldversion < (\d{10})\) \{$/m';
+        $this->assertGreaterThan(0, preg_match_all($step, $code, $steps, PREG_OFFSET_CAPTURE));
+        $last = end($steps[1]);
+        $this->assertSame((string) $plugin->version, $last[0], 'the newest upgrade step is this version');
+
+        $body = substr($code, $last[1]);
+        $body = substr($body, 0, strpos($body, "\n    }\n"));
+        $retire = strpos($body, 'elang_upgrade_retire_v1_legacy_data();');
+        $savepoint = strpos($body, "upgrade_mod_savepoint(true, {$plugin->version}, 'elang');");
+        $this->assertNotFalse($retire, 'the newest step carries out an approved removal');
+        $this->assertNotFalse($savepoint);
+        $this->assertLessThan($savepoint, $retire, 'before its savepoint');
+        $this->assertSame(1, substr_count($code, 'elang_upgrade_retire_v1_legacy_data();'), 'once, in the newest step');
     }
 }

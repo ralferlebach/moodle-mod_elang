@@ -87,6 +87,9 @@ export function CueRow(
 
     const addGapFromSelection = (): void => {
         const textarea = textareaRef.current;
+        // Unreachable: the button is rendered together with the textarea, so
+        // the ref is attached whenever it can be pressed (docs/dev/coverage.md).
+        /* istanbul ignore if */
         if (!textarea) {
             return;
         }

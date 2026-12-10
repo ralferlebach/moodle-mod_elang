@@ -90,7 +90,7 @@ final class v1_signoff_test extends \advanced_testcase {
      * @return array
      */
     private function sets(): array {
-        $blockers = v1_decommissioner::blockers();
+        $blockers = v1_decommission_blockers::all();
         return [
             'awaiting' => v1_signoff::pending_approval_ids(),
             'awaitingcount' => v1_signoff::count_pending_approval(),
@@ -267,5 +267,120 @@ final class v1_signoff_test extends \advanced_testcase {
         }
         $this->assertEquals($before, $DB->get_record('elang', ['id' => 1]));
         $this->assertSame(v1_lifecycle::STATE_VERIFIED, v1_lifecycle::state(1));
+    }
+
+    /**
+     * What a sign-off covers (#36 AK3): the V1 source and the version the
+     * migration created. Publishing a later V2 version leaves it untouched;
+     * a re-verification of the unchanged state keeps it.
+     *
+     * @return void
+     */
+    public function test_a_republished_v2_version_keeps_the_sign_off(): void {
+        global $DB;
+
+        $review = v1_signoff::record_verification(1);
+        v1_signoff::approve(1, 2, $review->digest, count($review->discrepancies));
+        $migrated = (int) $DB->get_field('elang', 'v1versionid', ['id' => 1]);
+        $this->assertSame($migrated, (int) $DB->get_field('elang', 'currentversionid', ['id' => 1]));
+
+        $versions = new version_manager();
+        $draft = $versions->get_or_create_draft(1, (int) $this->admin->id);
+        $versions->save_draft_content((int) $draft->id, [[
+            'cuekey' => 'new', 'sortorder' => 1, 'starttime' => 0, 'endtime' => 1000,
+            'transcript' => 'Entirely new content', 'transcriptformat' => FORMAT_PLAIN,
+            'gaps' => [[
+                'gapkey' => 'n1', 'sortorder' => 1, 'charstart' => 0, 'charlength' => 8, 'solution' => 'Entirely',
+                'gradingalgorithm' => 'exact', 'maxlength' => 0, 'linkurl' => '', 'answers' => [], 'hints' => [],
+            ]],
+        ]]);
+        $versions->publish((int) $draft->id, (int) $this->admin->id);
+        $this->assertNotSame($migrated, (int) $DB->get_field('elang', 'currentversionid', ['id' => 1]));
+
+        $this->assertSame($review->digest, v1_signoff::current_digest(1));
+        $this->assertSame([], v1_decommission_blockers::stale_signoff_ids());
+        $again = v1_signoff::record_verification(1);
+        $this->assertSame($review->digest, $again->digest);
+        $this->assertSame(v1_lifecycle::STATE_APPROVED, v1_lifecycle::state(1));
+        $this->assertSame(2, v1_signoff::get_status(1)->approveduserid);
+    }
+
+    /**
+     * Changes the sign-off does not cover.
+     *
+     * @return array
+     */
+    public static function uncovered_changes(): array {
+        return [
+            'V1 cue edited' => ['elang_cues'],
+            'V1 learner row edited' => ['elang_users'],
+            'V1 help row deleted' => ['elang_help'],
+            'V1 check row added' => ['elang_check'],
+            'V1 options edited' => ['options'],
+            'migrated version edited' => ['elang_gap'],
+        ];
+    }
+
+    /**
+     * A changed source or migrated version needs a new, explicit sign-off:
+     * the re-verification moves the activity back to review, the earlier
+     * decision (approver, time, approved digest) stays recorded until a new
+     * sign-off replaces it, and only that new sign-off covers the change.
+     *
+     * @dataProvider uncovered_changes
+     * @param string $what What changes
+     * @return void
+     */
+    public function test_a_changed_source_needs_a_new_sign_off(string $what): void {
+        global $DB;
+
+        $review = v1_signoff::record_verification(1);
+        v1_signoff::approve(1, 2, $review->digest, count($review->discrepancies));
+        $decision = $DB->get_record('elang', ['id' => 1], 'v1approveddigest, migrationapproveduserid, migrationapprovedtime');
+        $migrated = (int) $DB->get_field('elang', 'v1versionid', ['id' => 1]);
+        switch ($what) {
+            case 'elang_cues':
+                $DB->set_field('elang_cues', 'title', 'edited after the sign-off', ['id' => 10]);
+                break;
+            case 'elang_users':
+                $DB->set_field_select('elang_users', 'json', '{"edited":1}', 'id_elang = 1');
+                break;
+            case 'elang_help':
+                $DB->delete_records_select('elang_help', 'id = (SELECT MIN(id) FROM {elang_help})');
+                break;
+            case 'elang_check':
+                v1_legacy_schema::insert_row('elang_check', (object) ['id' => 9999, 'id_elang' => 1, 'cue' => 1, 'guess' => 0,
+                    'info' => 'added', 'user' => 'x']);
+                break;
+            case 'options':
+                $DB->set_field('elang', 'options', '{"edited":1}', ['id' => 1]);
+                break;
+            case 'elang_gap':
+                $DB->set_field_select(
+                    'elang_gap',
+                    'solution',
+                    'edited',
+                    'cueid IN (SELECT id FROM {elang_cue} WHERE versionid = ?)',
+                    [$migrated]
+                );
+                break;
+        }
+        $this->assertNotSame($review->digest, v1_signoff::current_digest(1));
+        $this->assertSame([1], v1_decommission_blockers::stale_signoff_ids());
+
+        $again = v1_signoff::record_verification(1);
+        $this->assertSame(v1_lifecycle::STATE_VERIFIED, v1_lifecycle::state(1));
+        $this->assertEquals($decision, $DB->get_record(
+            'elang',
+            ['id' => 1],
+            'v1approveddigest, migrationapproveduserid, migrationapprovedtime'
+        ), 'the earlier decision stays recorded');
+        $this->assertSame([1], v1_signoff::pending_approval_ids());
+        $this->assert_refused('error_v1stalereview', fn() => v1_signoff::approve(1, 3, $review->digest, 99));
+
+        v1_signoff::approve(1, 3, $again->digest, count($again->discrepancies));
+        $this->assertSame(3, v1_signoff::get_status(1)->approveduserid);
+        $this->assertSame($again->digest, $DB->get_field('elang', 'v1approveddigest', ['id' => 1]));
+        $this->assertSame([], v1_decommission_blockers::stale_signoff_ids());
     }
 }

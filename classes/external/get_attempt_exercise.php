@@ -78,7 +78,7 @@ class get_attempt_exercise extends external_api {
      * Return the attempt version's identifiers and counts.
      *
      * @param int $attemptid Attempt id
-     * @return array See execute_returns()
+     * @return array<string, mixed> See execute_returns()
      */
     public static function execute(int $attemptid): array {
         global $DB;
@@ -130,8 +130,8 @@ class get_attempt_exercise extends external_api {
      * a teacher wondering whether the setting saved.
      *
      * @param \stdClass $elang The activity record
-     * @param array $media The media descriptor built by build_media()
-     * @return array The playback descriptor, see execute_returns()
+     * @param mixed[] $media The media descriptor built by build_media()
+     * @return array<string, mixed> The playback descriptor, see execute_returns()
      */
     private static function build_playback(\stdClass $elang, array $media): array {
         $position = playback_settings::normalise_position((string) ($elang->subtitleposition ?? ''));
@@ -165,7 +165,7 @@ class get_attempt_exercise extends external_api {
      *
      * @param \context_module $context The activity context
      * @param \stdClass $version The elang_version record this attempt is pinned to
-     * @return array The media descriptor, see execute_returns()
+     * @return array<string, mixed> The media descriptor, see execute_returns()
      */
     private static function build_media(\context_module $context, \stdClass $version): array {
         $versionid = (int) $version->id;

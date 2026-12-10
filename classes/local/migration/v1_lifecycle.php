@@ -25,13 +25,24 @@ namespace mod_elang\local\migration;
  *   NULL       native V2 activity — never listed, never approvable, never
  *              blocks anything
  *   pending    V1 activity with legacy content, not migrated yet
- *   nocontent  V1 activity without legacy cue rows — nothing to migrate,
+ *   nocontent  V1 activity without any legacy row — nothing to migrate,
  *              verify or approve; it blocks nothing
  *   migrated   migrated, not verified (or verification never recorded)
  *   verified   verification recorded: elang.v1digest names exactly the
- *              migrated version, the V1 source and the findings that were
- *              shown; elang.v1discrepancies counts the findings
- *   approved   signed off against that digest (elang.v1approveddigest)
+ *              migrated version (elang.v1versionid), the V1 source and the
+ *              findings that were shown; elang.v1discrepancies counts them
+ *   approved   signed off, and the sign-off still covers the current review:
+ *              elang.v1approveddigest = the digest that was approved
+ *
+ * What a sign-off covers is the version the migration created
+ * (elang.v1versionid), not whatever version is published later. Publishing a
+ * new version after a migration is normal V2 authoring and leaves the
+ * migration and its sign-off untouched; a change to the migrated version or
+ * to the V1 source changes the digest and needs a new, explicit sign-off.
+ * A re-verification whose digest differs from the approved one moves the
+ * activity back to 'verified'; the earlier decision stays recorded in
+ * v1approveddigest, the approver fields and the event log until someone
+ * approves again.
  *
  * elang.migrationapproveduserid is audit data only, with fixed meanings:
  * NULL — no sign-off by a person recorded; 0 — signed off by someone who is
@@ -71,6 +82,14 @@ final class v1_lifecycle {
     public const LOCK_TIMEOUT = 30;
 
     /**
+     * @var callable|null Instrumentation for the concurrency tests only: called
+     *      with true right after the lifecycle lock is acquired and with false
+     *      right before it is released, so a second process can be held at a
+     *      barrier while this one holds the lock.
+     */
+    public static $onlock = null;
+
+    /**
      * Run a step of the lifecycle while holding the lock that migration,
      * verification, approval and decommissioning share, so none of them can
      * act on a state another one is changing.
@@ -90,14 +109,43 @@ final class v1_lifecycle {
             $timeout = $configured !== false && $configured !== '' ? max(0, (int) $configured) : self::LOCK_TIMEOUT;
         }
         $lock = \core\lock\lock_config::get_lock_factory('mod_elang')->get_lock('v1_lifecycle', $timeout);
-        if (!$lock) {
+        if (!$lock instanceof \core\lock\lock) {
             throw new \moodle_exception('error_v1lifecyclebusy', 'mod_elang');
         }
         try {
+            if (self::$onlock !== null) {
+                (self::$onlock)(true);
+            }
             return $callback();
         } finally {
+            if (self::$onlock !== null) {
+                (self::$onlock)(false);
+            }
             $lock->release();
         }
+    }
+
+    /**
+     * Whether an approved removal of the legacy data has dropped anything
+     * yet (v1_decommissioner records each step). From then on the source is
+     * incomplete: nothing may be migrated or queued any more. Read from the
+     * database, not from the per-process configuration cache.
+     *
+     * @return bool
+     */
+    public static function removal_started(): bool {
+        global $DB;
+
+        $settings = $DB->get_records_select_menu(
+            'config_plugins',
+            "plugin = 'mod_elang' AND name IN ('v1decommissionprogress', 'v1decommissioned')",
+            [],
+            '',
+            'name, value'
+        );
+        $progress = json_decode((string) ($settings['v1decommissionprogress'] ?? ''), true);
+
+        return !empty($settings['v1decommissioned']) || (is_array($progress) && $progress !== []);
     }
 
     /**
@@ -186,7 +234,9 @@ final class v1_lifecycle {
     }
 
     /**
-     * Whether legacy cue rows exist for an activity.
+     * Whether any of the four legacy tables still holds a row of this
+     * activity. All four count: an activity whose cues are gone while learner
+     * or help rows remain is not "without legacy content" (#36 AK5).
      *
      * @param int $elangid The activity
      * @return bool
@@ -194,114 +244,50 @@ final class v1_lifecycle {
     public static function has_legacy_content(int $elangid): bool {
         global $DB;
 
-        return self::has_legacy_table('elang_cues') && $DB->record_exists('elang_cues', ['id_elang' => $elangid]);
-    }
-
-    /**
-     * Give every V1 row that has no state yet its state, from what can be
-     * proved about it. Used by the upgrade step (once, for the rows an
-     * upgrade from 1.x or an earlier 2.x leaves) and by test fixtures that
-     * build a V1 site; idempotent, rows that already have a state are kept.
-     *
-     * A V1 row is one that still carries V1's options blob. Earlier sign-offs
-     * are taken over only with belastbare provenance: the legacy source is
-     * still there, a fresh verification is clean, and the person who signed
-     * off still exists. Every other earlier sign-off becomes "verified" and
-     * needs a new, explicit approval; nothing is approved wholesale. Where the
-     * legacy tables are already gone, a recorded sign-off is historical and
-     * stays approved (there is nothing left to compare or to remove).
-     *
-     * @return void
-     */
-    public static function classify(): void {
-        global $DB;
-
-        // Only V1 had the options blob; a site installed as V2 has no such
-        // column and therefore no V1 rows.
-        $dbman = $DB->get_manager();
-        if (!$dbman->field_exists(new \xmldb_table('elang'), new \xmldb_field('options'))) {
-            return;
-        }
-        $legacytables = $dbman->table_exists(new \xmldb_table('elang_cues'));
-        $rows = $DB->get_recordset_select(
-            'elang',
-            'options IS NOT NULL AND v1state IS NULL',
-            [],
-            'id ASC',
-            'id, currentversionid, migrationapproveduserid'
-        );
-        $verify = [];
-        foreach ($rows as $row) {
-            $elangid = (int) $row->id;
-            $state = self::initial_state(
-                $legacytables && self::has_legacy_content($elangid),
-                !empty($row->currentversionid),
-                $row->migrationapproveduserid !== null
-            );
-            if ($state === null) {
-                $verify[$elangid] = (int) $row->migrationapproveduserid;
-                continue;
+        foreach (self::LEGACY_TABLES as $table) {
+            if (self::has_legacy_table($table) && $DB->record_exists($table, ['id_elang' => $elangid])) {
+                return true;
             }
-            $DB->set_field('elang', 'v1state', $state, ['id' => $elangid]);
         }
-        $rows->close();
 
-        foreach ($verify as $elangid => $approverid) {
-            self::take_over_signoff($elangid, $approverid);
-        }
+        return false;
     }
 
     /**
-     * The state a V1 row gets from what can be proved about it.
+     * Activities that legacy rows refer to and that still exist.
      *
-     * @param bool $legacycontent Whether the legacy tables still hold its content
-     * @param bool $migrated Whether it has a migrated version
-     * @param bool $signedoff Whether someone signed it off before 2.1
-     * @return string|null The state, or null when an earlier sign-off has to be verified first
+     * @return int[]
      */
-    private static function initial_state(bool $legacycontent, bool $migrated, bool $signedoff): ?string {
-        if (!$migrated) {
-            return $legacycontent ? self::STATE_PENDING : self::STATE_NOCONTENT;
-        }
-        if (!$signedoff) {
-            return self::STATE_MIGRATED;
-        }
-        // Without the source there is nothing left to verify against: the
-        // earlier sign-off is all there is.
-        return $legacycontent ? null : self::STATE_APPROVED;
-    }
-
-    /**
-     * Decide about a sign-off recorded before states existed.
-     *
-     * @param int $elangid The activity
-     * @param int $approverid The recorded approver
-     * @return void
-     */
-    private static function take_over_signoff(int $elangid, int $approverid): void {
+    public static function legacy_referenced_ids(): array {
         global $DB;
 
-        $DB->set_field('elang', 'v1state', self::STATE_MIGRATED, ['id' => $elangid]);
-        $review = v1_signoff::record_verification($elangid);
-        $approverknown = $approverid > 0 && $DB->record_exists('user', ['id' => $approverid, 'deleted' => 0]);
-        if ($review->discrepancies === [] && $approverknown) {
-            $DB->update_record('elang', (object) [
-                'id' => $elangid,
-                'v1state' => self::STATE_APPROVED,
-                'v1approveddigest' => $review->digest,
-            ]);
+        $ids = [];
+        foreach (self::LEGACY_TABLES as $table) {
+            if (self::has_legacy_table($table)) {
+                $ids += array_flip(array_map('intval', $DB->get_fieldset_sql(
+                    "SELECT DISTINCT l.id_elang FROM {{$table}} l JOIN {elang} e ON e.id = l.id_elang"
+                )));
+            }
         }
+        $ids = array_keys($ids);
+        sort($ids);
+
+        return $ids;
     }
 
     /**
-     * The digest a sign-off refers to: the activity, its current version's
-     * content hash and threshold, the complete V1 source (cues and learner
-     * rows) and the findings the reviewer saw. Any change to one of them —
-     * a republished version, an edited legacy row, a different finding —
-     * gives a different digest.
+     * The digest of what a review of one activity looked at (#36 AK3): the
+     * version the migration created (elang.v1versionid, its content hash and
+     * pinned threshold), the raw options blob, every legacy row of the
+     * activity in all four legacy tables, and the findings shown. Later V2
+     * versions do not enter it, so normal authoring after a migration does
+     * not invalidate the sign-off; any change to the migrated version or to
+     * the V1 source does.
      *
      * @param int $elangid The activity
-     * @param string[] $discrepancies The findings shown
+     * @param mixed[][] $discrepancies The findings of the review, language-independent
+     *        (v1_verifier::finding()), so the digest is the same whichever
+     *        language the reviewer works in (#46)
      * @return string SHA-256, hex
      */
     public static function digest(int $elangid, array $discrepancies): string {
@@ -309,36 +295,35 @@ final class v1_lifecycle {
 
         $dbman = $DB->get_manager();
         $hasoptions = $dbman->field_exists(new \xmldb_table('elang'), new \xmldb_field('options'));
-        $fields = 'id, currentversionid, jarothreshold' . ($hasoptions ? ', options' : '');
-        $elang = $DB->get_record('elang', ['id' => $elangid], $fields, MUST_EXIST);
-        $contenthash = $elang->currentversionid
-            ? (string) $DB->get_field('elang_version', 'contenthash', ['id' => $elang->currentversionid])
-            : '';
+        $elang = $DB->get_record('elang', ['id' => $elangid], 'id, v1versionid' . ($hasoptions ? ', options' : ''), MUST_EXIST);
+        $version = $elang->v1versionid
+            ? $DB->get_record('elang_version', ['id' => $elang->v1versionid], 'id, contenthash, jarothreshold')
+            : false;
 
         $source = hash_init('sha256');
-        if ($dbman->table_exists(new \xmldb_table('elang_cues'))) {
-            $cues = $DB->get_recordset('elang_cues', ['id_elang' => $elangid], 'id ASC');
-            foreach ($cues as $cue) {
-                hash_update($source, json_encode(array_values((array) $cue)) . "\n");
+        foreach (self::LEGACY_TABLES as $table) {
+            hash_update($source, "[$table]\n");
+            if (!self::has_legacy_table($table)) {
+                continue;
             }
-            $cues->close();
-        }
-        if ($dbman->table_exists(new \xmldb_table('elang_users'))) {
-            $users = $DB->get_recordset('elang_users', ['id_elang' => $elangid], 'id ASC');
-            foreach ($users as $user) {
-                hash_update($source, json_encode(array_values((array) $user)) . "\n");
+            $rows = $DB->get_recordset($table, ['id_elang' => $elangid], 'id ASC');
+            foreach ($rows as $row) {
+                // A row json_encode() cannot encode contributes the separator
+                // only, as before: the explicit (string) keeps false as '' (#54
+                // Psalm, docs/dev/sast.md F-12).
+                hash_update($source, (string) json_encode(array_values((array) $row)) . "\n");
             }
-            $users->close();
+            $rows->close();
         }
 
         return hash('sha256', json_encode([
             'elangid' => (int) $elang->id,
-            'versionid' => (int) $elang->currentversionid,
-            'contenthash' => $contenthash,
-            'jarothreshold' => (string) $elang->jarothreshold,
+            'versionid' => $version ? (int) $version->id : 0,
+            'contenthash' => $version ? (string) $version->contenthash : '',
+            'jarothreshold' => $version ? (string) $version->jarothreshold : '',
             'options' => (string) ($elang->options ?? ''),
             'source' => hash_final($source),
             'discrepancies' => array_values($discrepancies),
-        ]));
+        ], JSON_THROW_ON_ERROR));
     }
 }

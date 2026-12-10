@@ -78,7 +78,7 @@ final class publish_version_test extends \advanced_testcase {
         $draft = $this->create_valid_draft();
         $this->setUser($this->teacher);
 
-        $result = publish_version::execute((int) $draft->id);
+        $result = publish_version::execute((int) $draft->id, (int) $draft->revision);
         $result = external_api::clean_returnvalue(publish_version::execute_returns(), $result);
 
         $this->assertSame((int) $draft->id, $result['versionid']);
@@ -100,7 +100,7 @@ final class publish_version_test extends \advanced_testcase {
         $this->setUser($this->teacher);
 
         $this->expectException(\moodle_exception::class);
-        publish_version::execute((int) $draft->id);
+        publish_version::execute((int) $draft->id, (int) $draft->revision);
     }
 
     /**
@@ -113,6 +113,35 @@ final class publish_version_test extends \advanced_testcase {
         $this->setUser($this->student);
 
         $this->expectException(\required_capability_exception::class);
-        publish_version::execute((int) $draft->id);
+        publish_version::execute((int) $draft->id, (int) $draft->revision);
+    }
+    /**
+     * The publisher confirms the revision it saw (#43): after a change from
+     * elsewhere — cues or medium — the old revision is refused and nothing
+     * goes live; with the current revision it publishes.
+     *
+     * @return void
+     */
+    public function test_publishing_an_older_revision_is_refused(): void {
+        global $DB;
+
+        // The refusal rolls back a real transaction.
+        $this->preventResetByRollback();
+        $draft = $this->create_valid_draft();
+        $seen = (int) $draft->revision;
+        (new version_manager())->set_draft_media((int) $draft->id, ['kind' => 'url', 'url' => 'https://example.org/b.mp4'], $seen);
+        $this->setUser($this->teacher);
+
+        try {
+            publish_version::execute((int) $draft->id, $seen);
+            $this->fail('an older revision was published');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error_draftrevisionmismatch', $e->errorcode);
+        }
+        $this->assertSame('draft', $DB->get_field('elang_version', 'status', ['id' => $draft->id]));
+        $this->assertNull((new version_manager())->get_published((int) $this->elang->id));
+
+        $result = publish_version::execute((int) $draft->id, $seen + 1);
+        $this->assertSame('published', $result['status']);
     }
 }

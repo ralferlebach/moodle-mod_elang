@@ -15,8 +15,9 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * CLI entry point for the V1 -> V2 migration
- * — the only way to trigger it right now; there is no admin page yet.
+ * CLI entry point for the V1 -> V2 migration, the command-line counterpart of
+ * admin_migrate_v1.php. Every line it prints goes through the Language API, in
+ * the language of the CLI session (#46).
  * Deliberately thin: every actual decision (what counts as pending, how a
  * site's own gradingalgorithm maps, how a block is processed) lives in
  * v1_detector/v1_migrator/migrate_v1_activities_task, already tested on
@@ -57,67 +58,56 @@ if ($unrecognised) {
 }
 
 if ($options['help'] || (!$options['dry-run'] && !$options['execute'])) {
-    echo "V1 -> V2 migration for mod_elang.
-
-Options:
-  --dry-run Show what would be migrated, write nothing.
-  --execute Queue the migration adhoc task.
-  --blocksize=<n>       Activities per task execution (default "
-        . migrate_v1_activities_task::DEFAULT_BLOCK_SIZE . ", --execute only).
-  --yes Skip the confirmation prompt (--execute only).
-  -h, --help This message.
-
-Exactly one of --dry-run or --execute is required.
-";
+    echo get_string('cli_migrate_help', 'mod_elang', migrate_v1_activities_task::DEFAULT_BLOCK_SIZE) . "\n";
 
     exit($options['help'] ? 0 : 1);
 }
 
 if (!v1_detector::v1_tables_present()) {
-    cli_writeln('No V1 legacy tables found on this site. Nothing to migrate.');
+    cli_writeln(get_string('migratev1_notablespresent', 'mod_elang'));
     exit(0);
 }
 
 $report = v1_detector::dry_run_report();
 
 if (empty($report)) {
-    cli_writeln('No pending V1 activities found (either none exist, or every one already has a published V2 version).');
+    cli_writeln(get_string('migratev1_nonepending', 'mod_elang'));
     exit(0);
 }
 
-cli_writeln(count($report) . ' pending V1 activities:');
+cli_writeln(get_string('cli_migrate_pending', 'mod_elang', count($report)));
 cli_writeln('');
 
 foreach ($report as $entry) {
-    cli_writeln(
-        "  elang {$entry->elangid} \"{$entry->name}\": {$entry->cuecount} cues, {$entry->gapcount} gaps, "
-            . "{$entry->learnercount} learners, algorithm={$entry->gradingalgorithm}"
-    );
+    cli_writeln('  ' . get_string('cli_migrate_entry', 'mod_elang', (object) [
+        'id' => $entry->elangid,
+        'name' => $entry->name,
+        'cues' => $entry->cuecount,
+        'gaps' => $entry->gapcount,
+        'learners' => $entry->learnercount,
+        'algorithm' => $entry->gradingalgorithm,
+    ]));
     foreach ($entry->parseerrors as $message) {
-        cli_writeln("    parse error: {$message}");
+        cli_writeln('    ' . $message);
     }
 }
 
 if ($options['dry-run']) {
     cli_writeln('');
-    cli_writeln('Dry run only, nothing was written. Re-run with --execute to migrate.');
+    cli_writeln(get_string('cli_migrate_dryrun', 'mod_elang'));
     exit(0);
 }
 
 $blocksize = (int) $options['blocksize'];
 if ($blocksize < 1) {
-    cli_error('--blocksize must be a positive integer.');
+    cli_error(get_string('cli_migrate_badblocksize', 'mod_elang'));
 }
 
 if (!$options['yes']) {
     cli_writeln('');
-    $confirm = cli_input(
-        'This will queue an adhoc task that writes new elang_version/elang_cue/elang_gap/elang_attempt/'
-            . 'elang_response data for the activities listed above, ' . $blocksize . ' per task run. '
-            . 'The legacy tables and elang.options are left untouched. Type "yes" to continue:'
-    );
-    if (strtolower(trim($confirm)) !== 'yes') {
-        cli_writeln('Aborted, nothing was queued.');
+    $answer = core_text::strtolower(trim(cli_input(get_string('cli_migrate_confirm', 'mod_elang', $blocksize))));
+    if ($answer !== 'yes' && $answer !== core_text::strtolower(get_string('yes'))) {
+        cli_writeln(get_string('cli_migrate_aborted', 'mod_elang'));
         exit(1);
     }
 }
@@ -125,6 +115,5 @@ if (!$options['yes']) {
 migrate_v1_activities_task::queue($blocksize);
 
 cli_writeln('');
-cli_writeln('Migration task queued. It runs on the next cron pass (php admin/cli/cron.php),');
-cli_writeln('or immediately via: php admin/cli/adhoc_task.php --execute');
+cli_writeln(get_string('cli_migrate_queued', 'mod_elang'));
 exit(0);

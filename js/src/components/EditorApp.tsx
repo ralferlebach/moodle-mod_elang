@@ -31,6 +31,7 @@ import {newKey} from '../keys';
 import {AutosaveController, AutosaveState, createAutosave} from '../studio/autosave';
 import {CueProblem, partitionCues, repairCue} from '../studio/cue-validation';
 import {videoTrackUndecodable} from '../studio/mediacheck';
+import {fillString} from '../studio/format';
 import {CueRow} from './CueRow';
 import {CueList} from './CueList';
 import {ImportModal} from './ImportModal';
@@ -59,7 +60,13 @@ interface Props {
  * @returns The message to show.
  */
 function errorMessage(error: unknown, fallback: string): string {
-    if (error && typeof error === 'object' && 'message' in error && typeof error.message === 'string' && error.message) {
+    // Only a Moodle exception carries a message written for the author: it was
+    // produced by get_string on the server, in their language, without
+    // debugging detail unless the site has debugging on. A network or script
+    // error speaks the browser's language and may expose internals; it is
+    // logged by core/ajax and replaced by the editor's own message (#46, #53).
+    if (error && typeof error === 'object' && 'errorcode' in error && typeof error.errorcode === 'string'
+            && 'message' in error && typeof error.message === 'string' && error.message) {
         return error.message;
     }
     return fallback;
@@ -119,7 +126,8 @@ export function EditorApp({api, t}: Props): JSX.Element {
             return;
         }).catch((error: unknown) => {
             if (active) {
-                setStatus(t('editor_loaderror') + ' [' + errorMessage(error, '') + ']');
+                const reason = errorMessage(error, '');
+                setStatus(reason !== '' ? fillString(t('editor_loaderrorreason'), reason) : t('editor_loaderror'));
             }
         });
         return () => {
@@ -214,7 +222,9 @@ export function EditorApp({api, t}: Props): JSX.Element {
 
     const handleSave = async(): Promise<void> => {
         try {
-            await (autosaveRef.current ? autosaveRef.current.flush() : save());
+            // The fallback is unreachable: the controller is created by an
+            // effect that runs before any button can be pressed (docs/dev/coverage.md).
+            await (autosaveRef.current ? autosaveRef.current.flush() : /* istanbul ignore next */ save());
             setStatus(t('editor_saved'));
         } catch (error) {
             setStatus(errorMessage(error, t('editor_saveerror')));
@@ -256,7 +266,9 @@ export function EditorApp({api, t}: Props): JSX.Element {
         }
 
         try {
-            await (autosaveRef.current ? autosaveRef.current.flush() : save());
+            // The fallback is unreachable: the controller is created by an
+            // effect that runs before any button can be pressed (docs/dev/coverage.md).
+            await (autosaveRef.current ? autosaveRef.current.flush() : /* istanbul ignore next */ save());
 
             // Now the checks have actually run against what the author typed.
             if (problemsRef.current.size > 0) {
@@ -264,7 +276,7 @@ export function EditorApp({api, t}: Props): JSX.Element {
                 return;
             }
 
-            await api.publish();
+            await api.publish(revisionRef.current);
             setStatus(t('editor_published'));
             window.setTimeout(() => window.location.reload(), 1200);
         } catch (error) {
@@ -318,6 +330,9 @@ export function EditorApp({api, t}: Props): JSX.Element {
      */
     const repairProposal = (cuekey: string): Cue | null => {
         const index = cuesRef.current.findIndex((cue) => cue.cuekey === cuekey);
+        // Unreachable: only called for the open cue, taken from the same render's
+        // list that cuesRef holds (docs/dev/coverage.md).
+        /* istanbul ignore if */
         if (index < 0) {
             return null;
         }
@@ -344,6 +359,9 @@ export function EditorApp({api, t}: Props): JSX.Element {
     const repairCueByKey = (cuekey: string): void => {
         setCues((current) => {
             const index = current.findIndex((cue) => cue.cuekey === cuekey);
+            // Unreachable from the UI: the repair button belongs to the open
+            // cue, and no event can remove it in the same batch (docs/dev/coverage.md).
+            /* istanbul ignore if */
             if (index < 0) {
                 return current;
             }
@@ -380,6 +398,12 @@ export function EditorApp({api, t}: Props): JSX.Element {
         let firstimportedkey = '';
 
         setCues((current) => {
+            // Replacing deletes the cues that were there. The partial save
+            // reads an absent key as "leave alone", so they have to be named
+            // as removed, or the server would keep them next to the import.
+            if (replace) {
+                current.forEach((cue) => removedRef.current.add(cue.cuekey));
+            }
             const base = replace ? [] : current;
             return [...base, ...result.cues.map((imported, index) => {
                 const cuekey = newKey('c');

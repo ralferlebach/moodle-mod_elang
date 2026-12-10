@@ -32,6 +32,7 @@
 import {useState} from 'react';
 import {Cue, Translator} from '../types';
 import {formatTime} from '../studio/time';
+import {fillString} from '../studio/format';
 
 interface Props {
     cues: Cue[];
@@ -56,7 +57,7 @@ interface Props {
  * @param t The string resolver.
  * @returns The warning, or an empty string.
  */
-export function cueWarning(cue: Cue, t: Translator): string {
+function cueWarning(cue: Cue, t: Translator): string {
     if (cue.endtime <= cue.starttime) {
         return t('editor_warntiming');
     }
@@ -145,7 +146,10 @@ export function CueList({cues, selectedkey, t, onSelect, onAdd, onInsertAt, onDe
                                     onClick={() => onSelect(cue)}
                                 >
                                     <span className="mod_elang-cuelist-times small">
-                                        {formatTime(cue.starttime)} – {formatTime(cue.endtime)}
+                                        {fillString(t('editor_timerange'), {
+                                            start: formatTime(cue.starttime),
+                                            end: formatTime(cue.endtime),
+                                        })}
                                     </span>
                                     <span className="d-block mod_elang-cuelist-preview">
                                         {cue.transcript.trim() === ''

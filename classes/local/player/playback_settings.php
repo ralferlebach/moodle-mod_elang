@@ -52,7 +52,7 @@ class playback_settings {
     /**
      * Every subtitle position an activity may store.
      *
-     * @return array The valid values, in the order the settings form offers them
+     * @return string[] The valid values, in the order the settings form offers them
      */
     public static function positions(): array {
         return [self::POSITION_BELOW, self::POSITION_OVERLAY_BOTTOM, self::POSITION_OVERLAY_TOP];
@@ -61,7 +61,7 @@ class playback_settings {
     /**
      * Every pause mode an activity may store.
      *
-     * @return array The valid values, in the order the settings form offers them
+     * @return string[] The valid values, in the order the settings form offers them
      */
     public static function pausemodes(): array {
         return [self::PAUSE_AUTO, self::PAUSE_STOP, self::PAUSE_NOSTOP];
@@ -108,7 +108,7 @@ class playback_settings {
      * @param string $pausemode The stored pause mode
      * @param string $mediakind The version's media kind: file, url, provider, or empty
      * @param bool $audioonly Whether the medium carries no picture
-     * @return array The resolved position and pause mode, keyed 'subtitleposition' and 'cuepausemode'
+     * @return array<string, mixed> The resolved position and pause mode, keyed 'subtitleposition' and 'cuepausemode'
      */
     public static function resolve(
         string $position,

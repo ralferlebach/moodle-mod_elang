@@ -99,6 +99,9 @@ export function RuleGapControl({cue, t, onGenerate, onApply, onStatus}: Props): 
     };
 
     const handleApply = (): void => {
+        // Unreachable: the apply button is only rendered while a result is
+        // pending (docs/dev/coverage.md).
+        /* istanbul ignore if */
         if (pending === null) {
             return;
         }

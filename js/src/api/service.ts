@@ -139,12 +139,15 @@ export class ApiClient {
     }
 
     /**
-     * Validate and publish the draft.
+     * Validate and publish the draft at exactly the revision the editor holds.
+     * If the draft changed elsewhere since (another tab, the media page), the
+     * server refuses instead of publishing content the author has not seen.
      *
+     * @param expectedrevision The revision the editor last saw.
      * @returns Resolves once published.
      */
-    async publish(): Promise<void> {
-        await this.transport('mod_elang_publish_version', {versionid: this.versionid});
+    async publish(expectedrevision: number): Promise<void> {
+        await this.transport('mod_elang_publish_version', {versionid: this.versionid, expectedrevision});
     }
 
     /**
@@ -187,19 +190,27 @@ export class ApiClient {
     /**
      * Set the draft's medium from the media panel.
      *
+     * @param expectedrevision The revision the editor last saw.
      * @param kind The medium kind: url, provider or empty for none.
      * @param url The direct media URL when kind is url.
      * @param provider The provider name when kind is provider.
      * @param providerref The provider-specific reference.
-     * @returns The stored media descriptor.
+     * @returns The stored media descriptor with the draft's new revision.
      */
-    setMedia(kind: string, url: string, provider: string, providerref: string): Promise<Media> {
+    setMedia(
+        expectedrevision: number,
+        kind: string,
+        url: string,
+        provider: string,
+        providerref: string
+    ): Promise<Media & {revision: number}> {
         return this.transport('mod_elang_set_draft_media', {
             versionid: this.versionid,
+            expectedrevision,
             kind,
             url,
             provider,
             providerref,
-        }) as Promise<Media>;
+        }) as Promise<Media & {revision: number}>;
     }
 }

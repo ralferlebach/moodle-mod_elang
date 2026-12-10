@@ -40,24 +40,30 @@ class set_draft_media extends external_api {
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters([
             'versionid' => new external_value(PARAM_INT, 'Id of the draft version to set the medium on'),
+            'expectedrevision' => new external_value(
+                PARAM_INT,
+                'Draft revision the caller last saw; refused with error_draftrevisionmismatch if it has moved on'
+            ),
             'kind' => new external_value(PARAM_ALPHA, 'file, url, provider, or empty for no medium'),
             'url' => new external_value(PARAM_URL, 'Direct media URL when kind is url', VALUE_DEFAULT, ''),
             'provider' => new external_value(PARAM_ALPHANUMEXT, 'Provider name when kind is provider', VALUE_DEFAULT, ''),
             'providerref' => new external_value(PARAM_RAW, 'Provider-specific reference when kind is provider', VALUE_DEFAULT, ''),
             'mime' => new external_value(PARAM_NOTAGS, 'Optional MIME type hint for the medium', VALUE_DEFAULT, ''),
             'duration' => new external_value(PARAM_INT, 'Optional media duration in whole seconds, 0 if unknown', VALUE_DEFAULT, 0),
-            'mediadraftitemid' => new external_value(
-                PARAM_INT,
-                'Draft file area id holding the uploaded media file when kind is file',
-                VALUE_DEFAULT,
-                0
-            ),
-            'posterdraftitemid' => new external_value(
-                PARAM_INT,
-                'Draft file area id holding the uploaded poster image when kind is file',
-                VALUE_DEFAULT,
-                0
-            ),
+            'files' => new external_single_structure([
+                'mediadraftitemid' => new external_value(
+                    PARAM_INT,
+                    'Draft file area id holding the uploaded media file when kind is file',
+                    VALUE_DEFAULT,
+                    0
+                ),
+                'posterdraftitemid' => new external_value(
+                    PARAM_INT,
+                    'Draft file area id holding the uploaded poster image when kind is file',
+                    VALUE_DEFAULT,
+                    0
+                ),
+            ], 'The prepared draft file areas when kind is file', VALUE_DEFAULT, []),
         ]);
     }
 
@@ -65,47 +71,48 @@ class set_draft_media extends external_api {
      * Set the draft's medium and return the resulting media descriptor.
      *
      * @param int $versionid Id of the draft version
+     * @param int $expectedrevision The draft revision the caller last saw
      * @param string $kind file, url, provider, or empty for no medium
      * @param string $url Direct media URL when kind is url
      * @param string $provider Provider name when kind is provider
      * @param string $providerref Provider-specific reference when kind is provider
      * @param string $mime Optional MIME type hint
      * @param int $duration Optional media duration in whole seconds
-     * @param int $mediadraftitemid Draft area with the uploaded media file when kind is file
-     * @param int $posterdraftitemid Draft area with the uploaded poster image when kind is file
-     * @return array The resulting media descriptor, see execute_returns()
+     * @param int[] $files Draft areas with the uploaded media file and poster when kind is file:
+     *        mediadraftitemid, posterdraftitemid
+     * @return array<string, mixed> The resulting media descriptor, see execute_returns()
      */
     public static function execute(
         int $versionid,
+        int $expectedrevision,
         string $kind,
         string $url = '',
         string $provider = '',
         string $providerref = '',
         string $mime = '',
         int $duration = 0,
-        int $mediadraftitemid = 0,
-        int $posterdraftitemid = 0
+        array $files = []
     ): array {
         [
             'versionid' => $versionid,
+            'expectedrevision' => $expectedrevision,
             'kind' => $kind,
             'url' => $url,
             'provider' => $provider,
             'providerref' => $providerref,
             'mime' => $mime,
             'duration' => $duration,
-            'mediadraftitemid' => $mediadraftitemid,
-            'posterdraftitemid' => $posterdraftitemid,
+            'files' => $files,
         ] = self::validate_parameters(self::execute_parameters(), [
             'versionid' => $versionid,
+            'expectedrevision' => $expectedrevision,
             'kind' => $kind,
             'url' => $url,
             'provider' => $provider,
             'providerref' => $providerref,
             'mime' => $mime,
             'duration' => $duration,
-            'mediadraftitemid' => $mediadraftitemid,
-            'posterdraftitemid' => $posterdraftitemid,
+            'files' => $files,
         ]);
 
         self::require_manage_version($versionid);
@@ -128,19 +135,14 @@ class set_draft_media extends external_api {
             'providerref' => $providerref,
             'mime' => $mime,
             'duration' => $duration,
-            'mediadraftitemid' => $mediadraftitemid,
-            'posterdraftitemid' => $posterdraftitemid,
-        ]);
+            'mediadraftitemid' => (int) ($files['mediadraftitemid'] ?? 0),
+            'posterdraftitemid' => (int) ($files['posterdraftitemid'] ?? 0),
+        ], max(0, $expectedrevision));
 
         return [
             'versionid' => (int) $version->id,
-            'mediakind' => (string) ($version->mediakind ?? ''),
-            'mediaurl' => (string) ($version->mediaurl ?? ''),
-            'mediaprovider' => (string) ($version->mediaprovider ?? ''),
-            'mediaproviderref' => (string) ($version->mediaproviderref ?? ''),
-            'mediamime' => (string) ($version->mediamime ?? ''),
-            'mediaduration' => $version->mediaduration !== null ? (int) $version->mediaduration : 0,
-        ];
+            'revision' => (int) $version->revision,
+        ] + self::media_fields($version);
     }
 
     /**
@@ -151,6 +153,7 @@ class set_draft_media extends external_api {
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
             'versionid' => new external_value(PARAM_INT, 'Id of the draft version'),
+            'revision' => new external_value(PARAM_INT, 'The draft revision after the change'),
             'mediakind' => new external_value(PARAM_ALPHA, 'file, url, provider, or empty for no medium'),
             'mediaurl' => new external_value(PARAM_RAW, 'Direct media URL, empty unless kind is url'),
             'mediaprovider' => new external_value(PARAM_RAW, 'Provider name, empty unless kind is provider'),

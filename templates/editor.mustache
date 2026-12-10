@@ -22,6 +22,11 @@
     replacing the server-rendered loading status; the media upload page URL is
     handed over as a data attribute.
 
+    data-loaderror carries the load-failure message, rendered here in the
+    page's language. It is what the AMD module shows when it cannot start —
+    including when core/str is the part that failed, which is exactly the case
+    in which no string can be fetched any more (#46).
+
     Example context (json):
     {
         "mediauploadurl": "https://example.com/mod/elang/media.php?id=1"
@@ -30,7 +35,8 @@
 <div class="mod_elang-editor" data-region="mod_elang/editor">
     <h3>{{#str}} editor_heading, mod_elang {{/str}}</h3>
 
-    <div data-region="editorroot" data-mediauploadurl="{{mediauploadurl}}">
+    <div data-region="editorroot" data-mediauploadurl="{{mediauploadurl}}"
+         data-loaderror="{{#cleanstr}} editor_loaderror, mod_elang {{/cleanstr}}">
         <p class="mod_elang-status" data-region="status" role="status" aria-live="polite">
             {{#str}} editor_loading, mod_elang {{/str}}
         </p>

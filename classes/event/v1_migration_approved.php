@@ -22,7 +22,7 @@ namespace mod_elang\event;
  * The log entry is the audit record of who approved what: it outlives the
  * approver field, which the privacy API anonymises.
  *
- * @property-read array $other {
+ * @property-read array<string, mixed> $other {
  *      - string digest: the digest the sign-off referred to
  *      - int discrepancies: findings accepted as an exception
  * }
@@ -86,7 +86,7 @@ class v1_migration_approved extends \core\event\base {
     /**
      * The object table maps on restore like the activity itself.
      *
-     * @return array
+     * @return array<string, string>
      */
     public static function get_objectid_mapping() {
         return ['db' => 'elang', 'restore' => 'elang'];
@@ -95,7 +95,7 @@ class v1_migration_approved extends \core\event\base {
     /**
      * Nothing in other needs mapping.
      *
-     * @return array|false False: nothing in other is an id to map (the core convention)
+     * @return array<string, mixed>|false False: nothing in other is an id to map (the core convention)
      */
     public static function get_other_mapping() {
         return false;

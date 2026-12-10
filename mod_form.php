@@ -142,9 +142,9 @@ class mod_elang_mod_form extends moodleform_mod {
     /**
      * Validate the submitted form data.
      *
-     * @param array $data The submitted form data
-     * @param array $files The submitted files
-     * @return array Any validation errors, keyed by form element name
+     * @param array<int|string,mixed> $data The submitted form data
+     * @param array<int|string,mixed> $files The submitted files
+     * @return array<string, string> Any validation errors, keyed by form element name
      */
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);
@@ -218,29 +218,65 @@ class mod_elang_mod_form extends moodleform_mod {
     }
 
     /**
-     * Add the warning shown while the settings would let a learner read the
-     * solution and then raise the grade with another attempt. view.php
-     * repeats the exact check (attempt_policy::grading_at_risk()) for staff.
+     * Reserve the place of the grading warning (#39 AK3).
+     *
+     * Whether it is shown is decided in definition_after_data() by the same
+     * rule the activity page uses, attempt_policy::grading_at_risk(), from
+     * the values the form holds. Client-side hideIf rules cannot express that
+     * rule (they only OR single conditions) and hid the warning for 'always'
+     * whenever 'final' was still selected.
      *
      * @return void
      */
     private function add_grading_risk_warning(): void {
-        $mform = $this->_form;
+        $this->_form->addElement('static', 'gradingriskwarning', '', '');
+    }
 
-        $mform->addElement('static', 'gradingriskwarning', '', html_writer::div(
-            get_string('gradingriskwarning', 'mod_elang'),
-            'alert alert-warning'
-        ));
-        $mform->hideIf('gradingriskwarning', 'solutionavailability', 'eq', 'never');
-        $mform->hideIf('gradingriskwarning', 'solutionrelease', 'eq', \mod_elang\local\domain\attempt_policy::RELEASE_FINAL);
-        $mform->hideIf('gradingriskwarning', 'grade[modgrade_type]', 'eq', 'none');
+    /**
+     * Show the grading warning exactly when the values in the form would let
+     * a learner read the solution and then raise the grade with another
+     * attempt; remove the placeholder otherwise.
+     *
+     * @return void
+     */
+    public function definition_after_data() {
+        parent::definition_after_data();
+        $mform = $this->_form;
+        if (!$mform->elementExists('gradingriskwarning')) {
+            return;
+        }
+        $value = function (string $name) use ($mform) {
+            if (!$mform->elementExists($name)) {
+                return null;
+            }
+            $v = $mform->exportValue($name);
+            return is_array($v) ? reset($v) : $v;
+        };
+        $settings = (object) [
+            'grade' => (int) ($value('grade') ?? 0),
+            'solutionavailability' => (string) ($value('solutionavailability') ?? 'never'),
+            'solutionrelease' => (string) ($value('solutionrelease') ?? \mod_elang\local\domain\attempt_policy::RELEASE_FINISHED),
+            'attemptlimit' => (int) ($value('attemptlimit') ?? 0),
+        ];
+        if (\mod_elang\local\domain\attempt_policy::grading_at_risk($settings)) {
+            // For an unknown name getElement() answers a PEAR_Error. The
+            // element is added in definition(), so this only types it (#54).
+            $warning = $mform->getElement('gradingriskwarning');
+            if ($warning instanceof HTML_QuickForm_element) {
+                $warning->setValue(
+                    html_writer::div(get_string('gradingriskwarning', 'mod_elang'), 'alert alert-warning')
+                );
+            }
+        } else {
+            $mform->removeElement('gradingriskwarning');
+        }
     }
 
     /**
      * Validate the attempt limit and the solution release (#39).
      *
-     * @param array $data The submitted form data
-     * @return array Errors keyed by element name
+     * @param mixed[] $data The submitted form data
+     * @return array<string, mixed> Errors keyed by element name
      */
     private function validate_attempt_policy(array $data): array {
         $errors = [];
@@ -272,7 +308,7 @@ class mod_elang_mod_form extends moodleform_mod {
      * Every version in our supported range (4.5 LTS and above) already
      * requires this; there is no older-Moodle branch to fall back to here.
      *
-     * @return array The names of the completion-rule form elements added
+     * @return string[] The names of the completion-rule form elements added
      */
     public function add_completion_rules() {
         $mform = $this->_form;
@@ -291,7 +327,7 @@ class mod_elang_mod_form extends moodleform_mod {
     /**
      * Whether elang's own completion rule is enabled, based on submitted form data.
      *
-     * @param array $data Input data (not yet validated)
+     * @param array<int|string,mixed> $data Input data (not yet validated)
      * @return bool True when the condition holds, false otherwise.
      */
     public function completion_rule_enabled($data) {

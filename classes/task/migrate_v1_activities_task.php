@@ -64,14 +64,26 @@ class migrate_v1_activities_task extends \core\task\adhoc_task {
      * already queued or running, since v1_detector::pending_activity_ids()
      * is re-queried at the start of every execute(), never assumed stale.
      *
+     * Queued under the lifecycle lock (#37): the removal of the legacy data
+     * checks for queued or running migrations under the same lock, so a
+     * migration is either queued before that check (and blocks the removal)
+     * or after the removal has run. Once the removal has started there is no
+     * complete source left, and nothing is queued.
+     *
      * @param int $blocksize Activities to process per execute() call
      * @param int $afterid Continue after this activity id; 0 starts from the beginning
      * @return void No return value.
+     * @throws \moodle_exception When the removal of the legacy data has started, or the lock is busy
      */
     public static function queue(int $blocksize = self::DEFAULT_BLOCK_SIZE, int $afterid = 0): void {
-        $task = new self();
-        $task->set_custom_data((object) ['blocksize' => $blocksize, 'afterid' => $afterid]);
-        \core\task\manager::queue_adhoc_task($task);
+        \mod_elang\local\migration\v1_lifecycle::with_lock(function () use ($blocksize, $afterid): void {
+            if (\mod_elang\local\migration\v1_lifecycle::removal_started()) {
+                throw new \moodle_exception('error_v1removalstarted', 'mod_elang');
+            }
+            $task = new self();
+            $task->set_custom_data((object) ['blocksize' => $blocksize, 'afterid' => $afterid]);
+            \core\task\manager::queue_adhoc_task($task);
+        });
     }
 
     /**
@@ -89,27 +101,30 @@ class migrate_v1_activities_task extends \core\task\adhoc_task {
      * @return void No return value.
      */
     public function execute(): void {
-        $blocksize = (int) ($this->get_custom_data()?->blocksize ?? self::DEFAULT_BLOCK_SIZE);
+        $blocksize = (int) ($this->get_custom_data()->blocksize ?? self::DEFAULT_BLOCK_SIZE);
         if ($blocksize < 1) {
             $blocksize = self::DEFAULT_BLOCK_SIZE;
         }
 
         if (!v1_detector::v1_tables_present()) {
-            mtrace('mod_elang: no V1 legacy tables present, nothing to migrate.');
+            mtrace(get_string('migratev1_notablespresent', 'mod_elang'));
 
             return;
         }
 
-        $afterid = (int) ($this->get_custom_data()?->afterid ?? 0);
+        $afterid = (int) ($this->get_custom_data()->afterid ?? 0);
         $block = v1_detector::pending_activity_ids($blocksize, $afterid);
         if (empty($block)) {
-            mtrace('mod_elang: no pending V1 activities, nothing to do.');
+            mtrace(get_string('migratev1_nonepending', 'mod_elang'));
 
             return;
         }
 
         $totalpending = v1_detector::count_pending_activities();
-        mtrace('mod_elang: migrating ' . count($block) . ' of ' . $totalpending . ' pending V1 activities.');
+        mtrace(get_string('task_migratev1_block', 'mod_elang', (object) [
+            'block' => count($block),
+            'pending' => $totalpending,
+        ]));
 
         $migrator = new v1_migrator();
         $succeeded = 0;
@@ -119,21 +134,31 @@ class migrate_v1_activities_task extends \core\task\adhoc_task {
             try {
                 $report = $migrator->migrate_activity($elangid);
                 $succeeded++;
-                mtrace(
-                    "  elang {$elangid}: migrated ({$report->cuecount} cues, {$report->gapcount} gaps, "
-                        . "{$report->attemptcount} attempts, {$report->responsecount} responses, "
-                        . "{$report->mediafilecount} media files, {$report->posterfilecount} poster files, "
-                        . count($report->parseerrors) . ' parse errors, '
-                        . count($report->invalidlinks) . ' invalid links, '
-                        . count($report->orphanedresponses) . ' orphaned responses)'
-                );
+                mtrace(get_string('task_migratev1_migrated', 'mod_elang', (object) [
+                    'id' => $elangid,
+                    'cues' => $report->cuecount,
+                    'gaps' => $report->gapcount,
+                    'attempts' => $report->attemptcount,
+                    'responses' => $report->responsecount,
+                    'media' => $report->mediafilecount,
+                    'posters' => $report->posterfilecount,
+                    'parseerrors' => count($report->parseerrors),
+                    'invalidlinks' => count($report->invalidlinks),
+                    'orphaned' => count($report->orphanedresponses),
+                ]));
             } catch (\Throwable $e) {
                 $failed++;
-                mtrace("  elang {$elangid}: FAILED — " . $e->getMessage());
+                mtrace(get_string('task_migratev1_failed', 'mod_elang', (object) [
+                    'id' => $elangid,
+                    'message' => $e->getMessage(),
+                ]));
             }
         }
 
-        mtrace("mod_elang: block complete, {$succeeded} succeeded, {$failed} failed.");
+        mtrace(get_string('task_migratev1_blockdone', 'mod_elang', (object) [
+            'succeeded' => $succeeded,
+            'failed' => $failed,
+        ]));
 
         // The next block continues after this one. An activity that failed —
         // for instance because its legacy content does not pass the content
@@ -142,7 +167,7 @@ class migrate_v1_activities_task extends \core\task\adhoc_task {
         // starts from the beginning again.
         $lastid = (int) max($block);
         if (!empty(v1_detector::pending_activity_ids(1, $lastid))) {
-            mtrace('mod_elang: more pending activities remain, queueing another block.');
+            mtrace(get_string('task_migratev1_requeued', 'mod_elang'));
             self::queue($blocksize, $lastid);
         }
     }

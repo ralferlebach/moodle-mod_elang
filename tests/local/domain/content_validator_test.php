@@ -351,6 +351,10 @@ final class content_validator_test extends \advanced_testcase {
      * Runtime and peak memory are written to the test output for the record
      * in docs/dev/content-limits.md.
      *
+     * The group lets targeted mutation runs (tests/coverage/mutation.json)
+     * leave this cost measurement out; every normal suite runs it.
+     *
+     * @group mod_elang_budget
      * @return void
      */
     public function test_maximum_size_content_stays_inside_the_budget(): void {

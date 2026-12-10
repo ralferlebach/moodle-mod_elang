@@ -54,8 +54,8 @@ class save_draft_version extends external_api {
      *
      * @param int $versionid Id of the draft version to overwrite
      * @param int $expectedrevision The revision the caller last saw, or -1 to save unconditionally
-     * @param array $cues The draft's full cue list, each with nested gaps/answers/hints
-     * @return array The saved draft's new revision, see execute_returns()
+     * @param mixed[] $cues The draft's full cue list, each with nested gaps/answers/hints
+     * @return array<string, mixed> The saved draft's new revision, see execute_returns()
      */
     public static function execute(int $versionid, int $expectedrevision, array $cues): array {
         [

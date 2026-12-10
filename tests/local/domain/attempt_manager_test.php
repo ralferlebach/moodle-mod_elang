@@ -496,46 +496,6 @@ final class attempt_manager_test extends \advanced_testcase {
     }
 
     /**
-     * A user with no attempts at all has no best score.
-     *
-     * @return void
-     */
-    public function test_get_best_score_is_null_without_any_attempt(): void {
-        $this->assertNull($this->manager->get_best_score($this->elang->id, $this->student->id));
-    }
-
-    /**
-     * An in-progress attempt does not count towards the best score, even if
-     * it currently has a perfect response — only finished attempts count.
-     *
-     * @return void
-     */
-    public function test_get_best_score_ignores_in_progress_attempts(): void {
-        $attempt = $this->manager->start_attempt($this->elang->id, $this->student->id, $this->version->id);
-        $this->manager->submit_response($attempt->id, $this->gap->id, 'chat');
-
-        $this->assertNull($this->manager->get_best_score($this->elang->id, $this->student->id));
-    }
-
-    /**
-     * The highest score among several finished attempts is returned, not
-     * the latest one.
-     *
-     * @return void
-     */
-    public function test_get_best_score_returns_the_highest_finished_attempt(): void {
-        $first = $this->manager->start_attempt($this->elang->id, $this->student->id, $this->version->id);
-        $this->manager->submit_response($first->id, $this->gap->id, 'chat');
-        $this->manager->finish_attempt($first->id);
-
-        $second = $this->manager->start_attempt($this->elang->id, $this->student->id, $this->version->id);
-        $this->manager->submit_response($second->id, $this->gap->id, 'chien');
-        $this->manager->finish_attempt($second->id);
-
-        $this->assertEqualsWithDelta(1.0, $this->manager->get_best_score($this->elang->id, $this->student->id), 0.00001);
-    }
-
-    /**
      * A retry that passes the tries count seen before the original submit
      * committed replays the stored outcome without counting a second try. The
      * optimistic-concurrency guard now lives here, under the write lock.

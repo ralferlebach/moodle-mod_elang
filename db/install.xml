@@ -30,6 +30,7 @@
         <FIELD NAME="v1digest" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="SHA-256 of the last recorded verification: migrated version, V1 source and the findings shown (v1_lifecycle::digest())."/>
         <FIELD NAME="v1discrepancies" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Number of verification findings recorded with v1digest; on approval, the number explicitly accepted."/>
         <FIELD NAME="v1approveddigest" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="The digest the sign-off referred to. NULL for a sign-off taken over from before 2.1.0 on a site whose legacy tables were already removed."/>
+        <FIELD NAME="v1versionid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="The version a V1 migration created; what a sign-off covers (v1_lifecycle::digest()). NULL for native V2 activities."/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>

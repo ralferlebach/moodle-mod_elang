@@ -31,7 +31,14 @@ use core_privacy\local\request\writer;
  * data: who attempted an exercise, when, how far they got, what they typed
  * for each gap and how it was evaluated. Exercise content (elang_version,
  * elang_cue, elang_gap, elang_gapanswer, elang_gaphint) is not personal data
- * and is out of scope here.
+ * and is out of scope here, apart from the author and sign-off references.
+ *
+ * On a site upgraded from version 1, the legacy table elang_users still holds
+ * each learner's last V1 input until the legacy data is retired (#37), and
+ * elang_check the checked inputs without a user id. Both are covered while
+ * they exist, and so is the administrator's id in the recorded approval to
+ * retire them, in the system context; that part lives in version1_data. The
+ * privacy matrix is docs/dev/privacy-matrix.md.
  *
  * This replaces the null_provider that was correct for the schema-only
  * skeleton (2.0.0-alpha.1/alpha.2): the external functions introduced
@@ -109,6 +116,9 @@ class provider implements
             'migrationapproveduserid' => 'privacy_metadata_elang_migrationapproveduserid',
         ], 'privacy_metadata_elang');
 
+        // Version 1 tables until retired, and the approval to retire them.
+        version1_data::add_metadata($collection);
+
         return $collection;
     }
 
@@ -143,6 +153,8 @@ class provider implements
             'approveduserid' => $userid,
         ]);
 
+        version1_data::add_contexts($contextlist, $userid);
+
         return $contextlist;
     }
 
@@ -155,6 +167,7 @@ class provider implements
     public static function get_users_in_context(userlist $userlist): void {
         $context = $userlist->get_context();
         if (!$context instanceof \context_module) {
+            version1_data::add_users($userlist);
             return;
         }
 
@@ -179,6 +192,8 @@ class provider implements
                           JOIN {elang} e ON e.id = cm.instance
                          WHERE cm.id = :cmid AND e.migrationapproveduserid > 0";
         $userlist->add_from_sql('migrationapproveduserid', $approvedsql, ['cmid' => $context->instanceid]);
+
+        version1_data::add_users($userlist);
     }
 
     /**
@@ -203,15 +218,14 @@ class provider implements
 
         foreach ($contextlist->get_contexts() as $context) {
             if (!$context instanceof \context_module) {
+                version1_data::export_approval($context, (int) $user->id);
                 continue;
             }
 
             $cm = get_coursemodule_from_id('elang', $context->instanceid, 0, false, MUST_EXIST);
 
             $attempts = $DB->get_records('elang_attempt', ['elangid' => $cm->instance, 'userid' => $user->id]);
-            $responsesbyattempt = empty($attempts)
-                ? []
-                : self::get_responses_by_attempt(array_keys($attempts));
+            $responsesbyattempt = self::get_responses_by_attempt(array_map('intval', array_keys($attempts)));
 
             $exportedattempts = [];
             foreach ($attempts as $attempt) {
@@ -270,14 +284,15 @@ class provider implements
                 ['id' => $cm->instance, 'migrationapproveduserid' => $user->id]
             );
 
-            if (empty($exportedattempts) && empty($exportedversions) && empty($approvedtime)) {
+            $legacy = version1_data::progress((int) $cm->instance, (int) $user->id);
+
+            if (empty($exportedattempts) && empty($exportedversions) && empty($approvedtime) && empty($legacy)) {
                 continue;
             }
 
-            $exportdata = ['attempts' => $exportedattempts];
-            if (!empty($exportedversions)) {
-                $exportdata['authoredversions'] = $exportedversions;
-            }
+            // Sections the user has no data in are left out.
+            $exportdata = ['attempts' => $exportedattempts]
+                + array_filter(['authoredversions' => $exportedversions, 'version1progress' => $legacy]);
             if (!empty($approvedtime)) {
                 $exportdata['migrationapprovedtime'] = transform::datetime((int) $approvedtime);
             }
@@ -297,6 +312,7 @@ class provider implements
      */
     public static function delete_data_for_all_users_in_context(\context $context): void {
         if (!$context instanceof \context_module) {
+            version1_data::anonymise_approval($context, null);
             return;
         }
 
@@ -305,8 +321,15 @@ class provider implements
             return;
         }
 
+        version1_data::delete((int) $cm->instance, null);
         self::delete_attempts_and_responses_where('elangid = :elangid', ['elangid' => $cm->instance]);
         self::anonymise_authoring_where((int) $cm->instance, ':column > 0', []);
+
+        // Every grade of this activity was computed from the attempts just
+        // removed. Core deletes grades per course context only, so a module
+        // context erased on its own (an expired activity, for example) would
+        // keep them; they are reset here, as mod_workshop does.
+        self::reset_grades((int) $cm->instance);
     }
 
     /**
@@ -320,6 +343,7 @@ class provider implements
 
         foreach ($contextlist->get_contexts() as $context) {
             if (!$context instanceof \context_module) {
+                version1_data::anonymise_approval($context, [(int) $userid]);
                 continue;
             }
 
@@ -328,6 +352,7 @@ class provider implements
                 continue;
             }
 
+            version1_data::delete((int) $cm->instance, [(int) $userid]);
             self::delete_attempts_and_responses_where(
                 'elangid = :elangid AND userid = :userid',
                 ['elangid' => $cm->instance, 'userid' => $userid]
@@ -349,7 +374,7 @@ class provider implements
      *
      * @param int $elangid The activity to clean.
      * @param string $wheresql A WHERE fragment matching the users to detach, on the alias-free column.
-     * @param array $params The parameters for that fragment.
+     * @param mixed[] $params The parameters for that fragment.
      * @return void No return value.
      */
     private static function anonymise_authoring_where(int $elangid, string $wheresql, array $params): void {
@@ -387,7 +412,9 @@ class provider implements
         global $DB;
 
         $context = $userlist->get_context();
+        $userids = array_map('intval', $userlist->get_userids());
         if (!$context instanceof \context_module) {
+            version1_data::anonymise_approval($context, $userids);
             return;
         }
 
@@ -396,10 +423,11 @@ class provider implements
             return;
         }
 
-        $userids = array_map('intval', $userlist->get_userids());
         if (empty($userids)) {
             return;
         }
+
+        version1_data::delete((int) $cm->instance, $userids);
 
         [$insql, $inparams] = $DB->get_in_or_equal($userids);
 
@@ -459,7 +487,7 @@ class provider implements
      * half-applied.
      *
      * @param string $attemptwheresql WHERE clause fragment against elang_attempt
-     * @param array $params Parameters for the WHERE clause (named or positional, matching the SQL fragment)
+     * @param mixed[] $params Parameters for the WHERE clause (named or positional, matching the SQL fragment)
      * @return void No return value.
      */
     private static function delete_attempts_and_responses_where(string $attemptwheresql, array $params): void {
@@ -475,5 +503,22 @@ class provider implements
         $DB->delete_records_select('elang_attempt', $attemptwheresql, $params);
 
         $transaction->allow_commit();
+    }
+
+    /**
+     * Reset every gradebook grade of one activity.
+     *
+     * @param int $elangid The activity
+     * @return void
+     */
+    private static function reset_grades(int $elangid): void {
+        global $CFG, $DB;
+
+        require_once($CFG->libdir . '/gradelib.php');
+        $course = $DB->get_field('elang', 'course', ['id' => $elangid]);
+        if ($course === false) {
+            return;
+        }
+        grade_update('mod/elang', (int) $course, 'mod', 'elang', $elangid, 0, null, ['reset' => true]);
     }
 }

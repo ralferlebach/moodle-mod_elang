@@ -75,7 +75,7 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
     /** @var array<int, int> New attempt id => new version id. */
     private $attemptversion = [];
 
-    /** @var array<int, array> New version id => running totals (content_validator::assert_totals() keys plus cues). */
+    /** @var array<int, array<string, mixed>> New version id => running totals (content_validator::assert_totals() keys plus cues). */
     private $budget = [];
 
     /** @var array<string, int> Reason => number of learner records left out. */
@@ -121,7 +121,7 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
      * empty; after_execute() sets it once the version it names has been
      * recreated and checked.
      *
-     * @param array $data The elang record from the backup
+     * @param array<string,mixed> $data The elang record from the backup
      * @return void No return value; the record is written and mapped.
      */
     protected function process_elang($data) {
@@ -138,7 +138,7 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
         // no legacy source here (#36). It therefore gets no V1 state, no
         // sign-off and no options blob — no approver id is carried over, mapped
         // or not, and nothing can make the copy look like a local migration.
-        unset($data->options, $data->v1state, $data->v1digest, $data->v1discrepancies, $data->v1approveddigest);
+        unset($data->options, $data->v1state, $data->v1digest, $data->v1discrepancies, $data->v1approveddigest, $data->v1versionid);
         $data->migrationapproveduserid = null;
         $data->migrationapprovedtime = null;
 
@@ -168,7 +168,7 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
     /**
      * Restore one version and record its id mapping (with files).
      *
-     * @param array $data The version record from the backup
+     * @param array<string,mixed> $data The version record from the backup
      * @return mixed SKIP_ALL_CHILDREN when the version is not restorable at all
      */
     protected function process_elang_version($data) {
@@ -212,7 +212,7 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
     /**
      * Restore one cue.
      *
-     * @param array $data The cue record from the backup
+     * @param array<string,mixed> $data The cue record from the backup
      * @return mixed SKIP_ALL_CHILDREN when the cue cannot be stored
      */
     protected function process_elang_cue($data) {
@@ -260,7 +260,7 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
     /**
      * Restore one gap and record its id mapping, so responses can find it.
      *
-     * @param array $data The gap record from the backup
+     * @param array<string,mixed> $data The gap record from the backup
      * @return mixed SKIP_ALL_CHILDREN when the gap cannot be stored
      */
     protected function process_elang_gap($data) {
@@ -302,7 +302,7 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
     /**
      * Restore one accepted-answer variant.
      *
-     * @param array $data The answer record from the backup
+     * @param array<string,mixed> $data The answer record from the backup
      * @return void No return value; the record is written.
      */
     protected function process_elang_gapanswer($data) {
@@ -334,7 +334,7 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
     /**
      * Restore one hint.
      *
-     * @param array $data The hint record from the backup
+     * @param array<string,mixed> $data The hint record from the backup
      * @return void No return value; the record is written.
      */
     protected function process_elang_gaphint($data) {
@@ -375,7 +375,7 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
      * mapping, the version is not one learners could have used, or the row is
      * malformed. No attempt ever ends up pointing at an id nobody restored.
      *
-     * @param array $data The attempt record from the backup
+     * @param array<string,mixed> $data The attempt record from the backup
      * @return mixed SKIP_ALL_CHILDREN when the attempt is left out
      */
     protected function process_elang_attempt($data) {
@@ -426,7 +426,7 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
      *
      * Left out unless the gap belongs to the version its attempt is pinned to.
      *
-     * @param array $data The response record from the backup
+     * @param array<string,mixed> $data The response record from the backup
      * @return void No return value; the record is written.
      */
     protected function process_elang_response($data) {
@@ -462,6 +462,21 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
     }
 
     /**
+     * The activity restore task this step runs in.
+     *
+     * base_step types its task as base_task|null; an activity structure step
+     * only ever runs inside a restore_activity_task, which this makes explicit
+     * instead of calling activity methods on the base type (#54, PHPStan).
+     *
+     * @return restore_activity_task
+     */
+    private function activity_task(): restore_activity_task {
+        // Should it ever be another task, the return type stops it here.
+        assert($this->task instanceof restore_activity_task);
+        return $this->task;
+    }
+
+    /**
      * Reattach files, check every restored version, and set the current-version
      * pointer once it is known to be safe.
      *
@@ -474,10 +489,11 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
         $this->add_related_files('mod_elang', 'media', 'elang_version');
         $this->add_related_files('mod_elang', 'poster', 'elang_version');
 
-        $elangid = (int) $this->task->get_activityid();
-        $context = context_module::instance($this->task->get_moduleid());
+        $task = $this->activity_task();
+        $elangid = (int) $task->get_activityid();
+        $context = context_module::instance($task->get_moduleid());
         $manager = new version_manager();
-        $canregex = has_capability('mod/elang:useregex', $context, $this->task->get_userid());
+        $canregex = has_capability('mod/elang:useregex', $context, $task->get_userid());
 
         $current = $this->oldcurrentversionid ? (int) $this->get_mappingid('elang_version', $this->oldcurrentversionid) : 0;
 
@@ -569,7 +585,7 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
             return;
         }
         require_once($CFG->dirroot . '/mod/elang/lib.php');
-        $elang = $DB->get_record('elang', ['id' => $this->task->get_activityid()], '*', MUST_EXIST);
+        $elang = $DB->get_record('elang', ['id' => $this->activity_task()->get_activityid()], '*', MUST_EXIST);
         elang_grade_item_update($elang);
     }
 
@@ -666,8 +682,8 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
      *
      * @param int $versionid The new version id
      * @param string $what The counter for this row: cues, gaps, totalanswers or totalhints
-     * @param array $texts The row's text fields, charged as characters
-     * @param array $extra Further counters to add (regexanswers)
+     * @param mixed[] $texts The row's text fields, charged as characters
+     * @param mixed[] $extra Further counters to add (regexanswers)
      * @return bool False when the version is now rejected
      */
     private function charge(int $versionid, string $what, array $texts, array $extra = []): bool {
@@ -678,7 +694,7 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
             $totals[$key] += $n;
         }
         foreach ($texts as $text) {
-            $totals['contentchars'] += is_scalar($text) ? core_text::strlen((string) $text) : 0;
+            $totals['contentchars'] += is_scalar($text) ? mb_strlen((string) $text, 'UTF-8') : 0;
         }
         $this->budget[$versionid] = $totals;
         try {
@@ -757,6 +773,6 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
         if (!mb_check_encoding($value, 'UTF-8')) {
             return false;
         }
-        return $maxlength === null || ($value !== '' && core_text::strlen($value) <= $maxlength);
+        return $maxlength === null || ($value !== '' && mb_strlen($value, 'UTF-8') <= $maxlength);
     }
 }

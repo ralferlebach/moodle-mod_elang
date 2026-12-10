@@ -36,11 +36,7 @@ trait attempt_helper {
      * @return \mod_elang\local\domain\attempt_manager The result of this call.
      */
     private static function get_attempt_manager(): \mod_elang\local\domain\attempt_manager {
-        return new \mod_elang\local\domain\attempt_manager(
-            new \mod_elang\local\grading\answer_evaluator(
-                new \mod_elang\local\grading\script_handler_manager()
-            )
-        );
+        return \mod_elang\local\domain\attempt_manager::create();
     }
 
     /**
@@ -77,7 +73,7 @@ trait attempt_helper {
      * once rather than being repeated in each.
      *
      * @param int $attemptid The elang_attempt id
-     * @return array A two-element list: the elang_attempt record and its \context_module
+     * @return array{0: \stdClass, 1: \context_module} A two-element list: the elang_attempt record and its \context_module
      */
     private static function require_owned_attempt(int $attemptid): array {
         global $DB;
@@ -101,7 +97,7 @@ trait attempt_helper {
      * example after the attempt was finished in another tab).
      *
      * @param int $attemptid The elang_attempt id
-     * @return array A two-element list: the elang_attempt record and its \context_module
+     * @return array{0: \stdClass, 1: \context_module} A two-element list: the elang_attempt record and its \context_module
      */
     private static function require_inprogress_attempt(int $attemptid): array {
         [$attempt, $context] = self::require_owned_attempt($attemptid);

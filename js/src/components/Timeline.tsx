@@ -90,6 +90,9 @@ export function Timeline({cues, durationms, currentms, mediasrc, t, onSeek, onEd
 
     const handleDrag = (cue: Cue, edge: Edge, clientX: number): void => {
         const strip = stripRef.current;
+        // Unreachable: the handles are children of the strip, so its ref is
+        // attached while they receive events (docs/dev/coverage.md).
+        /* istanbul ignore if */
         if (!strip) {
             return;
         }

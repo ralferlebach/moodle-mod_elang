@@ -68,7 +68,7 @@ class request_hint extends external_api {
      * @param int $attemptid Attempt id
      * @param int $gapid Gap id to request a hint for
      * @param int $expectedlevel The hint level the caller last saw, or -1 to reveal unconditionally
-     * @return array See execute_returns()
+     * @return array<string, mixed> See execute_returns()
      */
     public static function execute(int $attemptid, int $gapid, int $expectedlevel = -1): array {
         global $DB;
@@ -103,7 +103,7 @@ class request_hint extends external_api {
      *
      * @param \stdClass $hint An elang_gaphint record (level, hinttype, hinttext, penalty)
      * @param \stdClass $updated The attempt record after any aggregate recalculation
-     * @return array See execute_returns()
+     * @return array<string, mixed> See execute_returns()
      */
     private static function format_hint(\stdClass $hint, \stdClass $updated): array {
         return [

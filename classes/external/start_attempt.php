@@ -46,7 +46,7 @@ class start_attempt extends external_api {
      * Start a new attempt, or return the learner's existing in-progress one.
      *
      * @param int $cmid Course module id
-     * @return array The started or resumed attempt, see execute_returns()
+     * @return array<string, mixed> The started or resumed attempt, see execute_returns()
      */
     public static function execute(int $cmid): array {
         global $DB, $USER;

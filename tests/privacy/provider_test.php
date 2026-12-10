@@ -559,4 +559,145 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
             );
         }
     }
+
+    /**
+     * Version 1 progress on an upgraded site is personal data until it is
+     * retired: found, listed, exported and erased per learner, and the
+     * unattributable checked inputs go with the whole activity (#47 AK3).
+     *
+     * @covers \mod_elang\privacy\version1_data
+     * @return void
+     */
+    public function test_version1_progress_is_covered_until_retired(): void {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/mod/elang/tests/fixtures/v1_legacy_schema.php');
+
+        // DDL and the lifecycle lock: the reset must not rely on a rollback.
+        $this->preventResetByRollback();
+        \mod_elang\fixtures\v1_legacy_schema::create_tables();
+        try {
+            $elangid = (int) $this->cm->instance;
+            $rows = [
+                [1, $elangid, (int) $this->student->id, '{"1":"mine"}'],
+                [2, $elangid, (int) $this->otherstudent->id, '{"1":"theirs"}'],
+                [3, $elangid + 1000, (int) $this->student->id, '{"1":"elsewhere"}'],
+            ];
+            foreach ($rows as [$id, $elang, $user, $json]) {
+                // V1 keeps one row per cue and learner; cue ids differ per activity.
+                \mod_elang\fixtures\v1_legacy_schema::insert_row('elang_users', (object) [
+                    'id' => $id, 'id_elang' => $elang, 'id_cue' => $elang === $elangid ? 1 : 9, 'id_user' => $user,
+                    'json' => $json,
+                ]);
+            }
+            \mod_elang\fixtures\v1_legacy_schema::insert_row('elang_check', (object) [
+                'id' => 1, 'id_elang' => $elangid, 'cue' => 1, 'guess' => 1, 'info' => 'chat', 'user' => 'chta',
+            ]);
+
+            // A learner with nothing but version 1 progress is found too.
+            $legacyonly = $this->getDataGenerator()->create_user();
+            \mod_elang\fixtures\v1_legacy_schema::insert_row('elang_users', (object) [
+                'id' => 4, 'id_elang' => $elangid, 'id_cue' => 2, 'id_user' => (int) $legacyonly->id, 'json' => '{}',
+            ]);
+            $found = array_map('intval', provider::get_contexts_for_userid((int) $legacyonly->id)->get_contextids());
+            $this->assertContains((int) $this->context->id, $found);
+
+            $userlist = new userlist($this->context, 'mod_elang');
+            provider::get_users_in_context($userlist);
+            $this->assertContains((int) $legacyonly->id, array_map('intval', $userlist->get_userids()));
+
+            $this->export_context_data_for_user((int) $this->student->id, $this->context, 'mod_elang');
+            $data = writer::with_context($this->context)->get_data([get_string('pluginname', 'mod_elang')]);
+            $this->assertSame('{"1":"mine"}', $data->version1progress[0]->progress);
+            $this->assertStringNotContainsString('theirs', json_encode($data));
+
+            provider::delete_data_for_user(
+                new approved_contextlist($this->student, 'mod_elang', [$this->context->id])
+            );
+            $this->assertFalse($DB->record_exists('elang_users', ['id' => 1]));
+            $this->assertTrue($DB->record_exists('elang_users', ['id' => 2]), 'another learner was erased');
+            $this->assertTrue($DB->record_exists('elang_users', ['id' => 3]), 'another activity was erased');
+            $this->assertTrue($DB->record_exists('elang_check', ['id' => 1]));
+
+            provider::delete_data_for_users(
+                new approved_userlist($this->context, 'mod_elang', [(int) $legacyonly->id])
+            );
+            $this->assertFalse($DB->record_exists('elang_users', ['id' => 4]));
+            $this->assertTrue($DB->record_exists('elang_users', ['id' => 2]));
+
+            provider::delete_data_for_all_users_in_context($this->context);
+            $this->assertFalse($DB->record_exists('elang_users', ['id_elang' => $elangid]));
+            $this->assertFalse($DB->record_exists('elang_check', ['id_elang' => $elangid]));
+            $this->assertTrue($DB->record_exists('elang_users', ['id' => 3]));
+        } finally {
+            \mod_elang\fixtures\v1_legacy_schema::drop_tables();
+        }
+    }
+
+    /**
+     * The recorded approval to retire the version 1 data names an
+     * administrator in the system context: found, exported, and on erasure
+     * detached to 0 while the approval itself stays what it was.
+     *
+     * @covers \mod_elang\privacy\version1_data
+     * @return void
+     */
+    public function test_the_decommission_approval_is_covered_in_the_system_context(): void {
+        $this->preventResetByRollback();
+        $admin = $this->getDataGenerator()->create_user();
+        $approval = (object) [
+            'userid' => (int) $admin->id,
+            'time' => 1765000000,
+            'manifest' => (object) ['activities' => 'x'],
+            'digest' => hash('sha256', 'manifest'),
+            'orphanrows' => 0,
+        ];
+        set_config(\mod_elang\local\migration\v1_decommissioner::APPROVAL_CONFIG, json_encode($approval), 'mod_elang');
+        $system = \context_system::instance();
+
+        $contexts = fn(int $userid): array => array_map('intval', provider::get_contexts_for_userid($userid)->get_contextids());
+        $this->assertContains((int) $system->id, $contexts((int) $admin->id));
+        $this->assertNotContains((int) $system->id, $contexts((int) $this->student->id));
+        $userlist = new userlist($system, 'mod_elang');
+        provider::get_users_in_context($userlist);
+        $this->assertSame([(int) $admin->id], array_values(array_map('intval', $userlist->get_userids())));
+
+        $this->export_context_data_for_user((int) $admin->id, $system, 'mod_elang');
+        $data = writer::with_context($system)->get_data([get_string('pluginname', 'mod_elang')]);
+        $this->assertNotEmpty($data->v1decommissionapprovaltime);
+
+        // Erasing someone else changes nothing; erasing the approver detaches them.
+        provider::delete_data_for_users(new approved_userlist($system, 'mod_elang', [(int) $this->student->id]));
+        $this->assertSame((int) $admin->id, (int) \mod_elang\local\migration\v1_decommissioner::approval()->userid);
+        provider::delete_data_for_user(new approved_contextlist($admin, 'mod_elang', [$system->id]));
+        $kept = \mod_elang\local\migration\v1_decommissioner::approval();
+        $this->assertSame(0, (int) $kept->userid);
+        $this->assertSame($approval->digest, $kept->digest);
+        $this->assertSame(1765000000, (int) $kept->time);
+        $this->assertNotContains((int) $system->id, $contexts((int) $admin->id));
+    }
+
+    /**
+     * Erasing a whole activity also resets the grades computed from the
+     * attempts it erased: core removes grades per course only.
+     *
+     * @return void
+     */
+    public function test_erasing_an_activity_resets_its_grades(): void {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/mod/elang/lib.php');
+
+        $this->preventResetByRollback();
+        $elang = $DB->get_record('elang', ['id' => $this->cm->instance]);
+        $DB->set_field('elang', 'grade', 100, ['id' => $elang->id]);
+        $elang->grade = 100;
+        \mod_elang\local\domain\attempt_manager::create()->finish_attempt((int) $this->attemptid);
+        elang_update_grades($elang, (int) $this->student->id);
+        $itemid = (int) $DB->get_field('grade_items', 'id', ['itemmodule' => 'elang', 'iteminstance' => $elang->id]);
+        $this->assertTrue($DB->record_exists_select('grade_grades', 'itemid = ? AND finalgrade IS NOT NULL', [$itemid]));
+
+        provider::delete_data_for_all_users_in_context($this->context);
+
+        $this->assertFalse($DB->record_exists_select('grade_grades', 'itemid = ? AND finalgrade IS NOT NULL', [$itemid]));
+        $this->assertTrue($DB->record_exists('grade_items', ['id' => $itemid]), 'the grade item itself is course structure');
+    }
 }

@@ -65,7 +65,7 @@ file_prepare_draft_area($mediadraftid, $context->id, 'mod_elang', 'media', $sour
 $posterdraftid = file_get_submitted_draft_itemid('posterfiles');
 file_prepare_draft_area($posterdraftid, $context->id, 'mod_elang', 'poster', $sourceitemid, $posteroptions);
 
-$providers = implode(', ', array_map(
+$providers = implode(get_string('listsep', 'langconfig') . ' ', array_map(
     fn(string $key): string => get_string('provider_' . $key, 'mod_elang'),
     \mod_elang\local\media\provider_registry::providers()
 ));
@@ -78,6 +78,7 @@ $form = new \mod_elang\form\media_form(null, [
 $form->set_data([
     'id' => $cm->id,
     'versionid' => $draft !== null ? (int) $draft->id : 0,
+    'revision' => $draft !== null ? (int) $draft->revision : 0,
     'mediafiles' => $mediadraftid,
     'posterfiles' => $posterdraftid,
     // Guarded with ??: a freshly inserted record does not carry its nullable
@@ -88,7 +89,6 @@ $form->set_data([
 if ($form->is_cancelled()) {
     redirect($mediaurl);
 } else if ($data = $form->get_data()) {
-    $draft = $versionmanager->get_or_create_draft((int) $elang->id);
     $source = trim((string) ($data->mediaurl ?? ''));
 
     if ($source !== '') {
@@ -96,7 +96,7 @@ if ($form->is_cancelled()) {
         // has said which medium they mean, and silently keeping a leftover file
         // would leave the version in a state neither of them chose.
         $detected = \mod_elang\local\media\provider_registry::detect($source);
-        $versionmanager->set_draft_media((int) $draft->id, $detected !== null
+        $medium = $detected !== null
             ? [
                 'kind' => 'provider',
                 'provider' => $detected['provider'],
@@ -107,13 +107,26 @@ if ($form->is_cancelled()) {
                 'kind' => 'url',
                 'url' => $source,
                 'posterdraftitemid' => (int) $data->posterfiles,
-            ]);
+            ];
     } else {
-        $versionmanager->set_draft_media((int) $draft->id, [
+        $medium = [
             'kind' => 'file',
             'mediadraftitemid' => (int) $data->mediafiles,
             'posterdraftitemid' => (int) $data->posterfiles,
-        ]);
+        ];
+    }
+
+    // Bound to the draft and revision this form showed (#43): published or
+    // replaced in the meantime, or changed in another tab or the editor, the
+    // save is refused and the page shows what is stored now. Nothing is
+    // overwritten unseen.
+    try {
+        $versionmanager->set_activity_media((int) $elang->id, (int) $data->versionid, (int) $data->revision, $medium);
+    } catch (\moodle_exception $e) {
+        if (!in_array($e->errorcode, ['error_draftchanged', 'error_draftrevisionmismatch'], true)) {
+            throw $e;
+        }
+        redirect($mediaurl, get_string('error_mediaformstale', 'mod_elang'), null, \core\output\notification::NOTIFY_ERROR);
     }
 
     // Back to this page, not on to the editor: the medium is now visible next

@@ -89,19 +89,6 @@ class answer_evaluator {
      */
     private const REGEX_DELIMITER = "\x01";
 
-    /**
-     * Check whether an author-supplied regex answer variant compiles under the
-     * same delimiter and flags used at grading time. The authoring layer calls
-     * this so an uncompilable pattern is rejected when the draft is saved,
-     * rather than being stored and then silently never matching at grade time.
-     *
-     * @param string $pattern The stored pattern, without PCRE delimiters
-     * @return bool True when the pattern compiles, false otherwise
-     */
-    public static function is_valid_regex(string $pattern): bool {
-        return self::regex_problem($pattern) === self::REGEX_OK;
-    }
-
     /** @var int Longest regular-expression answer variant accepted, in characters. */
     public const MAX_PATTERN_LENGTH = 500;
 
@@ -365,8 +352,11 @@ class answer_evaluator {
             return 1.0;
         }
 
-        $achars = preg_split('//u', $a, -1, PREG_SPLIT_NO_EMPTY);
-        $bchars = preg_split('//u', $b, -1, PREG_SPLIT_NO_EMPTY);
+        // The result of mb_str_split() is always a list, also for a byte
+        // sequence that is not valid UTF-8, where preg_split('//u') returned
+        // false and count(false) threw a TypeError (#54, PHPStan).
+        $achars = mb_str_split($a, 1, 'UTF-8');
+        $bchars = mb_str_split($b, 1, 'UTF-8');
         $alen = count($achars);
         $blen = count($bchars);
 

@@ -126,4 +126,25 @@ describe('ApiClient', () => {
             casesensitive: false,
         });
     });
+    test('publish confirms the revision the editor holds (#43)', async() => {
+        const {transport, calls} = recordingTransport();
+        await new ApiClient(transport, 7).publish(5);
+
+        expect(calls).toEqual([{method: 'mod_elang_publish_version', args: {versionid: 7, expectedrevision: 5}}]);
+    });
+
+    test('setMedia sends the revision token with the medium (#43)', async() => {
+        const {transport, calls} = recordingTransport();
+        await new ApiClient(transport, 7).setMedia(4, 'url', 'https://example.org/a.mp4', '', '');
+
+        expect(calls[0].method).toBe('mod_elang_set_draft_media');
+        expect(calls[0].args).toEqual({
+            versionid: 7,
+            expectedrevision: 4,
+            kind: 'url',
+            url: 'https://example.org/a.mp4',
+            provider: '',
+            providerref: '',
+        });
+    });
 });

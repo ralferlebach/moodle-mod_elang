@@ -118,6 +118,9 @@ function mapPosition(
     }
     const oldSpan = oldTailStart - prefix;
     const newSpan = newTailStart - prefix;
+    // Unreachable: both bias branches return unless prefix < pos < oldTailStart,
+    // so oldSpan >= 2 here (docs/dev/coverage.md).
+    /* istanbul ignore if */
     if (oldSpan <= 0) {
         return prefix;
     }

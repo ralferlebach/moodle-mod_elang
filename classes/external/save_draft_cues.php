@@ -76,9 +76,9 @@ class save_draft_cues extends external_api {
      *
      * @param int $versionid Id of the draft version to write to
      * @param int $expectedrevision The revision the caller last saw, or -1 to save unconditionally
-     * @param array $cues Cues to insert or replace, each with nested gaps/answers/hints
-     * @param array $removedcuekeys Cue keys to delete outright
-     * @return array The saved draft's new revision, see execute_returns()
+     * @param mixed[] $cues Cues to insert or replace, each with nested gaps/answers/hints
+     * @param mixed[] $removedcuekeys Cue keys to delete outright
+     * @return array<string, mixed> The saved draft's new revision, see execute_returns()
      */
     public static function execute(
         int $versionid,

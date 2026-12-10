@@ -71,8 +71,8 @@ class generate_rule_gaps extends external_api {
      *
      * @param int $versionid The draft version id, for authorisation
      * @param string $transcript The transcript to generate gaps from
-     * @param array $rule The gap-generation rule
-     * @return array The generated gaps
+     * @param mixed[] $rule The gap-generation rule
+     * @return array<string, mixed> The generated gaps
      */
     public static function execute(int $versionid, string $transcript, array $rule): array {
         [

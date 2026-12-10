@@ -190,7 +190,10 @@ final class version_manager_test extends \advanced_testcase {
         $this->fill($draft->id);
         $this->manager->publish($draft->id, 2);
 
-        $this->expectException(\coding_exception::class);
+        // A second tab publishing the same draft gets a message, not a
+        // developer error.
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessage(get_string('error_versionnotadraft', 'mod_elang'));
         $this->manager->publish($draft->id, 2);
     }
 
@@ -663,14 +666,15 @@ final class version_manager_test extends \advanced_testcase {
     }
 
     /**
-     * publish() takes no flag that could switch validation off.
+     * publish() takes no flag that could switch validation off; its only
+     * other parameters are who publishes and the revision confirmed (#43).
      *
      * @return void
      */
     public function test_publish_has_no_validation_switch(): void {
         $method = new \ReflectionMethod(version_manager::class, 'publish');
         $names = array_map(static fn(\ReflectionParameter $p) => $p->getName(), $method->getParameters());
-        $this->assertSame(['versionid', 'userid'], $names);
+        $this->assertSame(['versionid', 'userid', 'expectedrevision'], $names);
     }
 
     /**

@@ -93,6 +93,7 @@ final class lib_test extends \advanced_testcase {
     /**
      * A monochrome monologo icon is shipped and is not branded.
      *
+     * @covers ::elang_is_branded
      * @return void
      */
     public function test_icon_is_unbranded_monologo(): void {
@@ -105,6 +106,9 @@ final class lib_test extends \advanced_testcase {
     /**
      * An instance can be created, updated and deleted through the module API.
      *
+     * @covers ::elang_add_instance
+     * @covers ::elang_update_instance
+     * @covers ::elang_delete_instance
      * @return void
      */
     public function test_instance_lifecycle(): void {
@@ -132,6 +136,8 @@ final class lib_test extends \advanced_testcase {
      * the settings form are stored on create and update; new versions inherit
      * them (see version_manager::create_draft).
      *
+     * @covers ::elang_add_instance
+     * @covers ::elang_update_instance
      * @return void
      */
     public function test_instance_stores_language_and_jarothreshold(): void {
@@ -171,6 +177,7 @@ final class lib_test extends \advanced_testcase {
      * Deleting an instance removes every dependent record in the versioned
      * schema: version, cue, gap, gapanswer, gaphint, attempt and response.
      *
+     * @covers ::elang_delete_instance
      * @return void
      */
     public function test_delete_instance_cascades_through_the_versioned_schema(): void {
@@ -224,6 +231,8 @@ final class lib_test extends \advanced_testcase {
      * Creating an instance creates its gradebook grade item with the
      * configured maximum grade.
      *
+     * @covers ::elang_add_instance
+     * @covers ::elang_grade_item_update
      * @return void
      */
     public function test_creating_an_instance_creates_a_grade_item(): void {
@@ -248,6 +257,8 @@ final class lib_test extends \advanced_testcase {
      * elang_update_grades() pushes the highest finished-attempt score into
      * the gradebook, scaled to the activity's configured maximum grade.
      *
+     * @covers ::elang_update_grades
+     * @covers ::elang_grade_item_update
      * @return void
      */
     public function test_update_grades_pushes_the_best_finished_score(): void {
@@ -264,8 +275,60 @@ final class lib_test extends \advanced_testcase {
     }
 
     /**
+     * The grade is the best finished attempt, not the latest one, and an
+     * attempt still in progress counts for nothing even when it is perfect.
+     *
+     * This is the rule attempt_manager::get_best_score() used to express on its
+     * own; that method was never called by the gradebook path (#48), so the
+     * rule is pinned here, on the code that actually computes the grade.
+     *
+     * @covers ::elang_update_grades
+     * @return void
+     */
+    public function test_update_grades_takes_the_best_finished_attempt_only(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+
+        $course = $this->getDataGenerator()->create_course();
+        $student = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        /** @var \mod_elang_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('mod_elang');
+        $elang = $generator->create_instance(['course' => $course->id, 'grade' => 100]);
+        $version = $generator->create_version(['elangid' => $elang->id, 'status' => 'published']);
+        $cue = $generator->create_cue(['versionid' => $version->id, 'transcript' => 'Le chat dort']);
+        $gap = $generator->create_gap(['cueid' => $cue->id, 'solution' => 'chat']);
+
+        $manager = \mod_elang\local\domain\attempt_manager::create();
+        $finalgrade = function () use ($DB, $elang, $student): ?float {
+            elang_update_grades($elang, (int) $student->id);
+            $grade = $DB->get_field_sql(
+                'SELECT gg.finalgrade
+                   FROM {grade_grades} gg
+                   JOIN {grade_items} gi ON gi.id = gg.itemid
+                  WHERE gi.itemtype = ? AND gi.itemmodule = ? AND gi.iteminstance = ? AND gg.userid = ?',
+                ['mod', 'elang', $elang->id, $student->id]
+            );
+            return $grade === false || $grade === null ? null : (float) $grade;
+        };
+
+        // A perfect answer in an attempt that is still open is not a grade.
+        $open = $manager->start_attempt((int) $elang->id, (int) $student->id, (int) $version->id);
+        $manager->submit_response((int) $open->id, (int) $gap->id, 'chat');
+        $this->assertNull($finalgrade());
+
+        // Finished perfect, then finished wrong: the better one stands.
+        $manager->finish_attempt((int) $open->id);
+        $worse = $manager->start_attempt((int) $elang->id, (int) $student->id, (int) $version->id);
+        $manager->submit_response((int) $worse->id, (int) $gap->id, 'chien');
+        $manager->finish_attempt((int) $worse->id);
+        $this->assertEqualsWithDelta(100.0, $finalgrade(), 0.00001);
+    }
+
+    /**
      * A user with no finished attempts gets no positive grade pushed.
      *
+     * @covers ::elang_update_grades
      * @return void
      */
     public function test_update_grades_does_not_grade_a_user_with_no_finished_attempts(): void {
@@ -295,6 +358,7 @@ final class lib_test extends \advanced_testcase {
     /**
      * Deleting an instance removes its gradebook grade item along with everything else.
      *
+     * @covers ::elang_delete_instance
      * @return void
      */
     public function test_delete_instance_removes_the_grade_item(): void {
@@ -329,6 +393,7 @@ final class lib_test extends \advanced_testcase {
      * getting this wrong silently breaks completion state checks regardless
      * of custom_completion::get_state()'s own correctness.
      *
+     * @covers ::elang_get_coursemodule_info
      * @return void
      */
     public function test_get_coursemodule_info_populates_custom_completion_rules(): void {
@@ -362,6 +427,7 @@ final class lib_test extends \advanced_testcase {
      * argument and would otherwise throw on a null (confirmed against a
      * real PHPUnit run, not assumed).
      *
+     * @covers ::elang_get_coursemodule_info
      * @return void
      */
     public function test_get_coursemodule_info_omits_rules_without_automatic_completion(): void {
@@ -388,6 +454,9 @@ final class lib_test extends \advanced_testcase {
      * produced a negative rawgrade — scale positions are 1-indexed, never
      * negative.
      *
+     * @covers ::elang_update_grades
+     * @covers ::elang_get_scale_item_count
+     * @covers ::elang_grade_item_update
      * @return void
      */
     public function test_update_grades_maps_a_perfect_score_onto_the_top_scale_item(): void {
@@ -608,6 +677,7 @@ final class lib_test extends \advanced_testcase {
      * there are more of them than fit in one batch, so the chunking that keeps
      * the rebuild bounded in memory does not drop anyone.
      *
+     * @covers ::elang_update_grades
      * @return void
      */
     public function test_bulk_grade_rebuild_covers_every_learner_across_chunks(): void {

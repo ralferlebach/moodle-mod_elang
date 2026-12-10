@@ -98,13 +98,94 @@ class v1_decommission_fixture {
     }
 
     /**
-     * The V2 data the migration produced, which retiring must not touch.
+     * The V2 data, which retiring must not touch: per table, primary key =>
+     * SHA-256 of every field value (the elang row without the legacy options
+     * column). Compared before and after, this proves that no row changed,
+     * vanished or appeared — not merely that the counts agree.
      *
-     * @return int[]
+     * @return array<string, array<int, string>>
      */
-    public static function v2_counts(): array {
+    public static function v2_snapshot(): array {
         global $DB;
 
-        return array_map(fn($t) => $DB->count_records($t), ['elang_cue', 'elang_gap', 'elang_attempt', 'elang_response']);
+        $snapshot = [];
+        foreach (
+            ['elang', 'elang_version', 'elang_cue', 'elang_gap', 'elang_gapanswer', 'elang_gaphint',
+                'elang_attempt', 'elang_response', 'grade_grades', 'course_modules_completion'] as $table
+        ) {
+            $rows = $DB->get_records($table, null, 'id ASC');
+            foreach ($rows as $id => $row) {
+                unset($row->options);
+                if ($table === 'grade_grades') {
+                    // Core touches timemodified of grades it re-reads; values count.
+                    unset($row->timemodified);
+                }
+                $snapshot[$table][(int) $id] = hash('sha256', json_encode((array) $row));
+            }
+        }
+
+        return $snapshot;
+    }
+
+    /**
+     * A real activity of V1 origin with content and a learner, migrated,
+     * graded, completed, verified and signed off — what a site has before it
+     * retires the legacy data.
+     *
+     * @param \testing_data_generator $generator The test's data generator
+     * @return array{0: \stdClass, 1: \stdClass, 2: \stdClass} [course, learner, activity]
+     */
+    public static function migrated_activity_with_learner(\testing_data_generator $generator): array {
+        global $CFG, $DB;
+
+        require_once($CFG->libdir . '/completionlib.php');
+        require_once($CFG->dirroot . '/mod/elang/lib.php');
+        $course = $generator->create_course(['enablecompletion' => 1]);
+        $student = $generator->create_and_enrol($course, 'student');
+        $elang = $generator->create_module('elang', [
+            'course' => $course->id,
+            'completion' => COMPLETION_TRACKING_AUTOMATIC,
+            'completionfinishattempt' => 1,
+        ]);
+        v1_legacy_schema::create_tables();
+        v1_legacy_schema::insert_sample_activity((int) $elang->id, (int) $course->id, (int) $student->id);
+        (new v1_migrator())->migrate_activity((int) $elang->id);
+        // The learner's migrated, finished attempt in the gradebook and in
+        // completion, as the site's regrade and completion run leave them.
+        elang_update_grades($DB->get_record('elang', ['id' => $elang->id]), (int) $student->id);
+        $cm = get_coursemodule_from_instance('elang', $elang->id);
+        (new \completion_info($course))->update_state($cm, COMPLETION_UNKNOWN, (int) $student->id);
+        $review = v1_signoff::record_verification((int) $elang->id);
+        v1_signoff::approve((int) $elang->id, 2, $review->digest, count($review->discrepancies));
+
+        return [$course, $student, $elang];
+    }
+
+    /**
+     * Run core's plugin upgrade from the given installed version of
+     * mod_elang, as admin/cli/upgrade.php does: upgrade_plugins() runs
+     * xmldb_elang_upgrade() and sets the savepoints.
+     *
+     * @param int $from The installed version to upgrade from
+     * @return string What the upgrade printed
+     */
+    public static function core_upgrade(int $from): string {
+        global $CFG;
+
+        require_once($CFG->libdir . '/upgradelib.php');
+        set_config('version', $from, 'mod_elang');
+        $noop = function (): void {
+        };
+        ob_start();
+        try {
+            upgrade_plugins('mod', $noop, $noop, false);
+        } finally {
+            // As admin/cli/upgrade.php does at its end, also after a failure
+            // that a rerun picks up.
+            upgrade_finished();
+            $output = (string) ob_get_clean();
+        }
+
+        return $output;
     }
 }

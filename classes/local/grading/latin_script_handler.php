@@ -26,19 +26,17 @@ namespace mod_elang\local\grading;
  * requiring a subplugin for each of them.
  *
  * Word-recognised reduction works in two layers:
- * - When the intl extension is available, Unicode NFKD decomposition plus
- *   stripping of combining marks (\p{Mn}) folds the large majority of
- *   precomposed Latin letters (é, ñ, ü, and so on) to their base form
- *   automatically, without a hand-maintained table.
+ * - Unicode NFKD decomposition plus stripping of combining marks (\p{Mn})
+ *   folds the large majority of precomposed Latin letters (é, ñ, ü, and so
+ *   on) to their base form automatically, without a hand-maintained table.
  * - A small manual table then handles the letters that do NOT decompose into
  *   base letter plus combining mark — ß, æ, œ, ø, ð, þ, ł, ħ, ı, ĳ and their
  *   upper-case forms — because Unicode treats these as letters in their own
  *   right, not as accented variants.
  *
- * Without the intl extension only the manual table applies, so diacritics
- * outside that table are not folded. The intl extension is on Moodle's
- * recommended extension list and present on essentially all production
- * installations; this is a documented degrade path, not a silent one — see
+ * The decomposition uses the intl extension (Normalizer), which every
+ * supported Moodle release requires (admin/environment.xml lists intl as
+ * "required" for 4.5 and later), so there is no degraded path without it.
  *
  * @package    mod_elang
  * @copyright  2026 Ralf Erlebach
@@ -128,19 +126,17 @@ class latin_script_handler implements script_handler {
      * Canonically compose text (NFC) so that visually identical strings
      * compare equal regardless of their Unicode encoding form.
      *
+     * The intl extension (Normalizer) is a hard requirement of every
+     * supported Moodle release (admin/environment.xml), so it is not probed.
+     *
      * @param string $text Text to normalise
-     * @return string NFC-normalised text, or the original text if the intl
-     *                extension is unavailable
+     * @return string NFC-normalised text, or the original text when it is not
+     *                valid UTF-8 (Normalizer refuses it)
      */
     private function to_nfc(string $text): string {
-        if (class_exists('Normalizer')) {
-            $normalised = \Normalizer::normalize($text, \Normalizer::FORM_C);
-            if ($normalised !== false) {
-                return $normalised;
-            }
-        }
+        $normalised = \Normalizer::normalize($text, \Normalizer::FORM_C);
 
-        return $text;
+        return $normalised === false ? $text : $normalised;
     }
 
     /**
@@ -148,13 +144,9 @@ class latin_script_handler implements script_handler {
      *
      * @param string $text Text to strip
      * @return string Text with combining marks removed, or the original text
-     *                unchanged if the intl extension is unavailable
+     *                unchanged when Normalizer refuses it
      */
     private function strip_diacritics(string $text): string {
-        if (!class_exists('Normalizer')) {
-            return $text;
-        }
-
         $decomposed = \Normalizer::normalize($text, \Normalizer::FORM_KD);
         if ($decomposed === false) {
             return $text;

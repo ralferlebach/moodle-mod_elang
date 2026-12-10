@@ -47,7 +47,10 @@ export interface AutosaveOptions {
 export interface AutosaveController {
     /** Record that the content changed; schedules a save. */
     markDirty: () => void;
-    /** Cancel any pending debounce and save immediately. */
+    /**
+     * Cancel any pending debounce and save immediately; while a save is in
+     * flight, wait for it and its follow-up. Rejects when the save fails.
+     */
     flush: () => Promise<void>;
     /** Cancel any pending save (e.g. on unmount). */
     cancel: () => void;
@@ -68,39 +71,51 @@ export function createAutosave(options: AutosaveOptions): AutosaveController {
 
     let state: AutosaveState = 'idle';
     let handle: number | null = null;
-    let saving = false;
     let queued = false;
+
+    // The save cycle in flight, including the one follow-up it runs for edits
+    // that arrived meanwhile; null when idle. Every caller that asks for a save
+    // while one runs is given this same promise, so it settles only once the
+    // content as of that request has actually been stored or has failed.
+    let inflight: Promise<void> | null = null;
 
     const setState = (next: AutosaveState): void => {
         state = next;
         options.onState(next);
     };
 
-    const run = async(): Promise<void> => {
-        handle = null;
-        if (saving) {
-            // A save is already in flight; remember that fresh edits arrived so
-            // exactly one more save runs when it finishes.
-            queued = true;
-            return;
-        }
-        saving = true;
+    const cycle = async(): Promise<void> => {
         setState('saving');
         try {
             await options.save();
-            saving = false;
-            if (queued) {
+            while (queued) {
                 queued = false;
                 setState('dirty');
-                await run();
-                return;
+                setState('saving');
+                await options.save();
             }
-            setState('saved');
         } catch (error) {
-            saving = false;
             queued = false;
             setState('error');
+            throw error;
+        } finally {
+            inflight = null;
         }
+        setState('saved');
+    };
+
+    const run = (): Promise<void> => {
+        handle = null;
+        if (inflight !== null) {
+            // A save is already in flight; remember that fresh edits arrived so
+            // exactly one more save runs when it finishes, and answer when that
+            // one has finished rather than at once. Resolving here used to let
+            // a publish overtake the save it depended on.
+            queued = true;
+            return inflight;
+        }
+        inflight = cycle();
+        return inflight;
     };
 
     const markDirty = (): void => {
@@ -113,16 +128,21 @@ export function createAutosave(options: AutosaveOptions): AutosaveController {
             clearTimer(handle);
         }
         handle = setTimer(() => {
-            void run();
+            // A background save reports a failure through the state only; the
+            // author retries with Save, which does see the error.
+            run().catch(() => undefined);
         }, delayMs);
     };
 
-    const flush = async(): Promise<void> => {
+    // Rejects when the save fails, with the reason the save gave, so that a
+    // caller (Save, Publish) never reports success or goes on to publish after
+    // the content did not reach the server.
+    const flush = (): Promise<void> => {
         if (handle !== null) {
             clearTimer(handle);
             handle = null;
         }
-        await run();
+        return run();
     };
 
     const cancel = (): void => {

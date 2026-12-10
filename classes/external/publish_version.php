@@ -39,6 +39,10 @@ class publish_version extends external_api {
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters([
             'versionid' => new external_value(PARAM_INT, 'Id of the draft version to publish'),
+            'expectedrevision' => new external_value(
+                PARAM_INT,
+                'Draft revision the publisher confirms; refused with error_draftrevisionmismatch if it has moved on'
+            ),
         ]);
     }
 
@@ -46,20 +50,24 @@ class publish_version extends external_api {
      * Validate and publish a draft version.
      *
      * @param int $versionid Id of the draft version to publish
-     * @return array The published version, see execute_returns()
+     * @param int $expectedrevision The draft revision the publisher confirms
+     * @return array<string, mixed> The published version, see execute_returns()
      */
-    public static function execute(int $versionid): array {
+    public static function execute(int $versionid, int $expectedrevision): array {
         global $USER;
 
-        ['versionid' => $versionid] = self::validate_parameters(self::execute_parameters(), [
-            'versionid' => $versionid,
-        ]);
+        ['versionid' => $versionid, 'expectedrevision' => $expectedrevision] = self::validate_parameters(
+            self::execute_parameters(),
+            ['versionid' => $versionid, 'expectedrevision' => $expectedrevision]
+        );
 
         self::require_manage_version($versionid);
 
         // Publishing always validates: an incoherent draft is refused with the
         // collected problems rather than shipped to learners.
-        $published = self::get_version_manager()->publish($versionid, (int) $USER->id);
+        // Exactly the revision the publisher saw goes live (#43): a change
+        // from another tab or editor in between refuses the publish.
+        $published = self::get_version_manager()->publish($versionid, (int) $USER->id, max(0, $expectedrevision));
 
         return [
             'versionid' => (int) $published->id,

@@ -67,7 +67,8 @@ if (!v1_lifecycle::legacy_present()) {
 }
 
 $status = v1_decommissioner::status();
-cli_writeln(get_string('cli_decommission_left', 'mod_elang', implode(', ', array_keys(array_filter($status->inventory)))));
+$listsep = get_string('listsep', 'langconfig') . ' ';
+cli_writeln(get_string('cli_decommission_left', 'mod_elang', implode($listsep, array_keys(array_filter($status->inventory)))));
 cli_writeln(get_string('cli_decommission_orphans', 'mod_elang', $status->orphanrows));
 if ($status->approval !== null) {
     cli_writeln(get_string(
@@ -75,6 +76,9 @@ if ($status->approval !== null) {
         'mod_elang',
         userdate((int) $status->approval->time)
     ));
+    if ($status->progress !== []) {
+        cli_writeln(get_string('migratev1_decommissionprogress', 'mod_elang', implode($listsep, $status->progress)));
+    }
 }
 
 if (!empty($status->blockers)) {
@@ -99,6 +103,10 @@ if (!$options['yes']) {
     }
 }
 
-v1_decommissioner::approve((int) get_admin()->id);
+$admin = get_admin();
+if ($admin === false) {
+    cli_error(get_string('cli_decommission_noadmin', 'mod_elang'));
+}
+v1_decommissioner::approve((int) $admin->id);
 cli_writeln(get_string('migratev1_decommissionapproved', 'mod_elang'));
 exit(0);

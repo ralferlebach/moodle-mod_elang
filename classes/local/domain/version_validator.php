@@ -69,7 +69,7 @@ final class version_validator {
         // Load every gap and every hint level for the whole version in one query
         // each, grouped in PHP, so a publish costs three queries regardless of
         // how many cues and gaps it has rather than one per cue and one per gap.
-        $gapsbycue = $this->gaps_by_cue(array_keys($cues));
+        $gapsbycue = $this->gaps_by_cue(array_map('intval', array_keys($cues)));
         $gapids = [];
         foreach ($gapsbycue as $gaps) {
             foreach ($gaps as $gap) {

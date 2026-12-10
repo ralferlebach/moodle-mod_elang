@@ -18,6 +18,7 @@ namespace mod_elang\local\domain;
 
 use mod_elang\local\grading\answer_evaluator;
 use mod_elang\local\grading\grading_result;
+use mod_elang\local\grading\script_handler_manager;
 
 /**
  * Manages the lifecycle of a learner's attempt at an exercise version.
@@ -93,6 +94,18 @@ class attempt_manager {
         $this->evaluator = $evaluator;
         $this->locktimeout = $locktimeout;
         $this->onlock = $onlock;
+    }
+
+    /**
+     * The manager as production uses it: the answer evaluator with every
+     * installed elangscript subplugin, the default lock timeout and no
+     * observer. The web services, the report's delete action and the
+     * reconcile task all need exactly this wiring, so it is built here once.
+     *
+     * @return self
+     */
+    public static function create(): self {
+        return new self(new answer_evaluator(new script_handler_manager()));
     }
 
     /**
@@ -492,30 +505,6 @@ class attempt_manager {
     }
 
     /**
-     * Return the highest score among an activity's finished attempts for one user.
-     *
-     * Used by lib.php's elang_update_grades() to compute the gradebook grade;
-     * kept here rather than in lib.php because it is a pure query over
-     * elang_attempt, the same kind of responsibility as every other method
-     * on this class, and because it is independently testable without a
-     * Moodle gradebook bootstrap.
-     *
-     * @param int $elangid The activity id
-     * @param int $userid The user id
-     * @return float|null The highest score (0..1), or null if the user has no finished attempts
-     */
-    public function get_best_score(int $elangid, int $userid): ?float {
-        global $DB;
-
-        $best = $DB->get_field_sql(
-            'SELECT MAX(score) FROM {elang_attempt} WHERE elangid = ? AND userid = ? AND state = ?',
-            [$elangid, $userid, self::STATE_FINISHED]
-        );
-
-        return $best !== null ? (float) $best : null;
-    }
-
-    /**
      * Permanently delete one attempt and all of its responses.
      *
      * Wrapped in a transaction so a half-deleted attempt (responses gone but
@@ -654,7 +643,7 @@ class attempt_manager {
     private function with_lock(string $resource, callable $callback) {
         $lockfactory = \core\lock\lock_config::get_lock_factory('mod_elang');
         $lock = $lockfactory->get_lock($resource, $this->locktimeout);
-        if (!$lock) {
+        if (!is_object($lock)) {
             throw new \moodle_exception('error_couldnotobtainlock', 'mod_elang');
         }
 

@@ -360,16 +360,16 @@ final class answer_evaluator_test extends \advanced_testcase {
     }
 
     /**
-     * is_valid_regex() accepts a pattern that compiles under the grading
-     * delimiter and flags, and rejects one that does not, so the authoring layer
-     * can turn away an uncompilable variant before it is stored.
+     * regex_problem() accepts a pattern that compiles under the grading
+     * delimiter and flags, and rejects one that does not, so the content
+     * validator can turn away an uncompilable variant before it is stored.
      *
      * @return void
      */
-    public function test_is_valid_regex_accepts_compilable_and_rejects_broken_patterns(): void {
-        $this->assertTrue(answer_evaluator::is_valid_regex('ch.t'));
-        $this->assertTrue(answer_evaluator::is_valid_regex('(chat|chien)'));
-        $this->assertFalse(answer_evaluator::is_valid_regex('(unclosed'));
-        $this->assertFalse(answer_evaluator::is_valid_regex('a{2,1}'));
+    public function test_regex_problem_accepts_compilable_and_rejects_broken_patterns(): void {
+        $this->assertSame(answer_evaluator::REGEX_OK, answer_evaluator::regex_problem('ch.t'));
+        $this->assertSame(answer_evaluator::REGEX_OK, answer_evaluator::regex_problem('(chat|chien)'));
+        $this->assertSame(answer_evaluator::REGEX_INVALID, answer_evaluator::regex_problem('(unclosed'));
+        $this->assertSame(answer_evaluator::REGEX_INVALID, answer_evaluator::regex_problem('a{2,1}'));
     }
 }

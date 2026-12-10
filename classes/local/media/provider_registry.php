@@ -67,7 +67,7 @@ final class provider_registry {
      * every shape those URLs take.
      *
      * @param string $reference A URL, or a bare video id
-     * @return array|null ['provider' => key, 'reference' => canonical id], or null when no provider matches
+     * @return array<string, mixed>|null ['provider' => key, 'reference' => canonical id], or null when no provider matches
      */
     public static function detect(string $reference): ?array {
         $reference = trim($reference);

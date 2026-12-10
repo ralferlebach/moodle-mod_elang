@@ -46,7 +46,7 @@ final class gap_syntax_parser {
      *
      * @param string $transcript The raw cue transcript, possibly containing
      *        `[gap]` and `{gap}` markers
-     * @return object An object with ->transcript (the text with all
+     * @return \stdClass An object with ->transcript (the text with all
      *         recognised markers stripped) and ->gaps, an array of objects
      *         with ->charstart, ->charlength (codepoint offsets into the
      *         cleaned transcript), ->solution and ->hintsallowed (true for

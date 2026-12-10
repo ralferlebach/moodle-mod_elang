@@ -104,7 +104,7 @@ final class v1_detector {
      * the cost does not grow with the size of the backlog on a large site.
      *
      * @param int $limit The maximum number of pending activities to describe.
-     * @return object[] One entry per pending activity, each with ->elangid,
+     * @return \stdClass[] One entry per pending activity, each with ->elangid,
      *         ->name, ->cuecount, ->gapcount, ->learnercount,
      *         ->gradingalgorithm ('exact'|'wordrecognized'), ->jarothreshold,
      *         and ->parseerrors (string[], empty when every cue parsed cleanly)
@@ -165,7 +165,11 @@ final class v1_detector {
                     $parsed = v1_cue_parser::parse($cuerecord->json);
                     $gapcount += count($parsed->gaps);
                 } catch (\Throwable $e) {
-                    $parseerrors[] = "cue id {$cuerecord->id} (number {$cuerecord->number}): " . $e->getMessage();
+                    $parseerrors[] = get_string('migratev1_parseerror', 'mod_elang', (object) [
+                        'cueid' => $cuerecord->id,
+                        'number' => $cuerecord->number,
+                        'message' => $e->getMessage(),
+                    ]);
                 }
             }
 

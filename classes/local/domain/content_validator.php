@@ -114,7 +114,7 @@ final class content_validator {
     /**
      * Throw on the first storable-invariant violation in a cue list.
      *
-     * @param array $cues The cue list in the save-payload shape, each with nested gaps/answers/hints
+     * @param array<string,mixed>[] $cues The cue list in the save-payload shape, each with nested gaps/answers/hints
      * @return void
      * @throws \moodle_exception With a localised message naming the problem
      */
@@ -247,7 +247,7 @@ final class content_validator {
      * shared by every channel (the same totals are checked against the stored
      * version after a delta save, and while a backup is being read).
      *
-     * @param array $cues The cue list
+     * @param array<string,mixed>[] $cues The cue list
      * @return void
      * @throws \moodle_exception error_contentlimit naming the exceeded total
      */
@@ -283,7 +283,7 @@ final class content_validator {
     /**
      * Refuse totals above the version budget.
      *
-     * @param array $totals gaps, totalanswers, totalhints, regexanswers, contentchars
+     * @param mixed[] $totals gaps, totalanswers, totalhints, regexanswers, contentchars
      * @return void
      */
     public static function assert_totals(array $totals): void {
@@ -312,7 +312,7 @@ final class content_validator {
     /**
      * Whether any answer variant of a cue list is a regular expression.
      *
-     * @param array $cues The cue list
+     * @param array<string,mixed>[] $cues The cue list
      * @return bool
      */
     public static function uses_regex(array $cues): bool {

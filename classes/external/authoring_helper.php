@@ -50,7 +50,7 @@ trait authoring_helper {
      * load-and-authorise sequence, so it lives here once.
      *
      * @param int $versionid The elang_version id being authored
-     * @return array A two-element list: the elang_version record and its \context_module
+     * @return array{0: \stdClass, 1: \context_module} A two-element list: the elang_version record and its \context_module
      */
     private static function require_manage_version(int $versionid): array {
         global $DB;
@@ -80,15 +80,17 @@ trait authoring_helper {
      * enforced here on the server: the React editor normally sends isregex 0,
      * but that is a UI convenience, not authorisation.
      *
-     * @param array $cues The cue list, each with nested gaps/answers
+     * @param mixed[] $cues The validated cue list, each with nested gaps/answers
      * @param \context $context The activity context to check the capability in
      * @return void No return value.
      * @throws \required_capability_exception When a regex variant is present without the capability
      */
     private static function require_useregex_if_needed(array $cues, \context $context): void {
+        // Called only with validated parameters: validate_parameters() fills
+        // the VALUE_DEFAULT [] of 'gaps' and 'answers', so both keys exist.
         foreach ($cues as $cue) {
-            foreach ($cue['gaps'] ?? [] as $gap) {
-                foreach ($gap['answers'] ?? [] as $answer) {
+            foreach ($cue['gaps'] as $gap) {
+                foreach ($gap['answers'] as $answer) {
                     if ((int) $answer['isregex'] === 1) {
                         require_capability('mod/elang:useregex', $context);
                         return;
@@ -96,6 +98,26 @@ trait authoring_helper {
                 }
             }
         }
+    }
+
+    /**
+     * The medium of a version as the authoring functions return it: the stored
+     * columns with "unset" as an empty string or 0, never null. The read and
+     * the write endpoint report the same fields the same way, so the editor can
+     * apply either answer to the same state.
+     *
+     * @param \stdClass $version An elang_version record
+     * @return array<string, mixed> mediakind, mediaurl, mediaprovider, mediaproviderref, mediamime, mediaduration
+     */
+    private static function media_fields(\stdClass $version): array {
+        return [
+            'mediakind' => (string) ($version->mediakind ?? ''),
+            'mediaurl' => (string) ($version->mediaurl ?? ''),
+            'mediaprovider' => (string) ($version->mediaprovider ?? ''),
+            'mediaproviderref' => (string) ($version->mediaproviderref ?? ''),
+            'mediamime' => (string) ($version->mediamime ?? ''),
+            'mediaduration' => $version->mediaduration !== null ? (int) $version->mediaduration : 0,
+        ];
     }
 
     /**

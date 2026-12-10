@@ -35,7 +35,7 @@ namespace mod_elang\local\migration;
  * listed, verified or approved. A native V2 activity is refused with the
  * same error as an unmigrated one, whatever its currentversionid says.
  *
- * Decommissioning reads the approved state (v1_decommissioner::blockers()).
+ * Decommissioning reads the approved state (v1_decommission_blockers::all()).
  *
  * @package    mod_elang
  * @copyright  2026 Ralf Erlebach
@@ -63,22 +63,49 @@ final class v1_signoff {
             global $DB;
 
             self::require_state($elangid, self::MIGRATED);
-            $discrepancies = self::findings($elangid);
-            $digest = v1_lifecycle::digest($elangid, $discrepancies);
+            $findings = self::findings($elangid);
+            $digest = v1_lifecycle::digest($elangid, $findings);
             $update = (object) [
                 'id' => $elangid,
                 'v1digest' => $digest,
-                'v1discrepancies' => count($discrepancies),
+                'v1discrepancies' => count($findings),
+                'v1state' => v1_lifecycle::STATE_VERIFIED,
             ];
-            // An approved activity stays approved; verifying it again only
-            // refreshes what a later look at it compares against.
-            if (v1_lifecycle::state($elangid) !== v1_lifecycle::STATE_APPROVED) {
-                $update->v1state = v1_lifecycle::STATE_VERIFIED;
+            // An approved activity stays approved only while the sign-off
+            // still covers what is there now (#36 AK3). If the migrated
+            // version or the V1 source changed, it needs a new, explicit
+            // sign-off; the earlier decision stays recorded in
+            // v1approveddigest, the approver fields and the event log.
+            $approved = $DB->get_field('elang', 'v1approveddigest', ['id' => $elangid]);
+            if (
+                v1_lifecycle::state($elangid) === v1_lifecycle::STATE_APPROVED && $approved !== false && $approved !== null
+                    && hash_equals((string) $approved, $digest)
+            ) {
+                unset($update->v1state);
             }
             $DB->update_record('elang', $update);
 
-            return (object) ['elangid' => $elangid, 'discrepancies' => $discrepancies, 'digest' => $digest];
+            return (object) [
+                'elangid' => $elangid,
+                'discrepancies' => v1_verifier::render($findings),
+                'digest' => $digest,
+            ];
         });
+    }
+
+    /**
+     * The review digest of a migrated activity as its data stands now, or
+     * null when it cannot be reviewed (not migrated). Read-only.
+     *
+     * @param int $elangid The activity
+     * @return string|null
+     */
+    public static function current_digest(int $elangid): ?string {
+        if (!in_array(v1_lifecycle::state($elangid), self::MIGRATED, true)) {
+            return null;
+        }
+
+        return self::current_review($elangid)->digest;
     }
 
     /**
@@ -91,12 +118,12 @@ final class v1_signoff {
      */
     public static function current_review(int $elangid): object {
         self::require_state($elangid, self::MIGRATED);
-        $discrepancies = self::findings($elangid);
+        $findings = self::findings($elangid);
 
         return (object) [
             'elangid' => $elangid,
-            'discrepancies' => $discrepancies,
-            'digest' => v1_lifecycle::digest($elangid, $discrepancies),
+            'discrepancies' => v1_verifier::render($findings),
+            'digest' => v1_lifecycle::digest($elangid, $findings),
         ];
     }
 
@@ -157,7 +184,7 @@ final class v1_signoff {
      *
      * @param int $elangid The activity
      * @param string $digest The digest the reviewer saw
-     * @return array The findings of that review
+     * @return array<int, array<string, mixed>> The findings of that review, language-independent
      * @throws \moodle_exception When the activity is approved, not verified or the digest is stale
      */
     private static function reviewed_findings(int $elangid, string $digest): array {
@@ -244,6 +271,7 @@ final class v1_signoff {
             'approveduserid' => $elang->migrationapproveduserid !== null ? (int) $elang->migrationapproveduserid : null,
             'approvedtime' => $elang->migrationapprovedtime !== null ? (int) $elang->migrationapprovedtime : null,
             'digest' => $elang->v1digest !== null ? (string) $elang->v1digest : null,
+            'approveddigest' => $elang->v1approveddigest !== null ? (string) $elang->v1approveddigest : null,
             'discrepancies' => $elang->v1discrepancies !== null ? (int) $elang->v1discrepancies : null,
         ];
     }
@@ -283,16 +311,23 @@ final class v1_signoff {
     }
 
     /**
-     * The verifier's findings for an activity, a missing source included.
+     * The verifier's findings for an activity, a missing source included,
+     * in their language-independent form (v1_verifier::finding()): they enter
+     * the review digest, which must not depend on who looked in which
+     * language (#46).
      *
      * @param int $elangid The activity
-     * @return string[]
+     * @return array<int, array<string, mixed>>
      */
     private static function findings(int $elangid): array {
-        if (!v1_lifecycle::has_legacy_content($elangid)) {
-            return [get_string('verify_nosource', 'mod_elang')];
+        global $DB;
+
+        // The verifier compares against the V1 cues; without them there is no
+        // source to compare with, whatever else is left.
+        if (!v1_lifecycle::has_legacy_table('elang_cues') || !$DB->record_exists('elang_cues', ['id_elang' => $elangid])) {
+            return [v1_verifier::finding('verify_nosource')];
         }
 
-        return (new v1_verifier())->verify_activity($elangid)->discrepancies;
+        return (new v1_verifier())->verify_activity($elangid)->findings;
     }
 }

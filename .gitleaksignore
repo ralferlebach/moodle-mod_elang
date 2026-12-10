@@ -4,5 +4,7 @@
 # CHANGELOG: a backquoted API function name after "API:".
 f40d6eac7f935a00c01a72d43be5f2a8e6a14d2d:CHANGELOG.md:generic-api-key:2168
 26d576b38ba2ca81f1577f59035ae0f97df62d45:CHANGELOG.md:generic-api-key:1329
+# CHANGELOG (2.0.0-alpha.38): backquoted API function names in a docs note.
+de50b982570d6381b9ebf12cbb719b7308e7b8d7:CHANGELOG.md:generic-api-key:44
 # Version 1 (2013): minified third-party enyo framework source, a property name.
 da848249273d671a464336e057f5dbf2b77c88c5:build/enyo.js:generic-api-key:168

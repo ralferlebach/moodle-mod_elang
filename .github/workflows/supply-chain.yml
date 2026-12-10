@@ -130,8 +130,9 @@ jobs:
           echo "${OSV_SCANNER_SHA256}  $RUNNER_TEMP/osv-scanner" | sha256sum -c -
           chmod +x "$RUNNER_TEMP/osv-scanner"
 
-      # Blocking. All three lockfiles: the editor (shipped React plus its
-      # build/test toolchain), the Playwright suite and the SBOM tooling.
+      # Blocking. Every lockfile: the editor (shipped React plus its
+      # build/test toolchain), the Playwright suite, the SBOM tooling and the
+      # pinned PHP analysis tooling of #54 (tools/sast/composer.lock).
       # Exceptions only through .github/osv-scanner.toml (reason + expiry).
       - name: osv-scanner over every lockfile
         shell: bash
@@ -139,7 +140,8 @@ jobs:
           "$RUNNER_TEMP/osv-scanner" scan source --config .github/osv-scanner.toml \
             --lockfile package-lock.json \
             --lockfile tests/playwright/package-lock.json \
-            --lockfile .github/sbom/package-lock.json 2>&1 | tee osv-scanner.log
+            --lockfile .github/sbom/package-lock.json \
+            --lockfile tools/sast/composer.lock 2>&1 | tee osv-scanner.log
 
       # Blocking: what ships (React, ReactDOM, Scheduler and their closure).
       - name: npm audit of the shipped runtime dependencies
@@ -168,15 +170,18 @@ jobs:
           OSV_SCANNER: ${{ runner.temp }}/osv-scanner
         run: bash .github/scripts/test-sca.sh 2>&1 | tee sca-fixtures.log
 
-      - name: Composer audit
+      - name: Composer manifests are all audited
         run: |
-          # Not applicable, checked rather than assumed: the plugin has no
-          # composer.json, so there is no PHP dependency to audit.
-          if git ls-files | grep -qE '(^|/)composer\.(json|lock)$'; then
-            echo "A composer manifest exists now - add composer audit to this job."
+          # The plugin itself ships no PHP dependency. The only composer
+          # manifest is the development-only SAST tooling (tools/sast, #54,
+          # export-ignored), whose lockfile osv-scanner audits above. Any other
+          # composer manifest fails here until it is added to that scan.
+          others=$(git ls-files | grep -E '(^|/)composer\.(json|lock)$' | grep -vxE 'tools/sast/composer\.(json|lock)' || true)
+          if [ -n "$others" ]; then
+            echo "Composer manifest not covered by the osv-scanner step: $others"
             exit 1
           fi
-          echo "N/A: no composer.json/composer.lock in the repository."
+          echo "Composer manifests: tools/sast only (dev tooling), audited by osv-scanner."
 
       - name: Keep the logs
         if: ${{ always() }}

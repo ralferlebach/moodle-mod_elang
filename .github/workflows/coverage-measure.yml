@@ -128,8 +128,19 @@ jobs:
           cp phpbranches.lcov reports/
           cp "$RUNNER_TEMP/instr/branchmap.json" reports/
 
+      # The fixture edits plugin files and refuses to run in a git checkout.
+      # moodle/mod/elang is moodle-plugin-ci's copy of the checkout in
+      # plugin/, .git included; drop that copy's .git (the checkout itself
+      # stays untouched) and refuse if the site plugin were a link to it.
       - name: Negative fixture — removed security checks must fail their tests
-        run: set -o pipefail; python3 -I plugin/tests/coverage/security_mutants.py moodle 2>&1 | tee reports/security-mutants.log
+        run: |
+          set -euo pipefail
+          if [ -L moodle/mod/elang ]; then
+            echo "moodle/mod/elang links to the checkout; the fixture needs a copy."
+            exit 1
+          fi
+          rm -rf moodle/mod/elang/.git
+          python3 -I plugin/tests/coverage/security_mutants.py moodle 2>&1 | tee reports/security-mutants.log
 
       - name: Keep the branch report for the collector
         run: bash plugin/tests/coverage/keep.sh phpbranches phpbranches.lcov

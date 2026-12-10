@@ -153,3 +153,11 @@ neuen Fixtures `test-secret-scan.sh`), 2× ein API-Funktionsname im
 `CHANGELOG.md`, 1× ein Eigenschaftsname im minifizierten enyo-Framework der
 Version 1 (2013). Kein Credential. Mit `.gitleaks.toml`/`.gitleaksignore`:
 0 Funde.
+
+Nachtrag 10.12.2026 (CI-Lauf 131402410174, erster Lauf auf GitHub mit der
+vollständigen Historie): ein weiterer Fehlalarm derselben Regel in Commit
+`de50b98` (2.0.0-alpha.38), `CHANGELOG.md` Zeile 44 – backquoted
+API-Funktionsnamen (`get_attempt_exercise` / `get_attempt_cues`). Der lokale
+Klon enthielt diesen Commit nicht; deshalb wird der Scan seitdem gegen einen
+frischen Mirror-Klon mit allen Branches und Tags geprüft. Fingerprint in
+`.gitleaksignore`, danach 0 Funde.

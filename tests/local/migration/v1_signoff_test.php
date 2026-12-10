@@ -346,7 +346,8 @@ final class v1_signoff_test extends \advanced_testcase {
                 $DB->set_field_select('elang_users', 'json', '{"edited":1}', 'id_elang = 1');
                 break;
             case 'elang_help':
-                $DB->delete_records_select('elang_help', 'id = (SELECT MIN(id) FROM {elang_help})');
+                // MySQL refuses a subquery on the table a DELETE changes: read first.
+                $DB->delete_records('elang_help', ['id' => $DB->get_field_sql('SELECT MIN(id) FROM {elang_help}')]);
                 break;
             case 'elang_check':
                 v1_legacy_schema::insert_row('elang_check', (object) ['id' => 9999, 'id_elang' => 1, 'cue' => 1, 'guess' => 0,

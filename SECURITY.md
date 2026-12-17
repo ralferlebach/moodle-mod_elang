@@ -49,12 +49,12 @@ Which published release corresponds to which tag and commit is recorded in
 
 | Step | What the project does |
 |---|---|
-| Acknowledgement | The maintainer confirms receipt in the private advisory. **Target time: Owner-Bestätigung ausstehend** (no commitment is stated until the maintainer confirms one). |
+| Acknowledgement | The maintainer confirms receipt in the private advisory. No target time is committed yet; a concrete response timeframe will be stated here once the maintainer has set one (open decision in `GOVERNANCE.md`). |
 | Triage | Reproduce on a test site, assess severity with CVSS v3.1/v4, decide whether it is in scope (this plugin vs. Moodle core vs. configuration). You are told the outcome. |
 | Fix | Developed in a private fork of the advisory (GitHub temporary private fork), with a regression test; the full CI and the release gate run before publication. |
 | Release | A patched release is published through the release workflow (signed, with SBOM and provenance attestation, see below). |
 | Disclosure | The GitHub Security Advisory is published together with the release, with a CVE requested through GitHub (CNA) where applicable, affected/fixed versions, and credit to the reporter unless you ask otherwise. Fixes are listed in `CHANGELOG.md` under "Security". |
-| Embargo | Details stay private until the fixed release is available. The default embargo ends with the release; a reporter's own disclosure date is agreed in the advisory. **Maximum embargo: Owner-Bestätigung ausstehend.** |
+| Embargo | Details stay private until the fixed release is available. The default embargo ends with the release; a reporter's own disclosure date is agreed in the advisory. A maximum embargo period is not committed yet (open decision in `GOVERNANCE.md`). |
 
 Published advisories: <https://github.com/ralferlebach/moodle-mod_elang/security/advisories>.
 History of vulnerability reports and fixes: `docs/dev/release-tags.md`

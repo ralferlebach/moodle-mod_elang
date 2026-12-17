@@ -73,12 +73,44 @@ final class v1_manifest {
         $done = v1_decommissioner::progress();
         $changed = self::activities_differ($approval) ? ['activities'] : [];
         foreach ($step === null ? v1_decommissioner::STEPS : [$step] as $name) {
-            if (!in_array($name, $done, true) && self::structure_differs($approval, $name)) {
+            // A structure already dropped must stay gone: one that is back
+            // (a partial restore, a manual re-creation) is not what the run
+            // recorded, and nothing may treat the removal as done (#37 AK3).
+            $differs = in_array($name, $done, true)
+                ? self::structure_back($name)
+                : self::structure_differs($approval, $name);
+            if ($differs) {
                 $changed[] = $name;
             }
         }
 
         return $changed;
+    }
+
+    /**
+     * The structures a finished removal must have left absent but are there:
+     * checked right before the run records itself as done.
+     *
+     * @return string[]
+     */
+    public static function structures_back(): array {
+        return array_values(array_filter(v1_decommissioner::STEPS, fn (string $name): bool => self::structure_back($name)));
+    }
+
+    /**
+     * Whether a structure exists. Any row content counts as present, an
+     * empty table too; a digest that cannot be computed means the structure
+     * is there.
+     *
+     * @param string $name A STEPS entry
+     * @return bool
+     */
+    private static function structure_back(string $name): bool {
+        try {
+            return self::structure_digest($name) !== null;
+        } catch (\moodle_exception $e) {
+            return self::not_encodable($e);
+        }
     }
 
     /**
@@ -261,6 +293,52 @@ final class v1_manifest {
         }
 
         return hash('sha256', self::encode($items, 'activities'));
+    }
+
+    /**
+     * Whether every migrated V1 activity is provably still what its migration
+     * made from the V1 sources that are left — the only ground on which a
+     * format-1 approval of a removal under way may be carried over to format
+     * 2, which binds the migrated versions (#37 AK3). Format 1 bound only id,
+     * state, version id and sign-off digest, not the version's content; its
+     * unchanged digest therefore proves nothing about a version edited after
+     * the first DROP. Proven means, for each activity with a migrated
+     * version: the version exists, its stored content hash is the one its
+     * content gives now, and its content matches what the V1 cues still
+     * left imply (v1_verifier::verify_content(), no finding). Once
+     * elang_cues is gone, or an activity has no cue left, or anything does
+     * not match, nothing is proven: no new baseline, the run stays stopped,
+     * and the way back is the database backup (docs/dev/v1-legacy-exit.md, Wiederanlauf).
+     *
+     * @return bool
+     */
+    public static function format1_migrations_proven(): bool {
+        global $DB;
+
+        if (!v1_lifecycle::has_legacy_table('elang_cues')) {
+            return false;
+        }
+        $rows = $DB->get_records_sql(
+            'SELECT e.id, e.v1versionid, v.contenthash,
+                    (SELECT COUNT(1) FROM {elang_cues} c WHERE c.id_elang = e.id) AS cues
+               FROM {elang} e
+          LEFT JOIN {elang_version} v ON v.id = e.v1versionid
+              WHERE e.v1state IS NOT NULL AND e.v1versionid > 0
+           ORDER BY e.id ASC'
+        );
+        $versions = new \mod_elang\local\domain\version_manager();
+        $verifier = new v1_verifier();
+        foreach ($rows as $row) {
+            if (
+                $row->contenthash === null || (int) $row->cues === 0
+                || !hash_equals((string) $row->contenthash, $versions->compute_content_hash((int) $row->v1versionid))
+                || !$verifier->verify_content((int) $row->id)->ok
+            ) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

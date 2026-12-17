@@ -15,3 +15,47 @@ used to find test and coverage files inside this repository on developer machine
 The patterns and paths are ours, not user input; nothing is shipped. The only fix is glob 14 \
 which jest 29 does not accept (npm proposes jest 25 as a breaking downgrade). Re-assess with \
 the jest 30 decision in docs/dev/dependencies.md."""
+
+# Mutation-testing tooling (tools/mutation/stryker/package-lock.json, #49 AK4), development only.
+
+[[IgnoredVulns]]
+id = "GHSA-4x5r-pxfx-6jf8"
+ignoreUntil = 2027-03-31T00:00:00Z
+reason = """@babel/core 7.25.9 (file read through a sourceMappingURL comment of the code Babel instruments). \
+Mutation-testing tool only: tools/mutation/stryker (@stryker-mutator/core 8.7.1 with its jest runner, #49 AK4), installed apart from the editor's dependencies, never in package-lock.json of the plugin, never shipped (tools/ is export-ignored). It runs in the Coverage measurement workflow on this repository's own code and configuration, in a job with a read-only token, no secret and no network-facing input; every path, glob, range and source file it reads is ours, so the advisory's attacker-controlled input does not exist there. Re-assess with an upgrade of Stryker (docs/dev/dependencies.md, mutation tooling)."""
+
+[[IgnoredVulns]]
+id = "GHSA-2g4f-4pwh-qvx6"
+ignoreUntil = 2027-03-31T00:00:00Z
+reason = """ajv 8.17.1 (ReDoS with the $data option; Stryker validates its own configuration file with it). \
+Mutation-testing tool only: tools/mutation/stryker (@stryker-mutator/core 8.7.1 with its jest runner, #49 AK4), installed apart from the editor's dependencies, never in package-lock.json of the plugin, never shipped (tools/ is export-ignored). It runs in the Coverage measurement workflow on this repository's own code and configuration, in a job with a read-only token, no secret and no network-facing input; every path, glob, range and source file it reads is ours, so the advisory's attacker-controlled input does not exist there. Re-assess with an upgrade of Stryker (docs/dev/dependencies.md, mutation tooling)."""
+
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+ignoreUntil = 2027-03-31T00:00:00Z
+reason = """minimatch 9.0.9 (escape() output not literal; Stryker matches the mutate globs of our own configuration). \
+Mutation-testing tool only: tools/mutation/stryker (@stryker-mutator/core 8.7.1 with its jest runner, #49 AK4), installed apart from the editor's dependencies, never in package-lock.json of the plugin, never shipped (tools/ is export-ignored). It runs in the Coverage measurement workflow on this repository's own code and configuration, in a job with a read-only token, no secret and no network-facing input; every path, glob, range and source file it reads is ours, so the advisory's attacker-controlled input does not exist there. Re-assess with an upgrade of Stryker (docs/dev/dependencies.md, mutation tooling)."""
+
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+ignoreUntil = 2027-03-31T00:00:00Z
+reason = """minimatch 9.0.9 (denial of service by glob part amplification; same globs, ours). \
+Mutation-testing tool only: tools/mutation/stryker (@stryker-mutator/core 8.7.1 with its jest runner, #49 AK4), installed apart from the editor's dependencies, never in package-lock.json of the plugin, never shipped (tools/ is export-ignored). It runs in the Coverage measurement workflow on this repository's own code and configuration, in a job with a read-only token, no secret and no network-facing input; every path, glob, range and source file it reads is ours, so the advisory's attacker-controlled input does not exist there. Re-assess with an upgrade of Stryker (docs/dev/dependencies.md, mutation tooling)."""
+
+[[IgnoredVulns]]
+id = "GHSA-rfgr-cjwv-66j6"
+ignoreUntil = 2027-03-31T00:00:00Z
+reason = """semver 7.6.3 (ReDoS in range parsing; ranges of the pinned lockfile and Stryker's own plugin checks). \
+Mutation-testing tool only: tools/mutation/stryker (@stryker-mutator/core 8.7.1 with its jest runner, #49 AK4), installed apart from the editor's dependencies, never in package-lock.json of the plugin, never shipped (tools/ is export-ignored). It runs in the Coverage measurement workflow on this repository's own code and configuration, in a job with a read-only token, no secret and no network-facing input; every path, glob, range and source file it reads is ours, so the advisory's attacker-controlled input does not exist there. Re-assess with an upgrade of Stryker (docs/dev/dependencies.md, mutation tooling)."""
+
+[[IgnoredVulns]]
+id = "GHSA-52f5-9888-hmc6"
+ignoreUntil = 2027-03-31T00:00:00Z
+reason = """tmp 0.0.33 (symbolic link dir parameter; temporary files of Stryker on the CI runner). \
+Mutation-testing tool only: tools/mutation/stryker (@stryker-mutator/core 8.7.1 with its jest runner, #49 AK4), installed apart from the editor's dependencies, never in package-lock.json of the plugin, never shipped (tools/ is export-ignored). It runs in the Coverage measurement workflow on this repository's own code and configuration, in a job with a read-only token, no secret and no network-facing input; every path, glob, range and source file it reads is ours, so the advisory's attacker-controlled input does not exist there. Re-assess with an upgrade of Stryker (docs/dev/dependencies.md, mutation tooling)."""
+
+[[IgnoredVulns]]
+id = "GHSA-ph9p-34f9-6g65"
+ignoreUntil = 2027-03-31T00:00:00Z
+reason = """tmp 0.0.33 (unsanitised prefix/postfix; prefixes set by Stryker, not by input). \
+Mutation-testing tool only: tools/mutation/stryker (@stryker-mutator/core 8.7.1 with its jest runner, #49 AK4), installed apart from the editor's dependencies, never in package-lock.json of the plugin, never shipped (tools/ is export-ignored). It runs in the Coverage measurement workflow on this repository's own code and configuration, in a job with a read-only token, no secret and no network-facing input; every path, glob, range and source file it reads is ours, so the advisory's attacker-controlled input does not exist there. Re-assess with an upgrade of Stryker (docs/dev/dependencies.md, mutation tooling)."""

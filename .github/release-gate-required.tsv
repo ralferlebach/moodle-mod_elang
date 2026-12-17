@@ -44,3 +44,19 @@
 .github/workflows/moodle-release.yml	CI / MOODLE_503_STABLE / PHP 8.3 / mysql
 .github/workflows/moodle-release.yml	Gate core – PHP 8.4 / SAST
 .github/workflows/moodle-release.yml	!Gate core – PHP 8.2 / SAST
+# Coverage measurement: the internal coverage and mutation gate (#49 AK3/AK4,
+# #51 AK1, #55 AK1). The quality gate judges every scope, the diff, the
+# baseline and every mutation report of exactly this commit; the measuring
+# jobs are required as well, so a red or skipped measurement blocks too.
+.github/workflows/coverage-measure.yml	Quality gate (coverage of all scopes, mutation, diff, baseline)
+.github/workflows/coverage-measure.yml	Coverage gate (scopes, critical modules, diff)
+.github/workflows/coverage-measure.yml	PHPUnit lines and branches (Moodle 4.5 / PHP 8.3 / PostgreSQL)
+.github/workflows/coverage-measure.yml	Jest lines and branches (TypeScript editor, AMD)
+.github/workflows/coverage-measure.yml	Mutation (Infection, grading)
+.github/workflows/coverage-measure.yml	Mutation (Infection, attempt)
+.github/workflows/coverage-measure.yml	Mutation (Infection, version_manager)
+.github/workflows/coverage-measure.yml	Mutation (Infection, v1_decommission)
+.github/workflows/coverage-measure.yml	Mutation (Infection, media_policy)
+.github/workflows/coverage-measure.yml	Mutation (Infection, privacy)
+.github/workflows/coverage-measure.yml	Mutation (Stryker, editor)
+.github/workflows/coverage-measure.yml	Mutation (Stryker, player)

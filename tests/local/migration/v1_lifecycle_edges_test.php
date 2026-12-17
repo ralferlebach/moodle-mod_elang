@@ -143,4 +143,22 @@ final class v1_lifecycle_edges_test extends \advanced_testcase {
         v1_classifier::record_migrated_version((int) $elang->id);
         $this->assertSame(777, (int) $DB->get_field('elang', 'v1versionid', ['id' => $elang->id]), 'a recorded version is kept');
     }
+
+    /**
+     * A site installed as V2 — no options column, no legacy table — has no
+     * V1 rows: classifying gives no activity a V1 state.
+     *
+     * @return void
+     */
+    public function test_a_site_installed_as_v2_classifies_nothing(): void {
+        global $DB;
+        v1_legacy_schema::drop_tables();
+        v1_decommission_fixture::drop_options();
+        $course = $this->getDataGenerator()->create_course();
+        $elang = $this->getDataGenerator()->create_module('elang', ['course' => $course->id]);
+
+        v1_classifier::classify();
+        $this->assertSame(0, $DB->count_records_select('elang', 'v1state IS NOT NULL'));
+        $this->assertNull(v1_lifecycle::state((int) $elang->id));
+    }
 }

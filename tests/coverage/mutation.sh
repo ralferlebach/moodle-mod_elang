@@ -105,6 +105,7 @@ fi
 # survivor must be a reviewed equivalent (tests/coverage/mutation_equivalents.json).
 report=0
 python3 -I "$here/mutation_report.py" "$out/infection.json" "$module" "$here/mutation_equivalents.json" "$minmsi" \
+  "$here/mutation.json" \
   | tee "$out/report.log" || report=$?
 echo "Mutation report exit $report for module $module (min MSI $minmsi over non-equivalent mutants)" | tee -a "$out/run.log"
 exit "$report"

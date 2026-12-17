@@ -23,12 +23,31 @@ point (below).
 | Moodle plugins directory entry | the maintainer | Publishing a release there is a manual owner step. |
 | OpenSSF Best Practices project 17713, Scorecard publication | the maintainer | Best-practices answers are the owner's self-assessment (`docs/dev/openssf-passing.md`). |
 
+## Technical access (no person)
+
+Identities that act on the repository without being a person. None of them
+holds a long-lived secret stored in the repository; the only token is the
+per-run `GITHUB_TOKEN` that GitHub issues and revokes automatically.
+
+| Identity | Where | What it may do |
+|---|---|---|
+| `GITHUB_TOKEN` of every workflow run | all workflows | read-only by repository default and by each workflow's top-level `permissions`; write scopes only per job as listed below |
+| `GITHUB_TOKEN` + OIDC, job `release` of `release-artefact.yml` | tag runs only | `contents: write` (create the GitHub release), `id-token: write` (Sigstore keyless signature), `attestations: write`; runs no repository code, no npm, no cache |
+| `GITHUB_TOKEN`, job `offer` of `release-artefact.yml` | after the release checks | `actions: write` (delete the internal copy of the artefact) |
+| `GITHUB_TOKEN` + OIDC, analysis job of `scorecard.yml` | pushes to `main` | `security-events: write` (SARIF upload), `id-token: write` (Scorecard publication) |
+| Coveralls GitHub integration | `coverage.yml`, publish job | uploads with the run's read-only `GITHUB_TOKEN` through the SHA-pinned official action; repository enabled on Coveralls by the maintainer |
+| Dependabot | `.github/dependabot.yml` | proposes updates as pull requests only; nothing is merged automatically |
+
+No other repository or organisation secret is used by the workflows
+(`ELANG_LOAD_TOKEN` is deliberately not created, see above). Details:
+`docs/dev/ci-security-policy.md`, `docs/dev/workflow-inventory.md`.
+
 New collaborators: GitHub's default for invited collaborators is chosen
 explicitly at invitation time; the project policy is the lowest role that
 suffices (Triage or Read), granted manually, and write/admin only after a
 documented decision in an issue. No collaborator other than the maintainer
-currently exists. *(Owner-Bestätigung ausstehend: list of collaborators/teams
-as configured on GitHub.)*
+currently exists. *(Pending maintainer confirmation: the list of collaborators
+and teams as configured on GitHub.)*
 
 ## Decisions
 

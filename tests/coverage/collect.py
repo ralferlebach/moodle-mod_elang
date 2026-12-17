@@ -35,6 +35,12 @@ Exit status: 0 valid, 1 refused (with the reasons on stderr).
 Usage:
   collect.py --reports DIR --src CHECKOUT --sha SHA --branch BRANCH --repository OWNER/REPO
              --selected selected.json --out merged.lcov --manifest publish.json
+             [--event pull_request --ref refs/pull/N/merge]
+
+--event and --ref are for the quality gate of a pull request (quality_runs.py):
+the reports of its exact merge candidate carry that event and ref, and
+--branch is then the base branch that decides which workflows deliver them.
+The default is a push to --branch, as the Coveralls collector uses it.
 
 Not part of the plugin: excluded from release archives by .gitattributes.
 """
@@ -107,6 +113,13 @@ def collect(args):
     errors = []
     if not re.fullmatch(r'[0-9a-f]{40}', args.sha):
         raise Refused(f'not a full commit SHA: {args.sha}')
+    if args.event not in ('push', 'pull_request'):
+        raise Refused(f'unexpected event {args.event!r}')
+    ref = args.ref or f'refs/heads/{args.branch}'
+    if args.event == 'push' and ref != f'refs/heads/{args.branch}':
+        raise Refused(f'a push of {args.branch} has the ref refs/heads/{args.branch}, not {ref}')
+    if args.event == 'pull_request' and not re.fullmatch(r'refs/pull/[0-9]+/merge', ref):
+        raise Refused(f'not the merge ref of a pull request: {ref!r}')
     if args.branch not in EXPECTED:
         raise Refused(f'no coverage publication is defined for branch {args.branch!r}')
     expected = EXPECTED[args.branch]
@@ -175,9 +188,9 @@ def collect(args):
                 for key in MANIFEST_KEYS:
                     if key not in manifest:
                         wrong.append(f'{key} missing')
-                want = {'report': report, 'sha': args.sha, 'ref': f'refs/heads/{args.branch}',
+                want = {'report': report, 'sha': args.sha, 'ref': ref,
                         'workflow': workflow, 'run_id': run_id, 'run_attempt': attempts[run_id],
-                        'repository': args.repository, 'event': 'push'}
+                        'repository': args.repository, 'event': args.event}
                 for key, value in want.items():
                     if key in manifest and manifest[key] != value:
                         wrong.append(f'{key}={manifest[key]!r}, expected {value!r}')
@@ -239,7 +252,7 @@ def collect(args):
     with open(args.out, 'w', encoding='utf-8') as handle:
         handle.write('\n'.join(lcov) + '\n')
     publish = {
-        'repository': args.repository, 'sha': args.sha, 'branch': args.branch, 'ref': f'refs/heads/{args.branch}',
+        'repository': args.repository, 'sha': args.sha, 'branch': args.branch, 'ref': ref, 'event': args.event,
         'runs': [{'workflow': w, 'path': paths[r], 'run_id': r, 'run_attempt': attempts[r]}
                  for r, w in sorted(runs.items())],
         'inputs': inputs, 'merged': dict(totals, sha256=sha256(args.out), file=os.path.basename(args.out)),
@@ -258,7 +271,9 @@ def main(argv=None):
     parser.add_argument('--sha', required=True)
     parser.add_argument('--branch', required=True)
     parser.add_argument('--repository', required=True)
-    parser.add_argument('--selected', required=True, help='runs chosen by select_runs.py (JSON)')
+    parser.add_argument('--selected', required=True, help='runs chosen by select_runs.py or quality_runs.py (JSON)')
+    parser.add_argument('--event', default='push', help='push (default) or pull_request')
+    parser.add_argument('--ref', default='', help='expected ref of the reports (default refs/heads/BRANCH)')
     parser.add_argument('--config', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gate.json'))
     parser.add_argument('--out', required=True)
     parser.add_argument('--manifest', required=True)

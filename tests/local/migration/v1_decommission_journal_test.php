@@ -52,7 +52,10 @@ use mod_elang\fixtures\v1_decommission_fixture;
  */
 final class v1_decommission_journal_test extends \advanced_testcase {
     /** @var int The version before the step that carries out the removal. */
-    private const PREVIOUS = 2026120804;
+    private const PREVIOUS = 2026120805;
+
+    /** @var int The version that recorded format-1 approvals; its upgrade also runs the block 2026120805. */
+    private const FORMAT1 = 2026120804;
 
     /** @var \stdClass */
     private $elang;
@@ -350,7 +353,7 @@ final class v1_decommission_journal_test extends \advanced_testcase {
         $DB->set_field('elang', 'v1approveddigest', null, ['id' => $this->elang->id]);
         $this->as_format1_approval();
 
-        $output = v1_decommission_fixture::core_upgrade(self::PREVIOUS);
+        $output = v1_decommission_fixture::core_upgrade(self::FORMAT1);
         $this->assertStringContainsString(get_string('upgrade_v1approvaladopted', 'mod_elang'), $output);
         $this->assertStringContainsString('version 1 legacy data removed', $output);
         $this->assertSame([], v1_decommission_fixture::left());
@@ -372,7 +375,7 @@ final class v1_decommission_journal_test extends \advanced_testcase {
         $DB->set_field('elang', 'v1state', v1_lifecycle::STATE_VERIFIED, ['id' => $this->elang->id]);
         $left = v1_decommission_fixture::left();
 
-        $e = core_upgrade_run::failing($this, self::PREVIOUS);
+        $e = core_upgrade_run::failing($this, self::FORMAT1);
         $this->assertSame('error_v1removalinterrupted_stale', $e->errorcode);
         $this->assertSame($left, v1_decommission_fixture::left());
         $this->assertFalse(property_exists(v1_decommissioner::approval(), 'format'), 'not carried over');

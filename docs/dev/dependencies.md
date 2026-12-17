@@ -6,7 +6,7 @@ Nachweis zu RR-11, #51 AK3/AK4 und #55 AK-BL2-2 (OSPS-DO-06.01, DO-07.01).
 
 | Frage | Regel |
 |---|---|
-| Was ist eine Abhängigkeit? | Ausgeliefert: nur React, ReactDOM, Scheduler (ins Editor-Bundle kompiliert, `thirdpartylibs.xml`). Build/Test: npm-`devDependencies` (`package.json`), Playwright-Suite (`tests/playwright/package.json`), SBOM-Werkzeug (`.github/sbom/package.json`), Moodle und `moodle-plugin-ci` in der CI, GitHub Actions. PHP: **keine** Drittbibliothek (kein `composer.json`). |
+| Was ist eine Abhängigkeit? | Ausgeliefert: nur React, ReactDOM, Scheduler (ins Editor-Bundle kompiliert, `thirdpartylibs.xml`). Build/Test: npm-`devDependencies` (`package.json`), Playwright-Suite (`tests/playwright/package.json`), SBOM-Werkzeug (`.github/sbom/package.json`), Analyse- und Mutationswerkzeuge (`tools/sast/composer.lock`, `tools/mutation/composer.lock` mit Infection 0.29.14, `tools/mutation/stryker/package-lock.json` mit Stryker 8.7.1; alle `export-ignore`, nie im ZIP), Moodle und `moodle-plugin-ci` in der CI, GitHub Actions. Ausgeliefertes PHP: **keine** Drittbibliothek. |
 | Auswahl | Neue Abhängigkeit nur mit Begründung im PR (`CONTRIBUTING.md` Punkt 7): gepflegt, FLOSS-Lizenz kompatibel zu GPL-3.0-or-later, kein Ersatz durch Moodle-Kern-API möglich. Laufzeit-Abhängigkeiten zusätzlich in `thirdpartylibs.xml` und `js/vendor/react/readme_moodle.txt`. |
 | Bezug | ausschließlich über Standardwerkzeuge und Lockfiles: `npm ci` (prüft Integritäts-Hashes aus `package-lock.json`, scheitert bei Abweichung von `package.json`); Actions per Commit-SHA; heruntergeladene CI-Werkzeuge mit fester Version und SHA-256 (`docs/dev/ci-security-policy.md` §1). |
 | Verfolgung | Dependabot schlägt Updates als PR vor (`.github/dependabot.yml`, kein Auto-Merge); SCA bei jedem Push/PR und wöchentlich (`supply-chain.yml`, Job *Dependency audit (SCA)*); SBOM je Release (`.github/scripts/sbom.sh`). |
@@ -73,6 +73,23 @@ gemeldet wurde, statt nur „0 vulnerabilities".
 Nach dem Anheben baut `js/vendor/react/editor.bundle.js` weiterhin
 reproduzierbar: zwei aufeinanderfolgende Läufe liefern denselben Hash
 (`868e209c…`), und es entsteht keine Sourcemap.
+
+## Mutationswerkzeuge (2026121700, #49 AK4)
+
+`tools/mutation/` pinnt die Werkzeuge der regelmäßigen Mutation in CI
+(`docs/dev/quality-gate.md` §3): Infection 0.29.14 mit 31 Composer-Paketen,
+Stryker 8.7.1 mit Jest-Runner und 177 npm-Paketen. Beide Lockfiles prüft der
+SCA-Job (osv-scanner, blockierend). Infection: 0 Befunde. Stryker-Baum: 7
+Advisories in transitiven Werkzeugpaketen (@babel/core GHSA-4x5r-pxfx-6jf8,
+ajv GHSA-2g4f-4pwh-qvx6, minimatch GHSA-c859-jr93-m5j4 und
+GHSA-g3hv-75wg-m249, semver GHSA-rfgr-cjwv-66j6, tmp GHSA-52f5-9888-hmc6 und
+GHSA-ph9p-34f9-6g65). Bewertung: Der Baum läuft nur im Mutationsjob ohne
+Secret mit Lesetoken auf eigenem Code und eigener Konfiguration; die in den
+Advisories vorausgesetzte angreiferkontrollierte Eingabe (Pfade, Globs,
+Versionsbereiche, Quellkommentare, Temp-Präfixe) gibt es dort nicht; nichts
+davon wird ausgeliefert. Befristete Ausnahmen bis 2027-03-31 in
+`.github/osv-scanner.toml`; dann neu bewerten, bevorzugt mit einem
+Stryker-Update (das die Äquivalenzliste neu prüfen lässt).
 
 ## Was tatsächlich ausgeliefert wird
 

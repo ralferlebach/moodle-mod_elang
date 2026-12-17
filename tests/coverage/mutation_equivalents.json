@@ -43,7 +43,8 @@
   "configfalse": "get_field() liefert für eine fehlende Einstellung false; json_decode(false) und json_decode('') ergeben beide null, progress() dann [].",
   "progressvalues": "progress() liest von der gespeicherten Liste nur die Werte (json_decode(..., true), array_intersect() mit STEPS); ob sie als JSON-Liste oder -Objekt gespeichert ist, ändert das Ergebnis nicht.",
   "boolop": "&& liefert bereits bool; der Cast des linken Operanden ändert das Ergebnis nicht.",
-  "formatdefault": "Ein fehlendes Format heißt Format 1; jeder Vorgabewert außer dem aktuellen Format 2 entscheidet gleich (0 und 1 sind beide nicht das aktuelle Format)."
+  "formatdefault": "Ein fehlendes Format heißt Format 1; jeder Vorgabewert außer dem aktuellen Format 2 entscheidet gleich (0 und 1 sind beide nicht das aktuelle Format).",
+  "assertonly": "Nur für die statische Analyse: assert() hält fest, was resume() garantiert (null nur ohne Freigabe, und dann ist der Rückgabewert schon null). Mit zend.assertions = -1 (PHP-Produktionsvorgabe, auch die Messumgebung) wird der Ausdruck nicht ausgeführt; mit aktiven Assertions würde der Mutant jeden Lauf abbrechen und damit getötet."
  },
  "modules": {
   "grading": [
@@ -1299,18 +1300,18 @@
    },
    {
     "file": "classes/local/migration/v1_decommissioner.php",
-    "line": 217,
+    "line": 220,
     "mutator": "CastInt",
-    "original": "if ($approval === null || (int) ($approval->format ?? 1) !== 1 || !v1_decommission_journal::in_progress() || !hash_equals((string) ($approval->manifest->activities ?? ''), v1_manifest::activities_digest_format1())) {",
-    "mutated": "if ($approval === null || ($approval->format ?? 1) !== 1 || !v1_decommission_journal::in_progress() || !hash_equals((string) ($approval->manifest->activities ?? ''), v1_manifest::activities_digest_format1())) {",
+    "original": "if ($approval === null || (int) ($approval->format ?? 1) !== 1 || !v1_decommission_journal::in_progress() || !hash_equals((string) ($approval->manifest->activities ?? ''), v1_manifest::activities_digest_format1()) || !v1_manifest::format1_migrations_proven()) {",
+    "mutated": "if ($approval === null || ($approval->format ?? 1) !== 1 || !v1_decommission_journal::in_progress() || !hash_equals((string) ($approval->manifest->activities ?? ''), v1_manifest::activities_digest_format1()) || !v1_manifest::format1_migrations_proven()) {",
     "reason": "sametype"
    },
    {
     "file": "classes/local/migration/v1_decommissioner.php",
-    "line": 218,
+    "line": 221,
     "mutator": "CastString",
-    "original": "if ($approval === null || (int) ($approval->format ?? 1) !== 1 || !v1_decommission_journal::in_progress() || !hash_equals((string) ($approval->manifest->activities ?? ''), v1_manifest::activities_digest_format1())) {",
-    "mutated": "if ($approval === null || (int) ($approval->format ?? 1) !== 1 || !v1_decommission_journal::in_progress() || !hash_equals($approval->manifest->activities ?? '', v1_manifest::activities_digest_format1())) {",
+    "original": "if ($approval === null || (int) ($approval->format ?? 1) !== 1 || !v1_decommission_journal::in_progress() || !hash_equals((string) ($approval->manifest->activities ?? ''), v1_manifest::activities_digest_format1()) || !v1_manifest::format1_migrations_proven()) {",
+    "mutated": "if ($approval === null || (int) ($approval->format ?? 1) !== 1 || !v1_decommission_journal::in_progress() || !hash_equals($approval->manifest->activities ?? '', v1_manifest::activities_digest_format1()) || !v1_manifest::format1_migrations_proven()) {",
     "reason": "sametype"
    },
    {
@@ -1384,6 +1385,38 @@
     "original": "$items[] = [(int) $row->id, (string) $row->v1state, (int) $row->v1versionid, (string) $row->v1approveddigest, $exists ? (int) $row->versionnumber : 0, $exists ? (int) $row->revision : 0, $exists ? (string) $row->contenthash : '', $exists ? $versions->compute_content_hash((int) $row->versionid) : ''];",
     "mutated": "$items[] = [(int) $row->id, (string) $row->v1state, (int) $row->v1versionid, (string) $row->v1approveddigest, $exists ? (int) $row->versionnumber : 0, $exists ? (int) $row->revision : 0, $exists ? (string) $row->contenthash : '', $exists ? $versions->compute_content_hash($row->versionid) : ''];",
     "reason": "typed"
+   },
+   {
+    "file": "classes/local/migration/v1_manifest.php",
+    "line": 334,
+    "mutator": "CastString",
+    "original": "if ($row->contenthash === null || (int) $row->cues === 0 || !hash_equals((string) $row->contenthash, $versions->compute_content_hash((int) $row->v1versionid)) || !$verifier->verify_content((int) $row->id)->ok) {",
+    "mutated": "if ($row->contenthash === null || (int) $row->cues === 0 || !hash_equals($row->contenthash, $versions->compute_content_hash((int) $row->v1versionid)) || !$verifier->verify_content((int) $row->id)->ok) {",
+    "reason": "sametype"
+   },
+   {
+    "file": "classes/local/migration/v1_manifest.php",
+    "line": 334,
+    "mutator": "CastInt",
+    "original": "if ($row->contenthash === null || (int) $row->cues === 0 || !hash_equals((string) $row->contenthash, $versions->compute_content_hash((int) $row->v1versionid)) || !$verifier->verify_content((int) $row->id)->ok) {",
+    "mutated": "if ($row->contenthash === null || (int) $row->cues === 0 || !hash_equals((string) $row->contenthash, $versions->compute_content_hash($row->v1versionid)) || !$verifier->verify_content((int) $row->id)->ok) {",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/migration/v1_manifest.php",
+    "line": 335,
+    "mutator": "CastInt",
+    "original": "if ($row->contenthash === null || (int) $row->cues === 0 || !hash_equals((string) $row->contenthash, $versions->compute_content_hash((int) $row->v1versionid)) || !$verifier->verify_content((int) $row->id)->ok) {",
+    "mutated": "if ($row->contenthash === null || (int) $row->cues === 0 || !hash_equals((string) $row->contenthash, $versions->compute_content_hash((int) $row->v1versionid)) || !$verifier->verify_content($row->id)->ok) {",
+    "reason": "typed"
+   },
+   {
+    "file": "classes/local/migration/v1_decommissioner.php",
+    "line": 279,
+    "mutator": "NotIdentical",
+    "original": "assert($approval !== null);",
+    "mutated": "assert($approval === null);",
+    "reason": "assertonly"
    }
   ]
  }

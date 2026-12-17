@@ -305,6 +305,30 @@ final class restore_integrity_test extends \advanced_testcase {
                     $answers->appendChild($copy);
                 }
             }, 'restore_reason_content'],
+            // The same running total, crossed at a gap and at a hint.
+            'gap text beyond the version budget' => [fn(\DOMXPath $x) => self::set(
+                $x,
+                "$v2/solution",
+                str_repeat('a', content_validator::MAX_CONTENT_CHARS + 1)
+            ), 'restore_reason_content'],
+            'hint text beyond the version budget' => [fn(\DOMXPath $x) => self::set(
+                $x,
+                "$v2/hints/hint[1]/hinttext",
+                str_repeat('a', content_validator::MAX_CONTENT_CHARS + 1)
+            ), 'restore_reason_content'],
+            'more cues than a version may have' => [function (\DOMXPath $x) {
+                $cues = $x->query('/activity/elang/versions/version[2]/cues')->item(0);
+                $template = $x->query('/activity/elang/versions/version[2]/cues/cue[1]')->item(0)->cloneNode(true);
+                foreach ($x->query('.//gaps', $template) as $gaps) {
+                    $gaps->parentNode->removeChild($gaps);
+                }
+                for ($i = 0; $i < content_validator::MAX_CUES; $i++) {
+                    $copy = $template->cloneNode(true);
+                    $copy->setAttribute('id', (string) (600000 + $i));
+                    $copy->getElementsByTagName('cuekey')->item(0)->nodeValue = 'k' . $i;
+                    $cues->appendChild($copy);
+                }
+            }, 'restore_reason_content'],
             'gap outside its transcript' => [fn(\DOMXPath $x) => self::set($x, "$v2/charstart", '40'),
                 'restore_reason_notpublishable'],
             'malformed time' => [fn(\DOMXPath $x) => self::set(
@@ -483,6 +507,10 @@ final class restore_integrity_test extends \advanced_testcase {
                 'restore_reason_unmappeduser'],
             'response to a gap of the other version' => [
                 fn(\DOMXPath $x) => self::set($x, "{$a}[2]/responses/response[1]/gapid", (string) $seed->gap1),
+                'restore_reason_foreigngap',
+            ],
+            'response to an unknown gap' => [
+                fn(\DOMXPath $x) => self::set($x, "{$a}[2]/responses/response[1]/gapid", '99999999'),
                 'restore_reason_foreigngap',
             ],
             'counters that do not fit' => [fn(\DOMXPath $x) => self::set($x, "{$a}[2]/totalgaps", '5'),

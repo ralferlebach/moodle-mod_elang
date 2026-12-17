@@ -6,6 +6,12 @@ Berichte zu Coveralls gelangen (#49, #55 AK1/AK2/AK8, Nachtrag Coveralls vom
 09.12.2026). Es gilt für den Stand, in dem es liegt; die Zahlen im Abschnitt
 „Aktueller Stand" sind Messwerte mit Tree-SHA, keine Zusagen.
 
+Seit 2026121700 entscheidet **ein** blockierender Pflichtcheck über Coverage
+aller vier Scopes, kritische Module, Diff, Baseline und Mutation für genau den
+geprüften Commit bzw. Merge-Kandidaten: `docs/dev/quality-gate.md`. Die
+Zuordnung jeder Lücke in kritischen Bereichen steht in
+`docs/dev/coverage-critical-gaps.md`.
+
 ## 1. Testpyramide und keine doppelten E2E-Kopien
 
 | Ebene | Werkzeug | Was dort geprüft wird | Was dort bewusst **nicht** geprüft wird |
@@ -507,31 +513,34 @@ vorkommt und die Tabelle unten exakt der JSON-Datei entspricht.
 Zuordnung ELA ↔ Issue: „Issue-Titel" = Titel `[ELA-xx]` der offenen Issues
 im Issue-Export vom 10.12.2026; „Repository" = im Repository zusammen mit der
 Issue-Nummer genannt (CHANGELOG, frühere Fassung dieses Abschnitts);
-„abgeleitet, zu bestätigen" = geschlossene Issues, deren Titel im Export nicht
-enthalten ist und deren ELA-Kennung das Repository nicht nennt. Für sie gilt
-die fortlaufende Nummerierung #32…#55 = ELA-01…ELA-24, der alle belegten Paare
-folgen, und das Thema des Issues im CHANGELOG. Diese zehn Zuordnungen sind
-gegen die Issue-Titel zu bestätigen; die Tests selbst sind davon unabhängig
-vorhanden und laufen.
+„Issue-Titel (Abruf 16.12.2026)" = Titel der geschlossenen Issue-Seite, am
+16.12.2026 gelesen; „Audit 11.12.2026" = Titel laut CI-Nachabnahme (Seite
+selbst nicht abrufbar); „abgeleitet, zu bestätigen" = geschlossene Issues,
+deren Titel weder im Export steht noch abrufbar war und deren ELA-Kennung das
+Repository nicht nennt. Für sie gilt die fortlaufende Nummerierung #32…#55 =
+ELA-01…ELA-24, der alle belegten Paare folgen, und das Thema des Issues im
+CHANGELOG. Die verbleibenden vier (#33, #40, #42, #45) sind gegen die
+Issue-Titel zu bestätigen; die Tests selbst sind davon unabhängig vorhanden und
+laufen. Delta der Zuordnung: `docs/dev/coverage-critical-gaps.md`.
 
 <!-- ela-table:start -->
 | ELA | Issue | Zuordnung | Gegenstand | Regressionstests | CI-Jobs (Workflow: Job) |
 |---|---|---|---|---|---|
 | ELA-01 | #32 | Repository | Report scope with groups fails closed; detail and delete use the report's scope | `tests/local/report/report_scope_test.php`<br>`tests/local/report/attempt_report_filters_test.php`<br>`tests/behat/report_groups.feature` | `moodle-ci.yml:phpunit`<br>`moodle-ci.yml:behat`<br>`moodle-release.yml:ci`<br>`coverage-measure.yml:php` |
 | ELA-02 | #33 | abgeleitet, zu bestätigen | One content validator for every write path; restore fails closed | `tests/local/domain/content_channel_test.php`<br>`tests/local/domain/content_validator_test.php`<br>`tests/local/domain/content_validator_shapes_test.php`<br>`tests/backup/restore_malformed_test.php` | `moodle-ci.yml:phpunit`<br>`moodle-release.yml:ci`<br>`coverage-measure.yml:php` |
-| ELA-03 | #34 | abgeleitet, zu bestätigen | Restore integrity of attempts, responses and totals | `tests/backup/restore_integrity_test.php`<br>`tests/local/domain/restored_attempts_test.php`<br>`tests/backup/restore_scale_test.php` | `moodle-ci.yml:phpunit`<br>`moodle-release.yml:ci`<br>`release-artefact.yml:install`<br>`coverage-measure.yml:php` |
-| ELA-04 | #35 | abgeleitet, zu bestätigen | Restore: current-version pointer and versions of the own activity only | `tests/backup/restore_test.php`<br>`tests/backup/restore_malformed_test.php` | `moodle-ci.yml:phpunit`<br>`moodle-release.yml:ci`<br>`coverage-measure.yml:php` |
+| ELA-03 | #34 | Issue-Titel (Abruf 16.12.2026) | Restore references and the published pointer fail closed: old ids only as mapping input, attempts and responses of the own versions, content hash and totals checked | `tests/backup/restore_integrity_test.php::test_pointer_manipulations_fail_closed`<br>`tests/backup/restore_integrity_test.php::test_an_inconsistent_pointer_yields_no_foreign_data`<br>`tests/backup/restore_integrity_test.php::test_an_attempt_on_a_foreign_version_yields_no_foreign_data`<br>`tests/backup/restore_integrity_test.php::test_unmappable_learner_records_are_left_out`<br>`tests/backup/restore_integrity_test.php::test_a_genuine_copy_is_complete_and_reproducible`<br>`tests/backup/restore_integrity_test.php::test_attempt_totals_must_follow_from_the_restored_answers`<br>`tests/local/domain/restored_attempts_test.php`<br>`tests/backup/restore_test.php::test_restore_does_not_reassign_an_unmapped_user_id` | `moodle-ci.yml:phpunit`<br>`moodle-release.yml:ci`<br>`release-artefact.yml:install`<br>`coverage-measure.yml:php` |
+| ELA-04 | #35 | Issue-Titel (Abruf 16.12.2026) | Grade scales backed up and remapped completely: site scale kept, course scale remapped, missing scale restored ungraded, points and no grade unchanged | `tests/backup/restore_scale_test.php::test_site_scale_is_kept`<br>`tests/backup/restore_scale_test.php::test_course_scale_is_remapped_to_its_copy`<br>`tests/backup/restore_scale_test.php::test_missing_scale_is_restored_ungraded`<br>`tests/backup/restore_scale_test.php::test_points_and_no_grade_are_unchanged` | `moodle-ci.yml:phpunit`<br>`moodle-release.yml:ci`<br>`coverage-measure.yml:php` |
 | ELA-05 | #36 | Issue-Titel | V1 provenance and sign-off independent of person IDs | `tests/local/migration/v1_signoff_test.php`<br>`tests/local/migration/v1_lifecycle_test.php`<br>`tests/local/migration/v1_detector_test.php`<br>`tests/local/migration/v1_decommission_blockers_test.php`<br>`tests/privacy/version1_data_test.php`<br>`tests/behat/migration_page.feature` | `moodle-ci.yml:phpunit`<br>`moodle-ci.yml:behat`<br>`moodle-release.yml:ci`<br>`migration-v1.yml:migrate`<br>`coverage-measure.yml:php` |
-| ELA-06 | #37 | Issue-Titel | Legacy DDL only in the upgrade pipeline; decommission transaction-safe | `tests/local/migration/v1_decommissioner_test.php`<br>`tests/local/migration/v1_decommission_upgrade_test.php`<br>`tests/local/migration/v1_decommission_restore_test.php`<br>`tests/upgrade_test.php`<br>`tests/upgrade_resume_test.php`<br>`tests/behat/cli_v1.feature` | `moodle-ci.yml:phpunit`<br>`moodle-ci.yml:behat`<br>`moodle-release.yml:ci`<br>`migration-v1.yml:migrate`<br>`coverage-measure.yml:php` |
-| ELA-07 | #38 | abgeleitet, zu bestätigen | Every way content is written is validated (editor, web services, publish, migration, restore) | `tests/local/domain/content_channel_test.php`<br>`tests/external/save_draft_version_security_test.php`<br>`tests/external/save_draft_cues_test.php`<br>`tests/local/domain/version_validator_test.php` | `moodle-ci.yml:phpunit`<br>`moodle-release.yml:ci`<br>`coverage-measure.yml:php` |
-| ELA-08 | #39 | abgeleitet, zu bestätigen | Solution release and attempt limit belong to one version | `tests/local/domain/attempt_policy_test.php`<br>`tests/local/domain/attempt_policy_matrix_test.php`<br>`tests/local/domain/attempt_interleaving_test.php`<br>`tests/mod_form_test.php`<br>`tests/behat/solution_policy.feature` | `moodle-ci.yml:phpunit`<br>`moodle-ci.yml:behat`<br>`moodle-release.yml:ci`<br>`coverage-measure.yml:php` |
+| ELA-06 | #37 | Issue-Titel | Legacy DDL only in the upgrade pipeline; decommission transaction-safe | `tests/local/migration/v1_decommissioner_test.php`<br>`tests/local/migration/v1_decommission_upgrade_test.php`<br>`tests/local/migration/v1_decommission_journal_test.php`<br>`tests/local/migration/v1_decommission_residual_test.php`<br>`tests/local/migration/v1_decommission_restore_test.php`<br>`tests/local/migration/v1_lifecycle_lock_test.php`<br>`tests/upgrade_test.php`<br>`tests/upgrade_resume_test.php`<br>`tests/behat/cli_v1.feature` | `moodle-ci.yml:phpunit`<br>`moodle-ci.yml:behat`<br>`moodle-release.yml:ci`<br>`migration-v1.yml:migrate`<br>`coverage-measure.yml:php` |
+| ELA-07 | #38 | Audit 11.12.2026 | One binding validation core for migration and publication (and every other write channel: editor, web services, restore) | `tests/local/migration/v1_validation_test.php`<br>`tests/local/domain/content_channel_test.php`<br>`tests/local/domain/version_validator_test.php`<br>`tests/external/save_draft_version_security_test.php`<br>`tests/external/save_draft_cues_test.php` | `moodle-ci.yml:phpunit`<br>`moodle-release.yml:ci`<br>`coverage-measure.yml:php` |
+| ELA-08 | #39 | Issue-Titel (Abruf 16.12.2026) | Solution release and attempt limit belong to one version | `tests/local/domain/attempt_policy_test.php`<br>`tests/local/domain/attempt_policy_matrix_test.php`<br>`tests/local/domain/attempt_interleaving_test.php`<br>`tests/mod_form_test.php`<br>`tests/behat/solution_policy.feature` | `moodle-ci.yml:phpunit`<br>`moodle-ci.yml:behat`<br>`moodle-release.yml:ci`<br>`coverage-measure.yml:php` |
 | ELA-09 | #40 | abgeleitet, zu bestätigen | GET never changes anything; POST with sesskey for every write | `tests/write_entry_points_test.php::test_pages_guard_their_mutations`<br>`tests/write_entry_points_test.php::test_the_post_guard_refuses_other_methods`<br>`tests/behat/write_entry_points.feature`<br>`tests/behat/migration_page.feature` | `moodle-ci.yml:phpunit`<br>`moodle-ci.yml:behat`<br>`moodle-release.yml:ci` |
-| ELA-10 | #41 | Repository | Removed developer script tools/fix_phpdoc.php stays removed | `tests/artefacts_test.php::test_every_removed_file_is_actually_removed`<br>`.github/scripts/check-stale-files.sh` | `gate-core.yml:stale`<br>`moodle-ci.yml:phpunit`<br>`release-artefact.yml:artefact` |
+| ELA-10 | #41 | Issue-Titel (Abruf 16.12.2026) | Removed developer script tools/fix_phpdoc.php stays removed | `tests/artefacts_test.php::test_every_removed_file_is_actually_removed`<br>`.github/scripts/check-stale-files.sh` | `gate-core.yml:stale`<br>`moodle-ci.yml:phpunit`<br>`release-artefact.yml:artefact` |
 | ELA-11 | #42 | abgeleitet, zu bestätigen | Attempt lifecycle under one learner lock; gradebook/completion repaired | `tests/local/domain/attempt_lock_test.php`<br>`tests/local/domain/attempt_interleaving_test.php`<br>`tests/task/reconcile_learner_task_test.php`<br>`tests/load/restart_task_test.php` | `moodle-ci.yml:phpunit`<br>`moodle-release.yml:ci` |
 | ELA-12 | #43 | Issue-Titel | Media changes and publishing bound to the draft revision | `tests/local/domain/media_revision_test.php`<br>`tests/local/domain/media_revision_race_test.php`<br>`tests/local/domain/media_revision_nodraft_test.php`<br>`tests/external/revision_token_test.php`<br>`tests/external/set_draft_media_test.php`<br>`tests/external/publish_version_test.php`<br>`tests/form/media_form_test.php`<br>`js/tests/editor-app.test.tsx`<br>`tests/playwright/tests/media-revision.spec.ts` | `moodle-ci.yml:phpunit`<br>`moodle-ci.yml:lint-js`<br>`moodle-release.yml:ci`<br>`playwright.yml:playwright`<br>`coverage-measure.yml:php`<br>`coverage-measure.yml:js` |
-| ELA-13 | #44 | abgeleitet, zu bestätigen | Media policy on every channel (URLs, providers, bytes, areas, pluginfile) | `tests/local/domain/media_policy_test.php`<br>`tests/local/domain/media_policy_stored_test.php`<br>`tests/local/domain/media_policy_inputs_test.php`<br>`tests/local/domain/media_policy_boundaries_test.php`<br>`tests/lib_callbacks_test.php`<br>`tests/playwright/tests/consent.spec.ts` | `moodle-ci.yml:phpunit`<br>`moodle-release.yml:ci`<br>`playwright.yml:playwright`<br>`coverage-measure.yml:php` |
+| ELA-13 | #44 | Issue-Titel (Abruf 16.12.2026) | Media policy on every channel (URLs, providers, bytes, areas, pluginfile) | `tests/local/domain/media_policy_test.php`<br>`tests/local/domain/media_policy_stored_test.php`<br>`tests/local/domain/media_policy_inputs_test.php`<br>`tests/local/domain/media_policy_boundaries_test.php`<br>`tests/lib_callbacks_test.php`<br>`tests/playwright/tests/consent.spec.ts` | `moodle-ci.yml:phpunit`<br>`moodle-release.yml:ci`<br>`playwright.yml:playwright`<br>`coverage-measure.yml:php` |
 | ELA-14 | #45 | abgeleitet, zu bestätigen | Cumulative content limits, strict numbers, regex budget | `tests/local/domain/content_channel_test.php`<br>`tests/local/domain/version_manager_content_test.php`<br>`tests/local/grading/regex_budget_test.php`<br>`tests/local/domain/content_validator_test.php` | `moodle-ci.yml:phpunit`<br>`moodle-release.yml:ci`<br>`coverage-measure.yml:php` |
-| ELA-15 | #46 | abgeleitet, zu bestätigen | Internationalised runtime and language contract | `tests/lang_strings_test.php`<br>`tests/lang_contract_test.php`<br>`tools/test_i18n_scan.sh`<br>`tests/behat/i18n.feature`<br>`tests/playwright/tests/i18n.spec.ts`<br>`js/tests/format.test.ts` | `moodle-ci.yml:phpunit`<br>`moodle-ci.yml:lint-js`<br>`moodle-ci.yml:behat`<br>`playwright.yml:playwright` |
+| ELA-15 | #46 | Issue-Titel (Abruf 16.12.2026) | Internationalised runtime and language contract | `tests/lang_strings_test.php`<br>`tests/lang_contract_test.php`<br>`tools/test_i18n_scan.sh`<br>`tests/behat/i18n.feature`<br>`tests/playwright/tests/i18n.spec.ts`<br>`js/tests/format.test.ts` | `moodle-ci.yml:phpunit`<br>`moodle-ci.yml:lint-js`<br>`moodle-ci.yml:behat`<br>`playwright.yml:playwright` |
 | ELA-16 | #47 | Issue-Titel | Authorization matrix, export and privacy acceptance | `tests/authorization_matrix_test.php`<br>`tests/external/security_contract_test.php`<br>`tests/external/attempt_access_test.php`<br>`tests/export_disclosure_test.php`<br>`tests/export_permissions_test.php`<br>`tests/privacy/provider_test.php`<br>`tests/privacy/provider_isolation_test.php` | `moodle-ci.yml:phpunit`<br>`moodle-release.yml:ci`<br>`coverage-measure.yml:php` |
 | ELA-17 | #48 | Issue-Titel | Unproductive code removed systematically and verifiably | `tools/dead_code_scan.sh`<br>`tests/lib_test.php`<br>`tests/artefacts_test.php` | `moodle-ci.yml:lint-js`<br>`moodle-ci.yml:phpunit` |
 | ELA-18 | #49 | Issue-Titel | Measurable coverage and mutation testing | `tests/coverage_scope_test.php`<br>`tests/coverage_instrumentation_test.php`<br>`tests/coverage/test_gate.sh`<br>`tests/coverage/security_mutants.py`<br>`tests/coverage/check_ela.py` | `coverage-measure.yml:php`<br>`coverage-measure.yml:js`<br>`coverage-measure.yml:gate`<br>`coverage.yml:gate` |
@@ -550,6 +559,31 @@ Repositorys, das ein CI-Job ausführt. Die Last-Workflows (`load-k6.yml`,
 ein Produktivsystem.
 
 ## 10. Aktueller Stand (Messwerte)
+
+### 10.00 Mutation 2026121700: Modul `v1_decommission` nach #37
+
+Nur dieses Modul hat seit dem kanonischen Lauf geänderte Quellen
+(`v1_decommissioner.php`, `v1_manifest.php`); die übrigen Module und der
+JS-/AMD-Code sind unverändert (`git diff 5c6e590` über die Quellen von
+`mutation.json`). Infection 0.29.14, ein Thread, lokale Testsite 4.5/PG16:
+
+| Lauf | Commit | Mutanten | getötet | geprüft äquivalent | ungeprüft überlebt | nicht äquivalent |
+|---|---|---|---|---|---|---|
+| 1 | `5892998` | 386 | 341 | 29 | 16 | 95,52 % |
+| 2 | `506d42c` | 382 | 342 | 31 | 9 | 97,44 % |
+| 3 | `8d31f57` | 379 | 344 | 35 | 0 | **100,00 %** (alle 90,77 %) |
+
+Behandlung: Lauf 1 zeigte, dass die neue Testklasse
+`v1_decommission_residual_test` nicht in der Testliste des Moduls stand und
+zwei geprüfte Äquivalente noch die alte Zeile nannten; Lauf 2, dass die
+Inhaltshash-Prüfung bei Transkript-Änderungen vom Verifier verdeckt war und
+der Fall „Cues der Aktivität fehlen“ keinen Test hatte. Beides durch Tests
+getötet (Medienänderung nur über den Hash erkennbar; gelöschte Cues; Struktur
+hinter dem Tabellencache angelegt; Listenform von `structures_back()`), die
+Prüfung auf eine Abfrage umgestellt. Lauf 3: vier neue Einträge in
+`mutation_equivalents.json` (zwei `typed`, ein `sametype`, ein `assertonly`),
+kein Sicherheitsmutant äquivalent gesetzt. Ab 2026121700 misst die CI jedes
+Modul regelmäßig (`docs/dev/quality-gate.md` §3).
 
 ### 10.0 Kanonischer Messlauf 2026120805 (Freeze `a764591`)
 

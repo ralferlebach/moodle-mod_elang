@@ -127,10 +127,10 @@ ausgeführt), **S** (statisch: Code-/Konfigurationsprüfung ohne Ausführung) un
 
 | Gegenstand | Offiziell (Moodle) | `version.php` | README | CI-Matrix (blockierend) | Plugin-Verzeichnis (Owner trägt ein) | Delta / Nachweis |
 |---|---|---|---|---|---|---|
-| Moodle-Bereich | 4.5 LTS, 5.0, 5.1, 5.2, 5.3 LTS sind aktuelle Releases | `requires = 2024100700`, `supported = [405, 503]` | 4.5–5.3, Tabelle | PHPUnit 15 Zellen + Behat 5 Zellen (alle fünf), Playwright und ZIP-Install/Restore 4.5 + 5.3 | „Supported Moodle versions": **4.5, 5.0, 5.1, 5.2, 5.3** (nicht mehr, nicht weniger) | = ; Gate: `check-support-matrix.py` (S), Läufe auf GitHub bisher 8 PHPUnit-/5 Behat-Zellen (L, 3b09138), 15-Zellen-Matrix (A) |
+| Moodle-Bereich | 4.5 LTS, 5.0, 5.1, 5.2, 5.3 LTS sind aktuelle Releases | `requires = 2024100700`, `supported = [405, 503]` | 4.5–5.3, Tabelle | PHPUnit 15 Zellen + Behat 5 Zellen (alle fünf), Playwright und ZIP-Install/Restore 4.5 + 5.3 | „Supported Moodle versions": **4.5, 5.0, 5.1, 5.2, 5.3** (nicht mehr, nicht weniger) | = ; Gate: `check-support-matrix.py` (S), 15 PHPUnit-/5 Behat-Zellen grün auf `5c6e590` (L, [48670602018](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670602018)) |
 | Moodle `main` | Entwicklungszweig | nicht erklärt | „not a support claim" | nur `*-experimental`, nicht blockierend | nicht eintragen | = |
-| PHP 4.5 | 8.1–8.3 | — (keine Plugin-eigene Grenze) | 8.1–8.3 | 8.1 (MySQL 8.0), 8.2, 8.3 | entfällt (Formular kennt keine PHP-Angabe; nur Beschreibungstext) | = ; 8.1: S (PHPCompatibility im Gate-Kern, grün auf 3b09138) + A (Zelle 4.5/8.1/MySQL 8.0, noch nie ausgeführt) |
-| PHP 5.0 / 5.1 | 8.2–8.4 | — | 8.2–8.4 | 8.2, 8.3, 8.4 | Beschreibungstext | = ; 8.2/8.3: L (bisherige Zellen), 8.4: A (neue Zellen) |
+| PHP 4.5 | 8.1–8.3 | — (keine Plugin-eigene Grenze) | 8.1–8.3 | 8.1 (MySQL 8.0), 8.2, 8.3 | entfällt (Formular kennt keine PHP-Angabe; nur Beschreibungstext) | = ; 8.1: S (PHPCompatibility im Gate-Kern) + L (Zelle 4.5/8.1/MySQL 8.0, grün in [48670602018](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670602018/job/149596797018) auf `5c6e590`: 1440 Tests, 1 Skip) |
+| PHP 5.0 / 5.1 | 8.2–8.4 | — | 8.2–8.4 | 8.2, 8.3, 8.4 | Beschreibungstext | = ; 8.2/8.3/8.4: L (48670602018) |
 | PHP 5.2 / 5.3 | 8.3–8.4 | — | 8.3–8.4 | 8.3, 8.4 | Beschreibungstext | = ; L (5.2/8.3+8.4, 5.3/8.3+8.4 bisherige Zellen) |
 | PHP 8.5 | in keiner Quelle genannt | — | nicht genannt | nicht getestet | nicht angeben | = |
 | PostgreSQL | 13 / 14 / 15 / 16 / 17 | — | 13+ … 17+ | 16 (4.5–5.2), 17 (5.3) | Beschreibungstext | = ; über Minimum, je Zelle geprüft (S), L |
@@ -209,6 +209,13 @@ Das war eine erklärte, aber nicht ausgeführte Kombination.
 Entscheidung 2026120804: Die Untergrenze bleibt **PHP 8.1** und soll wieder
 **zur Laufzeit** belegt werden — Zelle Moodle 4.5 / PHP 8.1 / MySQL 8.0 in beiden
 blockierenden Matrizen.
+
+**Nachtrag 2026121700:** Der Laufzeitnachweis liegt vor. Die Zelle Moodle 4.5 /
+PHP 8.1 / MySQL 8.0 lief auf `5c6e590` grün
+([Job 149596797018](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670602018/job/149596797018):
+1440 Tests, 27875 Assertions, 1 Skip, keine Fehler), ebenso die übrigen 14
+PHPUnit- und 5 Behat-Zellen (CI-Nachabnahme 11.12.2026, #50 geschlossen). Der
+folgende Absatz ist der historische Stand vor diesem Lauf.
 
 Ehrliche Einordnung des Nachweisstands (2026120805): Für PHP 8.1 liegt heute
 **nur ein statischer Nachweis** vor (PHPCompatibility `testVersion 8.1-`, auf

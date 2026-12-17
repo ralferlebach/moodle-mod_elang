@@ -3564,6 +3564,44 @@ Bundle plus vollständiges Quellarchiv mit Manifest.
 - **Integration:** Behat-Gherkin-Cache lieferte nach parallelen Läufen alte
   Feature-Fassungen (Ursache der roten 4.5-Szenarien); Cache vor Läufen leeren.
 
+## Inkrement 51 — CI-Korrekturen 2026120805 (ohne Versionsänderung)
+
+Drei rote Jobs auf `dee2b1d` (SCA wegen `tools/sast/composer.lock`, gitleaks auf
+einem Historien-Commit, Security-Mutanten wegen der `.git`-Kopie von
+moodle-plugin-ci) und danach die fünf MySQL-PHPUnit-Zellen auf `8b698b0`
+(MySQL-Fehler 1093: Unterabfrage auf die Tabelle eines DELETE im Test
+`v1_signoff_test`). Behoben ohne Versionsanhebung auf Wunsch; `development` =
+`5c6e590`, Tree identisch zum gelieferten `017e092`. CI-Nachabnahme 11.12.2026:
+alle Pflicht-Workflows grün, 3 Issues geschlossen, 5 offen (29 Kriterien).
+
+## Inkrement 52 — Nacharbeit nach grüner CI: fünf Issues, 29 Kriterien (2026121700)
+
+Grundlage: Nacharbeitsauftrag „CI-Nachabnahme" (11.12.2026), Original-Issues im
+Gesamtauftrag 2026120804. Version tagesaktuell 2026121700 (Ralf). Stränge: #37
+und das gemeinsame Gate zentral, #49 AK2/DoD3 und die Dokumente
+#51/#53/#55 in eigenen Worktrees.
+
+- **#37:** Format-1-Freigabe im Abbau nur mit Nachweis gegen die verbliebenen
+  V1-Quellen überführt (gespeicherter = neu berechneter Inhaltshash, kein
+  Inhaltsbefund von `v1_verifier::verify_content()`, `elang_cues` vorhanden);
+  sonst keine neue Baseline, kein DROP, Upgrade scheitert bei jedem Versuch,
+  Wiederanlauf aus der Sicherung. Wieder aufgetauchte Struktur stoppt den Lauf
+  vor dem nächsten DROP und vor dem Abschluss (Invariante: alle fünf fehlen).
+  Abbau in den neuen Block 2026121700 verschoben (echter Pfad 0805 → 1600).
+  Regressionen: `v1_decommission_residual_test`.
+- **#49/#51/#55 – Quality Gate:** Mutation in CI (Infection je Modul, Stryker
+  Editor/Player, gepinnt in `tools/mutation`), ein blockierender Job über alle
+  vier Scopes, kritische Module, Diff, Baseline und alle Mutationsberichte des
+  exakten Commits bzw. Merge-Kandidaten; Mutationsberichte fail closed;
+  Pflichtcheck im Release-Gate und Ruleset; Spec-Check verlangt PR-Läufe nach
+  main; signiertes Pre-Publish-Reportmanifest im Release.
+  `docs/dev/quality-gate.md`.
+- **#49 AK2/DoD3:** Lückenzuordnung der kritischen Bereiche und ELA-Abgleich
+  (`docs/dev/coverage-critical-gaps.md`).
+- **#51/#53/#55 Dokumente:** Freigabe-Reihenfolge, A11y-Prüfvorlage und
+  Einordnung der zwei Spaltenköpfe, OpenSSF-Matrizen v2026.08.28, Governance,
+  externe Publikation; Owner-Fragen gebündelt.
+
 ---
 
 ## Stand der acht UI-Issues

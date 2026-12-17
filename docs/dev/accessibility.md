@@ -167,7 +167,8 @@ Owner bzw. von ihm benannte Prüfende):
 
 | Prüfung | Umgebung | Ablauf | Ergebnis | Datum |
 |---|---|---|---|---|
-| Lernenden- und Autorenfluss, Bericht/Export | Orca 46.1 + Firefox 153 (Linux, Testumgebung) | siehe „Manuelle Tastatur- und Screenreader-Abnahme“ unten | durchgeführt; Mängel behoben bzw. als Grenze eingetragen; Bewertung durch den Entwicklungsagenten, nicht durch eine Person | 10.12.2026 |
+| Lernenden- und Autorenfluss, Bericht/Export | Orca 46.1 + Firefox 153 (Linux, Testumgebung) | siehe „Automatisierter Screenreader-Lauf (Orca)“ unten | **automatisiert** ausgeführt (Skript steuert echte Tasten, Orca spricht); Mängel behoben bzw. als Grenze eingetragen; ausgewertet durch den Entwicklungsagenten. **Keine manuelle Abnahme** im Sinn von #53 DoD1 | 10.12.2026 |
+| **Einmalige menschliche Abnahme der Kernaufgaben (#53 DoD1)** | frei wählbar, eine Kombination genügt (z. B. NVDA + Firefox oder Orca + Firefox) | „Offene einmalige menschliche Abnahme“ unten | **offen** — oder Owner-Entscheidung zur Gleichwertigkeit | — |
 | Lernendenfluss | NVDA + Firefox | Übung öffnen, Cue anhören, Lücke füllen, prüfen, Hinweis anfordern, mit Enter weiter, abschließen | offen | — |
 | Lernendenfluss | VoiceOver + Safari | wie oben | offen | — |
 | Autorenfluss | NVDA + Chrome | Medium setzen, importieren, Cue wählen, Lücke bearbeiten, veröffentlichen | offen | — |
@@ -186,7 +187,17 @@ Owner bzw. von ihm benannte Prüfende):
 - Wird ein französischer Untertitel auf einer deutschen Seite mit französischer
   Aussprache gelesen (Sprache von Teilen)?
 
-## Manuelle Tastatur- und Screenreader-Abnahme (#53 DoD1)
+## Automatisierter Screenreader-Lauf (Orca) — keine manuelle Abnahme (#53 DoD1)
+
+**Einordnung vorab.** #53 DoD1 verlangt eine **manuelle** Tastatur- und
+Screenreader-Abnahme in der Testumgebung. Der folgende Lauf ist das nicht: ein
+Skript hat echte Tasten gedrückt, ein echter Screenreader hat gesprochen, und
+der Entwicklungsagent hat das Sprachprotokoll ausgewertet. Kein Mensch hat die
+Oberfläche bedient oder die Ansagen gehört. Der Lauf ist als automatisierte
+Evidenz abgenommen; die einmalige menschliche Abnahme bleibt offen (Abschnitt
+„Offene einmalige menschliche Abnahme“). Die frühere Überschrift „Manuelle
+Tastatur- und Screenreader-Abnahme“ war in diesem Punkt missverständlich.
+
 
 **Datum:** 10.12.2026. **Commits:** Erstlauf auf `c6baea4` (Ausgangsstand),
 Nachlauf nach den Korrekturen auf `b248d16` und Schlusslauf auf `e259aa8`
@@ -274,7 +285,7 @@ bestätigt.
 | Cue-Liste | Tab | „00:00.000 ? 00:02.000 Le chat dort ici Gaps: 1 push button“, „Subtitle actions collapsed push button. opens menu“, „Start time entry 00:00.000 selected“ | ok |
 | Dialog „Untertitel importieren“ | Enter auf „Import subtitles“, Tab, Escape | „dialog · Cancel push button“, „Upload file page tab“; nach Escape kein Wort | Dialog ok: Orca lässt den Namen nur weg, weil er dem gerade angesagten Knopf gleicht (Debug-Log: „has same name as priorObj“). **Grenze (Orca 46):** der Fokus kehrt laut AT-SPI korrekt auf „Import subtitles“ zurück, Orca sagt ihn nicht an. Firefox meldet das Entfernen des Dialogs vor dem Fokuswechsel; Orca setzt beim Entfernen seinen Ort still auf den Auslöser und nimmt den folgenden Fokus als „keine Bewegung“. Eine Fokusrückgabe vor dem Entfernen (Layout-Effekt) änderte daran nichts und wurde zurückgenommen. Mit NVDA/VoiceOver zu prüfen |
 | Veröffentlichen | Tab „Publish push button“, Enter | „Saving… · All changes saved. · Version published.“, danach lädt die Seite neu | ok — die Bestätigung wird vor dem Neuladen gesprochen |
-| Bericht | Seite laden, Orca `t`, Pfeil runter | „table with 2 rows 10 columns“, Zeile: „Participant column header Elang Learner link. Attempt column header 1. Finished. Score column header 0.90. 1 / 1. Answered 100 percent. Correct column header 1 …“ | ok: Tabelle, Spaltenköpfe, Fortschritt mit Namen und Wert. Beobachtung: für die Zellen „Status“ und „Beantwortet“ nannte Orca den Spaltenkopf nicht (Markup `th scope="col"` vorhanden), Ursache nicht ermittelt |
+| Bericht | Seite laden, Orca `t`, Pfeil runter | „table with 2 rows 10 columns“, Zeile: „Participant column header Elang Learner link. Attempt column header 1. Finished. Score column header 0.90. 1 / 1. Answered 100 percent. Correct column header 1 …“ | ok: Tabelle, Spaltenköpfe, Fortschritt mit Namen und Wert. Für die Zellen „Status“ und „Beantwortet“ nannte Orca den Spaltenkopf nicht — eingeordnet im Abschnitt „Zwei Spaltenköpfe im Bericht“ unten |
 | Export | Tab „Export collapsed push button. opens menu“, Enter, Pfeil runter, Enter | „expanded“, „XLSX link“, „CSV link“, Download „…-attempts.csv Completed“ | Erstlauf: Name „Export “ (das Pfeilsymbol des Themes steckt als Icon-Font-Zeichen in `::after`). **Mangel → behoben:** `aria-label` am Knopf |
 
 ### Gefundene Mängel und ihre Regressionstests
@@ -291,7 +302,102 @@ bestätigt.
 axe hatte keinen dieser Befunde gemeldet. Keine neuen Sprachstrings (die
 Anbieternamen `provider_youtube`/`provider_vimeo` gibt es in allen Paketen).
 
-### Prüfprotokoll-Vorlage für die menschliche Abnahme (NVDA, VoiceOver, WebKit)
+### Zwei Spaltenköpfe im Bericht (Status, Beantwortet) — Einordnung
+
+**Beobachtung** (Schlusslauf `e259aa8`, `spoken.tsv` 10:51:03): Beim Lesen der
+Berichtszeile mit Pfeil runter (Lesemodus) sagt Orca für acht Zellen
+„<Spaltenkopf> column header <Inhalt>“, für „Status“ nur „Finished.“ und für
+„Beantwortet“ nur „1 / 1.“ gefolgt von „Answered 100 percent.“.
+
+**Markup des Plugins** (`templates/report_overview.mustache`): eine einzige
+Kopfzeile, jede Spalte `th scope="col"`, keine verbundenen Zellen. Die beiden
+betroffenen Zellen sind die einzigen, deren Inhalt nicht direkt im `td` steht:
+„Status“ ist `<td><span class="badge …">Finished</span></td>`, „Beantwortet“ ist
+`<td><div class="d-flex …"><span>1 / 1</span><div class="progress"><div
+role="progressbar" aria-label="Answered" …></div></div></div></td>`.
+
+**Was der Barrierefreiheitsbaum zeigt** (gefiltertes Orca-Debug-Log desselben
+Laufs, `orca-debug.filtered.log.gz`): Die acht angesagten Zellen erscheinen als
+`[table cell: '…']` mit dem Text direkt in der Zelle. Für die zwei anderen
+liefert Firefox ein eigenes Objekt `[section]` mit dem Text („Finished“,
+„1 / 1“) — das Bootstrap-Badge (`display: inline-block`) und der
+Flex-Container werden zu eigenen generischen Objekten unterhalb der Zelle.
+Orcas Zeilendarstellung im Lesemodus spricht dann dieses innere Objekt und
+nennt den Kopf der umgebenden Zelle nicht.
+
+**Einordnung.** Die Spaltenzuordnung ist programmatisch vorhanden (`th
+scope="col"`, die `[section]` liegt in der richtigen Zelle); WCAG 2.2 SC 1.3.1
+verlangt, dass die Beziehung bestimmbar ist, nicht, wie ein Screenreader sie
+beim zeilenweisen Lesen ausgibt. Es ist daher **kein Verstoß gegen 1.3.1** und
+kein Fehler in Moodles Tabellen-Code (die Tabelle ist plugin-eigenes Markup),
+sondern das Zusammenspiel von **zulässigem Plugin-Markup** (generische
+Wrapper-Elemente in der Zelle), **Firefox** (macht sie zu eigenen Objekten)
+und **Orca 46** (Ausgabe im Lesemodus). In der Tabellennavigation von Orca
+(Zelle zu Zelle) wurde nicht geprüft; ob NVDA/JAWS/VoiceOver den Kopf nennen,
+ist offen. Beim „Beantwortet“-Wert trägt der Fortschrittsbalken selbst den
+Namen „Answered“, der Kontext ist also hörbar; bei „Status“ fehlt er.
+
+**Mögliche kleine Plugin-Änderung (nicht umgesetzt, Entscheidung offen):** den
+Wrapper-Elementen ihre eigene Objektrolle nehmen, damit der Text Teil der
+Zelle wird — `role="none"` am Badge-`span` und am Flex-`div` (der
+`progressbar` bleibt erhalten), oder den Statustext ohne inneres
+inline-block-Element ausgeben. Wirkung erst nach einem erneuten Lauf belegbar;
+ohne Nachweis wird keine Verbesserung behauptet. Bis dahin: Prüfpunkt 14 der
+Vorlage unten. Kein neuer Sprachstring nötig.
+
+### Offene einmalige menschliche Abnahme (#53 DoD1)
+
+Erfüllt DoD1, wenn eine geeignete Person (Erfahrung mit dem gewählten
+Screenreader; nicht der Entwicklungsagent) die Kernaufgaben **einmal** in der
+Testumgebung bedient hat — keine neue Browser-/Betriebssystem-Matrix, kein
+Live-System. Grundlage: Seed `tests/playwright/seed.php`, Konten daraus. Die
+Befunde des automatisierten Laufs oben gelten als bekannt; die Person prüft,
+ob die Aufgaben mit Tastatur und Screenreader **verständlich erledigt werden
+können**.
+
+| Feld | Eintrag |
+|---|---|
+| Prüfende Person (Name/Rolle) | |
+| Datum | |
+| Commit / Pluginversion | |
+| Umgebung (Betriebssystem, Browser + Version, Screenreader + Version) | |
+
+| # | Kernaufgabe | Wer | Erledigt mit Tastatur + Screenreader? (ja / nein / mit Mühe) | Bemerkung (tatsächliche Ansage, Problem) |
+|---|---|---|---|---|
+| 1 | Übung öffnen, Medium starten, Lücke finden und ausfüllen | Lernende | | |
+| 2 | Antwort prüfen, Bewertung hören, Hinweis anfordern | Lernende | | |
+| 3 | Versuch abschließen (auch mit leeren Lücken: Dialog) | Lernende | | |
+| 4 | Anbietermedium: Einwilligung verstehen und erteilen | Lernende | | |
+| 5 | Studio: Untertitel wählen, Zeit an der Zeitleiste ändern, Text ändern | Lehrende | | |
+| 6 | Untertitel importieren (Dialog öffnen, schließen) | Lehrende | | |
+| 7 | Veröffentlichen, Bestätigung hören | Lehrende | | |
+| 8 | Bericht lesen (Spaltenzuordnung inkl. Status/Beantwortet), exportieren | Lehrende | | |
+
+Gesamturteil (ja / nein mit Befunden): ________. Jeder Befund wird nach
+„Wie ein Befund behandelt wird“ behandelt; ein Befund im Moodle-Core oder im
+Screenreader wird als Grenze eingetragen, nicht als erledigt.
+
+**Alternative: Owner-Entscheidung zur Gleichwertigkeit.** Statt der
+menschlichen Abnahme kann der Owner ausdrücklich entscheiden; vorgeschlagener
+Wortlaut (nur gültig, wenn so oder geändert bestätigt):
+
+> „Für mod_elang 2.1.0 erkenne ich den automatisierten Screenreader-Lauf vom
+> 10.12.2026 (Orca 46.1, Firefox 153, echte Tastaturereignisse über XTEST,
+> Sprachprotokoll, Commits c6baea4/b248d16/e259aa8) als gleichwertig zur
+> manuellen Tastatur- und Screenreader-Abnahme nach #53 DoD1 an. Der
+> Prüfzweck bleibt unverändert: Kernaufgaben für Lernende und Lehrende mit
+> Tastatur und Screenreader erledigbar. Mir ist bewusst, dass keine Person die
+> Oberfläche bedient oder die Ansagen beurteilt hat und dass NVDA, VoiceOver
+> und WebKit nicht geprüft sind. Die Einstufung gilt nicht als
+> WCAG-Konformitätsaussage.“ — Datum, Name.
+
+Bis eine der beiden Varianten vorliegt, ist DoD1 nicht erfüllt; der
+automatisierte Lauf wird nirgends als manuell bezeichnet.
+
+### Prüfprotokoll-Vorlage für weitere menschliche Läufe (NVDA, VoiceOver, WebKit)
+
+Ausführlich, für die optionalen Zeilen der Tabelle „Manuell zu prüfen“ (nicht
+Voraussetzung für DoD1).
 
 Für die offenen Zeilen der Tabelle „Manuell zu prüfen“. Testsite wie oben
 (Seed, Konten aus `seed.php`); je Zeile Ergebnis **ok / Mangel** mit der
@@ -337,6 +443,19 @@ dafür ausgefüllt ist.
 | AK3 lokale Medienfixtures | `tests/fixtures/media/ratio-*.mp4`, Seed mit Site-URLs | `canvas-ratio.spec.ts`, `journey.spec.ts`, `media-revision.spec.ts`; Anbieterhosts im Test beantwortet, im Orca-Lauf per totem Proxy gesperrt |
 
 ## Bekannte Grenzen, begründet
+
+**Moodle-Core.** Der Bestätigungsdialog beim Abschluss mit offenen Lücken
+(Moodles Modal) setzt den Fokus auf einen namenlosen Container und verknüpft
+den Fragetext nicht per `aria-describedby`; Erfolgsmeldungen nach einem
+Redirect werden beim Laden nicht automatisch angesagt; der Kursindex-Drawer
+ist aus dem axe-Scope ausgenommen. Alle drei gehören Moodle, nicht dem Plugin.
+
+**Orca 46 / Firefox.** Fokusrückgabe nach dem Schließen eines Dialogs wird
+nicht angesagt, obwohl sie laut AT-SPI korrekt ist (Import-Dialog, siehe oben);
+Firefox blendet beim Abspielen seine nativen Videobedienelemente aus;
+Spaltenköpfe werden für Zellen mit generischen Wrapper-Objekten im Lesemodus
+nicht genannt (Abschnitt „Zwei Spaltenköpfe im Bericht“); Chromium ohne
+Desktop-Shell meldet Orca keine Live-Regionen (deshalb Firefox).
 
 **Browser.** Automatisiert: Chromium und Firefox; Screenreader-Lauf: Firefox
 mit Orca. WebKit läuft in der lokalen Testumgebung nicht (kein Browser-Build im

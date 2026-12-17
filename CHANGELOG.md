@@ -11,6 +11,49 @@ in the historical `ChangeLog` file of the 1.x repository and is not continued he
 
 ## [Unreleased]
 
+## [2.1.0] — 2026-12-17 (2026121700)
+
+### Migration — two remaining special cases of a removal under way (#37)
+A format-1 approval (2026120804) of a removal already under way is carried
+over to the current manifest only when the migrated versions are proven
+against the V1 sources still present: stored content hash equals the
+recomputed one, and the content matches the V1 cues (no finding). Otherwise —
+including once `elang_cues` is gone — no new baseline is recorded, nothing
+more is dropped and the upgrade fails on every attempt; the recovery is the
+database backup (`docs/dev/v1-legacy-exit.md`). A legacy structure that is back
+after its removal (partial restore, re-created by hand) counts as a difference:
+the run stops before the next DROP and checks that all five structures are gone
+before it records itself as done; it never drops the returned structure. The
+removal moved to the new upgrade step 2026121700, which also retries the
+carry-over.
+
+### Quality gate — coverage and mutation as one blocking check (#49, #51, #55)
+The Coverage measurement workflow gains mutation testing in CI (Infection per
+module, Stryker for editor and player, one configuration, pinned and audited
+tooling in `tools/mutation`) and the **Quality gate**: on pushes to
+main/development and on pull requests into them (the exact merge candidate) it
+judges all four coverage scopes, the critical modules, the diff, a released
+baseline and every required mutation report of exactly that commit, fail
+closed. Mutation reports are invalid when empty, inconsistent, skipped,
+pending or failed by the tool rather than by the mutant. All its jobs are
+required checks of the release gate and the main ruleset template. The release
+workflow writes and signs a pre-publish report manifest. `docs/dev/quality-gate.md`.
+
+### Restore — a backup without a required text is malformed, not a database error (#49 AK2)
+A cue, gap, answer or learner response whose backup lacks its required text
+(transcript, solution, answer, response text) used to end the whole restore
+with a database error. The version is now rejected as malformed (content) or
+the record left out (learner data), as for every other malformed field. Found
+while assigning the remaining branches of the critical areas
+(`docs/dev/coverage-critical-gaps.md`); covered by new restore, attempt and
+migration edge tests.
+
+### Documentation (#51, #53, #55)
+Release order up to ruleset activation and tag, accessibility review template
+and the classification of the two column headers Orca did not announce,
+OpenSSF Passing and Baseline matrices against criteria v2026.08.28, governance
+and technical access, external publication status, PHP 8.1 runtime evidence.
+
 ## [2.1.0] — 2026-12-10 (2026120805)
 
 ### Migration — the removal of the version 1 data is journalled and crash-safe (#36, #37)

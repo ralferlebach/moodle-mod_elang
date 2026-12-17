@@ -1,65 +1,91 @@
 # OpenSSF OSPS Baseline – Level 1 (24) und Level 2 (19): Matrix mit Belegen
 
 Nachweis zu #55 AK-BL1/DoD-BL1 und DoD-BL2 (mit Bezügen zu #47 und #51).
-Kriterien-IDs wie im Baseline-Formular von bestpractices.dev (Projekt 17713).
-Status: **Met** – im Repository belegt · **Extern** – Repository-Seite
-vollständig vorbereitet, wirksam erst nach einem Owner-Schritt auf GitHub
-(genannt) · **Owner** – Owner-Entscheidung/-Bestätigung nötig · **Abh.** – Beleg
-aus anderem Issue dieser Runde · **Abweichung** – bewusst, normativ begründet.
+
+**Kriterienfassung:** v2026.08.28, wie im Projektformular von bestpractices.dev
+(Projekt 17713). Die Kriterien-IDs und ihre Zuordnung zu Level 1 (24) und
+Level 2 (19) sind gegen <https://baseline.openssf.org/versions/2026-08-28>
+abgeglichen (abgerufen 16.12.2026): alle 43 IDs stimmen mit dieser Matrix
+überein, keine fehlt, keine ist hinzugekommen. Die Kurzformen unten sind
+sinngemäß; maßgeblich ist der Wortlaut dort. Die frühere Owner-Liste zitierte
+teils die Fassung 2025-10-10; wo sich Wortlaute unterscheiden, gilt v2026.08.28.
+
+**Stand (16.12.2026, Lieferung 2026121700).** Publiziert und geprüft ist
+`development` auf `5c6e59074402d764d7b447929944d0b5cc06a6a5` mit grüner CI
+(CI-Nachabnahme 11.12.2026, Läufe in `docs/dev/openssf-passing.md` „Stand“).
+`main` steht auf `6cc2217`: `SECURITY.md`, `CONTRIBUTING.md`, `GOVERNANCE.md`
+und die Workflows der Runden 0801–0805 sind dort **noch nicht** enthalten.
+Ein signiertes Release, Required Checks im Ruleset und Scorecard sind **nicht
+ausgeführt**.
+
+Status: **Met** – belegt (Datei auf `development` oder ausgeführter Lauf bzw.
+akzeptierter Owner-Nachweis) · **Met (dev)** – belegt auf `development`, auf dem
+Default-Branch `main` erst nach der regulären Übernahme sichtbar · **Unmet** –
+nicht erfüllt, mit Grund · **Owner** – Owner-Entscheidung/-Bestätigung nötig.
 Kein Badge-Status wird behauptet.
 
 ## Baseline Level 1 (24)
 
 | # | ID | Anforderung (Kurzform) | Status | Beleg |
 |---|---|---|---|---|
-| 1 | osps_ac_01_01 | MFA für sensiblen Repository-Zugang | Met | Owner-Nachweis (MFA) aus früherer Runde; laut Mandat §8 nicht erneut zu belegen |
-| 2 | osps_ac_02_01 | neue Collaborators: manuelle Rechte bzw. niedrigste Rolle | Met (Richtlinie) / Owner | `GOVERNANCE.md` „Access to sensitive resources"; Liste der tatsächlichen Collaborators: Owner-Bestätigung |
-| 3 | osps_ac_03_01 | keine direkten Commits auf den Primärzweig | Extern | `docs/dev/rulesets/main-branch.json` (PR-Pflicht, keine Force-Pushes); Owner: Ruleset importieren (`ci-security-policy.md` §4) |
-| 4 | osps_ac_03_02 | Löschen des Primärzweigs nur mit Bestätigung | Extern | Regel `deletion` im selben Ruleset |
-| 5 | osps_br_01_01 | nicht vertrauenswürdige Metadaten in CI/CD bereinigen/validieren | Met | `check-workflow-security.py` (Regel `injection`) + Fixtures; Inventar `docs/dev/workflow-inventory.md`; Validierung `resolve-release-ref.sh`, `load-site.sh` |
-| 6 | osps_br_01_03 | nicht vertrauenswürdiger Code ohne Zugriff auf privilegierte Credentials | Met | kein `pull_request_target`; `persist-credentials: false`; Schreibrechte/OIDC nur in Jobs ohne Repository-Code (`ci-security-policy.md` §2); Fixtures `trigger`, `credentials`, `cache` |
-| 7 | osps_br_03_01 | offizielle URIs nur verschlüsselt | Met | github.com, bestpractices.dev, scorecard.dev, Moodle-Verzeichnis: HTTPS |
-| 8 | osps_br_03_02 | Distributionskanäle gegen MITM geschützt | Met | HTTPS; ab nächstem Release Sigstore-Signatur + Attestierung (`SECURITY.md`) |
-| 9 | osps_br_07_01 | keine unverschlüsselten Secrets in der Versionsverwaltung | Met | gitleaks über die volle Historie bei jedem Push (`supply-chain.yml`), lokaler Volllauf ohne Credential-Fund (`ci-security-policy.md` §7) |
-| 10 | osps_do_01_01 | Nutzerdokumentation der Grundfunktionen | Met | `README.md` |
-| 11 | osps_do_02_01 | Anleitung zum Melden von Fehlern | Met | `README.md` „Bug and problem reports", `CONTRIBUTING.md` |
-| 12 | osps_gv_02_01 | öffentliche Diskussion von Änderungen und Nutzungsproblemen | Met | GitHub Issues/PRs |
-| 13 | osps_gv_03_01 | Beitragsprozess dokumentiert | Met | `CONTRIBUTING.md` |
-| 14 | osps_le_02_01 | Quellcode-Lizenz OSI/FSF | Met | GPL-3.0-or-later (`LICENSE`) |
-| 15 | osps_le_02_02 | Lizenz der Release-Assets OSI/FSF | Met | dasselbe; `thirdpartylibs.xml` (React/ReactDOM/Scheduler MIT) |
-| 16 | osps_le_03_01 | Lizenz in LICENSE/COPYING im Repository | Met | `LICENSE` |
-| 17 | osps_le_03_02 | Lizenz bei den Release-Assets | Met | `LICENSE` im ZIP – Pflichtdatei-Prüfung in `release-artefact.yml` („Refuse to publish without the files a site needs") |
-| 18 | osps_qa_01_01 | Repository öffentlich unter statischer URL | Met | <https://github.com/ralferlebach/moodle-mod_elang> |
-| 19 | osps_qa_01_02 | VCS protokolliert Änderungen, Autoren, Zeitpunkte | Met | Git |
-| 20 | osps_qa_02_01 | Liste der direkten Abhängigkeiten | Met | `package.json`/`package-lock.json`, `tests/playwright/package*.json`, `thirdpartylibs.xml`; PHP: keine (kein `composer.json`, in SCA-Job geprüft); SBOM je Release |
-| 21 | osps_qa_04_01 | bei mehreren Repositories: Codebasen dokumentiert | Met | ein Repository; Version 1 liegt in Branches desselben Repositorys (`Version-1.3.5-(installable)`), beschrieben in `README.md` „Provenance" und `docs/dev/v1-legacy-exit.md` |
-| 22 | osps_qa_05_01 | keine generierten ausführbaren Artefakte im VCS | Abweichung | `amd/build/*.min.js` und `js/vendor/react/editor.bundle.js`: von Moodle verlangt; Reproduzierbarkeit bei jedem Push bewiesen – `docs/dev/generated-assets.md` |
-| 23 | osps_qa_05_02 | keine nicht reviewbaren Binärartefakte | Met | keine ausführbaren Binärdateien; Testvideos/PNG nicht ausführbar, Videos nicht im Release (`generated-assets.md`) |
-| 24 | osps_vm_02_01 | Sicherheitskontakte dokumentiert | Met | `SECURITY.md` (privater Meldeweg) |
+| 1 | OSPS-AC-01.01 | MFA für sensiblen Repository-Zugang | Met | Owner-Nachweis (MFA) aus früherer Runde, akzeptiert; nicht erneut anzufordern |
+| 2 | OSPS-AC-02.01 | neue Collaborators: manuelle Rechte bzw. niedrigste Rolle | Met / Owner | GitHub verlangt bei jeder Einladung die manuelle Wahl der Rolle; Richtlinie `GOVERNANCE.md` „Access to sensitive resources“. Liste der tatsächlichen Collaborators: Owner-Bestätigung |
+| 3 | OSPS-AC-03.01 | keine direkten Commits auf den Primärzweig | Met | aktives Ruleset „Protect main“ (ID 28971716, per GitHub-API bestätigt, #51 Ergänzung BL1): PR-Pflicht, keine Bypass-Akteure. Vorlage `docs/dev/rulesets/main-branch.json` |
+| 4 | OSPS-AC-03.02 | Löschen des Primärzweigs nur mit Bestätigung | Met | dasselbe Ruleset: Deletion- und Force-Push-Schutz |
+| 5 | OSPS-BR-01.01 | nicht vertrauenswürdige Metadaten in CI/CD bereinigen/validieren | Met | `check-workflow-security.py` (Regel `injection`) + Fixtures, grün im Job „Workflow security“ von [Supply chain 48670604667](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670604667); Inventar `docs/dev/workflow-inventory.md`; Validierung `resolve-release-ref.sh`, `load-site.sh` |
+| 6 | OSPS-BR-01.03 | nicht vertrauenswürdiger Code ohne Zugriff auf privilegierte Credentials | Met | kein `pull_request_target`; `persist-credentials: false`; Schreibrechte/OIDC nur in Jobs ohne Repository-Code (`ci-security-policy.md` §2); Fixtures `trigger`, `credentials`, `cache` im selben Lauf |
+| 7 | OSPS-BR-03.01 | offizielle URIs nur verschlüsselt | Met | github.com, bestpractices.dev, Moodle-Plugin-Verzeichnis: HTTPS |
+| 8 | OSPS-BR-03.02 | Distributionskanäle gegen MITM geschützt | Met | HTTPS (GitHub, Moodle-Plugin-Verzeichnis). Die Sigstore-Signatur ist implementiert, aber noch an keinem Release ausgeführt; „Met“ stützt sich allein auf HTTPS |
+| 9 | OSPS-BR-07.01 | keine unverschlüsselten Secrets in der Versionsverwaltung | Met | gitleaks über die volle Historie bei jedem Push, grün im Job „Secret scan“ von [48670604667](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670604667); Fehlalarme begründet (`ci-security-policy.md` §7) |
+| 10 | OSPS-DO-01.01 | Nutzerdokumentation der Grundfunktionen | Met | `README.md` |
+| 11 | OSPS-DO-02.01 | Anleitung zum Melden von Fehlern | Met | `README.md` „Bug and problem reports“; zusätzlich `CONTRIBUTING.md` (dev) |
+| 12 | OSPS-GV-02.01 | öffentliche Diskussion von Änderungen und Nutzungsproblemen | Met | GitHub Issues/PRs |
+| 13 | OSPS-GV-03.01 | Beitragsprozess dokumentiert | Met (dev) | `CONTRIBUTING.md` |
+| 14 | OSPS-LE-02.01 | Quellcode-Lizenz OSI/FSF | Met | GPL-3.0-or-later (`LICENSE`) |
+| 15 | OSPS-LE-02.02 | Lizenz der Release-Assets OSI/FSF | Met | dasselbe; `thirdpartylibs.xml` (React/ReactDOM/Scheduler MIT) |
+| 16 | OSPS-LE-03.01 | Lizenz in LICENSE/COPYING im Repository | Met | `LICENSE` |
+| 17 | OSPS-LE-03.02 | Lizenz bei den Release-Assets | Met | `LICENSE` im ZIP; Pflichtdatei-Prüfung in `release-artefact.yml`, im manuellen ZIP-Lauf [48148418190](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48148418190) ausgeführt (Teststand, kein veröffentlichtes Release) |
+| 18 | OSPS-QA-01.01 | Repository öffentlich unter statischer URL | Met | <https://github.com/ralferlebach/moodle-mod_elang> |
+| 19 | OSPS-QA-01.02 | VCS protokolliert Änderungen, Autoren, Zeitpunkte | Met | Git |
+| 20 | OSPS-QA-02.01 | Liste der direkten Abhängigkeiten | Met | `package.json`/`package-lock.json`, `tests/playwright/package*.json`, `thirdpartylibs.xml`; das Plugin selbst hat keine PHP-Abhängigkeit, Composer-Manifeste gibt es nur für exportierte Entwicklungswerkzeuge (`tools/`), von der SCA geprüft; SBOM je Release |
+| 21 | OSPS-QA-04.01 | bei mehreren Repositories: Codebasen dokumentiert | Met | ein Repository; Version 1 liegt in Branches desselben Repositorys, beschrieben in `README.md` „Provenance“ und `docs/dev/v1-legacy-exit.md` |
+| 22 | OSPS-QA-05.01 | keine generierten ausführbaren Artefakte im VCS | **Unmet** (begründete Abweichung) | `amd/build/*.min.js` und `js/vendor/react/editor.bundle.js` sind von Moodle für Git-Installationen verlangt; Reproduzierbarkeit bei jedem Push belegt (`docs/dev/generated-assets.md`). Ein konformer Weg, der Git-Installationen nicht beschädigt, ist nicht nachgewiesen; daher Unmet, keine zusätzliche Release-Sperre |
+| 23 | OSPS-QA-05.02 | keine nicht reviewbaren Binärartefakte | Met | keine ausführbaren Binärdateien; Testvideos/PNG sind keine Programme und nicht im Release (`generated-assets.md`) |
+| 24 | OSPS-VM-02.01 | Sicherheitskontakte dokumentiert | Met (dev) | `SECURITY.md` (privater Meldeweg über GitHub Private Vulnerability Reporting, aktiv laut Owner-Nachweis) |
+
+**Level 1:** 22 Met (davon 2 nur auf `development`: #13, #24), 1 Met mit
+offener Owner-Bestätigung (#2), 1 Unmet (#22, QA-05.01). Owner-Formular:
+Stand dort zuletzt 20/24 (Export 08.12.2026), Deltas nicht verifiziert.
 
 ## Baseline Level 2 (19)
 
 | # | ID | Anforderung (Kurzform) | Status | Beleg |
 |---|---|---|---|---|
-| 1 | osps_ac_04_01 | CI-Aufgaben ohne Rechteangabe erhalten die niedrigsten Rechte | Met / Extern | jeder Workflow mit lesendem Top-Level-`permissions` (Regel `permissions`, nach Integration des Patches für `moodle-ci.yml`); Owner: Settings → Actions → *Workflow permissions: Read repository contents* bestätigen |
-| 2 | osps_br_02_01 | eindeutige Versionskennung je Release | Met | `version.php` (`version`, `release`); Tag `v<release>` wird gegen `release` geprüft |
-| 3 | osps_br_04_01 | Änderungsprotokoll mit funktionalen und Sicherheitsänderungen | Met | `CHANGELOG.md` (Abschnitte „Security") |
-| 4 | osps_br_05_01 | Abhängigkeiten über Standardwerkzeuge | Met | `npm ci` aus Lockfiles; Moodle-Abhängigkeiten über Moodle/Composer in CI |
-| 5 | osps_br_06_01 | Releases signiert oder signiertes Manifest | Extern | `release-artefact.yml` Job `release`: Sigstore keyless + Attestierung + Selbstprüfung inkl. manipulierter Kopie; Prüflogik offline belegt (`test-release-signature.sh`). Wirksam mit dem ersten Tag-Lauf (Owner). v2.0.0 ist unsigniert. |
-| 6 | osps_do_06_01 | Auswahl, Bezug und Verfolgung von Abhängigkeiten dokumentiert | Met | `docs/dev/dependencies.md`, `.github/dependabot.yml`, `.github/osv-scanner.toml` |
-| 7 | osps_do_07_01 | Build der Software und Abhängigkeiten dokumentiert | Met | `js/vendor/react/readme_moodle.txt`, `docs/dev/generated-assets.md`, `docs/dev/moodle-test-environment-setup.md`, `docs/dev/release-policy.md` |
-| 8 | osps_gv_01_01 | Personen mit Zugang zu sensiblen Ressourcen gelistet | Met | `GOVERNANCE.md` „Access to sensitive resources" |
-| 9 | osps_gv_01_02 | Rollen und Verantwortlichkeiten beschrieben | Met | `GOVERNANCE.md` „Roles" |
-| 10 | osps_gv_03_02 | Beitragsleitfaden mit Annahmekriterien | Met | `CONTRIBUTING.md` „Requirements" |
-| 11 | osps_le_01_01 | rechtliche Bestätigung je Commit (z. B. DCO) | **Owner** | offene Owner-Entscheidung (`GOVERNANCE.md`); bis dahin nicht erfüllt |
-| 12 | osps_qa_03_01 | Statuschecks vor Merge auf den Primärzweig | Extern | Ruleset `main-branch.json` (Required Checks = alle Pflicht-Jobs der Release-Gate-Spec, strict); Owner: importieren |
-| 13 | osps_qa_06_01 | CI führt vor Annahme mindestens eine Testsuite aus | Met | PHPUnit/Behat/Jest/Playwright bei jedem PR (`docs/dev/ci-gates.md`) |
-| 14 | osps_sa_01_01 | Design-Dokumentation: Aktionen und Akteure | Met / Abh. | `docs/dev/capabilities.md`, `docs/dev/write-entry-points.md`, `docs/dev/external-interfaces.md`; Bedrohungsmodell/Autorisierungsmatrix #47 (Agent sec) |
-| 15 | osps_sa_02_01 | alle externen Softwareschnittstellen dokumentiert | Met | `docs/dev/external-interfaces.md` (#56) |
-| 16 | osps_sa_03_01 | Sicherheitsbewertung der wahrscheinlichsten/folgenreichsten Probleme | Abh. | Anwendung: #47 Threat Model (Agent sec); Lieferkette/CI: `docs/dev/ci-security-policy.md`, `docs/dev/workflow-inventory.md` |
-| 17 | osps_vm_01_01 | CVD-Richtlinie mit Reaktionsfrist | Met / **Owner** | `SECURITY.md` (Triage, Fix, Release, Advisory, Embargo); Reaktionsfrist: Owner-Bestätigung ausstehend |
-| 18 | osps_vm_03_01 | privater Meldekanal | Met | GitHub Private Vulnerability Reporting (`SECURITY.md`) |
-| 19 | osps_vm_04_01 | Schwachstellendaten öffentlich | Met | GitHub Security Advisories (Prozess `SECURITY.md`), `CHANGELOG.md` „Security", `docs/dev/release-tags.md` „Schwachstellen-Historie" |
+| 1 | OSPS-AC-04.01 | CI-Aufgaben ohne Rechteangabe erhalten die niedrigsten Rechte | Met | Repository-Default-Token read-only (Owner-Nachweis, #51 Ergänzung BL1, akzeptiert); zusätzlich lesendes Top-Level-`permissions` in jedem Workflow (Regel `permissions`, grün in [48670604667](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670604667)) |
+| 2 | OSPS-BR-02.01 | eindeutige Versionskennung je Release | Met | `version.php` (`version`, `release`); Tag `v<release>` wird im Release-Workflow gegen `release` geprüft |
+| 3 | OSPS-BR-04.01 | Änderungsprotokoll mit funktionalen und Sicherheitsänderungen | Met | `CHANGELOG.md` (Abschnitte „Security“) |
+| 4 | OSPS-BR-05.01 | Abhängigkeiten über Standardwerkzeuge | Met | `npm ci` aus Lockfiles; Werkzeuge über Composer mit Lockfile |
+| 5 | OSPS-BR-06.01 | Releases signiert oder signiertes Manifest | **Unmet** (offen) | `release-artefact.yml` Job `release`: Sigstore keyless + Attestierung + Selbstprüfung inkl. manipulierter Kopie; Prüflogik offline belegt (`test-release-signature.sh`). Noch kein signiertes Release; v2.0.0 ist unsigniert. Erfüllt erst mit dem ersten Tag-Lauf nach fachlicher Freigabe |
+| 6 | OSPS-DO-06.01 | Auswahl, Bezug und Verfolgung von Abhängigkeiten dokumentiert | Met | `docs/dev/dependencies.md`, `.github/dependabot.yml`, `.github/osv-scanner.toml` |
+| 7 | OSPS-DO-07.01 | Build der Software und Abhängigkeiten dokumentiert | Met | `js/vendor/react/readme_moodle.txt`, `docs/dev/generated-assets.md`, `docs/dev/moodle-test-environment-setup.md`, `docs/dev/release-policy.md`; Build in CI reproduziert (Job „Reproducible build and SBOM“, [48670604667](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670604667)) |
+| 8 | OSPS-GV-01.01 | Personen mit Zugang zu sensiblen Ressourcen gelistet | Met (dev) / Owner | `GOVERNANCE.md` „Access to sensitive resources“ (Personen) und „Technical access“ (Identitäten ohne Person); Bestätigung der Collaborator-Liste: Owner |
+| 9 | OSPS-GV-01.02 | Rollen und Verantwortlichkeiten beschrieben | Met (dev) | `GOVERNANCE.md` „Roles“ |
+| 10 | OSPS-GV-03.02 | Beitragsleitfaden mit Annahmekriterien | Met (dev) | `CONTRIBUTING.md` „Requirements“ |
+| 11 | OSPS-LE-01.01 | rechtliche Bestätigung je Commit (z. B. DCO) | **Unmet** | keine DCO-Pflicht eingeführt (Auftrag: nicht ungefragt); GitHub ToS D.6 gilt als Plattformregel, ist aber keine Bestätigung je Commit. Optionale Owner-Entscheidung (`GOVERNANCE.md`) |
+| 12 | OSPS-QA-03.01 | Statuschecks vor Merge auf den Primärzweig | **Unmet** (offen) | Vorlage `docs/dev/rulesets/main-branch.json` (Required Checks = Pflicht-Jobs der Release-Gate-Spec); das aktive Ruleset hat noch keine Required Checks. Aktivierung erst nach belegten stabilen Check-Namen auf dem exakten PR-Merge-Kandidaten (`docs/dev/release-policy.md` „Freigabe-Reihenfolge“) |
+| 13 | OSPS-QA-06.01 | CI führt vor Annahme mindestens eine Testsuite aus | Met | PHPUnit/Behat/Jest/Playwright bei jedem Push und PR (`docs/dev/ci-gates.md`); auf `development` ausgeführt ([48670602018](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670602018), [48670602041](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670602041)) |
+| 14 | OSPS-SA-01.01 | Design-Dokumentation: Aktionen und Akteure | Met | `docs/dev/capabilities.md`, `docs/dev/write-entry-points.md`, `docs/dev/authorization-matrix.md`, `docs/dev/external-interfaces.md` (#47 abgenommen) |
+| 15 | OSPS-SA-02.01 | alle externen Softwareschnittstellen dokumentiert | Met (dev) | `docs/dev/external-interfaces.md` (#56) für 2.1.0; die veröffentlichte 2.0.0 enthält die Referenz nicht |
+| 16 | OSPS-SA-03.01 | Sicherheitsbewertung der wahrscheinlichsten/folgenreichsten Probleme | Met | Anwendung: `docs/dev/security-review.md`, Autorisierungs-/Privacy-Matrix (#47 abgenommen); Lieferkette/CI: `docs/dev/ci-security-policy.md`, `docs/dev/workflow-inventory.md` |
+| 17 | OSPS-VM-01.01 | CVD-Richtlinie mit klarer Reaktionsfrist | **Unmet** (Owner) | `SECURITY.md` beschreibt Triage, Fix, Release, Advisory, Embargo; die Reaktionsfrist fehlt, bis der Owner eine realistische Frist bestätigt (keine erfundene SLA) |
+| 18 | OSPS-VM-03.01 | privater Meldekanal | Met | GitHub Private Vulnerability Reporting (aktiv, Owner-Nachweis), Link in `SECURITY.md` |
+| 19 | OSPS-VM-04.01 | Schwachstellendaten öffentlich | Met | Advisory-Seite des Repositorys (bisher keine Advisories), `CHANGELOG.md` „Security“, `docs/dev/release-tags.md` „Schwachstellen-Historie“; private Meldehistorie: Owner |
 
-Owner-Schritte, die mehrere Zeilen betreffen, gebündelt in
-`docs/dev/ci-security-policy.md` §4.
+**Level 2:** 14 Met (davon 3 nur auf `development`: #9, #10, #15), 1 Met auf
+`development` mit offener Owner-Bestätigung (#8), 4 Unmet (BR-06.01 bis zum signierten Release,
+LE-01.01 ohne DCO-Entscheidung, QA-03.01 bis zur Ruleset-Aktivierung,
+VM-01.01 bis zur Owner-Frist). Formularstand zuletzt 9/19 (Export
+08.12.2026).
+
+Owner-Schritte, die mehrere Zeilen betreffen: `docs/dev/release-policy.md`
+„Freigabe-Reihenfolge“ und `docs/dev/ci-security-policy.md` §4.

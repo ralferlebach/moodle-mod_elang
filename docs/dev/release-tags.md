@@ -11,7 +11,7 @@ Nachweis zu #51 AK-PASS/DoD-PASS („tatsächliche Release-/Tag-Zuordnung") und
 | Stand | Ref | Commit | `$plugin->version` / `release` | Status |
 |---|---|---|---|---|
 | **2.0.0** | Tag `v2.0.0` (leichtgewichtig) | `05e4e1eb4eda74838d5a90996ee1abfc3a52d62f` (2026-09-27) | 2026092700 / 2.0.0, MATURITY_STABLE | letzte veröffentlichte Version 2.x |
-| 2.1.0 (unveröffentlicht) | Branch `development` | geprüfter GitHub-Stand `c8a15d299c09dc02545df71dcbd8adea1ec0d522` (2026120803); lokaler Integrationsstand 2026120804 | 2026120804 / 2.1.0 | **nicht veröffentlicht**, kein Tag; Mandat: keine neue Releasefreigabe, solange fachliche Kriterien offen sind |
+| 2.1.0 (unveröffentlicht) | Branch `development` | geprüfter GitHub-Stand `5c6e59074402d764d7b447929944d0b5cc06a6a5` (2026120805, CI grün laut Nachabnahme 11.12.2026); Lieferung 2026121700 in Vorbereitung | 2026120805 / 2.1.0 | **nicht veröffentlicht**, kein Tag; keine Releasefreigabe vor der fachlichen Kandidatenabnahme (`release-policy.md` „Freigabe-Reihenfolge“) |
 | 1.1.0 | Tag `1.1.0` (annotiert) | `92a4c412d2d7951ad0255012d745c3ae1ea1f180` (2015-06-17) | Version 1 (CeCILL-B, andere Codebasis) | nicht unterstützt |
 | 1.1.0-rc2, 1.1.0-rc1, 1.0.0, 1.0.0-rc1, beta-0.1.0, alpha-0.0.2, alpha-0.0.1 | annotierte Tags | siehe Rohdaten | Version 1 | historisch, nicht unterstützt |
 
@@ -20,10 +20,14 @@ sind interne Lieferstände desselben unveröffentlichten Release 2.1.0, kein
 eigenes Release. `v2.0.0` ist Vorfahre des aktuellen Stands (geprüft mit
 `git merge-base --is-ancestor`).
 
-Ob zu `v2.0.0` ein GitHub-Release-Objekt mit angehängtem ZIP existiert und
-welche Datei im Moodle-Plugin-Verzeichnis liegt, lässt sich aus der Sandbox
-nicht lesen (REST-Zugriff gesperrt): *Owner-Bestätigung ausstehend* (Link auf
-Release-Seite und Plugin-Verzeichnis-Eintrag mit SHA-256 ergänzen).
+Unabhängig geprüft (Auditor, 08. und 11.12.2026): Tag `v2.0.0` zeigt auf
+`05e4e1eb4eda74838d5a90996ee1abfc3a52d62f`; das GitHub-Release `v2.0.0` ist
+öffentlich, **ohne angehängte Assets**. Der Release-Text nennt eine
+Veröffentlichung im Moodle-Plugin-Verzeichnis; welche Datei dort liegt und mit
+welcher SHA-256, ist extern nicht verifiziert (*Owner*: Link auf den
+Verzeichniseintrag und ggf. die Datei). Für 2.0.0 gibt es daher keine
+maschinell belegte Zuordnung Asset → Commit; ab 2.1.0 schon (nächster
+Abschnitt).
 
 ## Ab dem nächsten Release: Zuordnung ist maschinell belegt
 
@@ -57,6 +61,19 @@ behobene sicherheitsrelevante Fehler sind im `CHANGELOG.md` unter
 | 2.0.0-beta.30 | `esbuild` < 0.28.1 (GHSA-gv7w-rqvm-qjhr) | auf `^0.28` |
 | 2.1.0 (unveröffentlicht) | Berichts-Scope, Restore, Medienpolitik, GET ohne Seiteneffekte, Validierung aller Schreibwege (#32–#45, MDL-Shield-Befund 1) | siehe `CHANGELOG.md` „Security" in den 2.1.0-Abschnitten |
 | 2.1.0 (unveröffentlicht) | Entwicklungs-Abhängigkeiten im Editor-Lockfile (brace-expansion, cross-spawn, handlebars, js-yaml, ws – nur Test-/Build-Werkzeuge) | Lockfile-Update ohne Bereichsänderung (`npm audit fix --package-lock-only`); verbleibend: glob (GHSA-c6wh-w8c3-cv3g) als begründete, ablaufende Ausnahme, `docs/dev/dependencies.md` |
+
+### Bewertung für die Passing-Kriterien (#55 AK-PASS-2)
+
+| Kriterium | Bewertung | Grundlage |
+|---|---|---|
+| `release_notes_vulns` | N/A | Kein veröffentlichtes Release behebt eine öffentlich bekannte Schwachstelle (keine Advisories, keine CVE). Die Abhängigkeits-Updates oben betreffen nur Bau-/Testwerkzeuge, die nicht ausgeliefert werden. |
+| `vulnerabilities_fixed_60_days` | Met | Keine öffentlich bekannte, ungepatchte Schwachstelle mittlerer oder höherer Schwere in mod_elang; SCA grün auf `5c6e590` ([Supply chain 48670604667](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670604667)). |
+| `vulnerabilities_critical_fixed` | Met | Kritische Befunde der Entwicklungs-Toolchain wurden per Lockfile-Update behoben (siehe Tabelle); keine offene kritische Schwachstelle. |
+
+Offene Befunde aus internen Audits (Issues #31 ff.) sind **keine**
+veröffentlichten Schwachstellen und werden hier nicht als CVE geführt; behobene
+sicherheitsrelevante Fehler stehen im `CHANGELOG.md` „Security“. Private
+Meldungen der letzten sechs Monate und Reaktionszeiten: *Owner*.
 
 Künftige Meldungen folgen `SECURITY.md`: privates Advisory → Fix → Release →
 veröffentlichtes Advisory (mit CVE, falls zutreffend) → Eintrag hier und im

@@ -218,6 +218,9 @@ final class restore_malformed_test extends \advanced_testcase {
             'hint without penalty' => [self::GAP . '/hints/hint[1]/penalty', '1', 'restore_reason_structure'],
             'hint without type' => [self::GAP . '/hints/hint[1]/hinttype', '1', 'restore_reason_structure'],
             'two hints on one level' => [[self::GAP . '/hints/hint[2]/level', '1'], '1', 'restore_reason_duplicatekey'],
+            'cue without transcript' => [self::V . '/cues/cue[1]/transcript', '1', 'restore_reason_structure'],
+            'gap without solution' => [self::GAP . '/solution', '1', 'restore_reason_structure'],
+            'answer without text' => [self::GAP . '/answers/answer[1]/answer', '1', 'restore_reason_structure'],
         ];
     }
 
@@ -268,6 +271,8 @@ final class restore_malformed_test extends \advanced_testcase {
             self::set($x, self::V . '/usermodified', '0');
             self::remove($x, self::GAP . '/linkurl');
             self::remove($x, self::GAP . '/hints/hint[1]/timecreated');
+            // The hinttext column is nullable: a hint without text is content, not a defect.
+            self::remove($x, self::GAP . '/hints/hint[1]/hinttext');
             self::remove($x, '/activity/elang/grade');
         });
 
@@ -281,10 +286,46 @@ final class restore_malformed_test extends \advanced_testcase {
         $this->assertCount(2, $content);
         $this->assertSame('', $content[0]['gaps'][0]['linkurl']);
         $this->assertCount(2, $content[0]['gaps'][0]['hints']);
+        $this->assertEmpty($content[0]['gaps'][0]['hints'][0]['hinttext']);
         $this->assertSame(1, $DB->count_records('elang_attempt', ['elangid' => $restored->id]));
 
         $without = $this->roundtrip($seed, fn(\DOMXPath $x) => self::remove($x, self::V . '/revision'));
         $this->assertSame(0, (int) (new version_manager())->get_published((int) $without->id)->revision);
+    }
+
+    /**
+     * A backup with two drafts keeps the later one and discards the other
+     * with a warning: the editor works on exactly one draft.
+     *
+     * @return void
+     */
+    public function test_an_extra_draft_is_discarded(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $seed = $this->seed();
+
+        $restored = $this->roundtrip($seed, function (\DOMXPath $x): void {
+            $version = $x->query(self::V)->item(0);
+            foreach ([2, 3] as $n) {
+                $copy = $version->cloneNode(true);
+                foreach ($x->query('descendant-or-self::*[@id]', $copy) as $i => $node) {
+                    $node->setAttribute('id', (string) (700000 + 1000 * $n + $i));
+                }
+                $copy->getElementsByTagName('status')->item(0)->nodeValue = version_manager::STATUS_DRAFT;
+                $copy->getElementsByTagName('versionnumber')->item(0)->nodeValue = (string) $n;
+                $version->parentNode->appendChild($copy);
+            }
+        });
+
+        $this->assertNotEmpty($restored->currentversionid, 'the published version stays');
+        $drafts = $DB->get_records('elang_version', ['elangid' => $restored->id, 'status' => version_manager::STATUS_DRAFT]);
+        $this->assertCount(1, $drafts);
+        $this->assertSame(3, (int) reset($drafts)->versionnumber, 'the later draft is kept');
+        $this->assertContains(get_string('restore_versionrejected', 'mod_elang', (object) [
+            'version' => 2,
+            'reason' => get_string('restore_reason_extradraft', 'mod_elang'),
+        ]), $this->warnings);
     }
 
     /**
@@ -302,7 +343,7 @@ final class restore_malformed_test extends \advanced_testcase {
             'count' => $count, 'reason' => get_string('restore_reason_structure', 'mod_elang'),
         ]);
 
-        foreach (['totalgaps' => '-1', 'score' => null] as $field => $value) {
+        foreach (['totalgaps' => '-1', 'score' => null, 'attemptnumber' => null, 'state' => 'secret'] as $field => $value) {
             $restored = $this->roundtrip($seed, function (\DOMXPath $x) use ($field, $value): void {
                 $value === null ? self::remove($x, self::ATTEMPT . "/$field") : self::set($x, self::ATTEMPT . "/$field", $value);
             });
@@ -311,7 +352,7 @@ final class restore_malformed_test extends \advanced_testcase {
             $this->assertContains($skipped(1), $this->warnings, $field);
         }
 
-        foreach (['tries', 'hintlevel', 'score', 'resultstate'] as $field) {
+        foreach (['tries', 'hintlevel', 'score', 'resultstate', 'responsetext', 'accepted'] as $field) {
             $restored = $this->roundtrip($seed, fn(\DOMXPath $x) => self::remove(
                 $x,
                 self::ATTEMPT . "/responses/response/$field"

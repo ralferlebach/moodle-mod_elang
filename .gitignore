@@ -28,6 +28,9 @@ composer.lock
 # but never its vendor directory. tools/ is export-ignored as a whole.
 !/tools/sast/composer.lock
 /tools/sast/vendor/
+# Same for the pinned mutation tooling (#49 AK4).
+!/tools/mutation/composer.lock
+/tools/mutation/vendor/
 # Generated on every SAST run (tools/sast/run.sh): the Psalm view of Moodle
 # core, caches, and the machine-readable reports.
 /tools/sast/build/

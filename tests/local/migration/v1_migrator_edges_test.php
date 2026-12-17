@@ -141,4 +141,41 @@ final class v1_migrator_edges_test extends \advanced_testcase {
         $this->assertSame('empty', $response->resultstate);
         $this->assertSame(0, (int) $response->hintlevel);
     }
+
+    /**
+     * Options and learner state that do not decode as JSON count as empty:
+     * the dry run and the migration use the default grading, and the learner
+     * has no answers, instead of failing on the malformed blob.
+     *
+     * @return void
+     */
+    public function test_options_and_learner_state_that_do_not_decode_count_as_empty(): void {
+        global $DB;
+        self::activity(61);
+        $DB->set_field('elang', 'options', '{not json', ['id' => 61]);
+        v1_legacy_schema::insert_row('elang_cues', (object) ['id' => 610, 'id_elang' => 61, 'number' => 1, 'begin' => 0,
+            'end' => 1000, 'title' => 'Le ... dort', 'json' => '[{"type":"text","content":"Le "},'
+            . '{"type":"input","content":"chat","order":0,"help":false},{"type":"text","content":" dort"}]']);
+        v1_legacy_schema::insert_row('elang_users', (object) ['id' => 610, 'id_elang' => 61, 'id_cue' => 610, 'id_user' => 2,
+            'json' => 'not json']);
+        v1_legacy_schema::classify();
+        [$default] = v1_options_mapper::map_grading_algorithm([]);
+
+        $entries = array_values(array_filter(v1_detector::dry_run_report(), fn($e) => (int) $e->elangid === 61));
+        $this->assertCount(1, $entries);
+        $this->assertSame($default, $entries[0]->gradingalgorithm);
+
+        (new v1_migrator())->migrate_activity(61);
+        $versionid = (int) $DB->get_field('elang', 'currentversionid', ['id' => 61]);
+        $this->assertNotSame(0, $versionid);
+        $this->assertSame($default, $DB->get_field_sql(
+            'SELECT g.gradingalgorithm FROM {elang_gap} g JOIN {elang_cue} c ON c.id = g.cueid WHERE c.versionid = ?',
+            [$versionid]
+        ));
+        $this->assertSame(0, $DB->count_records_sql(
+            'SELECT COUNT(1) FROM {elang_response} r JOIN {elang_attempt} a ON a.id = r.attemptid
+              WHERE a.elangid = ? AND r.resultstate <> ?',
+            [61, 'empty']
+        ));
+    }
 }

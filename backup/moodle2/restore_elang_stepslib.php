@@ -232,7 +232,7 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
         if ($DB->record_exists('elang_cue', ['versionid' => $versionid, 'cuekey' => $data->cuekey])) {
             return $this->reject_version($versionid, 'restore_reason_duplicatekey');
         }
-        if (!$this->charge($versionid, 'cues', [$data->transcript ?? '', $data->cuekey])) {
+        if (!$this->charge($versionid, 'cues', [$data->transcript, $data->cuekey])) {
             return self::SKIP_ALL_CHILDREN;
         }
 
@@ -254,7 +254,7 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
             }
         }
         return $this->is_text($data->cuekey ?? null, content_validator::MAX_KEY_LENGTH)
-            && $this->is_text($data->transcript ?? '', null);
+            && $this->is_required_text($data->transcript ?? null);
     }
 
     /**
@@ -279,7 +279,7 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
             !$this->is_int_value($data->sortorder ?? null) || !$this->is_int_value($data->charstart ?? null)
             || !$this->is_int_value($data->charlength ?? null)
             || !$this->is_text($data->gapkey ?? null, content_validator::MAX_KEY_LENGTH)
-            || !$this->is_text($data->solution ?? '', null)
+            || !$this->is_required_text($data->solution ?? null)
             || !$this->is_text($data->gradingalgorithm ?? null, 40)
             || (isset($data->maxlength) && $data->maxlength !== '' && !$this->is_int_value($data->maxlength))
             || (isset($data->linkurl) && $data->linkurl !== ''
@@ -290,7 +290,7 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
         if ($DB->record_exists('elang_gap', ['cueid' => $cueid, 'gapkey' => $data->gapkey])) {
             return $this->reject_version($versionid, 'restore_reason_duplicatekey');
         }
-        if (!$this->charge($versionid, 'gaps', [$data->solution ?? '', $data->gapkey, $data->linkurl ?? ''])) {
+        if (!$this->charge($versionid, 'gaps', [$data->solution, $data->gapkey, $data->linkurl ?? ''])) {
             return self::SKIP_ALL_CHILDREN;
         }
 
@@ -318,13 +318,13 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
         }
         if (
             !$this->is_int_value($data->sortorder ?? null) || !$this->is_int_value($data->isregex ?? null)
-            || !$this->is_text($data->answer ?? '', null)
+            || !$this->is_required_text($data->answer ?? null)
         ) {
             $this->reject_version($versionid, 'restore_reason_structure');
             return;
         }
         $regex = (int) $data->isregex === 1 ? ['regexanswers' => 1] : [];
-        if (!$this->charge($versionid, 'totalanswers', [$data->answer ?? ''], $regex)) {
+        if (!$this->charge($versionid, 'totalanswers', [$data->answer], $regex)) {
             return;
         }
 
@@ -448,7 +448,7 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
             || !$this->is_int_value($data->hintlevel ?? null) || (int) $data->hintlevel < 0
             || (int) $data->hintlevel > content_validator::MAX_HINTS_PER_GAP
             || !is_numeric($data->score ?? null) || (float) $data->score < 0 || (float) $data->score > 1
-            || !$this->is_text($data->responsetext ?? '', null)
+            || !$this->is_required_text($data->responsetext ?? null)
             || !restored_attempts::is_result((string) ($data->resultstate ?? ''), (string) ($data->accepted ?? ''))
             || $DB->record_exists('elang_response', ['attemptid' => $attemptid, 'gapid' => $gapid])
         ) {
@@ -753,6 +753,19 @@ class restore_elang_activity_structure_step extends restore_activity_structure_s
      */
     private function is_int_value($value): bool {
         return is_int($value) || (is_string($value) && preg_match('/^-?\d{1,18}$/', $value) === 1);
+    }
+
+    /**
+     * Whether a backup value is present, valid UTF-8 text for a NOT NULL text
+     * column (transcript, solution, answer, response): a backup without the
+     * field is malformed, not empty (#49 AK2). Inserting the record without
+     * it would end the whole restore with a database error.
+     *
+     * @param mixed $value The value
+     * @return bool
+     */
+    private function is_required_text($value): bool {
+        return $value !== null && $this->is_text($value, null);
     }
 
     /**

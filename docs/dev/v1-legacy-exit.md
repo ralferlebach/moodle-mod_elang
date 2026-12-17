@@ -263,16 +263,38 @@ V1-Quelle schon fehlt. Ein Löschen der Aktivität ändert `activities` ebenfall
 nicht still weiterverwendet. Ist der Abbau noch **nicht** begonnen, gilt sie als
 veraltet (`stale`, Hinweis) und muss nach Prüfung neu erteilt werden. Ist er
 **begonnen** (dann sind Widerruf und neue Freigabe gesperrt), überführt
-`v1_decommissioner::adopt_format1_approval()` im Schritt 2026120805 unter der
-Sperre die Freigabe — aber nur, wenn die Aktivitäten noch exakt dem
-Format-1-Hash entsprechen; sonst bleibt sie Format 1 und der Lauf endet mit
-Upgrade-Fehler (nichts wird gelöscht). Person, Zeit und Digest der Entscheidung
-bleiben.
+`v1_decommissioner::adopt_format1_approval()` die Freigabe unter der Sperre —
+im Schritt 2026120805 und erneut vor jedem Abbaulauf eines späteren Blocks
+(`elang_upgrade_adopt_v1_approval()`), aber nur, wenn **beides** gilt:
+
+1. Die Aktivitäten entsprechen noch exakt dem Format-1-Hash (ID, Zustand,
+   Versions-ID, Freigabe-Digest).
+2. Die migrierten Versionen sind gegen die **verbliebenen V1-Quellen**
+   belastbar unverändert (`v1_manifest::format1_migrations_proven()`, #37 AK3):
+   `elang_cues` ist noch da und hat für jede migrierte Aktivität Zeilen; der
+   gespeicherte Inhaltshash jeder Migrationsversion ist der, den ihr Inhalt
+   jetzt ergibt; und `v1_verifier::verify_content()` findet beim Vergleich von
+   Cues, Lücken, Antworten, Hinweisen, Algorithmus und Schwelle mit den
+   V1-Cues **keinen** Befund. Die Lernenden werden dabei nicht verglichen, weil
+   `elang_users` schon fehlen kann; sie sind nicht Teil der Migrationsversion.
+
+Der Format-1-Hash allein bindet den Inhalt der Migrationsversion nicht: Eine
+nach dem ersten DROP am Plugin vorbei geänderte Version (mit oder ohne
+nachgeführten Inhaltshash) ließe ihn unverändert. Ohne den zweiten Nachweis
+würde sie zur neuen freigegebenen Referenz — ein Fail-open-Pfad im
+Formatübergang, kein belegter Datenverlust. Ist der Nachweis nicht möglich
+(eine Abweichung, eine Aktivität mit früher akzeptierten Befunden, oder
+`elang_cues` ist bereits entfernt), bleibt die Freigabe Format 1: keine neue
+Baseline, kein weiterer DROP, das Upgrade scheitert mit
+`error_v1removalinterrupted_stale` (`activities`) bei jedem Versuch. Person,
+Zeit und Digest der Entscheidung bleiben in jedem Fall. Ob es Sites mit einem
+unter 2026120804 begonnenen Abbau gibt, ist nicht bekannt; der Pfad ist
+vorsorglich abgesichert. Wiederanlauf siehe „Backup und Wiederherstellung".
 
 **2. Ausführung (nur im Upgrade, versioniert).** Der Abbau läuft **innerhalb**
 des neuesten Upgrade-Schritts **vor** dessen Savepoint
 (`elang_upgrade_retire_v1_legacy_data()` in `db/upgradelib.php`, aufgerufen im
-Block 2026120805; der Block 2026120804 ruft ihn nicht mehr auf). Jeder künftige
+Block 2026121700; die Blöcke 2026120804 und 2026120805 rufen ihn nicht mehr auf). Jeder künftige
 Versionsschritt muss genauso enden; `tests/upgrade_test.php` prüft, dass der
 neueste Block zur Version aus `version.php` gehört, den Abbau vor seinem
 Savepoint aufruft und dass der Aufruf im ganzen Skript genau einmal vorkommt
@@ -471,9 +493,12 @@ läuft über zwei verschiedene reale Wege: von 2026120803 aus (Blöcke 0804 und
 0805, ohne Freigabe: Daten bleiben) und nach der Freigabe von 2026120804 aus
 (nur Block 0805: Abbau). Der Code auf der Platte ist ein Release; die
 installierte Version wird deshalb so gesetzt, wie sie auf einer solchen Site
-stünde. Es wird kein Block zweimal unter derselben Nummer ausgeführt. Für
-Versionen nach 2026120805 garantiert der Vertragstest die Erreichbarkeit;
-einen echten Lauf „0805 → 0806" kann es erst mit 0806 geben.
+stünde. Es wird kein Block zweimal unter derselben Nummer ausgeführt. Mit
+2026121700 ist der Aufruf aus dem Block 2026120805 in den neuen Block
+gewandert; derselbe Test läuft jetzt von 2026120803 aus (Blöcke 0804, 0805,
+1600, ohne Freigabe: Daten bleiben) und nach der Freigabe von 2026120805 aus
+(nur Block 2026121700: Abbau) — der echte Folgeversionspfad über zwei
+verschiedene Zielversionen.
 
 ### Schema-Konvergenz
 
@@ -502,6 +527,27 @@ steht in der Freigabe.
   freigegebenen Stand zurückbringen oder die Datenbanksicherung von vor dem
   Upgrade einspielen; danach das Upgrade erneut starten. Das Journal nie von
   Hand löschen: Ohne Intent wäre ein fehlender Schritt nicht mehr zuordenbar.
+- **Wieder aufgetauchte Struktur.** Ist eine bereits entfernte Alttabelle oder
+  `elang.options` wieder da (Teilwiederherstellung, manuelle Anlage), zählt sie
+  als Abweichung: Der Lauf stoppt vor dem nächsten DROP, und unmittelbar vor
+  dem Abschluss prüft er, dass **alle fünf** Strukturen fehlen
+  (`v1_manifest::structures_back()`). Solange eine da ist, wird der Abbau nicht
+  als erledigt gespeichert, und der Savepoint wird nicht erreicht. Der Lauf
+  löscht die Struktur **nicht** selbst: Ihr Inhalt ist unbekannt. Prüfen, was
+  sie enthält; dann entweder die Sicherung von vor dem Upgrade einspielen oder,
+  wenn sie nachweislich nichts Benötigtes enthält, sie selbst entfernen und das
+  Upgrade erneut starten.
+- **Format-1-Freigabe nicht überführbar** (`error_v1removalinterrupted_stale`
+  mit `activities`, Format 1, Abbau begonnen): Steht `elang_cues` noch, die
+  Abweichung der Migrationsversion klären (Admin-Seite zeigt die Aktivitäten)
+  und den migrierten Stand zurückbringen; das nächste Upgrade versucht die
+  Überführung erneut. Fehlt `elang_cues` schon, gibt es keine belastbare
+  Prüfung mehr: Einziger Weg ist die Datenbanksicherung von vor dem Upgrade,
+  das den Abbau begonnen hat. Dort ist der Abbau nicht begonnen; die
+  Format-1-Freigabe gilt beim nächsten Upgrade als veraltet (Hinweis, nichts
+  wird gelöscht) und wird nach Prüfung neu erteilt — dann in Format 2. Eine
+  pauschale Entsperrung, das Löschen des Journals oder das Nachtragen einer
+  Format-2-Freigabe von Hand sind kein zulässiger Weg.
 - Scheitert es mit `error_v1removalinterrupted_busy`, hielt ein anderer
   Lifecycle-Schritt die Sperre: das Upgrade einfach erneut starten.
 - Kursicherungen von Aktivitäten sind nicht betroffen: Sie enthalten keine
@@ -525,6 +571,7 @@ dann gehören die Dateien in `db/removed_files.txt`. Die Spalten `v1state`,
 | `tests/local/migration/v1_lifecycle_test.php` | Klassifizierung: nativ, `pending`, `nocontent`, `migrated`; mehrdeutige Teildaten (nur `elang_users`/`elang_help`/`elang_check`, ohne `options`) nie `nocontent`; belastbare und ambivalente frühere Freigaben; fehlende Quelle nie `approved` (auch mit aufgezeichnetem Abbau, solange `options` da ist); erneuter Lauf ändert nichts |
 | `tests/local/migration/v1_unproven_signoff_test.php` | **echtes Core-Upgrade**: Altfreigabe ohne Digest mit Teilbeständen (ohne `elang_cues`) → `migrated`, Freigeber bleibt, Abbau blockiert; bleibt nur bei nachweislich abgeschlossenem Abbau; Stale-Prüfung ohne Cue-Tabelle und ohne Digest; options-only ohne Zustand blockiert, nach Klassifizierung im Manifest; mehrdeutige Altprovenienz über zwei Blöcke (0803 → 0805) nicht übernommen; ungültiges UTF-8 → `error_v1digestencoding`, Freigabe veraltet, Lauf löscht nichts |
 | `tests/local/migration/v1_decommission_journal_test.php` | **echtes Core-Upgrade**: Absturz zwischen DROP und Fortschritt bei **jedem** Schritt inkl. erstem → Version bleibt, Intent offen, Lifecycle gesperrt (neue Freigabe, Widerruf, Verifikation, Freigabe, Einreihen), derselbe Lauf schließt ab, V2-Daten identisch, Schema-Diff leer; offener Intent + weitere Änderung → Upgrade-Fehler, nichts gelöscht, nach Rückführung fortsetzbar; fremder/unlesbarer Intent → nichts gelöscht; Intent mit vorhandener Struktur → DROP wiederholt; Änderung nach Teilabbau → Upgrade-Fehler statt Savepoint; Format-1-Freigabe im Abbau überführt bzw. bei Abweichung gestoppt |
+| `tests/local/migration/v1_decommission_residual_test.php` | **echtes Core-Upgrade**, die zwei Sonderfälle aus #37 AK3/AK4: Format-1-Freigabe im Abbau mit unverändertem Format-1-Hash, aber am Plugin vorbei geänderter Migrationsversion (mit und ohne nachgeführten Inhaltshash) → nicht überführt, Upgrade-Fehler, nichts weiter entfernt, kein finaler Savepoint; nach Rückführung überführt das nächste Upgrade von der erreichten Version aus und schließt ab. Ohne `elang_cues` → bei jedem Versuch blockiert. Bereits entfernte Struktur wieder da → Stopp vor dem nächsten DROP bzw. vor dem Abschluss, Struktur bleibt, `completed()` falsch, kein Savepoint; nach Entfernen durch den Admin Abschluss |
 | `tests/local/migration/v1_signoff_test.php` | native V2 nie gelistet/freigebbar; gleiche ID-Mengen und Zahlen; Ausnahmefreigabe nur mit genau der gefundenen Zahl; veralteter/fremder Digest; Rollback bei Fehler; V2-Neuveröffentlichung lässt die Freigabe stehen; jede Änderung an Quelle (alle vier Tabellen, `options`) oder migrierter Version → `verified`, alte Entscheidung bleibt bis zur neuen Freigabe |
 | `tests/local/migration/v1_decommissioner_test.php` | nichts freizugeben ohne Altdaten; Blocker; veraltete Freigabe verschiebt, Widerruf und erneute Freigabe |
 | `tests/local/migration/v1_decommission_upgrade_test.php` | **echtes Core-Upgrade** (`upgrade_plugins()`): spätere Freigabe über zwei reale Wege (0803 → 0805 ohne Freigabe, 0804 → 0805 mit Freigabe); Abbruch nach dem Fortschritt **jedes** Schritts → Version bleibt, Fortschritt steht, kein Widerruf, derselbe Lauf setzt fort; Änderung jeder Struktur bzw. neue verwaiste Zeile nach der Freigabe → nichts entfernt; Änderung nach Teilabbau stoppt vor dem nächsten DROP; veraltete Freigabe blockiert; V2-Daten je Primärschlüssel und Feld-Hash identisch; Schema-Diff gegen `install.xml` |

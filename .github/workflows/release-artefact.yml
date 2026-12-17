@@ -503,6 +503,57 @@ jobs:
           bash plugin/.github/scripts/sbom.sh plugin "$NAME" "$RELEASE" "$VERSION" "$SHA" "$NAME.cdx.json" 2>&1 \
             | tee "$RUNNER_TEMP/sbom.log"
 
+      # #55 AK8, #51 DoD2: one manifest that binds the ZIP and its SBOM to
+      # the evidence of exactly this commit - the release gate's jobs, the
+      # quality gate (coverage of all scopes, mutation) and the runs that hold
+      # SAST, SCA and the reproducible build - and lists the external
+      # publications (Coveralls, Scorecard, Best Practices) with their own
+      # status, never as part of the decision. On a tag run it is a gate:
+      # no PASS of the quality gate for this commit, no release.
+      - name: Pre-publish report manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SERVER: ${{ github.server_url }}
+          SHA: ${{ steps.ref.outputs.resolved }}
+          NAME: ${{ steps.zip.outputs.name }}
+          RELEASE: ${{ steps.version.outputs.release }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAGRUN: ${{ startsWith(github.ref, 'refs/tags/') }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/report"
+          mkdir -p "$work/artifacts"
+          gh api --paginate "repos/$REPO/actions/runs?head_sha=$SHA&per_page=100" --jq '.workflow_runs[]' \
+            | python3 -I -c 'import json, sys; print(json.dumps([json.loads(l) for l in sys.stdin if l.strip()]))' \
+            > "$work/runs.json"
+          python3 -I - "$work/runs.json" > "$work/ids" <<'PY'
+          import json, sys
+          paths = {'.github/workflows/moodle-release.yml', '.github/workflows/supply-chain.yml',
+                   '.github/workflows/coverage-measure.yml', '.github/workflows/playwright.yml',
+                   '.github/workflows/migration-v1.yml'}
+          for run in json.load(open(sys.argv[1])):
+              if run['path'].split('@')[0] in paths and run['event'] == 'push':
+                  print(run['id'], run['path'].split('@')[0])
+          PY
+          quality=""
+          while read -r id path; do
+            [[ "$id" =~ ^[0-9]+$ ]] || continue
+            gh api "repos/$REPO/actions/runs/$id/artifacts?per_page=100" > "$work/artifacts/$id.json"
+            if [ "$path" = .github/workflows/coverage-measure.yml ] \
+               && gh run download "$id" --repo "$REPO" --name quality-gate --dir "$work/quality-$id" 2>/dev/null \
+               && [ -f "$work/quality-$id/quality/quality.json" ]; then
+              quality="$work/quality-$id/quality/quality.json"
+            fi
+          done < "$work/ids"
+          args=(--sha "$SHA" --repository "$REPO" --server "$SERVER" --version "$VERSION" --release "$RELEASE"
+                --zip "$NAME" --sbom "$NAME.cdx.json" --runs "$work/runs.json" --artifacts "$work/artifacts"
+                --out "$NAME.report-manifest.json" --summary "$GITHUB_STEP_SUMMARY")
+          if [ -n "$quality" ]; then args+=(--quality "$quality"); fi
+          if [ -s "$RUNNER_TEMP/jobs.tsv" ]; then args+=(--jobs "$RUNNER_TEMP/jobs.tsv"); fi
+          if [ "$TAGRUN" = true ]; then args+=(--require); fi
+          python3 -I plugin/.github/scripts/release-report-manifest.py "${args[@]}"
+
       # An internal copy, passed to the install and upgrade jobs and deleted
       # again once they are done. The files people download are uploaded
       # separately at the end, under their own names.
@@ -515,6 +566,7 @@ jobs:
             ${{ steps.zip.outputs.name }}
             ${{ steps.zip.outputs.name }}.sha256
             ${{ steps.zip.outputs.name }}.cdx.json
+            ${{ steps.zip.outputs.name }}.report-manifest.json
           retention-days: 7
           if-no-files-found: error
 
@@ -816,13 +868,14 @@ jobs:
         run: |
           cosign sign-blob --yes --bundle "$NAME.sigstore.json" "$NAME"
           cosign sign-blob --yes --bundle "$NAME.cdx.json.sigstore.json" "$NAME.cdx.json"
+          cosign sign-blob --yes --bundle "$NAME.report-manifest.json.sigstore.json" "$NAME.report-manifest.json"
 
       - name: Verify the signatures - and that a manipulated copy fails
         working-directory: dist
         run: |
           identity="https://github.com/$GITHUB_REPOSITORY/.github/workflows/release-artefact.yml@$GITHUB_REF"
           issuer="https://token.actions.githubusercontent.com"
-          for file in "$NAME" "$NAME.cdx.json"; do
+          for file in "$NAME" "$NAME.cdx.json" "$NAME.report-manifest.json"; do
             cosign verify-blob --bundle "$file.sigstore.json" \
               --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" "$file"
           done
@@ -860,7 +913,8 @@ jobs:
             echo "Fuer ein manipuliertes Archiv wurde eine Attestierung gefunden."
             exit 1
           fi
-          sha256sum "$NAME" "$NAME.cdx.json" "$NAME.sigstore.json" "$NAME.cdx.json.sigstore.json" > SHA256SUMS
+          sha256sum "$NAME" "$NAME.cdx.json" "$NAME.sigstore.json" "$NAME.cdx.json.sigstore.json" \
+            "$NAME.report-manifest.json" "$NAME.report-manifest.json.sigstore.json" > SHA256SUMS
           cat SHA256SUMS
 
       - name: Publish the release
@@ -872,6 +926,8 @@ jobs:
             dist/${{ needs.artefact.outputs.name }}.sigstore.json
             dist/${{ needs.artefact.outputs.name }}.cdx.json
             dist/${{ needs.artefact.outputs.name }}.cdx.json.sigstore.json
+            dist/${{ needs.artefact.outputs.name }}.report-manifest.json
+            dist/${{ needs.artefact.outputs.name }}.report-manifest.json.sigstore.json
             dist/SHA256SUMS
           fail_on_unmatched_files: true
           # A release candidate is marked as a pre-release, so the plugin
@@ -890,6 +946,7 @@ jobs:
             | SBOM | `${{ needs.artefact.outputs.name }}.cdx.json` (CycloneDX 1.6) |
             | Signatur | Sigstore-Bundle `${{ needs.artefact.outputs.name }}.sigstore.json` (keyless, Rekor) |
             | Provenienz | GitHub-Attestierung (SLSA build provenance) und SBOM-Attestierung |
+            | Prüfnachweise | `${{ needs.artefact.outputs.name }}.report-manifest.json` (signiert): Pflichtchecks, Quality Gate, SAST/SCA/Build-Läufe dieses Commits, Status externer Publikationen |
 
             Dieses Archiv wurde aus dem getaggten Commit erzeugt, nachdem alle
             geforderten Pruefjobs auf genau diesem Commit gruen waren, und in
@@ -970,6 +1027,13 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: ${{ needs.artefact.outputs.name }}.cdx.json
+          archive: false
+          retention-days: 30
+
+      - name: Offer its pre-publish report manifest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ needs.artefact.outputs.name }}.report-manifest.json
           archive: false
           retention-days: 30
 

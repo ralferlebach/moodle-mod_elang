@@ -63,7 +63,11 @@ Inventar aller Workflows (Trigger, Rechte, Secrets, Datenflüsse in Senken):
   (`test-release-gate.sh`) erzwingt Gleichheit; `release-gate-ruleset.py`
   schreibt die Ruleset-Liste aus der Spec. Der Spec-Check verlangt
   Vollständigkeit: jeder Job eines gelisteten Workflows ist Pflicht oder per
-  `!`-Zeile ausdrücklich ausgenommen.
+  `!`-Zeile ausdrücklich ausgenommen, und jeder gelistete Workflow muss auch
+  bei Pull Requests nach `main` laufen (sonst erschiene der Check nie am
+  Merge-Kandidaten). Seit 2026121700 gehören die Jobs der Coverage-Messung
+  dazu, darunter der „Quality gate“ (Coverage aller Scopes, Mutation, Diff,
+  Baseline; `docs/dev/quality-gate.md`).
 - **Pre-Merge** (Ruleset, Owner-Aktion): PR-Pflicht für `main`, alle Checks
   grün, `strict_required_status_checks_policy: true` (der PR-Stand muss gegen
   den aktuellen `main` geprüft sein), keine Force-Pushes, kein Löschen.
@@ -74,13 +78,16 @@ Inventar aller Workflows (Trigger, Rechte, Secrets, Datenflüsse in Senken):
 - Tags `v*`: Ruleset `docs/dev/rulesets/release-tags.json` (Owner-Aktion) –
   Anlegen nur durch Admin, kein Verschieben, kein Löschen.
 
-### Owner-Aktionen (gebündelt, nach grüner stabiler CI auf `main`)
+### Owner-Aktionen (gebündelt; Ruleset vor dem ersten Merge nach `main`, nach grünen Pflichtchecks am PR)
 
 1. Ruleset anlegen: Settings → Rules → Rulesets → *Import a ruleset* →
    `docs/dev/rulesets/main-branch.json`; ebenso `release-tags.json` und
    `development-branch.json`. (Alternativ `gh api -X POST repos/ralferlebach/moodle-mod_elang/rulesets --input <datei>`.)
-   Erst anwenden, wenn `Supply chain` auf `main` einmal grün gelaufen ist –
-   sonst blockiert das Ruleset jeden Merge.
+   Erst anwenden, wenn die Pflicht-Checks am Pull Request `development` →
+   `main` auf dem exakten Merge-Kandidaten mit genau den Namen der Spec
+   erschienen und grün sind – sonst blockiert das Ruleset jeden Merge oder
+   verlangt einen Check, der am PR nie entsteht. Ablauf:
+   `docs/dev/release-policy.md` „Freigabe-Reihenfolge“.
 2. Settings → Code security: *Dependabot alerts* und *Dependabot security
    updates* aktiv lassen/aktivieren; *Private vulnerability reporting* ist
    bereits aktiv (frühere Runde, nicht erneut belegt).
@@ -119,12 +126,12 @@ gibt es keine gemessenen Werte; die folgende Tabelle ist eine
 
 | Check | Stand im Repository | Erwartung / offene Owner-Aktion |
 |---|---|---|
-| Pinned-Dependencies | alle eigenen Workflows und `coverage.yml` (cov) SHA-gepinnt; Patch für `gate-core`, `moodle-ci`, `load-*` liegt beim Integrator | nach Integration vollständig |
-| Token-Permissions | Top-Level überall lesend (nach Integration des Patches für `moodle-ci.yml`) | – |
+| Pinned-Dependencies | alle Workflows SHA-gepinnt, geprüft vom Job „Workflow security“ (grün auf `5c6e590`, [48670604667](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670604667)) | – |
+| Token-Permissions | Top-Level überall lesend; Schreibrechte nur jobweise (`GOVERNANCE.md` „Technical access“) | – |
 | Dangerous-Workflow | kein `pull_request_target`, keine Event-Daten in `run:` | – |
 | Binary-Artifacts | keine ausführbaren Binärdateien im Repository (geprüft: keine .jar/.exe/.so/.pyc/.class/.phar …) | – |
 | Branch-Protection / Code-Review | Ruleset-JSON vorbereitet | Owner: Ruleset anwenden; Code-Review bleibt mit einem Maintainer begrenzt (kein erfundener Zweitreviewer) |
-| CI-Tests, SAST | Pflicht-Workflows; SAST: #54 (Agent sast) | – |
+| CI-Tests, SAST | Pflicht-Workflows; SAST #54 abgenommen, 7/7 in [Job 149595308343](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670602018/job/149595308343) | – |
 | Dependency-Update-Tool | `.github/dependabot.yml` | – |
 | Security-Policy, License | `SECURITY.md`, `LICENSE` (GPL-3.0) | – |
 | Signed-Releases | ab dem ersten Release mit dem neuen Workflow | bisherige Releases (v2.0.0) unsigniert |
@@ -161,3 +168,25 @@ API-Funktionsnamen (`get_attempt_exercise` / `get_attempt_cues`). Der lokale
 Klon enthielt diesen Commit nicht; deshalb wird der Scan seitdem gegen einen
 frischen Mirror-Klon mit allen Branches und Tags geprüft. Fingerprint in
 `.gitleaksignore`, danach 0 Funde.
+
+## 8. Externe Publikation – Status getrennt vom technischen Gate (#55 AK8, DoD4)
+
+Externe Dienste veröffentlichen Ergebnisse; sie entscheiden nichts. Das
+technische Gate (Release-Gate, internes Coverage-/Mutation-Gate, SAST, SCA)
+ist allein maßgeblich, und ein Ausfall eines Dienstes wird als Ausfall
+gemeldet, nie als Erfolg und nie mit einem älteren Wert. Das gemeinsame
+Pre-Publish-Reportmanifest, das interne Checks und diese Links verbindet,
+beschreibt `docs/dev/quality-gate.md` (ab 2026121700).
+
+| Dienst | Stand (16.12.2026) | Beleg | Offen |
+|---|---|---|---|
+| Coveralls, `development` | **publiziert**, erster echter Upload für genau `5c6e590` | [Job 149607465030](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48673577104/job/149607465030) (API-Erfolg im Log), Coveralls-Job 193157192; die Coveralls-Seite selbst war für den Auditor nicht unabhängig abrufbar | kein erneuter manueller Upload |
+| Coveralls, `main` | **nicht publiziert** | – | erst mit der regulären main-CI nach dem Merge (`release-policy.md` „Freigabe-Reihenfolge“, Schritt 6); Vergleich öffentlicher Line-Wert ↔ interner Bericht danach |
+| OpenSSF Scorecard | **nicht publiziert**; `scorecard.yml` liegt nur auf `development`, läuft auf `main` | – | erste Publikation nach dem Merge; Befunde einzeln auswerten (Tabelle in Abschnitt 6 ersetzen) |
+| OpenSSF Best Practices, Projekt 17713 | Selbstauskunft des Owners; letzter bekannter Exportstand 91 % (Passing), Baseline-Formulare 20/24 bzw. 9/19 (08.12.2026), nicht erneut verifiziert | `docs/dev/openssf-passing.md`, `docs/dev/osps-baseline.md` | Owner trägt ein und bestätigt |
+| README-Badges (CI, Coveralls `main`, Scorecard, Best Practices) | Links vorhanden, Funktion nicht belegt, solange `main` nicht publiziert hat | – | nach Schritt 6 prüfen, ob jedes Badge den richtigen öffentlichen Bericht öffnet |
+
+Vertrauliche Befunde (private Advisories, nicht veröffentlichte Audit-Details)
+und personenbezogene Testdaten werden über keinen dieser Dienste
+veröffentlicht.
+

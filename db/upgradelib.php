@@ -38,6 +38,10 @@
  * @throws moodle_exception error_v1removalinterrupted_busy or _stale when a begun removal cannot go on
  */
 function elang_upgrade_retire_v1_legacy_data(): void {
+    // A format-1 approval under way that could not be carried over by an
+    // earlier upgrade (2026120805) is tried again here, once its migrated
+    // versions are proven against the V1 sources left (#37 AK3).
+    elang_upgrade_adopt_v1_approval();
     $result = \mod_elang\local\migration\v1_decommissioner::run_from_upgrade();
     $listsep = get_string('listsep', 'langconfig') . ' ';
     if ($result->executed) {
@@ -55,7 +59,7 @@ function elang_upgrade_retire_v1_legacy_data(): void {
 }
 
 /**
- * Prepare the V1 lifecycle for this version's removal step (2026120805):
+ * Prepare the V1 lifecycle in the upgrade step 2026120805:
  * carry a removal under way over to the manifest format that binds the
  * migrated versions, and send sign-offs without a review digest back to
  * review (#36 AK5). Reports what it changed.
@@ -63,14 +67,25 @@ function elang_upgrade_retire_v1_legacy_data(): void {
  * @return void
  */
 function elang_upgrade_review_v1_signoffs(): void {
-    if (\mod_elang\local\migration\v1_decommissioner::adopt_format1_approval()) {
-        mtrace(get_string('upgrade_v1approvaladopted', 'mod_elang'));
-    }
+    elang_upgrade_adopt_v1_approval();
     $ids = \mod_elang\local\migration\v1_classifier::review_unproven_signoffs();
     if ($ids !== []) {
         mtrace(get_string('upgrade_v1signoffsreview', 'mod_elang', (object) [
             'count' => count($ids),
             'ids' => implode(get_string('listsep', 'langconfig') . ' ', $ids),
         ]));
+    }
+}
+
+/**
+ * Carry a format-1 approval of a removal under way over to the current
+ * manifest format, where its migrated versions are proven unchanged
+ * (v1_decommissioner::adopt_format1_approval()), and report it.
+ *
+ * @return void
+ */
+function elang_upgrade_adopt_v1_approval(): void {
+    if (\mod_elang\local\migration\v1_decommissioner::adopt_format1_approval()) {
+        mtrace(get_string('upgrade_v1approvaladopted', 'mod_elang'));
     }
 }

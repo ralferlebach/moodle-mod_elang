@@ -6,11 +6,30 @@ DoD-PASS, AK-PASS-1/2. Die Matrix ist die **evidenzbasierte Vorlage** für die
 Antworten des Owners im Formular; sie behauptet keinen Badge-Status. Wo ein
 Kriterium eine menschliche Aussage verlangt (Wissen, Reaktion auf Meldungen),
 steht **Owner-Bestätigung erforderlich** – diese Felder sind nicht vorab
-ausgefüllt. Stand: Integrationsstand 2026120804, nicht veröffentlicht; Belege
-mit Pfad gelten ab Merge auf `main`.
+ausgefüllt.
+
+**Stand (16.12.2026, Lieferung 2026121700).** Publiziert und geprüft ist
+`development` auf [`5c6e590`](https://github.com/ralferlebach/moodle-mod_elang/tree/5c6e59074402d764d7b447929944d0b5cc06a6a5)
+(Pluginversion 2026120805) mit grüner CI (CI-Nachabnahme 11.12.2026):
+Moodle Plugin CI [48670602018](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670602018) (15 PHPUnit-, 5
+Behat-Zellen, statische Gates), SAST [Job 149595308343](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670602018/job/149595308343)
+(7/7), Playwright [48670602041](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670602041), Migration
+[48670601987](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670601987), Supply chain
+[48670604667](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670604667) (SCA, Secret-Scan, Build/SBOM,
+Workflow-Security), Coverage-Messung [48670601916](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670601916),
+zusammengeführte Coverage [48673577104](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48673577104).
+`main` steht noch auf `6cc2217` und enthält `SECURITY.md`, `CONTRIBUTING.md`,
+`GOVERNANCE.md` und die Workflows dieser Runden **nicht**; Release 2.1.0,
+Ruleset-Pflichtchecks, Scorecard und Coveralls auf `main` sind **nicht
+ausgeführt**. Dateien, die erst mit 2026121700 entstehen oder sich ändern,
+sind mit „ab 2026121700“ markiert und bis zu ihrer Übernahme kein
+öffentlicher Beleg. Der zuletzt bekannte Formularstand (Owner-Export
+07./08.12.2026: 91 %, Speicherkonflikt) ist nicht erneut verifiziert.
 
 Legende: **Met** – erfüllt, Beleg genannt · **N/A** – nicht anwendbar, Grund
-genannt · **Owner** – Owner-Bestätigung erforderlich.
+genannt · **Owner** – Owner-Bestätigung erforderlich. „Met“ stützt sich nur
+auf publizierte Dateien bzw. tatsächlich ausgeführte CI-Läufe; Belege, die
+erst `main` oder ein Release liefern, sind ausdrücklich als offen genannt.
 
 ## Basics (13)
 
@@ -24,11 +43,11 @@ genannt · **Owner** – Owner-Bestätigung erforderlich.
 | 6 | floss_license_osi | SUGGESTED | Met | GPL-3.0 ist OSI-anerkannt |
 | 7 | license_location | MUST | Met | `LICENSE` im Wurzelverzeichnis (auch im Release-ZIP) |
 | 8 | documentation_basics | MUST | Met | `README.md` (Anforderungen, Installation, Funktionen, Capabilities, Theme, Übersetzung, RTL) |
-| 9 | documentation_interface | MUST | Met | `docs/dev/external-interfaces.md` (#56: alle Webservices, Seiten, Dateien, Exporte, CLI, Core-Verträge; Parameter/Rückgaben gegen den Code geprüft: `documentation_contract_test::test_the_interface_reference_matches_the_services`); Zugriffe je Einstiegspunkt `docs/dev/authorization-matrix.md` (Vollständigkeit gegen den Code: `entry_point_matrix_test`) |
+| 9 | documentation_interface | MUST | Met | Gültig für den Entwicklungsstand 2.1.0 (`development`); die veröffentlichte 2.0.0 auf `main` enthält die Referenz nicht – beim regulären 2.1.0-Release dieselbe Datei verlinken. `docs/dev/external-interfaces.md` (#56: alle Webservices, Seiten, Dateien, Exporte, CLI, Core-Verträge; Parameter/Rückgaben gegen den Code geprüft: `documentation_contract_test::test_the_interface_reference_matches_the_services`); Zugriffe je Einstiegspunkt `docs/dev/authorization-matrix.md` (Vollständigkeit gegen den Code: `entry_point_matrix_test`) |
 | 10 | sites_https | MUST | Met | Repository, Issues, Releases auf github.com (HTTPS); bestpractices.dev (HTTPS) |
 | 11 | discussion | MUST | Met | GitHub Issues/PRs: durchsuchbar, per URL adressierbar, ohne proprietäre Client-Software |
 | 12 | english | SHOULD | Met | README, SECURITY, CONTRIBUTING, GOVERNANCE, Strings und Code-Kommentare englisch; Meldungen auf Englisch werden angenommen. Entwicklerdokumentation `docs/dev/` ist deutsch (bewusst). |
-| 13 | maintained | MUST | Met | laufende Commits auf `development` (2026); Release 2.0.0 2026-09-27; Issue-Bearbeitung #31–#56 |
+| 13 | maintained | MUST | Met | laufende Commits auf `development` (zuletzt `5c6e590`, 11.12.2026); Release 2.0.0 2026-09-27; Issue-Bearbeitung #31–#58 |
 
 ## Change Control (9)
 
@@ -40,7 +59,7 @@ genannt · **Owner** – Owner-Bestätigung erforderlich.
 | 17 | repo_distributed | SUGGESTED | Met | Git |
 | 18 | version_unique | MUST | Met | `version.php`: `$plugin->version` (YYYYMMDDXX, streng monoton) und `$plugin->release` |
 | 19 | version_semver | SUGGESTED | Met | Releases `2.0.0`, `2.1.0` (SemVer); zusätzlich Moodle-Build-Nummer |
-| 20 | version_tags | SUGGESTED | Met | Tag `v2.0.0`; Zuordnung `docs/dev/release-tags.md` |
+| 20 | version_tags | SUGGESTED | Met | Tag `v2.0.0` → `05e4e1eb4eda74838d5a90996ee1abfc3a52d62f` (auf GitHub verifiziert, Nachabnahme 11.12.2026); Zuordnung `docs/dev/release-tags.md`. 2.1.0 ist nicht getaggt und nicht veröffentlicht |
 | 21 | release_notes | MUST | Met | `CHANGELOG.md` (je Stand); Release-Text von `release-artefact.yml` |
 | 22 | release_notes_vulns | MUST | N/A | Bisher keine öffentlich bekannte Laufzeit-Schwachstelle mit CVE in mod_elang 2.x (`docs/dev/release-tags.md`, Schwachstellen-Historie). Prozess für künftige: `SECURITY.md` („Disclosure": CHANGELOG „Security" + Advisory). |
 
@@ -50,12 +69,12 @@ genannt · **Owner** – Owner-Bestätigung erforderlich.
 |---|---|---|---|---|
 | 23 | report_process | MUST | Met | `README.md`, `CONTRIBUTING.md`: GitHub Issues |
 | 24 | report_tracker | SHOULD | Met | GitHub Issues |
-| 25 | report_responses | MUST | **Owner** | Verlangt: Mehrheit der Fehlerberichte der letzten 2–12 Monate beantwortet. Aus der Sandbox nicht lesbar (Issue-Zugriff gesperrt). Owner prüft die Issue-Liste und bestätigt. |
+| 25 | report_responses | MUST | **Owner** | Verlangt: Mehrheit der Fehlerberichte der letzten 2–12 Monate beantwortet. Die Issue-Liste ist öffentlich, aus der Entwicklungsumgebung aber nicht abrufbar (REST 403, Web-Abruf per robots.txt gesperrt, 16.12.2026). Owner prüft die Liste und bestätigt. |
 | 26 | enhancement_responses | SHOULD | **Owner** | wie 25 für Feature-Vorschläge |
 | 27 | report_archive | MUST | Met | GitHub Issues sind öffentlich archiviert und durchsuchbar |
 | 28 | vulnerability_report_process | MUST | Met | `SECURITY.md` |
 | 29 | vulnerability_report_private | MUST | Met | GitHub Private Vulnerability Reporting (aktiv, Owner-Nachweis frühere Runde), Link in `SECURITY.md` |
-| 30 | vulnerability_report_response | MUST | **Owner** / N/A | Erstreaktion ≤ 14 Tage in den letzten 6 Monaten. Sind keine Meldungen eingegangen: N/A – Owner bestätigt den Eingang (Security → Advisories). Zielzeit in `SECURITY.md`: Owner-Bestätigung ausstehend. |
+| 30 | vulnerability_report_response | MUST | **Owner** / N/A | Erstreaktion ≤ 14 Tage in den letzten 6 Monaten. Sind keine Meldungen eingegangen: N/A – Owner bestätigt den Eingang (Security → Advisories). Eine Zielzeit nennt `SECURITY.md` erst nach Owner-Entscheidung (`GOVERNANCE.md`, offene Entscheidungen); keine erfundene Frist. |
 
 ## Quality (13)
 
@@ -66,13 +85,13 @@ genannt · **Owner** – Owner-Bestätigung erforderlich.
 | 33 | build_floss_tools | SHOULD | Met | ausschließlich FLOSS-Werkzeuge |
 | 34 | test | MUST | Met | PHPUnit, Behat, Jest, Playwright; `docs/dev/ci-gates.md` |
 | 35 | test_invocation | SHOULD | Met | Standardaufrufe: `vendor/bin/phpunit`, `vendor/bin/behat`, `npm test` (`docs/dev/ci-gates.md`, „Wie man den Nachweis führt") |
-| 36 | test_most | SUGGESTED | Met | Blockierende Coverage-Gates je Scope (#49), ≥ 98 % Zeilen / ≥ 95 % Branches für `php`, `php_entry`, `amd`, `ts`. Branches = jede Entscheidung mit beiden Ausgängen und seit 0805 jeder kurzschließende Operand (`&&`/`||`), gezählt über alle produktiven Dateien einschließlich nie geladener (mit 0); kein Ausgang ist ausgeschlossen außer einzeln in `tests/coverage/branch_exclusions.json` (Stand: 0 PHP-Ausgänge, 10 TypeScript-Hinweise). Begründung und Abgleich roh/Gate: `docs/dev/coverage.md` §2, §3, §11.1; letzte Teilmessung `php` 95,47 % Branches (§11.2). **Endzahlen (kanonischer Lauf, Produktionscode `a764591`, `coverage.md` §10.0): `php` 98,94 % Zeilen / 95,95 % Branches, `php_entry` 100,00 % / 98,54 %, `amd` 99,86 % / 99,47 %, `ts` 100,00 % / 100,00 %; alle kritischen Module ≥ 99,19 % / ≥ 97,06 %; Diff-Gate gegen `c8a15d2` 99,22 %; Gate PASS.** |
-| 37 | test_continuous_integration | SUGGESTED | Met | GitHub Actions bei jedem Push/PR (`moodle-ci.yml`, `moodle-release.yml`, `playwright.yml`, `migration-v1.yml`, `supply-chain.yml`) |
+| 36 | test_most | SUGGESTED | Met | **CI auf `5c6e590`:** zusammengeführtes Gate [Job 149607464977](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48673577104/job/149607464977) — `php` 99,48 % Zeilen / 95,91 % Branches, `php_entry` 100 % / 98,54 %, `amd` 99,86 % / 99,47 %, `ts` 100 % / 100 %; alle vier Scopes über den Mindestwerten. Gates je Scope (#49), ≥ 98 % Zeilen / ≥ 95 % Branches für `php`, `php_entry`, `amd`, `ts`. Branches = jede Entscheidung mit beiden Ausgängen und seit 0805 jeder kurzschließende Operand (`&&`/`||`), gezählt über alle produktiven Dateien einschließlich nie geladener (mit 0); kein Ausgang ist ausgeschlossen außer einzeln in `tests/coverage/branch_exclusions.json` (Stand: 0 PHP-Ausgänge, 10 TypeScript-Hinweise). Begründung und Abgleich roh/Gate: `docs/dev/coverage.md` §2, §3, §11.1; letzte Teilmessung `php` 95,47 % Branches (§11.2). Frühere lokale Messung (kanonischer Lauf, Produktionscode `a764591`, `coverage.md` §10.0): `php` 98,94 % Zeilen / 95,95 % Branches, `php_entry` 100,00 % / 98,54 %, `amd` 99,86 % / 99,47 %, `ts` 100,00 % / 100,00 %; alle kritischen Module ≥ 99,19 % / ≥ 97,06 %; Diff-Gate gegen `c8a15d2` 99,22 %; Gate PASS. Hinweis: Das interne Gate ist auf `development` ausgeführt; als Pflichtcheck des Release-/Merge-Gates ist es erst ab 2026121700 eingebunden (`docs/dev/quality-gate.md`, ab 2026121700) und dort noch nicht gelaufen. |
+| 37 | test_continuous_integration | SUGGESTED | Met | GitHub Actions bei jedem Push/PR (`moodle-ci.yml`, `moodle-release.yml`, `playwright.yml`, `migration-v1.yml`, `supply-chain.yml`); grün auf `5c6e590`: [48670602018](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670602018), [48670602041](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670602041), [48670601987](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670601987), [48670604667](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670604667). `moodle-release.yml` (main) ist auf dem 2.1.0-Stand noch nicht gelaufen |
 | 38 | test_policy | MUST | Met | `CONTRIBUTING.md` Punkt 3 (Tests für neue Funktion, Regressionstest für Fehler) |
 | 39 | tests_are_added | MUST | Met | z. B. Commits `bb917f6` (#43: 6 von 15 Dateien Tests), `4005d0c` (#36/#37: 11 von 59), `c8a15d2` (3 von 44) |
 | 40 | tests_documented_added | SUGGESTED | Met | `CONTRIBUTING.md` Punkt 3 |
 | 41 | warnings | MUST | Met | phpcs `--warning-severity=1`/`--max-warnings 0`, PHPMD, ESLint/Stylelint (`--max-lint-warnings=0`), `tsc --noEmit`, actionlint+shellcheck |
-| 42 | warnings_fixed | MUST | Met | Warnungen sind blockierend (`docs/dev/ci-gates.md`); PHPMD-Baseline nur geprüfte Altbefunde, neue scheitern |
+| 42 | warnings_fixed | MUST | Met | Warnungen sind blockierend (`docs/dev/ci-gates.md`); PHPMD-Baseline nur geprüfte Altbefunde, neue scheitern; statische Gates grün in [48670602018](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670602018) |
 | 43 | warnings_strict | SUGGESTED | Met | strengste Stufen wie 41 |
 
 ## Security (16)
@@ -90,24 +109,24 @@ genannt · **Owner** – Owner-Bestätigung erforderlich.
 | 52 | crypto_pfs | SHOULD | N/A | kein eigenes Netzwerkprotokoll; TLS (inkl. Forward Secrecy) konfiguriert der Webserver der Moodle-Site (security-review.md 6.2) |
 | 53 | crypto_password_storage | MUST | N/A | speichert keine Passwörter; Authentifizierung und Passwort-Hashing liegen im Moodle-Kern (security-review.md 6.2) |
 | 54 | crypto_random | MUST | N/A | erzeugt keine sicherheitsrelevanten Zufallswerte (security-review.md 6.1); `js/src/keys.ts` `newKey()` nutzt `Math.random()` nur für nicht-geheime Bezeichner im Editor (6.3), Sitzungsschlüssel und Token erzeugt Moodle mit `random_bytes` |
-| 55 | delivery_mitm | MUST | Met | Auslieferung über HTTPS (GitHub Releases, Moodle-Verzeichnis); ab dem nächsten Release Sigstore-Signatur + Attestierung (`SECURITY.md`, „Verifying a release") |
+| 55 | delivery_mitm | MUST | Met | Auslieferung über HTTPS (GitHub, Moodle-Plugin-Verzeichnis). Sigstore-Signatur und Attestierung sind im Release-Workflow implementiert, aber **noch an keinem Release ausgeführt** (v2.0.0 ohne Signatur); „Met“ stützt sich allein auf HTTPS |
 | 56 | delivery_unsigned | MUST | Met | Hashes nur über HTTPS bzw. als signierte Assets; kein Abruf über HTTP |
-| 57 | vulnerabilities_fixed_60_days | MUST | Met | osv-scanner über alle Lockfiles grün; ausgelieferte Laufzeit (`npm audit --omit=dev`) 0 Befunde; die einzige Ausnahme (glob, moderat, nur Testwerkzeug, Ablauf 2027-03-31) betrifft keine ausgelieferte Software (`.github/osv-scanner.toml`) |
+| 57 | vulnerabilities_fixed_60_days | MUST | Met | Keine öffentlich bekannte Schwachstelle von mod_elang (`docs/dev/release-tags.md`; private Meldungen: Owner). SCA grün in [48670604667](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670604667): osv-scanner über alle Lockfiles; ausgelieferte Laufzeit (`npm audit --omit=dev`) 0 Befunde; die einzige Ausnahme (glob, moderat, nur Testwerkzeug, Ablauf 2027-03-31) betrifft keine ausgelieferte Software (`.github/osv-scanner.toml`) |
 | 58 | vulnerabilities_critical_fixed | SHOULD | Met | kritische Befunde der Dev-Toolchain (handlebars, cross-spawn) am 09.12.2026 per Lockfile-Update behoben, wöchentlicher SCA-Lauf |
-| 59 | no_leaked_credentials | MUST | Met | gitleaks über die gesamte Historie: keine Credentials (7 geprüfte Fehlalarme, `docs/dev/ci-security-policy.md` §7); läuft bei jedem Push |
+| 59 | no_leaked_credentials | MUST | Met | gitleaks über die gesamte Historie: keine Credentials (geprüfte Fehlalarme, `docs/dev/ci-security-policy.md` §7); läuft bei jedem Push, grün in [48670604667](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670604667) (Secret scan) |
 
 ## Analysis (8)
 
 | # | Kriterium | Stufe | Status | Beleg / Begründung |
 |---|---|---|---|---|
-| 60 | static_analysis | MUST | Met | phpcs (Moodle), PHPMD, PHPCompatibility, ESLint, `tsc`, actionlint/shellcheck bei jedem Push; PHPStan/Psalm/Semgrep: #54 |
+| 60 | static_analysis | MUST | Met | phpcs (Moodle), PHPMD, PHPCompatibility, ESLint, `tsc`, actionlint/shellcheck bei jedem Push; PHPStan 4.5/5.3, Psalm, Psalm-Taint, Semgrep (#54): [SAST-Job 149595308343](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670602018/job/149595308343) 7/7 PASS, Artefakt `sast-reports` |
 | 61 | static_analysis_common_vulnerabilities | SUGGESTED | Met | Psalm-Taint-Lauf und Semgrep-Regeln für SQL, XSS und URL mit positiven/negativen Fixtures, blockierend im Gate (#54); `docs/dev/sast.md` |
-| 62 | static_analysis_fixed | MUST | Met | blockierende Gates: jeder neue Befund lässt CI scheitern; Bewertung der SAST-Befunde: #54 DoD-PASS |
+| 62 | static_analysis_fixed | MUST | Met | blockierende Gates: jeder neue Befund lässt CI scheitern; Bewertung der SAST-Befunde: #54 (abgenommen, `docs/dev/sast.md`); Analysegrenzen dort dokumentiert (keine vollständige automatische Taint-Erfassung) |
 | 63 | static_analysis_often | SUGGESTED | Met | bei jedem Push und PR |
-| 64 | dynamic_analysis | SUGGESTED | Met | PHPUnit/Behat/Playwright inkl. axe gegen echte Moodle-Instanzen; Fehlerinjektion/Last #52; qualifizierende Branch-Abdeckung (#49, Kriterien wie test_most, Messverfahren `docs/dev/coverage.md` §3) und Mutationstests der kritischen Module (Infection/Stryker, ≥ 90 % über nicht äquivalente Mutanten, jeder Überlebende geprüft-äquivalent in `mutation_equivalents.json`/`stryker_equivalents.json` oder durch Test getötet). Befundbehandlung: Überlebende und ungedeckte Operanden führten zu Tests (`coverage.md` §10, §11.2); Zahlen des Freeze-Laufs (Produktionscode `a764591`, `coverage.md` §10.0): **Infection MSI über nicht äquivalente Mutanten 100 % in `attempt`, `media_policy`, `version_manager`, `v1_decommission` (alle Mutanten 89,57 / 85,25 / 88,68 / 91,32 %), Stryker Editor 100 % (93,18 %), Player 100 % (94,41 %); Befunde des Laufs (Gate-Unterschreitung V1-Modul, 25 nicht äquivalente PHP- und 3 Player-Überlebende, veraltete Behat-Szenarien) durch Tests behoben.** |
+| 64 | dynamic_analysis | SUGGESTED | Met | In CI ausgeführt auf `5c6e590`: PHPUnit/Behat/Playwright inkl. axe gegen echte Moodle-Instanzen, sechs echte Sicherheitsmutanten in der Coverage-Messung erkannt ([48670601916](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670601916)). Die Infection-/Stryker-Zahlen unten sind **lokale** Freeze-Messungen; die regelmäßige Mutation in CI kommt mit 2026121700 (`docs/dev/quality-gate.md`, ab 2026121700) und ist noch nicht gelaufen. Fehlerinjektion/Last #52; qualifizierende Branch-Abdeckung (#49, Kriterien wie test_most, Messverfahren `docs/dev/coverage.md` §3) und Mutationstests der kritischen Module (Infection/Stryker, ≥ 90 % über nicht äquivalente Mutanten, jeder Überlebende geprüft-äquivalent in `mutation_equivalents.json`/`stryker_equivalents.json` oder durch Test getötet). Befundbehandlung: Überlebende und ungedeckte Operanden führten zu Tests (`coverage.md` §10, §11.2); Zahlen des Freeze-Laufs (Produktionscode `a764591`, `coverage.md` §10.0): **Infection MSI über nicht äquivalente Mutanten 100 % in `attempt`, `media_policy`, `version_manager`, `v1_decommission` (alle Mutanten 89,57 / 85,25 / 88,68 / 91,32 %), Stryker Editor 100 % (93,18 %), Player 100 % (94,41 %); Befunde des Laufs (Gate-Unterschreitung V1-Modul, 25 nicht äquivalente PHP- und 3 Player-Überlebende, veraltete Behat-Szenarien) durch Tests behoben.** |
 | 65 | dynamic_analysis_unsafe | SUGGESTED | N/A | PHP und TypeScript sind speichersicher |
 | 66 | dynamic_analysis_enable_assertions | SUGGESTED | Met | Tests laufen mit Moodle-Debug `DEVELOPER` (32767); Migration ohne Filter (`ci-gates.md`); Jest/PHPUnit-Assertions |
-| 67 | dynamic_analysis_fixed | MUST | Met | rote Testläufe blockieren Merge und Release (Release-Gate, Ruleset) |
+| 67 | dynamic_analysis_fixed | MUST | Met | Befunde der dynamischen Analyse (Testfehler, überlebende Mutanten, Gate-Unterschreitungen) wurden behoben, bevor der Stand geliefert wurde (`docs/dev/coverage.md` §10, §11.2); keine offene bestätigte Schwachstelle. Rote Pflichtläufe blockieren das Release-Gate (`release-gate.sh`, Fixture-geprüft); als Required Checks eines aktiven Rulesets sind sie **noch nicht** eingerichtet (Owner, `docs/dev/release-policy.md` „Freigabe-Reihenfolge“) |
 
 ## Zusammenfassung
 
@@ -122,4 +141,15 @@ genannt · **Owner** – Owner-Bestätigung erforderlich.
 Owner-Zeile gezählt, nicht doppelt.) Alle MUST-Kriterien außer den
 Owner-Feldern 25, 30, 44, 45 sind mit Repository-Belegen erfüllt oder begründet
 N/A. Der Badge-Status selbst entsteht erst durch die Antworten des Owners auf
-bestpractices.dev und wird hier nicht behauptet.
+bestpractices.dev und wird hier nicht behauptet; die menschliche Bestätigung
+der Selbstauskunft (#55 AK6/DoD3/DoD-PASS) ist Owner-Aufgabe und wird von der
+Entwicklung nicht simuliert.
+
+## Was diese Matrix nicht abdeckt (noch nicht ausgeführt)
+
+| Nachweis | Kriterien | Stand |
+|---|---|---|
+| Release 2.1.0 mit Signatur, Attestierung, SBOM am echten Asset | 55, 56 (Stärkung), #51 DoD-BL2 | nicht ausgeführt; erst nach fachlicher Freigabe (Tag) |
+| Required Checks im aktiven Ruleset, PR-Checks auf exaktem Merge-Kandidaten | 67 (Ruleset-Teil), Baseline QA-03.01 | nicht aktiv (Owner) |
+| `main`-CI, Scorecard-Publikation, Coveralls auf `main`, README-Badges | #55 AK4/AK7, DoD1/DoD2/DoD4 | nicht ausgeführt; Coveralls nur `development` ([Job 149607465030](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48673577104/job/149607465030), Coveralls-Job 193157192) |
+| Formularspeicherung auf bestpractices.dev | alle | Owner |

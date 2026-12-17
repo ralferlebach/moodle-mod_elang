@@ -12,7 +12,10 @@ could rename silently stops covering it. Both are caught here, before a
 release, on every push.
 
 It also requires that each referenced workflow runs on `push` to main, since
-the gate only accepts push runs, and that the spec is COMPLETE for every
+the gate only accepts push runs, and on `pull_request` into main, since the
+same names are the required status checks of the main ruleset: a check that
+only a push produces never appears on a pull request's merge candidate and
+would block every merge (AK-BL2-2). And that the spec is COMPLETE for every
 workflow it names: each job that workflow produces is either listed as
 required or explicitly excluded with a "!<job name>" line. A matrix cell or
 job added later without a decision is therefore a failure here, not a job the
@@ -98,6 +101,22 @@ def runs_on_push_to_main(workflow):
     return "tags" not in push
 
 
+def runs_on_pull_request_to_main(workflow):
+    on = workflow.get("on", workflow.get(True))
+    if isinstance(on, str):
+        return on == "pull_request"
+    if isinstance(on, list):
+        return "pull_request" in on
+    if not isinstance(on, dict) or "pull_request" not in on:
+        return False
+    pull = on["pull_request"] or {}
+    if "branches" in pull:
+        return "main" in pull["branches"]
+    if "branches-ignore" in pull:
+        return "main" not in pull["branches-ignore"]
+    return True
+
+
 def job_names(root, path, inputs=None):
     workflow = yaml.safe_load((root / path).read_text(encoding="utf-8")) or {}
     names = set()
@@ -154,6 +173,10 @@ def main(argv):
                 return 2
             if not runs_on_push_to_main(cache[path][1]):
                 print(f"FAIL {path}: does not run on push to main, but the gate only accepts push runs")
+                rc = 1
+            if not runs_on_pull_request_to_main(cache[path][1]):
+                print(f"FAIL {path}: does not run on pull requests into main, but its jobs are required "
+                      "status checks of the main ruleset")
                 rc = 1
         if job in cache[path][0]:
             print(f"ok   {path}: {job}")

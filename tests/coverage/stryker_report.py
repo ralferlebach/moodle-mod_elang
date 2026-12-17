@@ -1,20 +1,37 @@
 #!/usr/bin/env python3
 """Stryker mutation score over non-equivalent mutants, with a blocking check (#49 AK4).
 
-Usage: stryker_report.py <stryker.json> <module> <equivalents.json> <min score>
+Usage: stryker_report.py <stryker.json> <module> <equivalents.json> <min score> [<stryker config>]
 
 The counterpart of mutation_report.py for Stryker's JSON report
 (mutation-testing-report-schema). A surviving mutant (Survived or NoCoverage)
 counts as equivalent only if tests/coverage/stryker_equivalents.json names it
 for the module: same file, mutator, source line(s), original code (the
 mutated span) and replacement, blanks collapsed, so a changed line needs a
-new review. Prints
-the score over all valid mutants and over non-equivalent ones, then every
-survivor the list does not name.
+new review. Prints the score over all scored mutants and over non-equivalent
+ones, then every survivor the list does not name.
+
+No result leaves the denominator silently (#49 AK4, Nachabnahme 11.12.2026):
+
+  Killed, Timeout          detected
+  Survived, NoCoverage     survived (unless a reviewed equivalent)
+  RuntimeError             detected when its reason points into a mutated
+                           source file (the mutant itself crashes the module
+                           under test); otherwise a tool or environment
+                           failure, and the run is invalid
+  CompileError             the mutant does not compile: no mutant exists to
+                           test. Left out of the score, counted and listed
+  Ignored                  left out by the reviewed configuration; counted
+  Pending, anything else   never ran: the run is invalid
+
+A report without any mutant, without a non-equivalent mutant to score, or
+with a status missing is invalid as well. With <stryker config>, every
+mutant must belong to a file of its "mutate" list and every file of that
+list must have mutants: a run over the wrong or an empty scope fails.
 
 Exit status: 0 every survivor is a reviewed equivalent and the score over
-non-equivalent mutants reaches the minimum; 1 otherwise (also when the report
-holds no mutant at all); 2 usage or input error.
+non-equivalent mutants reaches the minimum; 1 otherwise, including every
+invalid run; 2 usage or input error.
 
 Not part of the plugin: excluded from release archives by .gitattributes.
 """
@@ -25,7 +42,7 @@ import sys
 
 DETECTED = ('Killed', 'Timeout')
 SURVIVED = ('Survived', 'NoCoverage')
-INVALID = ('RuntimeError', 'CompileError', 'Ignored', 'Pending')
+UNSCORED = ('CompileError', 'Ignored')
 
 
 def collapse(text):
@@ -71,8 +88,45 @@ def survivors(report):
     return found
 
 
+def classify(report):
+    """Detected, scored and unscored counts, and the reasons the run is invalid."""
+    detected = scored = 0
+    unscored = {}
+    invalid = []
+    files = sorted(report['files'])
+    for path in files:
+        for mutant in report['files'][path]['mutants']:
+            status = mutant.get('status')
+            if status in DETECTED:
+                detected += 1
+                scored += 1
+            elif status in SURVIVED:
+                scored += 1
+            elif status == 'RuntimeError':
+                reason = mutant.get('statusReason') or ''
+                if any(name in reason for name in files):
+                    # The mutant's own change crashes the module under test.
+                    detected += 1
+                    scored += 1
+                else:
+                    invalid.append(f'{path}:{mutant["location"]["start"]["line"]} RuntimeError without a '
+                                   f'mutated file in its reason (tool or environment): {reason[:160]!r}')
+            elif status in UNSCORED:
+                unscored[status] = unscored.get(status, 0) + 1
+            else:
+                invalid.append(f'{path}:{mutant["location"]["start"]["line"]}: status {status!r} (never judged)')
+    return detected, scored, unscored, invalid
+
+
+def mutate_files(path):
+    """The files of a Stryker configuration's mutate list (line ranges cut off)."""
+    with open(path, encoding='utf-8') as handle:
+        config = json.load(handle)
+    return {re.sub(r':\d+-\d+$', '', entry) for entry in config['mutate']}
+
+
 def main(argv):
-    if len(argv) != 5:
+    if len(argv) not in (5, 6):
         print(__doc__.strip().splitlines()[2], file=sys.stderr)
         return 2
     try:
@@ -81,24 +135,34 @@ def main(argv):
         with open(argv[3], encoding='utf-8') as handle:
             reviewed = json.load(handle)['modules'].get(argv[2], [])
         minimum = float(argv[4])
-        statuses = [m['status'] for info in report['files'].values() for m in info['mutants']]
+        expected = mutate_files(argv[5]) if len(argv) == 6 else None
+        detected, scored, unscored, invalid = classify(report)
         found = survivors(report)
-    except (OSError, ValueError, KeyError, TypeError) as error:
+        present = {path for path, info in report['files'].items() if info['mutants']}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         print(f'stryker_report: {error}', file=sys.stderr)
         return 2
+    if scored == 0:
+        invalid.append('no scored mutant in the report: empty or failed run')
+    if expected is not None:
+        if present - expected:
+            invalid.append('mutants outside the configured files: ' + ', '.join(sorted(present - expected)))
+        if expected - present:
+            invalid.append('configured files without any mutant: ' + ', '.join(sorted(expected - present)))
     known = {identity(entry) for entry in reviewed}
-    detected = sum(1 for s in statuses if s in DETECTED)
-    valid = sum(1 for s in statuses if s not in INVALID)
     equivalent = [s for s in found if identity(s) in known]
     unknown = [s for s in found if identity(s) not in known]
-    if valid == 0:
-        print(f'{argv[2]}: no valid mutant in the report', file=sys.stderr)
+    if scored and scored - len(equivalent) <= 0:
+        invalid.append('no non-equivalent mutant left to score')
+    if invalid:
+        for reason in invalid:
+            print(f'{argv[2]}: INVALID RUN: {reason}', file=sys.stderr)
         return 1
-    scored = valid - len(equivalent)
-    score = 100.0 * detected / valid
-    nonequivalent = 100.0 * detected / scored if scored else 100.0
-    print(f'{argv[2]}: {valid} valid mutants, {detected} detected, {len(equivalent)} reviewed equivalent, '
-          f'{len(unknown)} unreviewed survivors')
+    nonequivalent = 100.0 * detected / (scored - len(equivalent))
+    score = 100.0 * detected / scored
+    left = ', '.join(f'{count} {status}' for status, count in sorted(unscored.items())) or 'none'
+    print(f'{argv[2]}: {scored} scored mutants, {detected} detected, {len(equivalent)} reviewed equivalent, '
+          f'{len(unknown)} unreviewed survivors; not scored: {left}')
     print(f'{argv[2]}: score all mutants {score:.2f} %, non-equivalent mutants {nonequivalent:.2f} % '
           f'(minimum {minimum:g} %)')
     for s in unknown:

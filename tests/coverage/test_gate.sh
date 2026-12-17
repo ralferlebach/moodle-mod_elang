@@ -27,6 +27,16 @@
 #   stryker_report.py  the same for Stryker; both reviewed lists complete
 #   check_ela.py     ELA -> issue -> tests -> CI table: missing test file,
 #                    test method, CI job or finding fail; document in step
+#   mutation_report.py / stryker_report.py, fail closed (#49 AK4): empty run,
+#                    nothing scored, inconsistent counts, skipped/pending
+#                    mutants, tool or environment errors, scope mismatch
+#   mutation_gate.py a required module's report missing or invalid fails;
+#                    the workflow's mutation matrix equals mutation.json
+#   quality_runs.py  ready/wait/fail on the runs of exactly this event and
+#                    commit; look-alikes, push runs, forks, re-runs
+#   collect.py       pull request merge ref and event
+#   gate.py --baseline  no regression against the released baseline
+#   quality_manifest.py  PASS only with both gates passed, a missing part fails
 #
 # Optional: with COVERALLS_REPORTER_BIN pointing at the coverage reporter the
 # official action uses, the failed-upload case is also run against a local
@@ -426,36 +436,66 @@ PY
 then echo "ok   - coverage.yml: only GITHUB_TOKEN, no branch input, no pull_request trigger, read-only default, SHA-pinned actions, no persisted credentials"
 else echo "FAIL - coverage.yml: secret/trigger check"; fail=1; fi
 
-# mutation_report.py: score over non-equivalent mutants, unreviewed survivors block.
+# mutation_report.py: score over non-equivalent mutants, unreviewed survivors block;
+# a run that proves nothing fails closed (#49 AK4).
 mx="$work/mutation"
 mkdir -p "$mx"
 python3 -I - "$mx" <<'PY'
 import json, sys
 out = sys.argv[1]
-def mutant(line, original, mutated, name='LogicalNot'):
-    return {'mutator': {'mutatorName': name, 'originalFilePath': '/m/mod/elang/classes/access.php',
+def mutant(line, original, mutated, name='LogicalNot', path='classes/access.php', output=''):
+    return {'mutator': {'mutatorName': name, 'originalFilePath': f'/m/mod/elang/{path}',
                         'originalStartLine': line},
-            'diff': f'--- Original\n+++ New\n@@ @@\n-        {original}\n+        {mutated}\n'}
-def log(name, escaped, killed, syntax=0):
-    json.dump({'stats': {'totalMutantsCount': killed + len(escaped) + syntax, 'killedCount': killed,
-                         'timeOutCount': 0, 'errorCount': 0, 'syntaxErrorCount': syntax},
-               'escaped': escaped, 'uncovered': []}, open(f'{out}/{name}.json', 'w'))
+            'diff': f'--- Original\n+++ New\n@@ @@\n-        {original}\n+        {mutated}\n',
+            'processOutput': output}
+def log(name, escaped, killed, syntax=0, errored=(), skipped=0, total=None, lists=True):
+    killedlist = [mutant(9, 'return 1;', 'return 0;', 'DecrementInteger')] * killed
+    stats = {'totalMutantsCount': killed + len(escaped) + syntax + len(errored) + skipped,
+             'killedCount': killed, 'escapedCount': len(escaped), 'notCoveredCount': 0, 'timeOutCount': 0,
+             'errorCount': len(errored), 'syntaxErrorCount': syntax, 'skippedCount': skipped, 'ignoredCount': 0}
+    if total is not None:
+        stats['totalMutantsCount'] = total
+    data = {'stats': stats, 'escaped': escaped, 'uncovered': [], 'timeouted': [], 'errored': list(errored),
+            'syntaxErrors': [mutant(4, 'a;', 'a', 'X')] * syntax, 'ignored': []}
+    data['killed'] = killedlist if lists else []
+    json.dump(data, open(f'{out}/{name}.json', 'w'))
 cast = mutant(7, 'return (int) $a;', 'return $a;', 'CastInt')
 check = mutant(3, 'if (!has_capability($c)) {', 'if (has_capability($c)) {')
 log('reviewed', [cast], 9)
 log('unreviewed', [cast, check], 9)
 log('syntax', [], 9, syntax=1)
+log('empty', [], 0)
+log('allequivalent', [cast], 0)
+log('inconsistent', [cast], 9, lists=False)
+log('skipped', [cast], 9, skipped=2)
+log('toolerror', [cast], 8, errored=[mutant(5, 'x;', 'y;', 'X', output='PHP Warning: pg_connect(): Connection refused')])
+log('mutanterror', [cast], 8, errored=[mutant(5, 'x;', 'y;', 'X', output='PHP Fatal error: Uncaught TypeError in classes/access.php')])
+log('foreign', [cast, mutant(2, 'a;', 'b;', 'X', path='classes/other.php')], 9)
 json.dump({'modules': {'access': [{'file': 'classes/access.php', 'line': 1, 'mutator': 'CastInt',
                                    'original': 'return (int) $a;', 'mutated': 'return $a;', 'reason': 'x'}]}},
           open(f'{out}/equivalents.json', 'w'))
+json.dump({'min_msi': 90, 'modules': {'access': {'sources': ['classes/access.php'], 'tests': []}}},
+          open(f'{out}/mutation.json', 'w'))
 PY
-mr() { python3 -I "$here/mutation_report.py" "$mx/$1.json" access "$mx/equivalents.json" 90; }
+mr() { python3 -I "$here/mutation_report.py" "$mx/$1.json" access "$mx/equivalents.json" 90 "$mx/mutation.json"; }
 expect 0 "mutation: reviewed equivalent survivor passes, scored over non-equivalent mutants" mr reviewed
 expect_out 'non-equivalent mutants 100.00 %' "mutation: reports the score over non-equivalent mutants"
 expect 1 "mutation: a surviving check that nobody reviewed fails" mr unreviewed
 expect_out 'UNREVIEWED classes/access.php:3 LogicalNot' "mutation: names the unreviewed survivor"
 expect 1 "mutation: a mutant with a syntax error is a tool failure, not a pass" mr syntax
 expect 2 "mutation: unreadable log is an input error" python3 -I "$here/mutation_report.py" "$mx/none.json" access "$mx/equivalents.json" 90
+expect 1 "mutation: an empty run (no mutant) is no pass" mr empty
+expect_out 'INVALID RUN: no mutant at all' "mutation: says the run is empty"
+expect 1 "mutation: only reviewed equivalents, nothing scored, is no 100 %" mr allequivalent
+expect_out 'no non-equivalent mutant left to score' "mutation: says nothing was scored"
+expect 1 "mutation: counts that disagree with the listed mutants fail" mr inconsistent
+expect_out 'killedCount = 9, but 0 mutants listed' "mutation: names the inconsistent count"
+expect 1 "mutation: skipped mutants leave the denominator only as a failure" mr skipped
+expect 1 "mutation: an errored mutant showing an environment failure invalidates the run" mr toolerror
+expect_out 'tool or environment failure' "mutation: names the environment failure"
+expect 0 "mutation: an errored mutant failing on its own change counts as detected" mr mutanterror
+expect 1 "mutation: mutants outside the module's sources fail the scope check" mr foreign
+expect_out 'mutants outside the module: classes/other.php' "mutation: names the foreign file"
 
 # ------------------------------------------------------ check_exclusions.py ---
 # #49 AK2: every coverage exclusion is listed one by one; no hint outside the list.
@@ -513,6 +553,15 @@ eq = mutant('Survived', 'EqualityOperator', 2, 9, 14, 'a >= 1')
 report('reviewed', killed + [eq, mutant('Timeout', 'BooleanLiteral', 3, 16, 20, 'false')])
 report('unreviewed', killed + [eq, mutant('NoCoverage', 'BooleanLiteral', 5, 12, 17, 'true')])
 report('empty', [mutant('RuntimeError', 'BooleanLiteral', 5, 12, 17, 'true')])
+report('pending', killed + [mutant('Pending', 'BooleanLiteral', 5, 12, 17, 'true')])
+crash = dict(mutant('RuntimeError', 'BooleanLiteral', 5, 12, 17, 'true'),
+             statusReason='Test runner crashed: /tmp/sandbox/amd/src/m.js:5 TypeError')
+report('crash', killed + [crash])
+envfail = dict(mutant('RuntimeError', 'BooleanLiteral', 5, 12, 17, 'true'), statusReason='spawn ENOMEM')
+report('envfail', killed + [envfail])
+report('compile', killed + [mutant('CompileError', 'BooleanLiteral', 5, 12, 17, 'true')])
+json.dump({'mutate': ['amd/src/m.js', 'amd/src/n.js:1-9']}, open(f'{out}/conf-missing.json', 'w'))
+json.dump({'mutate': ['amd/src/m.js']}, open(f'{out}/conf.json', 'w'))
 json.dump({'modules': {'m': [{'file': 'amd/src/m.js', 'line': 2, 'mutator': 'EqualityOperator', 'code': 'if (a > 1) {',
            'original': 'a > 1', 'mutated': 'a >= 1', 'reason': 'x'}]}}, open(f'{out}/equivalents.json', 'w'))
 PY
@@ -523,6 +572,16 @@ expect 1 "stryker: an unreviewed survivor (also without coverage) fails" sr unre
 expect_out 'UNREVIEWED amd/src/m.js:5 BooleanLiteral \(NoCoverage\): false => true' "stryker: names the unreviewed survivor"
 expect 1 "stryker: a report without a valid mutant is no pass" sr empty
 expect 2 "stryker: unreadable report is an input error" python3 -I "$here/stryker_report.py" "$sx/none.json" m "$sx/equivalents.json" 90
+expect 1 "stryker: a Pending mutant (never ran) invalidates the run" sr pending
+expect_out "status 'Pending'" "stryker: names the pending mutant"
+expect 0 "stryker: a RuntimeError the mutant causes in its own file counts as detected" sr crash
+expect 1 "stryker: a RuntimeError of the tool or environment invalidates the run" sr envfail
+expect_out 'tool or environment' "stryker: names the environment failure"
+expect 0 "stryker: a CompileError is counted and listed, not silently dropped" sr compile
+expect_out 'not scored: 1 CompileError' "stryker: lists the compile error"
+expect 0 "stryker: every configured file has mutants" python3 -I "$here/stryker_report.py" "$sx/reviewed.json" m "$sx/equivalents.json" 90 "$sx/conf.json"
+expect 1 "stryker: a configured file without mutants fails the scope check" python3 -I "$here/stryker_report.py" "$sx/reviewed.json" m "$sx/equivalents.json" 90 "$sx/conf-missing.json"
+expect_out 'configured files without any mutant: amd/src/n.js' "stryker: names the file without mutants"
 # The reviewed lists themselves: every entry complete, every reason defined.
 count=$((count + 1))
 if python3 -I - "$here" <<'PY'
@@ -586,6 +645,134 @@ expect_out 'ELA-24: listed 0 times' "ela: names the missing finding"
 cp "$work/ela.json" "$ex/tests/coverage/ela_regressions.json"
 ela_doc; ela_edit "data['findings'][0]['subject'] = 'changed'"
 expect 1 "ela: a document that differs from the JSON fails" python3 -I "$here/check_ela.py" "$ex"
+
+# -------------------------------------------------------- mutation_gate.py ---
+# #49 AK3/AK4: every required module needs its report; a missing one fails.
+gx=$work/mgate
+mkdir -p "$gx/root/tests/coverage" "$gx/reports/mutation-php-access" "$gx/reports/mutation-js-editor" \
+  "$gx/reports/mutation-js-player"
+cp "$mx/mutation.json" "$mx/equivalents.json" "$gx/root/tests/coverage/"
+mv "$gx/root/tests/coverage/equivalents.json" "$gx/root/tests/coverage/mutation_equivalents.json"
+cp "$sx/equivalents.json" "$gx/root/tests/coverage/stryker_equivalents.json"
+for c in stryker.conf.json stryker-player.conf.json; do
+  printf '{"mutate": ["amd/src/m.js"], "thresholds": {"break": 90}}' > "$gx/root/tests/coverage/$c"
+done
+python3 -I - "$sx" "$gx/root/tests/coverage/stryker_equivalents.json" <<'PY'
+import json, sys
+data = json.load(open(sys.argv[2]))
+data['modules']['editor'] = data['modules']['player'] = data['modules'].pop('m')
+json.dump(data, open(sys.argv[2], 'w'))
+PY
+cp "$mx/reviewed.json" "$gx/reports/mutation-php-access/infection.json"
+cp "$sx/reviewed.json" "$gx/reports/mutation-js-editor/stryker.json"
+cp "$sx/reviewed.json" "$gx/reports/mutation-js-player/stryker.json"
+mg() { python3 -I "$here/mutation_gate.py" --reports "$gx/reports" --root "$gx/root" --out "$gx/summary.json"; }
+expect 0 "mutation gate: every required module present and passing" mg
+rm "$gx/reports/mutation-js-player/stryker.json"
+expect 1 "mutation gate: a required report that is missing fails (never read as a pass)" mg
+expect_out 'stryker player: required report mutation-js-player/stryker.json missing' "mutation gate: names the missing report"
+cp "$sx/pending.json" "$gx/reports/mutation-js-player/stryker.json"
+expect 1 "mutation gate: an invalid report fails" mg
+cp "$sx/reviewed.json" "$gx/reports/mutation-js-player/stryker.json"
+cp "$mx/empty.json" "$gx/reports/mutation-php-access/infection.json"
+expect 1 "mutation gate: an empty Infection run fails" mg
+# The workflow runs exactly the modules mutation.json requires.
+count=$((count + 1))
+if python3 -I - "$repo" <<'PY'
+import json, re, sys
+repo = sys.argv[1]
+config = json.load(open(f'{repo}/tests/coverage/mutation.json'))
+text = open(f'{repo}/.github/workflows/coverage-measure.yml', encoding='utf-8').read()
+php = text[text.index('\n  mutation-php:\n'):text.index('\n  mutation-js:\n')]
+modules = re.search(r'^        module: \[([^\]]*)\]', php, re.M).group(1).replace(' ', '').split(',')
+assert sorted(modules) == sorted(config['modules']), (modules, sorted(config['modules']))
+js = text[text.index('\n  mutation-js:\n'):text.index('\n  quality:\n')]
+assert sorted(re.findall(r'^          - module: (\w+)$', js, re.M)) == ['editor', 'player']
+quality = text[text.index('\n  quality:\n'):]
+assert 'needs: [php, js, mutation-php, mutation-js]' in quality
+assert re.search(r'if: >-\n\s+always\(\) && \(', quality)
+PY
+then echo "ok   - coverage-measure.yml: mutation matrix = mutation.json modules, quality gate needs every measurement and always decides"
+else echo "FAIL - coverage-measure.yml: mutation matrix or quality gate wiring"; fail=1; fi
+
+# --------------------------------------------------------- quality_runs.py ---
+# #49 AK3, #51 AK-BL2-2: the gate judges the runs of exactly its event and commit.
+qx=$work/quality
+mkdir -p "$qx"
+QSHA=1111111111111111111111111111111111111111
+python3 -I - "$qx" "$QSHA" <<'PY'
+import json, sys
+out, sha = sys.argv[1], sys.argv[2]
+def run(i, name, path, status='completed', conclusion='success', event='pull_request', head=sha, branch='feature',
+        repo='o/r', headrepo='o/r', number=None):
+    return {'id': i, 'name': name, 'path': path, 'status': status, 'conclusion': conclusion, 'event': event,
+            'head_sha': head, 'head_branch': branch, 'run_number': number or i, 'run_attempt': 1,
+            'repository': {'full_name': repo}, 'head_repository': {'full_name': headrepo}}
+rel = ('Moodle Plugin Release CI', '.github/workflows/moodle-release.yml')
+pw = ('Playwright', '.github/workflows/playwright.yml')
+def write(name, runs):
+    with open(f'{out}/{name}.jsonl', 'w') as handle:
+        for r in runs:
+            handle.write(json.dumps(r) + '\n')
+write('ready', [run(1, *rel), run(2, *pw)])
+write('waiting', [run(1, *rel), run(2, *pw, status='in_progress', conclusion=None)])
+write('red', [run(1, *rel, conclusion='failure'), run(2, *pw)])
+write('lookalike', [run(1, 'Moodle Plugin Release CI', '.github/workflows/other.yml'), run(2, *pw),
+                    run(3, *rel, event='push'), run(4, *rel, head='2' * 40), run(5, *rel, headrepo='fork/r')])
+write('rerun', [run(1, *rel, conclusion='failure', number=7), run(9, *rel, number=8), run(2, *pw)])
+PY
+qr() { rm -f "$qx/out" "$qx/sel.json"; python3 -I "$here/quality_runs.py" --event pull_request --base main --head-sha "$QSHA" \
+  --head-branch feature --repository o/r --head-repository o/r --own-run 77 --runs "$qx/$1.jsonl" \
+  --output "$qx/out" --selected "$qx/sel.json"; }
+expect 0 "quality runs: every required run of this event and commit green -> ready" qr ready
+expect_out '^ready' "quality runs: says ready"
+expect 0 "quality runs: a run still going -> wait (polled again)" qr waiting
+expect_out '^wait' "quality runs: says wait"
+expect 1 "quality runs: a red required run fails the gate" qr red
+expect 0 "quality runs: look-alike workflow, push run, other commit or fork do not count" qr lookalike
+expect_out '^wait: Moodle Plugin Release CI: no run yet' "quality runs: still waits for the real run"
+expect 0 "quality runs: the newest run counts (green re-run after a red one)" qr rerun
+expect_out '^ready' "quality runs: the re-run is ready"
+expect 1 "quality runs: an unknown base branch is refused" python3 -I "$here/quality_runs.py" --event pull_request \
+  --base feature --head-sha "$QSHA" --head-branch x --repository o/r --head-repository o/r --own-run 7 \
+  --runs "$qx/ready.jsonl" --output "$qx/out" --selected "$qx/sel.json"
+
+# ------------------------------------------------- collect.py, pull_request ---
+# The reports of a merge candidate carry its event and merge ref.
+expect 1 "collector: a pull request needs its merge ref" python3 -I "$here/collect.py" --reports "$qx" --src "$repo" \
+  --sha "$QSHA" --branch main --repository o/r --selected "$qx/sel.json" --event pull_request --ref refs/heads/main \
+  --out "$qx/m.lcov" --manifest "$qx/m.json"
+expect_out 'not the merge ref of a pull request' "collector: names the wrong ref"
+expect 1 "collector: an unknown event is refused" python3 -I "$here/collect.py" --reports "$qx" --src "$repo" \
+  --sha "$QSHA" --branch main --repository o/r --selected "$qx/sel.json" --event workflow_run \
+  --out "$qx/m.lcov" --manifest "$qx/m.json"
+
+# ------------------------------------------------------- gate.py --baseline ---
+# #49 AK3: no regression against the released baseline.
+printf '{"commit": "%s", "tolerance_pp": 0.25, "scopes": {"php": {"lines": 100.5, "branches": 50}, "amd": {"lines": 50, "branches": 50}}}' "$QSHA" > "$work/baseline-high.json"
+printf '{"commit": "%s", "tolerance_pp": 0.25, "scopes": {"php": {"lines": 50, "branches": 50}, "amd": {"lines": 50, "branches": 50}}}' "$QSHA" > "$work/baseline-low.json"
+printf '{"commit": "%s", "tolerance_pp": 0.25, "scopes": {"php": {"lines": 50, "branches": 50}}}' "$QSHA" > "$work/baseline-partial.json"
+expect 0 "gate: at or above the released baseline passes" g --lcov "$work/full.lcov" --require-branches php --require-branches amd --baseline "$work/baseline-low.json"
+expect 1 "gate: below the released baseline fails" g --lcov "$work/full.lcov" --require-branches php --require-branches amd --baseline "$work/baseline-high.json"
+expect_out 'scope php: lines .* below the released baseline 100.5%' "gate: names the regression"
+expect 2 "gate: a judged scope without a baseline is an input error" g --lcov "$work/full.lcov" --baseline "$work/baseline-partial.json"
+
+# ---------------------------------------------------- quality_manifest.py ---
+# #55 AK8: PASS only when coverage and mutation both passed; a missing part fails.
+mq=$work/qm
+mkdir -p "$mq/coverage"
+echo '{"passed": true, "scopes": {}, "failures": []}' > "$mq/coverage/summary.json"
+echo "{\"sha\": \"$QSHA\", \"inputs\": [], \"merged\": {}}" > "$mq/inputs.json"
+echo '{}' > "$mq/selected.json"
+echo '{"passed": true, "modules": []}' > "$mq/mutation.json"
+echo 0 > "$mq/coverage.exit"; echo 0 > "$mq/mutation.exit"
+qm() { python3 -I "$here/quality_manifest.py" --dir "$mq" --repository o/r --sha "$QSHA" --ref refs/pull/1/merge \
+  --event pull_request --run 5 --attempt 1 --server https://example.invalid --out "$mq/q.json"; }
+expect 0 "quality manifest: both gates passed -> PASS" qm
+echo 1 > "$mq/mutation.exit"
+expect 1 "quality manifest: a failed mutation gate -> FAIL" qm
+echo 0 > "$mq/mutation.exit"; rm "$mq/coverage/summary.json"
+expect 1 "quality manifest: a missing coverage summary -> FAIL, never PASS" qm
 
 echo "$count checks, $( [ "$fail" -eq 0 ] && echo 'all passed' || echo 'FAILURES' )"
 exit "$fail"

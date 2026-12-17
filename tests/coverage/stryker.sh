@@ -25,4 +25,4 @@ case "$(basename "$conf")" in
   *) echo "stryker.sh: no equivalence module for $conf" >&2; exit 2 ;;
 esac
 report=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["jsonReporter"]["fileName"])' "$conf")
-python3 -I tests/coverage/stryker_report.py "$report" "$module" tests/coverage/stryker_equivalents.json 90
+python3 -I tests/coverage/stryker_report.py "$report" "$module" tests/coverage/stryker_equivalents.json 90 "$conf"

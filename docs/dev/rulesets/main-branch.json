@@ -150,6 +150,54 @@
           {
             "context": "Gate core – PHP 8.4 / SAST",
             "integration_id": 15368
+          },
+          {
+            "context": "Quality gate (coverage of all scopes, mutation, diff, baseline)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Coverage gate (scopes, critical modules, diff)",
+            "integration_id": 15368
+          },
+          {
+            "context": "PHPUnit lines and branches (Moodle 4.5 / PHP 8.3 / PostgreSQL)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Jest lines and branches (TypeScript editor, AMD)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Mutation (Infection, grading)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Mutation (Infection, attempt)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Mutation (Infection, version_manager)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Mutation (Infection, v1_decommission)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Mutation (Infection, media_policy)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Mutation (Infection, privacy)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Mutation (Stryker, editor)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Mutation (Stryker, player)",
+            "integration_id": 15368
           }
         ]
       }

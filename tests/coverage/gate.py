@@ -13,7 +13,9 @@ assigns every file to a scope from tests/coverage/gate.json, and fails when
     (not measured is never counted as covered);
   * fewer than the configured share of the new or changed executable lines
     between --diff-base and the working tree are covered (diff gate);
-  * a report holds branch outcomes of a file that belongs to no scope.
+  * a report holds branch outcomes of a file that belongs to no scope;
+  * with --baseline, a judged scope falls more than the baseline's tolerance
+    below the figures of the released baseline (tests/coverage/baseline.json).
 
 Branch outcomes are never dropped here: every outcome of the reports is
 accounted for (summary "branch_reconciliation"): it counts in a judged scope,
@@ -290,6 +292,22 @@ def check_threshold(failures, label, values, lines_min, branches_min, require_br
                             f'({values["hit_branches"]}/{values["branches"]})')
 
 
+
+def check_baseline(failures, name, values, baseline):
+    """No regression against the released baseline (#49 AK3): neither figure of a
+    judged scope may fall more than tolerance_pp percentage points below it. A
+    baseline only moves by a reviewed change of baseline.json."""
+    base = baseline['scopes'][name]
+    tolerance = float(baseline['tolerance_pp'])
+    for kind, key in (('lines', 'line_pct'), ('branches', 'branch_pct')):
+        if base.get(kind) is None:
+            continue
+        current = values[key]
+        if current is None or current < float(base[kind]) - tolerance:
+            shown = 'not measured' if current is None else f'{current}%'
+            failures.append(f'scope {name}: {kind} {shown} below the released baseline {base[kind]}% '
+                            f'(tolerance {tolerance} pp, {baseline.get("commit", "?")[:12]})')
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--config', required=True)
@@ -305,6 +323,7 @@ def main(argv=None):
     parser.add_argument('--branchmap', action='append', default=[],
                         help='branchmap.json of tests/coverage/branches.php (repeatable): adds kind and '
                              'expression to outcomes.json')
+    parser.add_argument('--baseline', help='baseline.json: released figures no judged scope may fall below')
     parser.add_argument('--out', help='directory for summary.json, summary.md and gaps.txt')
     args = parser.parse_args(argv)
 
@@ -327,6 +346,13 @@ def main(argv=None):
             if name not in config['scopes']:
                 raise InputError(f'unknown scope {name}')
         diff = changed_lines(args.root, args.diff_base) if args.diff_base else None
+        baseline = None
+        if args.baseline:
+            with open(args.baseline, encoding='utf-8') as handle:
+                baseline = json.load(handle)
+            for name in judged:
+                if name not in baseline['scopes']:
+                    raise InputError(f'scope {name} has no baseline in {args.baseline}')
         branchmap = {}
         for mapfile in args.branchmap:
             with open(mapfile, encoding='utf-8') as handle:
@@ -361,6 +387,8 @@ def main(argv=None):
         summary['scopes'][name] = values
         check_threshold(failures, f'scope {name}', values, scope['lines'], scope.get('branches'),
                         name in args.require_branches)
+        if baseline is not None:
+            check_baseline(failures, name, values, baseline)
 
     for module in config.get('critical', []):
         paths = sorted({p for s in judged for p in scopes[s]
@@ -400,6 +428,8 @@ def main(argv=None):
             failures.append(f'diff gate: {pct}% of {changed} new or changed executable lines covered '
                             f'< {config["diff"]["lines"]}%')
 
+    if baseline is not None:
+        summary['baseline'] = {'commit': baseline.get('commit'), 'tolerance_pp': baseline['tolerance_pp']}
     summary['failures'] = failures
     summary['passed'] = not failures
 

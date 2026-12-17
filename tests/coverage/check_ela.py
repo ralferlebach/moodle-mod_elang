@@ -27,7 +27,8 @@ import sys
 
 START = '<!-- ela-table:start -->'
 END = '<!-- ela-table:end -->'
-SOURCES = {'title': 'Issue-Titel', 'repo': 'Repository', 'derived': 'abgeleitet, zu bestätigen'}
+SOURCES = {'title': 'Issue-Titel', 'fetched': 'Issue-Titel (Abruf 16.12.2026)', 'audit': 'Audit 11.12.2026',
+           'repo': 'Repository', 'derived': 'abgeleitet, zu bestätigen'}
 
 
 def render(data):

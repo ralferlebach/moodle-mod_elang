@@ -123,14 +123,16 @@ done
 echo "ok   real spec: each of $dropped_ok/$total required jobs, when missing, is refused"
 
 # Spec self-check (release-gate-spec-check.py): the real spec matches the
-# workflows; a renamed job, a workflow that does not run on push to main, a
-# missing file and an empty spec are rejected.
+# workflows; a renamed job, a workflow that does not run on push to main or
+# not on pull requests into main, a missing file and an empty spec are rejected.
 code=0; python3 "$here/release-gate-spec-check.py" "$here/../release-gate-required.tsv" "$here/../.." > "$dir/spec.out" 2>&1 || code=$?
 if [ "$code" = 0 ]; then echo "ok   spec check: real spec matches the workflows"; else echo "FAIL spec check on the real spec: exit $code"; cat "$dir/spec.out"; rc=1; fi
 fake="$dir/fake"; mkdir -p "$fake/.github/workflows"
 cat > "$fake/.github/workflows/a.yml" <<'YML'
 on:
   push:
+    branches: [main]
+  pull_request:
     branches: [main]
 jobs:
   build:
@@ -178,6 +180,17 @@ expect_spec "an explicitly excluded job satisfies completeness" 0 ".github/workf
 expect_spec "a stale exclusion is refused" 1 ".github/workflows/a.yml${T}Build 1" ".github/workflows/a.yml${T}Build 2" ".github/workflows/a.yml${T}Core 8.4 / Static 8.4" ".github/workflows/a.yml${T}!Build 9"
 expect_spec "a renamed or unknown job is refused" 1 ".github/workflows/a.yml${T}Build 3"
 expect_spec "a workflow that never runs on push to main is refused" 1 ".github/workflows/dev.yml${T}j"
+cat > "$fake/.github/workflows/pushonly.yml" <<'YML'
+on:
+  push:
+    branches: [main]
+jobs:
+  j:
+    runs-on: ubuntu-24.04
+    steps: [{run: 'true'}]
+YML
+expect_spec "a push-only workflow is refused (its check never appears on a merge candidate)" 1 ".github/workflows/pushonly.yml${T}j"
+rm "$fake/.github/workflows/pushonly.yml"
 expect_spec "a missing workflow file is refused" 1 ".github/workflows/gone.yml${T}x"
 expect_spec "an empty spec is unusable" 2 "# nothing"
 

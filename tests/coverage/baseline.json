@@ -1,0 +1,11 @@
+{
+  "comment": "Released coverage baseline of the quality gate (#49 AK3: no regression). Figures of the merged internal gate over all reports of the accepted commit (Coverage run 48673577104, job 149607464977, CI-Nachabnahme 11.12.2026). A judged scope may not fall more than tolerance_pp percentage points below them; the tolerance absorbs rounding of a changed denominator, the diff gate (>= 95 % of new lines) judges the new code itself. Raised or lowered only by a reviewed change of this file, with the run that measured the new figures. Explained in docs/dev/quality-gate.md.",
+  "commit": "5c6e59074402d764d7b447929944d0b5cc06a6a5",
+  "tolerance_pp": 0.25,
+  "scopes": {
+    "php": {"lines": 99.48, "branches": 95.91},
+    "php_entry": {"lines": 100.0, "branches": 98.54},
+    "amd": {"lines": 99.86, "branches": 99.47},
+    "ts": {"lines": 100.0, "branches": 100.0}
+  }
+}

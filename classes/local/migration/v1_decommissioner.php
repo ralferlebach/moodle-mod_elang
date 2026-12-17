@@ -197,11 +197,14 @@ final class v1_decommissioner {
      * Carry an approval recorded before the manifest bound the migrated
      * versions (format 1, up to 2026120804) over to the current format —
      * only for a removal already under way, which can neither be withdrawn
-     * nor approved again, and only while the activities are exactly what
-     * format 1 approved. The stored decision (who, when, its digest) stays.
+     * nor approved again, only while the activities are exactly what format
+     * 1 approved, and only when the migrated versions are proven unchanged
+     * against the V1 sources left (v1_manifest::format1_migrations_proven()).
+     * Otherwise the run stays stopped, nothing is dropped, and the recovery
+     * is the backup. The stored decision (who, when, its digest) stays.
      * An approval not carried out yet is left as it is: it no longer matches
      * the current manifest and needs a new approval. Called from the
-     * 2026120805 upgrade step before the removal.
+     * 2026120805 upgrade step and again before every removal run (db/upgradelib.php).
      *
      * @return bool Whether an approval was carried over
      */
@@ -216,6 +219,7 @@ final class v1_decommissioner {
             if (
                 $approval === null || (int) ($approval->format ?? 1) !== 1 || !v1_decommission_journal::in_progress()
                     || !hash_equals((string) ($approval->manifest->activities ?? ''), v1_manifest::activities_digest_format1())
+                    || !v1_manifest::format1_migrations_proven()
             ) {
                 return false;
             }
@@ -268,11 +272,11 @@ final class v1_decommissioner {
         $DB->reset_caches();
         $approval = self::approval();
         $done = self::resume($approval, $result);
-        // Resume() returns null whenever the approval is missing; the second
-        // condition states that for the reader and the analysers.
-        if ($done === null || $approval === null) {
+        if ($done === null) {
             return $result;
         }
+        // Resume() returns null whenever the approval is missing.
+        assert($approval !== null);
         foreach (self::STEPS as $step) {
             if (in_array($step, $done, true)) {
                 continue;
@@ -301,6 +305,16 @@ final class v1_decommissioner {
             if ($afterstep !== null) {
                 $afterstep($step);
             }
+        }
+        // The end state is checked, not assumed: every structure gone. One
+        // that is back (restored, re-created) stops the run before it is
+        // recorded as done, so the upgrade cannot reach its savepoint with a
+        // legacy source present (#37 AK3).
+        $DB->reset_caches();
+        $result->changed = v1_manifest::structures_back();
+        if ($result->changed !== []) {
+            $result->reason = 'stale';
+            return $result;
         }
         v1_decommission_journal::finish();
         $result->executed = true;

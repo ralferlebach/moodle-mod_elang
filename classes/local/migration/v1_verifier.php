@@ -65,6 +65,33 @@ final class v1_verifier {
      *         against, see the class docblock)
      */
     public function verify_activity(int $elangid): object {
+        return $this->verify($elangid, false);
+    }
+
+    /**
+     * Verify only the content of one already-migrated activity against its
+     * V1 cues: cues, gaps, answers, hints, grading algorithm and threshold,
+     * not the learners. What is left to compare once elang_users, elang_help
+     * and elang_check may be gone, as long as elang_cues is not (#37 AK3:
+     * carrying a format-1 approval of a removal under way over).
+     *
+     * @param int $elangid The V1/V2 shared activity id
+     * @return object{elangid: int, ok: bool, findings: array<int, array<string, mixed>>, discrepancies: string[]}
+     * @throws \coding_exception As verify_activity()
+     */
+    public function verify_content(int $elangid): object {
+        return $this->verify($elangid, true);
+    }
+
+    /**
+     * The verification, with or without the learners.
+     *
+     * @param int $elangid The V1/V2 shared activity id
+     * @param bool $contentonly Leave the learners out
+     * @return object{elangid: int, ok: bool, findings: array<int, array<string, mixed>>, discrepancies: string[]}
+     * @throws \coding_exception As verify_activity()
+     */
+    private function verify(int $elangid, bool $contentonly): object {
         global $DB;
 
         $elang = $DB->get_record('elang', ['id' => $elangid], '*', MUST_EXIST);
@@ -89,7 +116,9 @@ final class v1_verifier {
         [$expectedalgorithm, $expectedjarothreshold] = v1_options_mapper::map_grading_algorithm($options);
 
         $this->verify_cues_and_gaps($elangid, $versionid, $v1cues, $expectedalgorithm, $discrepancies);
-        $this->verify_learners($elangid, $versionid, $discrepancies);
+        if (!$contentonly) {
+            $this->verify_learners($elangid, $versionid, $discrepancies);
+        }
 
         // The threshold the migrated version pinned, which is what grades its
         // attempts; the activity default may change later like any setting.

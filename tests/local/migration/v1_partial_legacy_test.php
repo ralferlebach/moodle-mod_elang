@@ -124,9 +124,10 @@ final class v1_partial_legacy_test extends \advanced_testcase {
         $this->assertNull(v1_manifest::structure_digest('elang.options'));
         $empty = (object) ['manifest' => (object) []];
 
-        $this->assertSame(['activities', 'elang_cues'], v1_manifest::differences($empty, 'elang_cues'));
-        $this->assertSame(['activities'], v1_manifest::differences($empty, 'elang_help'), 'absent on both sides');
-        $this->assertSame(['activities', 'elang_users', 'elang_cues'], v1_manifest::differences($empty));
+        // Without a decision digest nothing binds the manifest: "approval" too.
+        $this->assertSame(['approval', 'activities', 'elang_cues'], v1_manifest::differences($empty, 'elang_cues'));
+        $this->assertSame(['approval', 'activities'], v1_manifest::differences($empty, 'elang_help'), 'absent on both sides');
+        $this->assertSame(['approval', 'activities', 'elang_users', 'elang_cues'], v1_manifest::differences($empty));
     }
 
     /**

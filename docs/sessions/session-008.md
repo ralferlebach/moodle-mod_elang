@@ -3632,6 +3632,26 @@ DoD-BL2; #53 DoD1; #55 17).
   von Laufzeit; #25/#26 aus der öffentlichen Issue-Historie ausgewertet;
   Verzeichniseintrag selbst recherchiert.
 
+## Inkrement 54 — Re-Audit 2026121701: 23 offene Kriterien (2026121702)
+
+Grundlage: Nacharbeitsauftrag 2026121701 (Remote `development` = `167502a`,
+Tree = lokaler Freeze `336c6bf`; 4 Kriterien abgenommen: #49 AK2/AK3/DoD1,
+#55 AK1). Fünf Original-Issues erneut gelesen.
+
+- **#37:** Freigabe zählt nur, wenn ihr Entscheidungsdigest das gespeicherte
+  Manifest bindet (`v1_manifest::approval_bound()`); der unter 2026121700
+  umgeschriebene Zwischenstand stoppt jedes Upgrade („approval“).
+  Upgrade-Block 2026121702. Negativtest (Core-Upgrade von 1700 und 1701),
+  Positivkontrolle echte Format-2-Freigabe.
+- **#49 AK4:** privacy-Äquivalenzeintrag an den aktuellen Code gebunden.
+- **#55 AK8:** unerwartete Dienstantworten „unconfirmed“ ohne Absturz,
+  Quality-Manifest an das Repository gebunden; 38 Fixtures.
+- **Zufallsreihenfolge (Infection):** Migrationstests, die Funktionen aus
+  `db/upgradelib.php` in `@covers` nennen, laden die Datei jetzt in
+  `setUpBeforeClass()`; `db/upgrade.php` lädt sie erst beim Upgrade-Lauf, so
+  dass ein Test ohne Upgrade je nach Seed eine Warnung „@covers … is invalid“
+  auslöste (lokal mit Seed 1797522610 reproduziert, danach grün).
+
 ---
 
 ## Stand der acht UI-Issues

@@ -282,10 +282,32 @@ Upgrade, das den Abbau begonnen hat (siehe „Backup und Wiederherstellung“).
 Ob es Sites mit einem unter 2026120804 begonnenen Abbau gibt, ist nicht
 bekannt; der Pfad ist vorsorglich geschlossen.
 
+**Freigabe gebunden an ihren Entscheidungsdigest (seit 2026121702).** Eine
+Freigabe zählt nur, wenn ihr aufgezeichneter Digest der SHA-256 genau des
+gespeicherten Manifests ist, so wie `approve()` ihn berechnet hat
+(`v1_manifest::approval_bound()`); sonst meldet `differences()` „approval“.
+Das schließt den Zwischenstand, den der unveröffentlichte Entwicklungsstand
+2026121700 (`f410bd3`) hinterlassen konnte: Er schrieb bei begonnenem Abbau
+eine Format-1-Freigabe auf Format 2 um (aktueller Activities-Digest, Format 2)
+und behielt den alten Entscheidungsdigest. Eine solche Freigabe passt zu den
+aktuellen Aktivitäten, ist aber nie so entschieden worden. Jedes Upgrade
+stoppt dann mit `error_v1removalinterrupted_stale` („approval“): kein weiterer
+DROP, kein Savepoint, die Freigabe bleibt unverändert (ihr Digest wird nicht
+neu berechnet). Weg zurück wie bei Format 1: die Sicherung von vor dem Upgrade,
+das den Abbau begonnen hat; dort gilt die Format-1-Freigabe als veraltet und
+wird neu (Format 2) erteilt. Ein unter 2026121700 nach der Umschreibung
+**bereits vollständig** beendeter Abbau ist nicht betroffen: Er ist
+abgeschlossen (Journal „completed“), es gibt nichts mehr zu entfernen, und
+keine Freigabe wird erneut geprüft; die Diagnose liefert das Journal
+(`v1_decommission_journal`). Tests:
+`v1_decommission_residual_test::test_an_approval_rewritten_by_2026121700_stops_every_upgrade`
+(Core-Upgrade von 2026121700 und 2026121701) und die Positivkontrolle
+`test_a_genuine_approval_under_way_still_resumes`.
+
 **2. Ausführung (nur im Upgrade, versioniert).** Der Abbau läuft **innerhalb**
 des neuesten Upgrade-Schritts **vor** dessen Savepoint
 (`elang_upgrade_retire_v1_legacy_data()` in `db/upgradelib.php`, aufgerufen im
-Block 2026121701; die Blöcke 2026120804 und 2026120805 rufen ihn nicht mehr auf, ein Block 2026121700 existiert nicht mehr). Jeder künftige
+Block 2026121702; die Blöcke 2026120804 und 2026120805 rufen ihn nicht mehr auf, die Blöcke 2026121700 und 2026121701 existieren nicht mehr). Jeder künftige
 Versionsschritt muss genauso enden; `tests/upgrade_test.php` prüft, dass der
 neueste Block zur Version aus `version.php` gehört, den Abbau vor seinem
 Savepoint aufruft und dass der Aufruf im ganzen Skript genau einmal vorkommt
@@ -492,7 +514,11 @@ stünde. Es wird kein Block zweimal unter derselben Nummer ausgeführt. Mit
 derselbe Test läuft von 2026120803 aus (Blöcke 0804, 0805, 1701, ohne
 Freigabe: Daten bleiben) und nach der Freigabe von 2026121700 aus (nur Block
 2026121701: Abbau) — der echte Folgeversionspfad über zwei verschiedene
-Zielversionen. Eine Site auf 2026121700 führt nur den Block 2026121701 aus.
+Zielversionen. Mit 2026121702 ist der Aufruf in den Block 2026121702
+gewandert (der Block 2026121701 enthielt nur den Abbau); der Test läuft von
+2026120803 aus (Blöcke 0804, 0805, 1702) und nach der Freigabe von 2026121701
+aus (nur Block 2026121702). Eine Site auf 2026121700 oder 2026121701 führt nur
+den Block 2026121702 aus.
 
 ### Schema-Konvergenz
 

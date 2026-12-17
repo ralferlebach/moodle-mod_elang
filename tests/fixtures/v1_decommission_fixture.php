@@ -18,6 +18,7 @@ namespace mod_elang\fixtures;
 
 use mod_elang\local\migration\v1_decommissioner;
 use mod_elang\local\migration\v1_lifecycle;
+use mod_elang\local\migration\v1_manifest;
 use mod_elang\local\migration\v1_migrator;
 use mod_elang\local\migration\v1_signoff;
 
@@ -222,6 +223,25 @@ class v1_decommission_fixture {
         $approval = v1_decommissioner::approval();
         unset($approval->format);
         $approval->manifest->activities = self::format1_activities_digest();
+        // A format-1 decision digest is the SHA-256 of its own manifest.
+        $approval->digest = hash('sha256', json_encode($approval->manifest, JSON_THROW_ON_ERROR));
+        set_config(v1_decommissioner::APPROVAL_CONFIG, json_encode($approval, JSON_THROW_ON_ERROR), 'mod_elang');
+
+        return $approval;
+    }
+
+    /**
+     * A format-1 approval of a removal under way as 2026121700 left it after
+     * carrying it over: the activities rewritten to the current manifest and
+     * the format set to 2, the decision digest of format 1 kept
+     * (v1_decommissioner::adopt_format1_approval() at f410bd3).
+     *
+     * @return \stdClass The stored approval
+     */
+    public static function as_rewritten_by_2026121700(): \stdClass {
+        $approval = self::as_format1_approval();
+        $approval->manifest->activities = v1_manifest::activities_digest();
+        $approval->format = v1_manifest::FORMAT;
         set_config(v1_decommissioner::APPROVAL_CONFIG, json_encode($approval, JSON_THROW_ON_ERROR), 'mod_elang');
 
         return $approval;

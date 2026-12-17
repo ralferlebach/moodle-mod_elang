@@ -160,22 +160,26 @@ sie, nur ihre Artefakte und nur ihr `quality.json` werden gelesen):
   Befundtexte;
 - Pflichtchecks: jeder Job der Release-Gate-Spezifikation, genau einmal im
   gezählten Lauf, aktueller Versuch, abgeschlossen und grün (`jobs.tsv`);
-- Quality Gate: `quality.json` muss diesen Commit, das Push-Event und genau
-  den gezählten Lauf **und Versuch** der Coverage-Messung nennen, Entscheidung
-  `PASS`;
+- Quality Gate: `quality.json` muss ein JSON-Objekt sein und dieses
+  Repository, diesen Commit, das Push-Event und genau den gezählten Lauf
+  **und Versuch** der Coverage-Messung nennen, Entscheidung `PASS`;
 - öffentliche Dienste mit eigenem Status, so wie der Dienst selbst ihn
   veröffentlicht (Coveralls `builds/<sha>.json`, Scorecard-API, Best-Practices-
   API): „published for this commit“ nur, wenn der Dienst diesen Commit nennt;
   ein anderer Commit heißt „not published for this commit“, ein nicht
-  erreichter Dienst „unconfirmed“. Best Practices: die vom Dienst angezeigte
-  Stufe, ausdrücklich keine Owner-Bestätigung.
+  erreichter Dienst „unconfirmed: service not reached“, eine Antwort
+  anderer Form (kein Objekt, kein JSON, Commit oder Stufe nicht als Text,
+  verschachteltes `repo` kein Objekt) „unconfirmed: unexpected answer“ —
+  nie ein Erfolg und nie ein Absturz des Gates. Best Practices: die vom
+  Dienst angezeigte Stufe, ausdrücklich keine Owner-Bestätigung.
 
 Bei einem Tag-Lauf ist jede interne Lücke blockierend: fehlender oder roter
 Lauf, fehlendes, abgelaufenes oder digestloses Pflichtartefakt, fehlende
 `jobs.tsv`, fehlender, doppelter, fremder oder roter Pflichtjob, fehlendes oder
-nicht an Lauf/Versuch gebundenes `quality.json`, kein `PASS`. Externe Dienste
+nicht an Repository/Commit/Event/Lauf/Versuch gebundenes `quality.json`, kein `PASS`. Externe Dienste
 entscheiden nie. Das Manifest wird wie ZIP und SBOM signiert, verifiziert, als
-Release-Asset veröffentlicht und steht in `SHA256SUMS`. Fixtures (29 Fälle):
+Release-Asset veröffentlicht und steht in `SHA256SUMS`. Fixtures (38 Fälle;
+eine Ablehnung durch Absturz zählt als Fehler):
 `.github/scripts/test-release-report-manifest.sh` (im Supply-Chain-Workflow und
 im lokalen Gate).
 

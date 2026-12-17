@@ -52,6 +52,11 @@ final class v1_decommission_residual_test extends \advanced_testcase {
         require_once(__DIR__ . '/../../fixtures/v1_legacy_schema.php');
         require_once(__DIR__ . '/../../fixtures/v1_decommission_fixture.php');
         require_once(__DIR__ . '/../../fixtures/core_upgrade_run.php');
+        global $CFG;
+        // The class names functions of db/upgradelib.php in @covers; db/upgrade.php
+        // loads that file only when the upgrade runs, so a test that does not run
+        // it needs it defined, whatever ran before (random order under Infection).
+        require_once($CFG->dirroot . '/mod/elang/db/upgradelib.php');
         parent::setUpBeforeClass();
     }
 
@@ -186,7 +191,7 @@ final class v1_decommission_residual_test extends \advanced_testcase {
         }
         $left = v1_decommission_fixture::left();
 
-        foreach ([self::FORMAT1, 2026121700] as $from) {
+        foreach ([self::FORMAT1, 2026121700, 2026121701] as $from) {
             $e = core_upgrade_run::failing($this, $from);
             $this->assertSame('error_v1removalinterrupted_stale', $e->errorcode, "from $from");
             $this->assertStringContainsString('activities', $e->getMessage(), "from $from");
@@ -195,6 +200,55 @@ final class v1_decommission_residual_test extends \advanced_testcase {
             $this->assertEquals($approval, v1_decommissioner::approval(), "approval left as it was, from $from");
             $this->assertLessThan(core_upgrade_run::target(), core_upgrade_run::installed(), "no savepoint, from $from");
         }
+    }
+
+    /**
+     * A format-1 removal under way that 2026121700 had already carried over
+     * (activities rewritten, format 2, the format-1 decision digest kept):
+     * the stored manifest is no longer what the recorded digest decided, so
+     * every upgrade stops with "approval" — nothing more dropped, the
+     * approval left exactly as it is (its digest is not recomputed), no
+     * savepoint. The activities themselves match, so only the binding tells.
+     *
+     * @return void
+     */
+    public function test_an_approval_rewritten_by_2026121700_stops_every_upgrade(): void {
+        $this->stop_after('elang_check');
+        $approval = v1_decommission_fixture::as_rewritten_by_2026121700();
+        $this->assertSame(v1_manifest::FORMAT, $approval->format);
+        $this->assertSame(v1_manifest::activities_digest(), $approval->manifest->activities, 'activities match');
+        $this->assertFalse(v1_manifest::approval_bound($approval));
+        $this->assertSame(['approval'], v1_manifest::differences($approval));
+        $left = v1_decommission_fixture::left();
+
+        foreach ([2026121700, 2026121701] as $from) {
+            $e = core_upgrade_run::failing($this, $from);
+            $this->assertSame('error_v1removalinterrupted_stale', $e->errorcode, "from $from");
+            $this->assertStringContainsString('approval', $e->getMessage(), "from $from");
+            $this->assertSame($left, v1_decommission_fixture::left(), "nothing more dropped, from $from");
+            $this->assertSame(['elang_check'], v1_decommissioner::progress(), "from $from");
+            $this->assertEquals($approval, v1_decommissioner::approval(), "digest not rewritten, from $from");
+            $this->assertLessThan(core_upgrade_run::target(), core_upgrade_run::installed(), "no savepoint, from $from");
+        }
+    }
+
+    /**
+     * Positive control: a genuine current approval of a removal interrupted
+     * after the first step is bound by its digest and the next upgrade
+     * resumes and finishes it.
+     *
+     * @return void
+     */
+    public function test_a_genuine_approval_under_way_still_resumes(): void {
+        $this->stop_after('elang_check');
+        $approval = v1_decommissioner::approval();
+        $this->assertTrue(v1_manifest::approval_bound($approval));
+        $this->assertSame([], v1_manifest::differences($approval));
+
+        $output = v1_decommission_fixture::core_upgrade(2026121701);
+        $this->assertStringContainsString('version 1 legacy data removed', $output);
+        $this->assertSame([], v1_decommission_fixture::left());
+        $this->assertSame(core_upgrade_run::target(), core_upgrade_run::installed());
     }
 
     /**
@@ -236,7 +290,7 @@ final class v1_decommission_residual_test extends \advanced_testcase {
 
         v1_decommissioner::approve(2);
         $this->assertSame(v1_manifest::FORMAT, v1_decommissioner::approval()->format);
-        $output = v1_decommission_fixture::core_upgrade(2026121700);
+        $output = v1_decommission_fixture::core_upgrade(2026121701);
         $this->assertStringContainsString('version 1 legacy data removed', $output);
         $this->assertSame([], v1_decommission_fixture::left());
     }

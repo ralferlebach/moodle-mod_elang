@@ -226,10 +226,10 @@
    },
    {
     "file": "classes/privacy/provider.php",
-    "line": 230,
+    "line": 228,
     "mutator": "UnwrapArrayMap",
-    "original": "$responsesbyattempt = empty($attempts) ? [] : self::get_responses_by_attempt(array_map('intval', array_keys($attempts)));",
-    "mutated": "$responsesbyattempt = empty($attempts) ? [] : self::get_responses_by_attempt(array_keys($attempts));",
+    "original": "$responsesbyattempt = self::get_responses_by_attempt(array_map('intval', array_keys($attempts)));",
+    "mutated": "$responsesbyattempt = self::get_responses_by_attempt(array_keys($attempts));",
     "reason": "sametype"
    },
    {

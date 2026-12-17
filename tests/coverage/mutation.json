@@ -102,7 +102,8 @@
         "tests/local/migration/v1_decommission_guards_test.php",
         "tests/local/migration/v1_decommission_format1_test.php",
         "tests/local/migration/v1_decommission_contract_test.php",
-        "tests/local/migration/v1_decommission_residual_test.php"
+        "tests/local/migration/v1_decommission_residual_test.php",
+        "tests/local/migration/v1_approval_binding_test.php"
       ]
     },
     "media_policy": {

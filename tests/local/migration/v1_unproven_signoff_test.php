@@ -61,8 +61,10 @@ final class v1_unproven_signoff_test extends \advanced_testcase {
         require_once(__DIR__ . '/../../fixtures/core_upgrade_run.php');
         // The class names the upgrade functions in @covers. Tests that do not
         // run the upgrade themselves need them defined too, whatever ran
-        // before (Infection runs the tests in random order).
+        // before (Infection runs the tests in random order); db/upgrade.php
+        // loads db/upgradelib.php only when the upgrade runs.
         require_once($CFG->dirroot . '/mod/elang/db/upgrade.php');
+        require_once($CFG->dirroot . '/mod/elang/db/upgradelib.php');
         parent::setUpBeforeClass();
     }
 

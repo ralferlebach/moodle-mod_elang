@@ -71,7 +71,10 @@ final class v1_manifest {
      */
     public static function differences(\stdClass $approval, ?string $step = null): array {
         $done = v1_decommissioner::progress();
-        $changed = self::activities_differ($approval) ? ['activities'] : [];
+        $changed = self::approval_bound($approval) ? [] : ['approval'];
+        if (self::activities_differ($approval)) {
+            $changed[] = 'activities';
+        }
         foreach ($step === null ? v1_decommissioner::STEPS : [$step] as $name) {
             // A structure already dropped must stay gone: one that is back
             // (a partial restore, a manual re-creation) is not what the run
@@ -111,6 +114,28 @@ final class v1_manifest {
         } catch (\moodle_exception $e) {
             return self::not_encodable($e);
         }
+    }
+
+    /**
+     * Whether the recorded decision digest binds the stored manifest: the
+     * SHA-256 of the complete manifest as approve() encoded it. A manifest
+     * rewritten after the decision (2026121700 carried format-1 approvals
+     * over that way, keeping the old digest) or altered by hand is not what
+     * was decided, however well it matches the data now (#37 AK3).
+     *
+     * @param \stdClass $approval The approval
+     * @return bool
+     */
+    public static function approval_bound(\stdClass $approval): bool {
+        try {
+            $encoded = self::encode($approval->manifest, 'approval manifest');
+        } catch (\moodle_exception $e) {
+            return !self::not_encodable($e);
+        }
+
+        $digest = $approval->digest ?? null;
+
+        return is_string($digest) && hash_equals($digest, hash('sha256', $encoded));
     }
 
     /**

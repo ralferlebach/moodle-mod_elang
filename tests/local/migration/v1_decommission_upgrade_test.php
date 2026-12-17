@@ -47,9 +47,9 @@ use mod_elang\fixtures\v1_legacy_schema;
  */
 final class v1_decommission_upgrade_test extends \advanced_testcase {
     /** @var int The version before the step that carries out the removal. */
-    private const PREVIOUS = 2026121700;
+    private const PREVIOUS = 2026121701;
 
-    /** @var int An earlier installed version: its upgrade runs four real blocks, 2026120804, 2026120805, 2026121700 and 2026121701. */
+    /** @var int An earlier installed version: its upgrade runs three real blocks, 2026120804, 2026120805 and 2026121702. */
     private const EARLIER = 2026120803;
 
     /** @var \stdClass */
@@ -64,6 +64,11 @@ final class v1_decommission_upgrade_test extends \advanced_testcase {
     public static function setUpBeforeClass(): void {
         require_once(__DIR__ . '/../../fixtures/v1_legacy_schema.php');
         require_once(__DIR__ . '/../../fixtures/v1_decommission_fixture.php');
+        global $CFG;
+        // The class names functions of db/upgradelib.php in @covers; db/upgrade.php
+        // loads that file only when the upgrade runs, so a test that does not run
+        // it needs it defined, whatever ran before (random order under Infection).
+        require_once($CFG->dirroot . '/mod/elang/db/upgradelib.php');
         parent::setUpBeforeClass();
     }
 
@@ -137,10 +142,10 @@ final class v1_decommission_upgrade_test extends \advanced_testcase {
      * schema ends exactly as install.xml declares.
      *
      * Two real installed versions, two real paths through upgrade_plugins():
-     * a site at 2026120803 runs the blocks 2026120804, 2026120805, 2026121700
-     * and 2026121701 without an approval and keeps its data; after the
-     * approval, a site at 2026121700 (the version that ran the removal before
-     * this release) runs only the block 2026121701, which carries it out — the
+     * a site at 2026120803 runs the blocks 2026120804, 2026120805 and
+     * 2026121702 without an approval and keeps its data; after the approval,
+     * a site at 2026121701 (the version that ran the removal before this
+     * build) runs only the block 2026121702, which carries it out — the
      * removal moved from one release's block to the next one's. The plugin code on disk
      * is one release, so the installed version is set as it would be on such
      * a site; no block is run twice under the same number. Later releases get

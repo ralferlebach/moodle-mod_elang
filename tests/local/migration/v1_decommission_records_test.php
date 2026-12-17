@@ -129,7 +129,7 @@ final class v1_decommission_records_test extends \advanced_testcase {
      */
     public function test_a_non_string_activities_digest_differs(): void {
         $approval = (object) ['digest' => 'd', 'manifest' => (object) ['activities' => 123]];
-        $this->assertSame(['activities'], v1_manifest::differences($approval, 'elang_check'));
+        $this->assertSame(['approval', 'activities'], v1_manifest::differences($approval, 'elang_check'));
     }
 
     /**

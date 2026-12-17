@@ -11,6 +11,26 @@ in the historical `ChangeLog` file of the 1.x repository and is not continued he
 
 ## [Unreleased]
 
+## [2.1.0] — 2026-12-17 (2026121702)
+
+### Migration — an approval counts only when its decision digest binds its manifest (#37)
+The unreleased development build 2026121700 could rewrite a format-1 approval
+of a removal under way to format 2 (current activities digest) while keeping
+the old decision digest. An approval now counts only when its recorded
+digest is the SHA-256 of exactly the stored manifest; otherwise the
+difference "approval" stops every upgrade of a removal under way (no DROP,
+no savepoint, nothing rewritten); the way back is the backup from before the
+removal began. A genuine approval still resumes. The removal moved to the
+upgrade step 2026121702; the step 2026121701 is gone.
+
+### Quality gate (#49, #55)
+The privacy equivalence entry for `provider.php:228` is bound to the current
+code (it still carried the source before 2026120804 and matched no mutant).
+The release report manifest treats any service answer that is not the
+expected JSON object (array, string, invalid JSON, nested fields of another
+type) as "unconfirmed" instead of failing, and binds the quality manifest to
+the repository as well; 38 fixtures, a refusal by crash counts as a failure.
+
 ## [2.1.0] — 2026-12-17 (2026121701)
 
 ### Security fixes against 2.0.0 (release notes for publicly known issues)

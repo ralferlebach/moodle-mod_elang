@@ -22,6 +22,8 @@ run_build() {
 expect() { # expect WANT LABEL ARGS...
   local want=$1 label=$2; shift 2; local got=0
   run_build "$@" || got=$?
+  # A refusal must be a decision of the script, never a crash.
+  if grep -q '^Traceback' "$work/out"; then got="$got (crashed)"; fi
   if [ "$got" = "$want" ]; then echo "ok   report manifest: $label (exit $got)"; else
     echo "FAIL report manifest: $label: want $want, got $got"; cat "$work/out"; rc=1; fi
 }
@@ -46,7 +48,7 @@ spec = [('.github/workflows/moodle-release.yml', 'CI'), ('.github/workflows/mood
         ('.github/workflows/coverage-measure.yml', 'Quality gate'), ('.github/workflows/supply-chain.yml', 'SCA')]
 jobs = [(100, 1, 'CI', 'completed', 'success'), (102, 1, 'Quality gate', 'completed', 'success'),
         (101, 1, 'SCA', 'completed', 'success')]
-quality = {'decision': 'PASS', 'sha': sha, 'event': 'push', 'run': {'id': '102', 'attempt': '1'},
+quality = {'decision': 'PASS', 'repository': 'o/r', 'sha': sha, 'event': 'push', 'run': {'id': '102', 'attempt': '1'},
            'coverage': {'passed': True}, 'mutation': {'passed': True}}
 external = {'coveralls.json': None, 'scorecard.json': None,
             'bestpractices.json': {'id': 17713, 'badge_level': 'in_progress'}}
@@ -122,6 +124,24 @@ fixture "art[100] = [dict(a, expired=True) for a in art[100]]"
 expect 1 "tag run: an expired SAST artefact -> refused" "${req[@]}"
 fixture "del art[104]"
 expect 1 "tag run: the artefact listing of a run missing -> refused" "${req[@]}"
+# Service answers of an unexpected shape (#55 AK8): never a crash, never a success.
+fixture "external['coveralls.json'] = []; external['scorecard.json'] = {'repo': 'github.com/o/r', 'date': '2026-12-17'}; external['bestpractices.json'] = 'in_progress'"
+expect 0 "a service answering a JSON array, a string or a non-object 'repo' does not stop the internal gate" "${req[@]}"
+expect_json "all(m['public'][k]['status'] == 'unconfirmed: unexpected answer of the service' for k in ('coveralls', 'scorecard', 'best_practices'))" "each such answer is 'unconfirmed', not published"
+fixture "external['coveralls.json'] = {'commit_sha': {'value': sha}}; external['scorecard.json'] = {'repo': {'commit': [sha]}, 'score': {'x': 1}}; external['bestpractices.json'] = {'badge_level': ['passing']}"
+expect 0 "nested fields of an unexpected type do not stop the internal gate" "${req[@]}"
+expect_json "m['public']['coveralls']['status'].startswith('unconfirmed') and not m['public']['scorecard']['status'].startswith('published') and m['public']['best_practices']['status'].startswith('unconfirmed')" "a commit hidden in an object or list is never taken as published"
+fixture ''
+printf '{not json' > "$work/ext/coveralls.json"
+expect 0 "a service answer that is not JSON does not stop the internal gate" "${req[@]}"
+expect_json "m['public']['coveralls']['status'] == 'unconfirmed: unexpected answer of the service'" "an unreadable answer is 'unconfirmed'"
+fixture "quality['repository'] = 'someone/else'"
+expect 1 "tag run: quality manifest of another repository (same SHA, run and attempt) -> refused" "${req[@]}"
+fixture "del quality['repository']"
+expect 1 "tag run: quality manifest without a repository -> refused" "${req[@]}"
+fixture "quality = [quality]"
+expect 1 "tag run: quality manifest that is not a JSON object -> refused, no crash" "${req[@]}"
+
 fixture ''
 expect 0 "branch run: the manifest is written and lists what is missing" --external "$work/ext"
 expect_json "'quality gate manifest missing' in m['problems'] and m['required'] is False" "a branch run lists the gaps instead of hiding them"

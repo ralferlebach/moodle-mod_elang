@@ -150,18 +150,35 @@ def check_jobs(jobsfile, spec, counted, problems):
     return checks
 
 
-def check_quality(path, counted, sha, problems):
+def field(data, *keys):
+    """A nested value reached only through JSON objects; None for any other shape."""
+    for key in keys:
+        if not isinstance(data, dict):
+            return None
+        data = data.get(key)
+    return data
+
+
+def check_quality(path, counted, repository, sha, problems):
     run = counted.get(QUALITY)
     if not path or not os.path.isfile(path):
         problems.append('quality gate manifest missing')
         return {'status': 'missing'}
-    with open(path, encoding='utf-8') as handle:
-        data = json.load(handle)
-    named = data.get('run') or {}
-    quality = {'decision': data.get('decision'), 'sha': data.get('sha'), 'event': data.get('event'),
-               'run': named, 'sha256': sha256(path),
-               'coverage_passed': (data.get('coverage') or {}).get('passed'),
-               'mutation_passed': (data.get('mutation') or {}).get('passed')}
+    try:
+        with open(path, encoding='utf-8') as handle:
+            data = json.load(handle)
+    except ValueError:
+        data = None
+    if not isinstance(data, dict):
+        problems.append('quality gate manifest is not a JSON object')
+        return {'status': 'unreadable', 'sha256': sha256(path)}
+    named = field(data, 'run') if isinstance(field(data, 'run'), dict) else {}
+    quality = {'decision': data.get('decision'), 'repository': data.get('repository'), 'sha': data.get('sha'),
+               'event': data.get('event'), 'run': named, 'sha256': sha256(path),
+               'coverage_passed': field(data, 'coverage', 'passed'),
+               'mutation_passed': field(data, 'mutation', 'passed')}
+    if data.get('repository') != repository:
+        problems.append(f'quality manifest belongs to repository {data.get("repository")!r}, not {repository}')
     if data.get('sha') != sha or data.get('event') != 'push':
         problems.append(f'quality manifest belongs to {data.get("sha")} ({data.get("event")}), not to the push of {sha}')
     if run is None or str(named.get('id')) != str(run['id']) or str(named.get('attempt')) != str(run.get('run_attempt', 1)):
@@ -173,39 +190,57 @@ def check_quality(path, counted, sha, problems):
     return quality
 
 
+NOT_REACHED = 'unconfirmed: service not reached'
+UNEXPECTED = 'unconfirmed: unexpected answer of the service'
+
+
 def read_service(directory, name):
-    """The service's own answer, or None when it was not reached or not readable."""
+    """The service's own answer as a JSON object, or a reason why there is none.
+
+    Returns (object, None) or (None, NOT_REACHED / UNEXPECTED). Whatever a
+    service answers never raises here: an answer of another shape is
+    "unconfirmed", never a success and never a crash of the gate.
+    """
     if not directory:
-        return None
+        return None, NOT_REACHED
     path = os.path.join(directory, name)
     try:
         with open(path, encoding='utf-8') as handle:
-            return json.load(handle)
-    except (OSError, ValueError):
-        return None
+            data = json.load(handle)
+    except OSError:
+        return None, NOT_REACHED
+    except ValueError:
+        return None, UNEXPECTED
+    return (data, None) if isinstance(data, dict) else (None, UNEXPECTED)
+
+
+def text(value):
+    """A scalar from a service answer for display; None for anything else."""
+    return value if isinstance(value, (str, int, float)) and not isinstance(value, bool) else None
 
 
 def public_status(directory, repository, sha):
-    coveralls = read_service(directory, 'coveralls.json')
-    if coveralls is None:
-        cstate = 'unconfirmed: service not reached'
+    coveralls, why = read_service(directory, 'coveralls.json')
+    if coveralls is None or not isinstance(coveralls.get('commit_sha'), str):
+        cstate = why or UNEXPECTED
     elif coveralls.get('commit_sha') == sha:
-        cstate = f'published for this commit: {coveralls.get("covered_percent")} % ({coveralls.get("branch")})'
+        cstate = (f'published for this commit: {text(coveralls.get("covered_percent"))} % '
+                  f'({text(coveralls.get("branch"))})')
     else:
         cstate = 'not published for this commit'
-    scorecard = read_service(directory, 'scorecard.json')
-    if scorecard is None:
-        sstate = 'unconfirmed: service not reached'
-    elif (scorecard.get('repo') or {}).get('commit') == sha:
-        sstate = f'published for this commit: score {scorecard.get("score")} ({scorecard.get("date")})'
+    scorecard, why = read_service(directory, 'scorecard.json')
+    if scorecard is None or not isinstance(scorecard.get('repo'), dict):
+        sstate = why or UNEXPECTED
+    elif text(field(scorecard, 'repo', 'commit')) == sha:
+        sstate = f'published for this commit: score {text(scorecard.get("score"))} ({text(scorecard.get("date"))})'
     else:
-        other = (scorecard.get('repo') or {}).get('commit') or 'none'
-        sstate = f'not published for this commit (latest analysed commit: {other}, {scorecard.get("date")})'
-    practices = read_service(directory, 'bestpractices.json')
-    if practices is None:
-        pstate = 'unconfirmed: service not reached'
+        other = text(field(scorecard, 'repo', 'commit')) or 'none'
+        sstate = f'not published for this commit (latest analysed commit: {other}, {text(scorecard.get("date"))})'
+    practices, why = read_service(directory, 'bestpractices.json')
+    if practices is None or not isinstance(practices.get('badge_level'), (str, type(None))):
+        pstate = why or UNEXPECTED
     else:
-        pstate = (f'level published by the service: {practices.get("badge_level") or "none"} '
+        pstate = (f'level published by the service: {text(practices.get("badge_level")) or "none"} '
                   f'(self-assessment; not confirmed by this manifest)')
     return {
         'coveralls': {'link': f'https://coveralls.io/github/{repository}', 'status': cstate},
@@ -241,7 +276,7 @@ def build(args):
             if not any(wanted(a['name'], name) and not a['expired'] and a['digest'] for a in listed or []):
                 problems.append(f'{path}: artefact {name} missing, expired or without digest in run {run["id"]}')
     checks = check_jobs(args.jobs, args.spec, counted, problems)
-    quality = check_quality(args.quality, counted, args.sha, problems)
+    quality = check_quality(args.quality, counted, args.repository, args.sha, problems)
     manifest = {
         'kind': 'mod_elang pre-publish report manifest',
         'repository': args.repository, 'sha': args.sha, 'version': args.version, 'release': args.release,

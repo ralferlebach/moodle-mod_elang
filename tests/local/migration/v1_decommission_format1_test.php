@@ -86,8 +86,9 @@ final class v1_decommission_format1_test extends \advanced_testcase {
         $approval = v1_decommissioner::approve(2);
         $this->assertSame([], v1_manifest::differences($approval));
 
+        // Removed after the decision: the digest no longer binds the manifest either.
         unset($approval->manifest->activities);
-        $this->assertSame(['activities'], v1_manifest::differences($approval));
+        $this->assertSame(['approval', 'activities'], v1_manifest::differences($approval));
     }
 
     /**

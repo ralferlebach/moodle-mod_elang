@@ -53,6 +53,11 @@ final class v1_lifecycle_lock_test extends \advanced_testcase {
         require_once(__DIR__ . '/../../fixtures/v1_decommission_fixture.php');
         require_once(__DIR__ . '/../../fixtures/core_upgrade_run.php');
         require_once(__DIR__ . '/../../fixtures/barrier_race.php');
+        global $CFG;
+        // The class names functions of db/upgradelib.php in @covers; db/upgrade.php
+        // loads that file only when the upgrade runs, so a test that does not run
+        // it needs it defined, whatever ran before (random order under Infection).
+        require_once($CFG->dirroot . '/mod/elang/db/upgradelib.php');
         parent::setUpBeforeClass();
     }
 
@@ -212,12 +217,12 @@ final class v1_lifecycle_lock_test extends \advanced_testcase {
         $left = v1_decommission_fixture::left();
 
         $this->while_another_process_holds_the_lock(function () use ($left) {
-            $e = core_upgrade_run::failing($this, 2026121700);
+            $e = core_upgrade_run::failing($this, 2026121701);
             $this->assertSame('error_v1removalinterrupted_busy', $e->errorcode);
-            $this->assertSame(2026121700, core_upgrade_run::installed());
+            $this->assertSame(2026121701, core_upgrade_run::installed());
             $this->assertSame($left, v1_decommission_fixture::left());
         });
-        v1_decommission_fixture::core_upgrade(2026121700);
+        v1_decommission_fixture::core_upgrade(2026121701);
         $this->assertSame(core_upgrade_run::target(), core_upgrade_run::installed());
         $this->assertSame([], v1_decommission_fixture::left());
     }

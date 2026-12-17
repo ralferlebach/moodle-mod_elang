@@ -11,6 +11,58 @@ in the historical `ChangeLog` file of the 1.x repository and is not continued he
 
 ## [Unreleased]
 
+## [2.1.0] — 2026-12-17 (2026121701)
+
+### Security fixes against 2.0.0 (release notes for publicly known issues)
+2.0.0 (tag `v2.0.0`, `05e4e1e`) was audited after its release; the findings
+were filed publicly as GitHub issues. No CVE or GitHub advisory has been
+assigned to any of them. Fixed in 2.1.0, each with regression tests
+(`docs/dev/coverage.md`, ELA table):
+
+- #32 (ELA-01) report scope with groups fails closed; detail and delete use the report's scope;
+- #33, #38 (ELA-02, ELA-07) one content validator for every write path, restore included;
+- #34, #35 (ELA-03, ELA-04) restore references, published pointer and grade scales fail closed;
+- #36 (ELA-05) V1 provenance and sign-off independent of person IDs;
+- #37 (ELA-06) legacy DDL only in the upgrade, decommission transaction-safe;
+- #40 (ELA-09) GET never changes anything; POST with sesskey for every write;
+- #42, #43 (ELA-11, ELA-12) attempt lifecycle under one lock; media and publishing bound to the draft revision;
+- #44 (ELA-13) media policy on every channel (URLs, providers, bytes, file areas, pluginfile);
+- #45 (ELA-14) content limits, strict numbers, regular-expression budget;
+- #47 (ELA-16) authorization matrix, export and privacy.
+
+Development-toolchain advisories (Jest, Stryker, Grunt dependencies; Semgrep's
+pinned mcp and wcmatch; never shipped in the ZIP) are tracked separately in `docs/dev/dead-code-inventory.md`
+and `.github/osv-scanner.toml`; they are not runtime vulnerabilities of mod_elang.
+
+### Migration — a format-1 approval is never carried over (#37)
+The carry-over of a format-1 approval (2026120804) for a removal already under
+way is removed. Format 1 bound neither the media files nor all content and
+settings of the migrated versions, so their unchanged state cannot be proven
+historically; a content hash that matches the current content proves nothing.
+Such a removal now stops on every upgrade (`error_v1removalinterrupted_stale`,
+`activities`): no further DROP, no new baseline, no savepoint. The way back is
+the backup from before the removal began; there the format-1 approval is
+stale and is given again in format 2. The removal moved to the upgrade step
+2026121701; the step 2026121700 is gone. Tested with real core upgrades,
+including content changed past the plugin with an updated hash (cue time,
+hint, transcript, medium).
+
+### Quality gate (#49, #51, #55)
+The diff gate needs a verified base on main, development and pull requests
+(`diff_base.py`); a missing base fails. The baseline is compared exactly
+(counts) or at the printed precision, without a tolerance. An equivalent
+mutant is bound to its place (function, occurrence) when the same change
+occurs more than once. Stryker `RuntimeError`, `CompileError` and `Ignored`
+only count with their evidence (hit limit or a crash in the mutated file,
+compiler diagnostic, approved exclusion); anything else is an invalid run.
+The release report manifest binds exactly the counted runs and attempts,
+their required checks and artefacts, and the quality manifest of that run;
+external services are reported as they publish, never as confirmed. CI fixes:
+Infection installs without the blocked Composer plugin, the suppression
+inventory lists the Stryker toolchain advisories, a Playwright focus check
+waits for the dialog. File delivery through `pluginfile.php` is tested over
+HTTP (`tests/playwright/tests/pluginfile.spec.ts`).
+
 ## [2.1.0] — 2026-12-17 (2026121700)
 
 ### Migration — two remaining special cases of a removal under way (#37)

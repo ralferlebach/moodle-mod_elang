@@ -639,7 +639,6 @@ $string['task_migratev1_migrated'] = 'elang {$a->id}: átköltöztetve (szegmens
 $string['task_migratev1_requeued'] = 'Még vannak függőben lévő tevékenységek; egy újabb blokk lett sorba állítva.';
 $string['task_migratev1activities'] = 'Az 1-es változat tevékenységeinek átköltöztetése';
 $string['transcriptheading'] = 'Átirat a résztvevőknek';
-$string['upgrade_v1approvaladopted'] = 'mod_elang: az 1. verzió régi adatainak folyamatban lévő eltávolítása mostantól az átköltöztetett verziókat is rögzíti.';
 $string['upgrade_v1notremoved_blocked'] = 'mod_elang: az 1. verzió régi adatainak jóváhagyott eltávolítása nem történt meg: valami akadályozza. Lásd az 1. verzió migrációs oldalát.';
 $string['upgrade_v1notremoved_busy'] = 'mod_elang: az 1. verzió régi adatainak jóváhagyott eltávolítása nem történt meg: az 1. verzió migrációjának egy másik lépése futott. A következő frissítés elvégzi.';
 $string['upgrade_v1notremoved_stale'] = 'mod_elang: az 1. verzió régi adatainak jóváhagyott eltávolítása nem történt meg: a jóváhagyás óta megváltozott: {$a}. Vonja vissza a jóváhagyást, és ellenőrzés után hagyja jóvá újra.';

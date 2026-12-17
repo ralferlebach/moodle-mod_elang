@@ -165,7 +165,8 @@ final class v1_decommission_records_test extends \advanced_testcase {
             [$second, v1_lifecycle::STATE_APPROVED, 424242, 'abc'],
             [$third, v1_lifecycle::STATE_VERIFIED, (int) $version->id, ''],
         ]));
-        $this->assertSame($format1, v1_manifest::activities_digest_format1());
+        // The fixture stores format 1 exactly as 2026120804 did.
+        $this->assertSame($format1, v1_decommission_fixture::format1_activities_digest());
     }
 
     /**

@@ -636,7 +636,6 @@ $string['task_migratev1_migrated'] = 'elang {$a->id}: migrada (segmentos: {$a->c
 $string['task_migratev1_requeued'] = 'Quedan más actividades pendientes; se ha puesto en cola otro bloque.';
 $string['task_migratev1activities'] = 'Migrar las actividades de la versión 1';
 $string['transcriptheading'] = 'Transcripción para los estudiantes';
-$string['upgrade_v1approvaladopted'] = 'mod_elang: la eliminación en curso de los datos antiguos de la versión 1 ahora también vincula las versiones migradas.';
 $string['upgrade_v1notremoved_blocked'] = 'mod_elang: la eliminación aprobada de los datos antiguos de la versión 1 no se llevó a cabo: algo la bloquea. Consulte la página de migración de la versión 1.';
 $string['upgrade_v1notremoved_busy'] = 'mod_elang: la eliminación aprobada de los datos antiguos de la versión 1 no se llevó a cabo: se estaba ejecutando otro paso de la migración de la versión 1. La llevará a cabo la próxima actualización.';
 $string['upgrade_v1notremoved_stale'] = 'mod_elang: la eliminación aprobada de los datos antiguos de la versión 1 no se llevó a cabo: cambiado desde la aprobación: {$a}. Retire la aprobación y vuelva a aprobar tras una revisión.';

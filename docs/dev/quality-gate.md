@@ -1,6 +1,6 @@
 # Quality Gate: Coverage und Mutation als blockierender Pflichtcheck
 
-Stand: 2026121700. Bezug: #49 AK3/AK4/DoD1, #51 AK1/AK-BL2-2/DoD2, #55 AK1/AK8.
+Stand: 2026121701. Bezug: #49 AK3/AK4/DoD1, #51 AK1/AK-BL2-2/DoD2, #55 AK1/AK8.
 Messverfahren und Schwellen: `docs/dev/coverage.md`; Lückenzuordnung der
 kritischen Bereiche: `docs/dev/coverage-critical-gaps.md`; Freigabe-Reihenfolge:
 `docs/dev/release-policy.md`.
@@ -15,8 +15,8 @@ Ein Job, „Quality gate (coverage of all scopes, mutation, diff, baseline)“ i
 |---|---|---|
 | alle vier Scopes (`php`, `php_entry`, `amd`, `ts`) gegen ihre Schwellen (≥ 98 % Zeilen, ≥ 95 % Branches) | `tests/coverage/gate.py` | Schwelle unterschritten, Datei in keinem Bericht, Branches nicht gemessen |
 | kritische Module | `gate.py` (`gate.json` → `critical`) | Schwelle unterschritten |
-| Diff (≥ 95 % der neuen/geänderten ausführbaren Zeilen) | `gate.py --diff-base` | Unterschreitung, geänderte Datei in keinem Bericht |
-| kein Rückschritt gegenüber der freigegebenen Baseline | `gate.py --baseline tests/coverage/baseline.json` | ein Scope mehr als 0,25 Prozentpunkte unter der Baseline |
+| Diff (≥ 95 % der neuen/geänderten ausführbaren Zeilen) | `diff_base.py`, `gate.py --diff-base --require-diff` | Unterschreitung, geänderte Datei in keinem Bericht; **keine verifizierte Basis** (Push auf main/development ohne gültigen, im Checkout vorhandenen Vorgänger, PR ohne Basis) |
+| kein Rückschritt gegenüber der freigegebenen Baseline | `gate.py --baseline tests/coverage/baseline.json` | ein Scope unter der Baseline: exakte Zählwerte exakt, gedruckte Prozentwerte bei ihren zwei Nachkommastellen (deren Genauigkeit), keine weitere Toleranz |
 | Mutation aller Pflichtmodule (Infection: `mutation.json`; Stryker: Editor, Player) | `tests/coverage/mutation_gate.py` | Bericht fehlt, ungültig, Überlebender nicht geprüft-äquivalent, < 90 % über nicht äquivalente Mutanten |
 | Herkunft jedes Berichts | `tests/coverage/collect.py` | anderer Commit, Ref, Event, Run, Versuch, Workflow, Repository; unerwartetes Artefakt |
 
@@ -92,14 +92,30 @@ etwas beweist:
   Mutanten.
 - Stryker (`stryker_report.py`): jeder Status ist eingeordnet. `Killed`,
   `Timeout` erkannt; `Survived`, `NoCoverage` überlebt (außer geprüft-äquivalent);
-  `RuntimeError` erkannt, wenn der Grund in eine mutierte Quelldatei zeigt (der
-  Mutant selbst lässt das Modul abstürzen), sonst ungültiger Lauf;
-  `CompileError` und `Ignored` gezählt und ausgewiesen, nicht gewertet;
+  `RuntimeError` erkannt nur bei Strykers Endlosschleifen-Schutz („Hit count
+  limit reached“) oder einem Absturz mit Fundstelle in der Datei **dieses**
+  Mutanten, nie bei Werkzeug-/Umgebungsfehlern (ENOMEM, fehlende Module …),
+  sonst ungültiger Lauf; `CompileError` nur mit Compiler-Diagnose (TS-Fehler)
+  als nicht ausführbar gezählt und ausgewiesen, sonst ungültig; `Ignored` nur
+  als genehmigter Ausschluss mit Begründung (`ignored` in
+  `stryker_equivalents.json`), sonst ungültig;
   `Pending` und unbekannte Status machen den Lauf ungültig. Jede Datei der
   `mutate`-Liste hat Mutanten, kein Mutant liegt außerhalb.
 - `mutation_gate.py`: jedes Pflichtmodul hat seinen Bericht; ein fehlender
   Bericht (Job abgebrochen, nichts hochgeladen) scheitert wie ein Modul unter
   der Schwelle.
+
+**Bindung an die Fundstelle (2026121701).** Ein geprüfter äquivalenter
+Mutant wird ohne Zeilennummer identifiziert (Datei, Mutator, Code vorher und
+nachher), damit eine verschobene Zeile ihre Prüfung behält. Tritt derselbe
+Schlüssel im Lauf an mehr als einer Stelle auf, gilt ein Eintrag nur mit der
+umschließenden Funktion (`function`) und, wenn nötig, seiner Position darin
+(`occurrence`); ohne sie deckt er keine Stelle (`tests/coverage/occurrence.py`).
+Die bestehenden Einträge wurden an die Stelle gebunden, die ihre aufgezeichnete
+Zeile nennt (13 Infection, 11 Stryker); eine bisher still mitgedeckte zweite
+Stelle (`EditorApp.tsx`, zweites Literal in Zeile 469) wurde einzeln geprüft.
+Quellen ohne mutierbaren Code nur mit Begründung (`without_mutants` in
+`mutation.json`, z. B. `grading_result.php`).
 
 Die Äquivalenzlisten und die Sicherheitsmutanten-Regel bleiben: Jeder
 Überlebende ist geprüft-äquivalent oder durch einen Test zu töten; kein
@@ -130,37 +146,51 @@ Pull-Request-Lauf mit diesen Checknamen vorgesehen (`docs/dev/release-policy.md`
 ## 5. Pre-Publish-Reportmanifest des Releases (#55 AK8)
 
 `release-artefact.yml` schreibt nach SBOM und ZIP
-`<zip>.report-manifest.json` (`.github/scripts/release-report-manifest.py`):
+`<zip>.report-manifest.json` (`.github/scripts/release-report-manifest.py`),
+für genau einen Commit und genau die Läufe, die für ihn zählen (je
+Nachweis-Workflow der neueste Push-Lauf, aktueller Versuch; `select` nennt
+sie, nur ihre Artefakte und nur ihr `quality.json` werden gelesen):
 
 - Artefakt: ZIP und SBOM mit SHA-256, Version, Release;
-- Pflichtchecks: jeder Job des Release-Gates mit Lauf, Versuch, Status (nur
-  Tag-Läufe; sonst „nicht gelaufen“);
-- Quality Gate: Entscheidung, Lauf und SHA-256 von `quality.json` des
-  Push-Laufs der Coverage-Messung **dieses** Commits;
-- interne Nachweise: die Push-Läufe dieses Commits von Moodle Plugin Release CI
-  (Tests, statische Gates, SAST mit Artefakt `sast-reports`), Supply Chain
-  (SCA, Secret-Scan, reproduzierbarer Build, SBOM), Coverage-Messung,
-  Playwright, Migration – je Lauf-URL, Ergebnis und Artefakte mit ID und Digest,
-  ohne Befundtexte;
-- öffentliche Links mit eigenem Status: Coveralls, OpenSSF Scorecard, OpenSSF
-  Best Practices. „not published for this commit“ ist ein Status, kein Fehler;
-  ältere Werte werden nicht eingesetzt.
+- Läufe: Moodle Plugin Release CI (Tests, statische Gates, SAST), Supply Chain
+  (SCA, Secret-Scan, Workflow-Sicherheit, reproduzierbarer Build/SBOM),
+  Coverage-Messung, Playwright, Migration – je Lauf-ID, Versuch, URL, Ergebnis
+  und die **Pflichtartefakte** mit ID und Digest (`sast-reports`,
+  `supply-chain-sca`, `supply-chain-build`, `quality-gate`, …), ohne
+  Befundtexte;
+- Pflichtchecks: jeder Job der Release-Gate-Spezifikation, genau einmal im
+  gezählten Lauf, aktueller Versuch, abgeschlossen und grün (`jobs.tsv`);
+- Quality Gate: `quality.json` muss diesen Commit, das Push-Event und genau
+  den gezählten Lauf **und Versuch** der Coverage-Messung nennen, Entscheidung
+  `PASS`;
+- öffentliche Dienste mit eigenem Status, so wie der Dienst selbst ihn
+  veröffentlicht (Coveralls `builds/<sha>.json`, Scorecard-API, Best-Practices-
+  API): „published for this commit“ nur, wenn der Dienst diesen Commit nennt;
+  ein anderer Commit heißt „not published for this commit“, ein nicht
+  erreichter Dienst „unconfirmed“. Best Practices: die vom Dienst angezeigte
+  Stufe, ausdrücklich keine Owner-Bestätigung.
 
-Bei einem Tag-Lauf ist das Manifest ein Gate: kein `PASS` des Quality Gates
-für genau diesen Commit (Push), ein fehlender oder roter interner Nachweislauf
-oder ein fehlendes SAST-/Quality-Artefakt → keine Veröffentlichung. Das Manifest
-wird wie ZIP und SBOM signiert (Sigstore), verifiziert, als Release-Asset
-veröffentlicht und steht in `SHA256SUMS`. Fixtures:
-`.github/scripts/test-release-report-manifest.sh` (im Supply-Chain-Workflow).
+Bei einem Tag-Lauf ist jede interne Lücke blockierend: fehlender oder roter
+Lauf, fehlendes, abgelaufenes oder digestloses Pflichtartefakt, fehlende
+`jobs.tsv`, fehlender, doppelter, fremder oder roter Pflichtjob, fehlendes oder
+nicht an Lauf/Versuch gebundenes `quality.json`, kein `PASS`. Externe Dienste
+entscheiden nie. Das Manifest wird wie ZIP und SBOM signiert, verifiziert, als
+Release-Asset veröffentlicht und steht in `SHA256SUMS`. Fixtures (29 Fälle):
+`.github/scripts/test-release-report-manifest.sh` (im Supply-Chain-Workflow und
+im lokalen Gate).
 
 ## 6. Grenzen
 
 - Der Gate wartet auf andere Workflows; deren Laufzeit bestimmt seine. Ein
   Neustart eines Testlaufs (neuer Versuch) wird erst beim nächsten Lauf des
   Gates gesehen; dann zählt der neueste Versuch.
-- Die Baseline-Toleranz (0,25 pp) fängt Rundung bei wachsendem Nenner ab; neue
-  Zeilen beurteilt der Diff-Gate. Eine Anhebung oder Absenkung der Baseline ist
-  eine geprüfte Änderung von `baseline.json` mit Lauf-Nachweis.
+- Die Baseline steht als gedruckte Prozentwerte mit zwei Nachkommastellen in
+  `baseline.json` (so, wie der freigegebene Bericht sie ausgab); genauer ist der
+  Referenzwert nicht bekannt, deshalb wird auf diese Genauigkeit verglichen und
+  sonst ohne Toleranz. Exakte Zählwerte (`{"hit", "of"}`) werden exakt
+  verglichen; der erste reguläre Lauf liefert sie in `quality.json`, eine
+  Übernahme ist eine geprüfte Änderung von `baseline.json` mit Lauf-Nachweis,
+  nie eine stille Ableitung aus dem Kandidaten.
 - Branch-Messung der PHP-Seite: eigene Instrumentierung mit Grenzen bei
   Fallthrough und Pfaden, siehe `docs/dev/coverage-critical-gaps.md`; kein
   Anspruch auf Pfad-Coverage.

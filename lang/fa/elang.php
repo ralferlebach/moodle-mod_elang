@@ -636,7 +636,6 @@ $string['task_migratev1_migrated'] = 'elang {$a->id}: کوچ داده شد (بخ
 $string['task_migratev1_requeued'] = 'فعالیت‌های دیگری هنوز در انتظارند؛ بلوک دیگری در صف گذاشته شد.';
 $string['task_migratev1activities'] = 'کوچاندن فعالیت‌های نسخهٔ ۱';
 $string['transcriptheading'] = 'رونوشت برای شرکت‌کنندگان';
-$string['upgrade_v1approvaladopted'] = 'mod_elang: حذف در حال انجام داده‌های قدیمی نسخه 1 اکنون نسخه‌های کوچ‌داده‌شده را نیز در بر می‌گیرد.';
 $string['upgrade_v1notremoved_blocked'] = 'mod_elang: حذف تأییدشدهٔ داده‌های قدیمی نسخه 1 انجام نشد: چیزی مانع آن است. صفحهٔ مهاجرت نسخه 1 را ببینید.';
 $string['upgrade_v1notremoved_busy'] = 'mod_elang: حذف تأییدشدهٔ داده‌های قدیمی نسخه 1 انجام نشد: گام دیگری از مهاجرت نسخه 1 در حال اجرا بود. ارتقای بعدی آن را انجام می‌دهد.';
 $string['upgrade_v1notremoved_stale'] = 'mod_elang: حذف تأییدشدهٔ داده‌های قدیمی نسخه 1 انجام نشد: از زمان تأیید تغییر کرده است: {$a}. تأیید را پس بگیرید و پس از بازبینی دوباره تأیید کنید.';

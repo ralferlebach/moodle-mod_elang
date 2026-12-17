@@ -23,9 +23,7 @@ use mod_elang\fixtures\v1_decommission_fixture;
  * Infection run of 2026120805 found unchecked (#37 AK2–AK4, #49 AK4): how the
  * journal is read and finished, when the removal counts as completed, what a
  * stale intent reports, how many unreviewed sign-offs a blocker names, that
- * carrying a format-1 approval over neither waits for the lifecycle lock
- * when there is nothing to carry over nor rewrites an approval another
- * process changed, that an approval without format never matches, and that
+ * an approval without format never matches, and that
  * a legacy table the digest cannot read stops the run with the read error.
  *
  * @package    mod_elang
@@ -79,16 +77,6 @@ final class v1_decommission_contract_test extends \advanced_testcase {
      */
     private function progress(array $steps): void {
         set_config(v1_decommissioner::PROGRESS_CONFIG, json_encode($steps), 'mod_elang');
-    }
-
-    /**
-     * Store an approval as it is.
-     *
-     * @param \stdClass $approval The approval
-     * @return void
-     */
-    private function store(\stdClass $approval): void {
-        set_config(v1_decommissioner::APPROVAL_CONFIG, json_encode($approval), 'mod_elang');
     }
 
     /**
@@ -209,89 +197,6 @@ final class v1_decommission_contract_test extends \advanced_testcase {
 
         $this->assertSame($ids, v1_decommission_blockers::unreviewed_signoff_ids());
         $this->assertContains($expected, v1_decommission_blockers::all());
-    }
-
-    /**
-     * Hold the lifecycle lock as another process would, with a lock factory
-     * that does not hand the same lock to this process twice. Database rows,
-     * not files: flock() is not reliable under every PHP stream wrapper (a
-     * mutation tool's include interceptor replaces the file wrapper).
-     *
-     * @return \core\lock\lock
-     */
-    private function hold_lifecycle_lock(): \core\lock\lock {
-        global $CFG;
-
-        $CFG->lock_factory = '\core\lock\db_record_lock_factory';
-        $lock = \core\lock\lock_config::get_lock_factory('mod_elang')->get_lock('v1_lifecycle', 0);
-        $this->assertInstanceOf(\core\lock\lock::class, $lock);
-
-        return $lock;
-    }
-
-    /**
-     * With nothing to carry over, carrying a format-1 approval over answers
-     * at once and does not wait for the lifecycle lock another process holds
-     * (the upgrade would otherwise fail as busy): no approval while steps are
-     * recorded, an approval of the current format under way, a format-1
-     * approval of a removal not begun.
-     *
-     * @return void
-     */
-    public function test_nothing_to_carry_over_does_not_wait_for_the_lock(): void {
-        $this->progress(['elang_check']);
-        $lock = $this->hold_lifecycle_lock();
-        try {
-            $this->assertNull(v1_decommissioner::approval());
-            $this->assertFalse(v1_decommissioner::adopt_format1_approval(), 'no approval');
-        } finally {
-            $lock->release();
-        }
-
-        unset_config(v1_decommissioner::PROGRESS_CONFIG, 'mod_elang');
-        $approval = v1_decommissioner::approve(2);
-        $this->progress(['elang_check']);
-        $lock = $this->hold_lifecycle_lock();
-        try {
-            $this->assertFalse(v1_decommissioner::adopt_format1_approval(), 'current format');
-            unset_config(v1_decommissioner::PROGRESS_CONFIG, 'mod_elang');
-            unset($approval->format);
-            $approval->manifest->activities = v1_manifest::activities_digest_format1();
-            $this->store($approval);
-            $this->assertFalse(v1_decommissioner::adopt_format1_approval(), 'not begun');
-        } finally {
-            $lock->release();
-        }
-        $this->assertFalse(property_exists(v1_decommissioner::approval(), 'format'), 'left as it was');
-    }
-
-    /**
-     * An approval another process set to the current format while this one
-     * waited for the lock is not rewritten, even if its activities entry is
-     * still the format-1 digest.
-     *
-     * @return void
-     */
-    public function test_an_approval_set_to_the_current_format_meanwhile_is_not_rewritten(): void {
-        v1_decommissioner::approve(2);
-        $this->progress(['elang_check']);
-        $approval = v1_decommissioner::approval();
-        unset($approval->format);
-        $approval->manifest->activities = v1_manifest::activities_digest_format1();
-        $this->store($approval);
-        $changed = clone $approval;
-        $changed->format = v1_manifest::FORMAT;
-        $done = false;
-        v1_lifecycle::$onlock = function (bool $held) use ($changed, &$done): void {
-            if ($held && !$done) {
-                $done = true;
-                $this->store($changed);
-            }
-        };
-
-        $this->assertFalse(v1_decommissioner::adopt_format1_approval());
-        $this->assertTrue($done);
-        $this->assertEquals($changed, v1_decommissioner::approval());
     }
 
     /**

@@ -638,7 +638,6 @@ $string['task_migratev1_migrated'] = 'elang {$a->id}: taşındı (segmentler: {$
 $string['task_migratev1_requeued'] = 'Bekleyen başka etkinlikler var; bir blok daha sıraya alındı.';
 $string['task_migratev1activities'] = 'Sürüm 1 etkinliklerini taşı';
 $string['transcriptheading'] = 'Katılımcılar için deşifre metni';
-$string['upgrade_v1approvaladopted'] = 'mod_elang: devam eden sürüm 1 eski verilerinin kaldırılması artık taşınan sürümleri de bağlıyor.';
 $string['upgrade_v1notremoved_blocked'] = 'mod_elang: sürüm 1 eski verilerinin onaylı kaldırılması yapılmadı: bir şey bunu engelliyor. Sürüm 1 taşıma sayfasına bakın.';
 $string['upgrade_v1notremoved_busy'] = 'mod_elang: sürüm 1 eski verilerinin onaylı kaldırılması yapılmadı: sürüm 1 taşımasının başka bir adımı çalışıyordu. Bir sonraki yükseltme bunu yapacak.';
 $string['upgrade_v1notremoved_stale'] = 'mod_elang: sürüm 1 eski verilerinin onaylı kaldırılması yapılmadı: onaydan bu yana değişti: {$a}. Onayı geri çekin ve bir incelemeden sonra yeniden onaylayın.';

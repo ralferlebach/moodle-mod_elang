@@ -19,10 +19,11 @@ namespace mod_elang\local\migration;
 use mod_elang\fixtures\v1_decommission_fixture;
 
 /**
- * Carrying a format-1 approval (2026120804) over to the manifest format of
- * 2026120805 (#37 AK3): an approval without an activities entry, and the
- * decision taken again under the lifecycle lock when another process
- * finished the removal or carried the approval over while this one waited.
+ * Approvals of manifest format 1 (2026120804) and approvals without an
+ * activities entry (#37 AK3): neither matches the activities, and a format-1
+ * approval of a removal under way is never carried over to the current
+ * format, even with every activity unchanged — what is left of the V1
+ * sources cannot prove the migrated versions, their media and settings.
  *
  * Split from v1_decommission_guards_test (same fixture and set-up).
  *
@@ -76,16 +77,6 @@ final class v1_decommission_format1_test extends \advanced_testcase {
     }
 
     /**
-     * Store an approval as it is.
-     *
-     * @param \stdClass $approval The approval
-     * @return void
-     */
-    private function store(\stdClass $approval): void {
-        set_config(v1_decommissioner::APPROVAL_CONFIG, json_encode($approval), 'mod_elang');
-    }
-
-    /**
      * An approval of the current format without an activities entry does not
      * match the activities.
      *
@@ -100,83 +91,28 @@ final class v1_decommission_format1_test extends \advanced_testcase {
     }
 
     /**
-     * Turn the recorded approval into a format-1 approval (2026120804) of a
-     * removal under way.
+     * A format-1 approval of a removal under way, activities exactly as
+     * format 1 approved them: the run stops as stale, drops nothing and leaves
+     * the approval as it was — no new baseline from the current versions.
      *
-     * @return \stdClass The stored approval
+     * @return void
      */
-    private function format1_approval_under_way(): \stdClass {
+    public function test_a_format1_approval_under_way_is_never_carried_over(): void {
+        global $DB;
+
         v1_decommissioner::approve(2);
+        $DB->get_manager()->drop_table(new \xmldb_table('elang_check'));
         $this->progress(['elang_check']);
-        $approval = v1_decommissioner::approval();
-        unset($approval->format);
-        $approval->manifest->activities = v1_manifest::activities_digest_format1();
-        $this->store($approval);
+        $approval = v1_decommission_fixture::as_format1_approval();
+        $left = v1_decommission_fixture::left();
 
-        return $approval;
-    }
-
-    /**
-     * A format-1 approval without an activities entry matches no activities
-     * and is not carried over.
-     *
-     * @return void
-     */
-    public function test_a_format1_approval_without_activities_is_not_carried_over(): void {
-        $approval = $this->format1_approval_under_way();
-        unset($approval->manifest->activities);
-        $this->store($approval);
-
-        $this->assertFalse(v1_decommissioner::adopt_format1_approval());
+        $result = v1_decommissioner::run_from_upgrade();
+        $this->assertFalse($result->executed);
+        $this->assertSame('stale', $result->reason);
+        $this->assertSame(['activities'], $result->changed);
+        $this->assertSame([], $result->dropped);
+        $this->assertSame($left, v1_decommission_fixture::left());
         $this->assertEquals($approval, v1_decommissioner::approval(), 'left as it was');
-    }
-
-    /**
-     * What another process may have done while this one waited for the
-     * lifecycle lock before carrying a format-1 approval over.
-     *
-     * @return array
-     */
-    public static function changes_while_waiting(): array {
-        return [
-            'the removal finished' => ['finished'],
-            'the approval was carried over already' => ['adopted'],
-        ];
-    }
-
-    /**
-     * The decision to carry a format-1 approval over is taken again under the
-     * lock: if another process finished the removal or carried the approval
-     * over while this one waited, nothing is written.
-     *
-     * @dataProvider changes_while_waiting
-     * @param string $change What happened while waiting
-     * @return void
-     */
-    public function test_carrying_a_format1_approval_over_is_decided_again_under_the_lock(string $change): void {
-        $this->format1_approval_under_way();
-        $adopted = null;
-        v1_lifecycle::$onlock = function (bool $held) use ($change, &$adopted): void {
-            if (!$held || $adopted !== null) {
-                return;
-            }
-            if ($change === 'finished') {
-                v1_decommission_journal::finish();
-                $adopted = false;
-                return;
-            }
-            $approval = v1_decommissioner::approval();
-            $approval->format = v1_manifest::FORMAT;
-            $approval->manifest->activities = v1_manifest::activities_digest();
-            $this->store($approval);
-            $adopted = $approval;
-        };
-
-        $this->assertFalse(v1_decommissioner::adopt_format1_approval());
-        if ($change === 'finished') {
-            $this->assertNull(v1_decommissioner::approval());
-        } else {
-            $this->assertEquals($adopted, v1_decommissioner::approval(), 'not written a second time');
-        }
+        $this->assertSame(['elang_check'], v1_decommissioner::progress());
     }
 }

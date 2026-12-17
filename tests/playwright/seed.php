@@ -455,6 +455,61 @@ function elang_seed_cue(int $n, string $transcript, string $solution, string $hi
     ];
 }
 
+// File delivery (#49 AK2): an activity whose medium is an uploaded file,
+// served by mod_elang_pluginfile() (lib.php), published, plus a later draft
+// with another uploaded file that is not published. The browser test fetches
+// both URLs as the learner (published: delivered; draft: refused), as a user
+// outside the course (refused) and as the author (both delivered).
+$fileinfo = elang_seed_activity($course, 'File delivery ' . $unique, [
+    elang_seed_cue(1, 'Ein Satz mit Lücke', 'Lücke', 'Loch'),
+], false);
+$filecontext = \context_module::instance($fileinfo->coursemodule);
+$fileversions = [];
+foreach (['published' => 'ratio-16x9.mp4', 'draft' => 'ratio-4x3.mp4'] as $state => $clip) {
+    $draftversion = $manager->get_or_create_draft((int) $fileinfo->instance, (int) $admin->id);
+    $draftitemid = file_get_unused_draft_itemid();
+    get_file_storage()->create_file_from_pathname((object) [
+        'contextid' => \context_user::instance((int) $admin->id)->id,
+        'component' => 'user',
+        'filearea' => 'draft',
+        'itemid' => $draftitemid,
+        'filepath' => '/',
+        'filename' => $clip,
+        'mimetype' => 'video/mp4',
+    ], $CFG->dirroot . '/mod/elang/tests/fixtures/media/' . $clip);
+    $manager->set_draft_media((int) $draftversion->id, ['kind' => 'file', 'mediadraftitemid' => $draftitemid]);
+    if ($state === 'published') {
+        $manager->publish((int) $draftversion->id, (int) $admin->id);
+    }
+    $fileversions[$state] = [
+        'url' => \moodle_url::make_pluginfile_url(
+            $filecontext->id,
+            'mod_elang',
+            'media',
+            (int) $draftversion->id,
+            '/',
+            $clip
+        )->out(false),
+        'sha256' => hash_file('sha256', $CFG->dirroot . '/mod/elang/tests/fixtures/media/' . $clip),
+    ];
+}
+
+// Someone with an account on the site but not in the course.
+$strangername = 'elang_pw_stranger_' . $unique;
+$strangerpassword = 'Elang-sx-' . $unique . '!';
+if (!$DB->record_exists('user', ['username' => $strangername])) {
+    elang_seed_create_user((object) [
+        'username' => $strangername,
+        'auth' => 'manual',
+        'confirmed' => 1,
+        'mnethostid' => $CFG->mnet_localhost_id,
+        'email' => $strangername . '@example.invalid',
+        'firstname' => 'Elang',
+        'lastname' => 'Stranger',
+        'password' => $strangerpassword,
+    ]);
+}
+
 // Content in several scripts (#53 AK2/DoD2): a precomposed accent, Japanese,
 // Arabic (right-to-left inside a left-to-right page and the other way round),
 // an emoji outside the Basic Multilingual Plane before the gap — which is
@@ -497,6 +552,12 @@ echo "export ELANG_CMID_PROVIDER='" . $providerinfo->coursemodule . "'\n";
 echo "export ELANG_STUDENT='" . $studentname . "'\n";
 echo "export ELANG_STUDENT_PASS='" . $studentpassword . "'\n";
 echo "export ELANG_COURSEID='" . $course->id . "'\n";
+echo "export ELANG_STRANGER='" . $strangername . "'\n";
+echo "export ELANG_STRANGER_PASS='" . $strangerpassword . "'\n";
+foreach ($fileversions as $state => $file) {
+    echo "export ELANG_FILE_" . strtoupper($state) . "_URL='" . $file['url'] . "'\n";
+    echo "export ELANG_FILE_" . strtoupper($state) . "_SHA256='" . $file['sha256'] . "'\n";
+}
 foreach ($perproject as $key => $info) {
     echo "export ELANG_CMID_" . $key . "='" . $info->coursemodule . "'\n";
 }

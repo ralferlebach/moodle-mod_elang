@@ -52,7 +52,7 @@ use mod_elang\fixtures\v1_decommission_fixture;
  */
 final class v1_decommission_journal_test extends \advanced_testcase {
     /** @var int The version before the step that carries out the removal. */
-    private const PREVIOUS = 2026120805;
+    private const PREVIOUS = 2026121700;
 
     /** @var int The version that recorded format-1 approvals; its upgrade also runs the block 2026120805. */
     private const FORMAT1 = 2026120804;
@@ -325,59 +325,27 @@ final class v1_decommission_journal_test extends \advanced_testcase {
     }
 
     /**
-     * Turn the recorded approval into one recorded by 2026120804: manifest
-     * format 1, activities as format 1 hashed them.
-     *
-     * @return void
-     */
-    private function as_format1_approval(): void {
-        $approval = v1_decommissioner::approval();
-        unset($approval->format);
-        $approval->manifest->activities = v1_manifest::activities_digest_format1();
-        set_config(v1_decommissioner::APPROVAL_CONFIG, json_encode($approval), 'mod_elang');
-    }
-
-    /**
      * A removal that 2026120804 began with a format-1 approval, on a site
      * whose sign-off carries no review digest (as 2026120802 took it over):
-     * the upgrade to this version carries the approval over, keeps the
-     * decision the approval covered, and finishes the removal.
+     * the upgrade keeps the decision the approval covered (the review step
+     * does not reset a removal under way) but does not carry the approval
+     * over, so the run stops and nothing more is dropped (#37 AK3).
      *
      * @return void
      */
-    public function test_a_format1_removal_under_way_is_carried_over_and_finished(): void {
+    public function test_a_format1_removal_under_way_keeps_its_decisions_and_stops(): void {
         global $DB;
 
         v1_decommissioner::approve(2);
         $this->crash_after_drop('elang_check');
         $DB->set_field('elang', 'v1approveddigest', null, ['id' => $this->elang->id]);
-        $this->as_format1_approval();
-
-        $output = v1_decommission_fixture::core_upgrade(self::FORMAT1);
-        $this->assertStringContainsString(get_string('upgrade_v1approvaladopted', 'mod_elang'), $output);
-        $this->assertStringContainsString('version 1 legacy data removed', $output);
-        $this->assertSame([], v1_decommission_fixture::left());
-        $this->assertSame(v1_lifecycle::STATE_APPROVED, v1_lifecycle::state((int) $this->elang->id));
-    }
-
-    /**
-     * A format-1 approval under way whose activities changed since is not
-     * carried over: the upgrade fails and nothing more is dropped.
-     *
-     * @return void
-     */
-    public function test_a_changed_format1_removal_under_way_is_not_carried_over(): void {
-        global $DB;
-
-        v1_decommissioner::approve(2);
-        $this->crash_after_drop('elang_check');
-        $this->as_format1_approval();
-        $DB->set_field('elang', 'v1state', v1_lifecycle::STATE_VERIFIED, ['id' => $this->elang->id]);
+        v1_decommission_fixture::as_format1_approval();
         $left = v1_decommission_fixture::left();
 
         $e = core_upgrade_run::failing($this, self::FORMAT1);
         $this->assertSame('error_v1removalinterrupted_stale', $e->errorcode);
         $this->assertSame($left, v1_decommission_fixture::left());
-        $this->assertFalse(property_exists(v1_decommissioner::approval(), 'format'), 'not carried over');
+        $this->assertSame(v1_lifecycle::STATE_APPROVED, v1_lifecycle::state((int) $this->elang->id));
+        $this->assertSame(2026120805, core_upgrade_run::installed(), 'the review step ran, the removal step did not finish');
     }
 }

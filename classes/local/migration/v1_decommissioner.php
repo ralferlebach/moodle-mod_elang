@@ -194,44 +194,6 @@ final class v1_decommissioner {
     }
 
     /**
-     * Carry an approval recorded before the manifest bound the migrated
-     * versions (format 1, up to 2026120804) over to the current format —
-     * only for a removal already under way, which can neither be withdrawn
-     * nor approved again, only while the activities are exactly what format
-     * 1 approved, and only when the migrated versions are proven unchanged
-     * against the V1 sources left (v1_manifest::format1_migrations_proven()).
-     * Otherwise the run stays stopped, nothing is dropped, and the recovery
-     * is the backup. The stored decision (who, when, its digest) stays.
-     * An approval not carried out yet is left as it is: it no longer matches
-     * the current manifest and needs a new approval. Called from the
-     * 2026120805 upgrade step and again before every removal run (db/upgradelib.php).
-     *
-     * @return bool Whether an approval was carried over
-     */
-    public static function adopt_format1_approval(): bool {
-        $approval = self::approval();
-        if ($approval === null || (int) ($approval->format ?? 1) !== 1 || !v1_decommission_journal::in_progress()) {
-            return false;
-        }
-
-        return v1_lifecycle::with_lock(function () {
-            $approval = self::approval();
-            if (
-                $approval === null || (int) ($approval->format ?? 1) !== 1 || !v1_decommission_journal::in_progress()
-                    || !hash_equals((string) ($approval->manifest->activities ?? ''), v1_manifest::activities_digest_format1())
-                    || !v1_manifest::format1_migrations_proven()
-            ) {
-                return false;
-            }
-            $approval->manifest->activities = v1_manifest::activities_digest();
-            $approval->format = v1_manifest::FORMAT;
-            set_config(self::APPROVAL_CONFIG, json_encode($approval, JSON_THROW_ON_ERROR), 'mod_elang');
-
-            return true;
-        }, 5);
-    }
-
-    /**
      * Carry out a recorded approval. Called by db/upgrade.php inside the
      * newest upgrade step, before its savepoint; does nothing without an
      * approval.

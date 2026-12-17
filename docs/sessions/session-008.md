@@ -3602,6 +3602,36 @@ und das gemeinsame Gate zentral, #49 AK2/DoD3 und die Dokumente
   Einordnung der zwei Spaltenköpfe, OpenSSF-Matrizen v2026.08.28, Governance,
   externe Publikation; Owner-Fragen gebündelt.
 
+## Inkrement 53 — Re-Audit 2026121700: 27 offene Kriterien (2026121701)
+
+Grundlage: Nacharbeitsauftrag 2026121700 (Remote `development` = `f410bd3`,
+identisch mit dem Freeze 2026121700). Alle fünf Original-Issues gelesen;
+27 offene Kriterien (#37 AK3/AK4; #49 AK2/AK3/AK4/DoD1; #51 DoD2/AK-BL2-2/
+DoD-BL2; #53 DoD1; #55 17).
+
+- **CI auf `f410bd3`:** Infection-Jobs scheiterten am blockierten
+  Composer-Plugin (`allow-plugins` in `tools/mutation/composer.json`),
+  Unterdrückungsinventar ohne die Stryker-Advisories, Playwright-Fokusprüfung
+  im Wettlauf mit dem Dialog (`expect.poll`). Lokales Gate bildet die
+  CI-Schritte jetzt nach (Inventar, Composer mit Plugins).
+- **#37:** Überführung von Format-1-Freigaben vollständig entfernt (fail
+  closed, Weg zurück: Sicherung); Upgrade-Block 2026121701; echte
+  Upgrade-Negativtests mit geändertem Inhalt und nachgeführtem Hash.
+- **#49:** Diff-Basis Pflicht (`diff_base.py`), Baseline ohne Toleranz,
+  Äquivalenz an Fundstelle gebunden (`occurrence.py`), Stryker-Statusklassen
+  mit Nachweis; HTTP-Test der Dateiauslieferung (`pluginfile.spec.ts`);
+  ELA-Titel #33/#40/#42/#45 als vom Re-Audit bestätigt.
+- **#51/#55 AK8:** Reportmanifest bindet gezählte Läufe/Versuche,
+  Pflichtchecks, Pflichtartefakte und den Quality-Lauf; externe Dienste wie
+  veröffentlicht; 29 Fixtures.
+- **#53:** Gleichwertigkeit nur als ausdrückliche Kriteriumsänderung des
+  Owners; konkrete Prüfschritte für die Spalten „Status“/„Beantwortet“;
+  keine ungeprüfte ARIA-Änderung.
+- **#55 Passing:** #22 anwendbar (öffentliche Audit-Issues gegen 2.0.0,
+  Sammelliste im CHANGELOG), #57/#58 nicht abschließend, Toolchain getrennt
+  von Laufzeit; #25/#26 aus der öffentlichen Issue-Historie ausgewertet;
+  Verzeichniseintrag selbst recherchiert.
+
 ---
 
 ## Stand der acht UI-Issues

@@ -523,34 +523,36 @@ jobs:
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/report"
-          mkdir -p "$work/artifacts"
+          mkdir -p "$work/artifacts" "$work/external"
           gh api --paginate "repos/$REPO/actions/runs?head_sha=$SHA&per_page=100" --jq '.workflow_runs[]' \
             | python3 -I -c 'import json, sys; print(json.dumps([json.loads(l) for l in sys.stdin if l.strip()]))' \
             > "$work/runs.json"
-          python3 -I - "$work/runs.json" > "$work/ids" <<'PY'
-          import json, sys
-          paths = {'.github/workflows/moodle-release.yml', '.github/workflows/supply-chain.yml',
-                   '.github/workflows/coverage-measure.yml', '.github/workflows/playwright.yml',
-                   '.github/workflows/migration-v1.yml'}
-          for run in json.load(open(sys.argv[1])):
-              if run['path'].split('@')[0] in paths and run['event'] == 'push':
-                  print(run['id'], run['path'].split('@')[0])
-          PY
+          # Exactly the runs that count (newest push run per workflow): only
+          # their artefacts are listed, only their quality manifest is read.
+          python3 -I plugin/.github/scripts/release-report-manifest.py select --runs "$work/runs.json" --sha "$SHA" \
+            > "$work/counted"
           quality=""
           while read -r id path; do
-            [[ "$id" =~ ^[0-9]+$ ]] || continue
+            [[ "$id" =~ ^[0-9]+$ ]] || { echo "::error::Not a run id: $id"; exit 1; }
             gh api "repos/$REPO/actions/runs/$id/artifacts?per_page=100" > "$work/artifacts/$id.json"
             if [ "$path" = .github/workflows/coverage-measure.yml ] \
-               && gh run download "$id" --repo "$REPO" --name quality-gate --dir "$work/quality-$id" 2>/dev/null \
-               && [ -f "$work/quality-$id/quality/quality.json" ]; then
-              quality="$work/quality-$id/quality/quality.json"
+               && gh run download "$id" --repo "$REPO" --name quality-gate --dir "$work/quality" 2>/dev/null; then
+              quality="$work/quality/quality/quality.json"
             fi
-          done < "$work/ids"
-          args=(--sha "$SHA" --repository "$REPO" --server "$SERVER" --version "$VERSION" --release "$RELEASE"
+          done < "$work/counted"
+          # What the services themselves publish, for the record only; a
+          # failure here is reported as "not reached", never as a result.
+          curl -fsS --max-time 30 "https://coveralls.io/builds/$SHA.json" -o "$work/external/coveralls.json" || true
+          curl -fsS --max-time 30 "https://api.securityscorecards.dev/projects/github.com/$REPO" \
+            -o "$work/external/scorecard.json" || true
+          curl -fsS --max-time 30 "https://www.bestpractices.dev/projects/17713.json" \
+            -o "$work/external/bestpractices.json" || true
+          args=(build --sha "$SHA" --repository "$REPO" --server "$SERVER" --version "$VERSION" --release "$RELEASE"
                 --zip "$NAME" --sbom "$NAME.cdx.json" --runs "$work/runs.json" --artifacts "$work/artifacts"
+                --spec plugin/.github/release-gate-required.tsv --external "$work/external"
                 --out "$NAME.report-manifest.json" --summary "$GITHUB_STEP_SUMMARY")
-          if [ -n "$quality" ]; then args+=(--quality "$quality"); fi
-          if [ -s "$RUNNER_TEMP/jobs.tsv" ]; then args+=(--jobs "$RUNNER_TEMP/jobs.tsv"); fi
+          if [ -f "$quality" ]; then args+=(--quality "$quality"); fi
+          if [ -f "$RUNNER_TEMP/jobs.tsv" ]; then args+=(--jobs "$RUNNER_TEMP/jobs.tsv"); fi
           if [ "$TAGRUN" = true ]; then args+=(--require); fi
           python3 -I plugin/.github/scripts/release-report-manifest.py "${args[@]}"
 

@@ -150,5 +150,14 @@ final class restored_attempts_test extends \advanced_testcase {
         $rederived = restored_attempts::derive((int) $elang->id);
         $this->assertFalse($rederived[$attempt->id]['responsescores']);
         $this->assertFalse(restored_attempts::matches($attempt, $rederived[$attempt->id]));
+
+        // Two disagreeing responses: once one disagrees, the attempt stays refused
+        // whatever the order of the others (the check does not reset itself).
+        $DB->set_field('elang_response', 'score', 0.5, ['attemptid' => $attempt->id, 'gapid' => $gap2->id]);
+        $rederived = restored_attempts::derive((int) $elang->id);
+        $this->assertFalse($rederived[$attempt->id]['responsescores']);
+        $DB->set_field('elang_response', 'score', 0.75, ['attemptid' => $attempt->id, 'gapid' => $gap1->id]);
+        $rederived = restored_attempts::derive((int) $elang->id);
+        $this->assertFalse($rederived[$attempt->id]['responsescores'], 'the second response alone disagrees');
     }
 }

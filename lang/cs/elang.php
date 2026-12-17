@@ -640,7 +640,6 @@ $string['task_migratev1_migrated'] = 'elang {$a->id}: převedeno (segmenty: {$a-
 $string['task_migratev1_requeued'] = 'Zbývají další čekající činnosti; do fronty byl zařazen další blok.';
 $string['task_migratev1activities'] = 'Převést činnosti verze 1';
 $string['transcriptheading'] = 'Přepis pro účastníky';
-$string['upgrade_v1approvaladopted'] = 'mod_elang: probíhající odstraňování starých dat z verze 1 nyní váže i převedené verze.';
 $string['upgrade_v1notremoved_blocked'] = 'mod_elang: schválené odstranění starých dat z verze 1 nebylo provedeno: něco mu brání. Viz stránku migrace verze 1.';
 $string['upgrade_v1notremoved_busy'] = 'mod_elang: schválené odstranění starých dat z verze 1 nebylo provedeno: probíhal jiný krok migrace verze 1. Provede ho příští aktualizace.';
 $string['upgrade_v1notremoved_stale'] = 'mod_elang: schválené odstranění starých dat z verze 1 nebylo provedeno: od schválení změněno: {$a}. Odvolejte schválení a po kontrole schvalte znovu.';

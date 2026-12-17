@@ -669,7 +669,6 @@ $string['task_migratev1_migrated'] = 'elang {$a->id}: pśenjasone (wótrězki: {
 $string['task_migratev1_requeued'] = 'Dalšne aktiwity hyšći cakaju; dalšny blok jo se do rědownje stajił.';
 $string['task_migratev1activities'] = 'Aktiwity wersije 1 pśenjasć';
 $string['transcriptheading'] = 'Transkript za wobźělnikow';
-$string['upgrade_v1approvaladopted'] = 'mod_elang: Běžne wótpóranje starych datow wersije 1 něnto teke migrěrowane wersije wěžo.';
 $string['upgrade_v1notremoved_blocked'] = 'mod_elang: Pśizwólone wótpóranje starych datow wersije 1 njejo se wuwjedło: něco jo blokěrujo. Glejśo bok migracije wersije 1.';
 $string['upgrade_v1notremoved_busy'] = 'mod_elang: Pśizwólone wótpóranje starych datow wersije 1 njejo se wuwjedło: drugi kšac migracije wersije 1 jo běžał. Pśiduca aktualizacija jo wuwjeźo.';
 $string['upgrade_v1notremoved_stale'] = 'mod_elang: Pśizwólone wótpóranje starych datow wersije 1 njejo se wuwjedło: wót pśizwólenja změnjone: {$a}. Wótwołajśo pśizwólenje a pśizwólśo zasej pó pśeglědanju.';

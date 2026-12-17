@@ -19,7 +19,7 @@
   "editor_sortorder": "EditorApp.tsx: clientseitige sortorder wird nie angezeigt und von toSavePayload neu durchnummeriert (Test: gesendete sortorder 1…n).",
   "editor_slice": "EditorApp.tsx: slice() entfernt: verändert das vorige Zustandsarray, gibt aber ein neues zurück; ohne StrictMode nicht beobachtbar.",
   "editor_index": "EditorApp.tsx: unerreichbar, der Index stammt aus der angezeigten Liste derselben Render-Runde (docs/dev/coverage.md Abschnitt 2).",
-  "editor_media": "EditorApp.tsx: media === null nur vor dem Laden, dann gibt es ohnehin keine Vorschau; nach dem Vertrag von get_version_content ist mediaurl nur bei url, mediafileurl nur bei file gesetzt.",
+  "editor_media": "EditorApp.tsx: media === null nur vor dem Laden, dann gibt es ohnehin keine Vorschau; nach dem Vertrag von get_version_content ist mediaurl nur bei url, mediafileurl nur bei file gesetzt. Beide Fundstellen einzeln geprüft (2026121701): Vorkommen 1 (`|| ''` bei vorhandenem Medium ohne URL) wird nur bei mediakind none erreicht, dann ist showpreview falsch; Vorkommen 2 (`: ''` ohne Medium) ebenso: mediasrc wird nur über showpreview verwendet (Video-Element, Timeline).",
   "editor_idle": "EditorApp.tsx: Zustand idle mit Problemen ist unerreichbar, Probleme entstehen nur durch ein Speichern, das idle verlässt.",
   "player_guard": "player.js: unerreichbare Schutzabfrage; Lücken haben immer ein Feld und eine Cue, im Overlay-Modus liegt die aktive Cue immer im Overlay, unterhalb gibt es keine Anker.",
   "player_initial": "player.js: Anfangswert, der sofort überschrieben oder nur mit '1' verglichen wird.",
@@ -158,7 +158,9 @@
     "mutated": "[\"Stryker was here\"]",
     "status": "Survived",
     "code": "}, []);",
-    "reason": "editor_deps"
+    "reason": "editor_deps",
+    "function": "EditorApp",
+    "occurrence": 1
    },
    {
     "file": "js/src/components/EditorApp.tsx",
@@ -188,7 +190,9 @@
     "mutated": "[\"Stryker was here\"]",
     "status": "Survived",
     "code": "}, []);",
-    "reason": "editor_deps"
+    "reason": "editor_deps",
+    "function": "EditorApp",
+    "occurrence": 2
    },
    {
     "file": "js/src/components/EditorApp.tsx",
@@ -228,7 +232,8 @@
     "mutated": "current",
     "status": "Survived",
     "code": "const next = current.slice();",
-    "reason": "editor_slice"
+    "reason": "editor_slice",
+    "function": "insertCueAt"
    },
    {
     "file": "js/src/components/EditorApp.tsx",
@@ -268,7 +273,8 @@
     "mutated": "false",
     "status": "Survived",
     "code": "if (index < 0) {",
-    "reason": "editor_index"
+    "reason": "editor_index",
+    "function": "repairProposal"
    },
    {
     "file": "js/src/components/EditorApp.tsx",
@@ -288,7 +294,8 @@
     "mutated": "false",
     "status": "Survived",
     "code": "if (index < 0) {",
-    "reason": "editor_index"
+    "reason": "editor_index",
+    "function": "repairCueByKey"
    },
    {
     "file": "js/src/components/EditorApp.tsx",
@@ -348,7 +355,21 @@
     "mutated": "\"Stryker was here!\"",
     "status": "Survived",
     "code": "const mediasrc = media ? (media.mediafileurl || media.mediaurl || '') : '';",
-    "reason": "editor_media"
+    "reason": "editor_media",
+    "function": "EditorApp",
+    "occurrence": 1
+   },
+   {
+    "file": "js/src/components/EditorApp.tsx",
+    "line": 469,
+    "mutator": "StringLiteral",
+    "original": "''",
+    "mutated": "\"Stryker was here!\"",
+    "status": "Survived",
+    "code": "const mediasrc = media ? (media.mediafileurl || media.mediaurl || '') : '';",
+    "reason": "editor_media",
+    "function": "EditorApp",
+    "occurrence": 2
    },
    {
     "file": "js/src/components/EditorApp.tsx",
@@ -568,7 +589,8 @@
     "mutated": "\"Stryker was here!\"",
     "status": "Survived",
     "code": "setFilename('');",
-    "reason": "import_filename"
+    "reason": "import_filename",
+    "function": "switchTab"
    },
    {
     "file": "js/src/components/ImportModal.tsx",
@@ -588,7 +610,8 @@
     "mutated": "true",
     "status": "Survived",
     "code": "if (handle !== null) {",
-    "reason": "autosave_clear"
+    "reason": "autosave_clear",
+    "function": "markDirty"
    },
    {
     "file": "js/src/studio/autosave.ts",
@@ -598,7 +621,8 @@
     "mutated": "true",
     "status": "Survived",
     "code": "if (handle !== null) {",
-    "reason": "autosave_clear"
+    "reason": "autosave_clear",
+    "function": "flush"
    },
    {
     "file": "js/src/studio/autosave.ts",
@@ -608,7 +632,8 @@
     "mutated": "true",
     "status": "Survived",
     "code": "if (handle !== null) {",
-    "reason": "autosave_clear"
+    "reason": "autosave_clear",
+    "function": "cancel"
    },
    {
     "file": "js/src/studio/cue-validation.ts",
@@ -800,7 +825,8 @@
     "mutated": "\"\"",
     "status": "Survived",
     "code": "wrap.dataset.submitting = '0';",
-    "reason": "player_initial"
+    "reason": "player_initial",
+    "function": "buildGap"
    },
    {
     "file": "amd/src/player.js",

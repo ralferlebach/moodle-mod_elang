@@ -637,7 +637,6 @@ $string['task_migratev1_migrated'] = 'elang {$a->id}: migrert (segmenter: {$a->c
 $string['task_migratev1_requeued'] = 'Flere aktiviteter venter fortsatt; enda en blokk er satt i kø.';
 $string['task_migratev1activities'] = 'Migrer aktiviteter fra versjon 1';
 $string['transcriptheading'] = 'Transkripsjon for deltakere';
-$string['upgrade_v1approvaladopted'] = 'mod_elang: den pågående fjerningen av de gamle dataene fra versjon 1 binder nå også de migrerte versjonene.';
 $string['upgrade_v1notremoved_blocked'] = 'mod_elang: den godkjente fjerningen av de gamle dataene fra versjon 1 ble ikke utført: noe blokkerer den. Se siden for migrering av versjon 1.';
 $string['upgrade_v1notremoved_busy'] = 'mod_elang: den godkjente fjerningen av de gamle dataene fra versjon 1 ble ikke utført: et annet trinn i migreringen av versjon 1 kjørte. Den utføres ved neste oppgradering.';
 $string['upgrade_v1notremoved_stale'] = 'mod_elang: den godkjente fjerningen av de gamle dataene fra versjon 1 ble ikke utført: endret siden godkjenningen: {$a}. Trekk tilbake godkjenningen og godkjenn på nytt etter en gjennomgang.';

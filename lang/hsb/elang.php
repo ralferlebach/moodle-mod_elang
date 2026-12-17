@@ -665,7 +665,6 @@ $string['task_migratev1_migrated'] = 'elang {$a->id}: přenjesene (wotrězki: {$
 $string['task_migratev1_requeued'] = 'Dalše aktiwity hišće čakaja; dalši blok je so do zarjadowanki stajił.';
 $string['task_migratev1activities'] = 'Aktiwity wersije 1 přenjesć';
 $string['transcriptheading'] = 'Transkript za wobdźělnikow';
-$string['upgrade_v1approvaladopted'] = 'mod_elang: Běžace wotstronjenje starych datow wersije 1 nětko tež migrowane wersije wjaže.';
 $string['upgrade_v1notremoved_blocked'] = 'mod_elang: Schwalene wotstronjenje starych datow wersije 1 njeje so wuwjedło: něšto je blokuje. Hlejće stronu migracije wersije 1.';
 $string['upgrade_v1notremoved_busy'] = 'mod_elang: Schwalene wotstronjenje starych datow wersije 1 njeje so wuwjedło: druhi krok migracije wersije 1 běžeše. Přichodna aktualizacija jo wuwjedźe.';
 $string['upgrade_v1notremoved_stale'] = 'mod_elang: Schwalene wotstronjenje starych datow wersije 1 njeje so wuwjedło: wot schwalenja změnjene: {$a}. Wotwołajće schwalenje a schwalće znowa po přepruwowanju.';

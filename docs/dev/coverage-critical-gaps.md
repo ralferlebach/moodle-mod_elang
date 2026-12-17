@@ -6,11 +6,23 @@ Zeile der letzten kanonischen Messung in den kritischen Bereichen
 Fehlerentscheidungen) einzeln zu. Grundlage ist die Lückenliste der
 kanonischen Messung über alle Scopes (Produktionscode `a764591`,
 `gaps_all_scopes.txt` und `outcomes.json` der Lieferung 2026120805; 105 nicht
-genommene Zweig-Ausgänge, 40 Dateien). Seit `a764591` hat sich im
-Produktionscode nur `classes/local/migration/` geändert (#37-Restfälle
-2026121700) und mit dieser Seite `backup/moodle2/restore_elang_stepslib.php`.
-Zeilennummern gelten für den Stand dieser Seite. Die Zweige des neuen
-#37-Codes erfasst erst die nächste kanonische Messung.
+genommene Zweig-Ausgänge, 40 Dateien).
+
+**Abgleich am Freeze 2026121701 (Messgrenze offen benannt).** Lokal neu
+gemessen ist nur der Scope `php` (PHPUnit mit pcov und Zweig-Instrumentierung,
+Moodle 4.5/PostgreSQL 16, Nachweise 2026121701 `meas/`); die Scopes
+`php_entry` (Behat, Playwright), `amd` und `ts` misst erst der reguläre
+CI-Lauf auf dem Freeze-SHA, ebenso die Zusammenführung über alle Scopes. Seit
+`a764591` hat sich im Produktionscode nur `classes/local/migration/`
+(2026121700: Restfälle; 2026121701: Format-1-Überführung entfernt),
+`db/upgrade.php`/`db/upgradelib.php` und
+`backup/moodle2/restore_elang_stepslib.php` geändert. Gegenüber der alten
+Liste neu im Scope `php`: `v1_manifest.php:111` (`catch` in
+`structure_back()`, Code 2026121700) → neuer Test unten;
+`restored_attempts.php:134` (`&&` kurzgeschlossen) → Test erweitert;
+`report_filters.php:56` (Zeile; Berichtsfilter „Versuch“, in der alten
+Messung über die Browser-Suiten genommen) → nicht kritisch, siehe unten. Die
+übrigen Einträge entsprechen den Zeilen unten (Zeilennummern des Freeze).
 
 Es gibt keine pauschale Ausnahme. `tests/coverage/branch_exclusions.json`
 ist unverändert (`outcomes` leer): Auch die unten als unerreichbar begründeten
@@ -79,7 +91,7 @@ scheiterte statt nur der Datensatz.
 |---|---|---|---|
 | `classes/courseformat/overview.php:46, :73, :84` | Capability `viewreports`, Versuche `null` | a | `overview_test::test_overview_items_depend_on_capability` (Lehrkraft: Aktion und Versuche; Lernende: `null`). Die Klasse existiert erst ab Moodle 5.0; die kanonische Messung läuft auf 4.5, wo der Test übersprungen wird. Er läuft in den 5.x-Zellen der regulären CI. |
 | `classes/external/finish_attempt.php:64` wahr (Zeile 68) | abgebrochener Versuch | c neuer Test | `finish_attempt_test::test_rejects_finishing_an_abandoned_attempt` (`error_attemptnotinprogress`, Zustand bleibt) |
-| `lib.php:658` falsch | Datei darf ausgeliefert werden | c Lücke ohne Test | Hinter dem Zweig steht `send_stored_file()`. Es sendet Header und beendet den Prozess, also kann PHPUnit ihn nicht ausführen (`lib_test::test_pluginfile_serves_media_for_a_viewer` erreicht ihn bis zur Dateiauflösung). Die Browser-Suiten prüfen nur die URL, kein Abspielen. Die Entscheidung `media_policy::is_servable()` ist beidseitig getestet (`media_policy_boundaries_test`, `media_policy_inputs_test`), die Verweigerung über `lib_test::test_pluginfile_refuses_a_foreign_versions_media`. |
+| `lib.php:658` falsch | Datei darf ausgeliefert werden | a (HTTP-Test) | Hinter dem Zweig steht `send_stored_file()`, das Header sendet und den Prozess beendet; PHPUnit erreicht ihn nur bis zur Dateiauflösung (`lib_test::test_pluginfile_serves_media_for_a_viewer`). Die Auslieferung selbst prüft seit 2026121701 `tests/playwright/tests/pluginfile.spec.ts` über echte HTTP-Anfragen mit der Browser-Sitzung gegen hochgeladene Medien (Seed: veröffentlichte Version und unveröffentlichter Entwurf): Lernende erhalten die veröffentlichte Datei (200, `video/mp4`, `nosniff`, SHA-256 gleich der Datei), den Entwurf nicht; ein Konto außerhalb des Kurses und eine Anfrage ohne Sitzung erhalten keine von beiden; die Autorin beide. Messgrenze: Im Scope `php` (PHPUnit) bleibt der Ausgang ungezählt. Der instrumentierte Playwright-Lauf (`tests/coverage/prepend.php` schreibt Treffer per Shutdown-Funktion, die auch nach dem `exit` in `send_stored_file()` läuft; Artefakt `coverage-playwright`, in die Messung über alle Scopes zusammengeführt) kann ihn zählen; belegt ist das erst mit dem regulären CI-Lauf auf dem Freeze-SHA, nicht mit der lokalen Messung dieser Runde (lokal nur Scope `php`). Die Entscheidung davor ist beidseitig getestet: `media_policy::is_servable()` (`media_policy_boundaries_test`, `media_policy_inputs_test`), `version_manager::user_can_access_version_file()` und die Verweigerung `lib_test::test_pluginfile_refuses_a_foreign_versions_media`. |
 | `lib.php:758` `&&` kurzgeschlossen | Aktivitätsdatensatz fehlt in der Navigation | b | Der Navigationsknoten entsteht für ein vorhandenes `cm`, dessen Instanz in derselben Anfrage geladen wurde. |
 | `lib.php:848` `?? 'never'` | Datensatz ohne Freigabefeld | b | Alle Aufrufer übergeben vollständige `elang`-Datensätze; die Spalte ist `NOT NULL DEFAULT 'never'`. |
 | `classes/local/report/attempt_report.php:168, :178` | `?? 0` | b | `COUNT()` ist nie `NULL`. Die Summe wird nur bei `finished > 0` gelesen, dann ist sie nicht `NULL`. |
@@ -99,6 +111,7 @@ scheiterte statt nur der Datensatz.
 | `classes/local/domain/version_validator.php:180` | keine Cue-IDs | b | `validate()` kehrt bei leerer Cue-Liste vorher zurück (:64–:66). |
 | `classes/local/domain/attempt_manager.php:599` falsch | Versuch ohne Lücken | b | Veröffentlichte Versionen haben mindestens eine Lücke (`validate_nogaps`), und `totalgaps` stammt aus der Version. Migration (#38) und Restore laufen durch denselben Validator. |
 | `classes/local/grading/latin_script_handler.php:122, :151, :155` | Normalizer/PCRE scheitert | b | Vor diesen Aufrufen steht `mb_strtolower()`, das ungültige Bytes durch `?` ersetzt. Danach ist der Text gültiges UTF-8, für das NFKD und `preg_replace(…/u)` nicht scheitern (Probe: `"\xff\xfe ab\xc3"` → gültig, beide Schritte liefern Ergebnisse). Der Pfad für exakte Übereinstimmung mit ungültigem UTF-8 ist genommen. |
+| `classes/local/domain/restored_attempts.php:134` `&&` kurzgeschlossen | zweite abweichende Antwort nach einer ersten | c Test erweitert | `restored_attempts_test::test_derive_and_match` (zwei abweichende Antworten; jede allein abweichend: Versuch bleibt abgewiesen) |
 | `classes/local/domain/transaction_trait.php:61` | `throw` nach `rollback()` | b | `rollback($e)` wirft selbst (Moodle-DML). Die Zeile ist im Code als unerreichbar kommentiert. |
 | `classes/local/media/provider_registry.php:110` | Anbieter ohne Kurzdomain-Eintrag | b | Aufrufer übergeben nur Schlüssel aus `PROVIDERS`; beide haben einen Eintrag. |
 
@@ -114,7 +127,8 @@ scheiterte statt nur der Datensatz.
 | `…/v1_detector.php:156` `?? ''` | Optionen `null` | b | Ausgeschlossen durch :147. |
 | `…/v1_migrator.php:147, :396` | Optionen bzw. Lernstand kein JSON | c neuer Test | `v1_migrator_edges_test::test_options_and_learner_state_that_do_not_decode_count_as_empty` |
 | `…/v1_migrator.php:467` falsch, `…/v1_verifier.php` `!empty($v2gaps)` falsch | Version ohne Lücken | b | Die Migration veröffentlicht nur über den Validator (`validate_nogaps`, #38); eine migrierte Version hat also Lücken. |
-| `…/v1_manifest.php` `catch` in `activities_differ()` | Kodierfehler im Aktivitäts-Digest | b | Der Aktivitäts-Digest liest nur Zahl- und Zeichenspalten (`v1state`, `v1approveddigest`, `contenthash`, IDs, Nummern). Ungültige Bytes können beide Datenbanken nur in Binärspalten speichern (so auch `v1_unproven_signoff_test::test_data_without_canonical_form_fails_closed`, das den Fall für die Strukturdigests mit einer Binärspalte prüft); `json_encode()` scheitert hier also nicht. |
+| `…/v1_manifest.php:129` `catch` in `activities_differ()` | Kodierfehler im Aktivitäts-Digest | b | Der Aktivitäts-Digest liest nur Zahl- und Zeichenspalten (`v1state`, `v1approveddigest`, `contenthash`, IDs, Nummern). Ungültige Bytes können beide Datenbanken nur in Binärspalten speichern (so auch `v1_unproven_signoff_test::test_data_without_canonical_form_fails_closed`, das den Fall für die Strukturdigests mit einer Binärspalte prüft); `json_encode()` scheitert hier also nicht. |
+| `…/v1_manifest.php:111` `catch` in `structure_back()` | wieder angelegte Struktur ohne kanonische Form | c neuer Test | `v1_decommission_residual_test::test_a_structure_back_without_canonical_form_counts_as_back` (Binärspalte mit ungültigem UTF-8 in der wieder angelegten `elang_check`: zählt als „zurück“, Lauf stoppt vor dem nächsten DROP, nichts entfernt, kein Savepoint; PG 16 und MariaDB 10.11) |
 | `classes/task/migrate_v1_activities_task.php:95` | `get_name()` | – | Anzeige des Tasknamens, keine Entscheidung. |
 | `db/upgrade.php:306` falsch | `contenthash` fehlt | b | Die Spalte gibt es seit 2026072401; jede Site, die diesen Block erreicht, hat sie. |
 
@@ -130,6 +144,9 @@ oder Fehlerentscheidung:
 - `classes/external/get_attempt_cues.php:119, :135, :144` und
   `get_attempt_exercise.php:137–138` formen die Nutzlast; Zugriff und Bindung
   sind in `attempt_helper` geprüft, kritisches Modul 100 %/100 %
+- `classes/local/report/report_filters.php:56` (Filter „Versuch“ übernehmen;
+  Eingabebereinigung, keine Zugriffsentscheidung — der Berichts-Scope ist in
+  `report_scope` geprüft)
 - `classes/external/set_draft_media.php:145–146`,
   `classes/local/import/subtitle_parser.php:102`
 - `classes/local/export/docx_writer.php:63`, `odt_writer.php:50, :65`: Das
@@ -207,7 +224,7 @@ CI-Nachabnahme vom 11.12.2026. Die Titel von #36–#55 stehen im Issue-Export.
 | ELA-06 | #37 | ohne Journal-/Restfall-/Sperrtests | zusätzlich `v1_decommission_journal_test`, `v1_decommission_residual_test`, `v1_lifecycle_lock_test` | Die Kriterien zu Crashfenstern, Restfällen und Wettläufen werden dort geprüft. |
 | ELA-07 | #38 | ohne Migration | `v1_validation_test` (Migration durch denselben Validator) zuerst, dazu Kanal-, Validator- und WS-Tests | Titel laut Nachabnahme: gemeinsamer verbindlicher Validierungskern Migration/Publikation. |
 | ELA-08, -10, -13, -15 | #39, #41, #44, #46 | „abgeleitet“ bzw. „Repository“ | „Issue-Titel (Abruf 16.12.2026)“ | Titel bestätigt; Tests und CI unverändert passend. |
-| ELA-02, -09, -11, -14 | #33, #40, #42, #45 | abgeleitet | unverändert abgeleitet | Seiten nicht abrufbar. Gegenstand nach CHANGELOG, Tests vorhanden. Zu bestätigen. |
+| ELA-02, -09, -11, -14 | #33, #40, #42, #45 | abgeleitet | „Issue-Titel (Re-Audit 17.12.2026)“ | Vom Re-Audit 2026121700 (#49 DoD1) gegen die Issue-Titel bestätigt; Tests und CI unverändert passend. |
 | alle übrigen | #32, #36–#55 | – | unverändert | Gegenstand und Tests stimmen mit Titel bzw. Export überein; CI-Jobs existieren (`check_ela.py`). |
 
 `check_ela.py` kennt dafür zwei neue Zuordnungsarten (`fetched`, `audit`); die

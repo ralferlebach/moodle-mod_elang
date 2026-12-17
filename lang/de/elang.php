@@ -619,7 +619,6 @@ $string['task_migratev1_migrated'] = 'elang {$a->id}: migriert (Untertitel: {$a-
 $string['task_migratev1_requeued'] = 'Es stehen weitere Aktivitäten aus; ein weiterer Block wurde eingereiht.';
 $string['task_migratev1activities'] = 'Version-1-Aktivitäten migrieren';
 $string['transcriptheading'] = 'Transkript für Lernende';
-$string['upgrade_v1approvaladopted'] = 'mod_elang: Das laufende Entfernen der Version-1-Altdaten bindet jetzt auch die migrierten Versionen.';
 $string['upgrade_v1notremoved_blocked'] = 'mod_elang: Das freigegebene Entfernen der Version-1-Altdaten wurde nicht ausgeführt: Etwas blockiert es. Siehe die Seite zur Version-1-Migration.';
 $string['upgrade_v1notremoved_busy'] = 'mod_elang: Das freigegebene Entfernen der Version-1-Altdaten wurde nicht ausgeführt: Ein anderer Schritt der Version-1-Migration lief gerade. Das nächste Upgrade führt es aus.';
 $string['upgrade_v1notremoved_stale'] = 'mod_elang: Das freigegebene Entfernen der Version-1-Altdaten wurde nicht ausgeführt: Seit der Freigabe geändert: {$a}. Ziehen Sie die Freigabe zurück und geben Sie nach einer Prüfung erneut frei.';

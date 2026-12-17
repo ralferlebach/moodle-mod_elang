@@ -644,7 +644,6 @@ $string['task_migratev1_migrated'] = 'elang {$a->id}: gemigreerd (segmenten: {$a
 $string['task_migratev1_requeued'] = 'Er wachten nog meer activiteiten; er is nog een blok in de wachtrij gezet.';
 $string['task_migratev1activities'] = 'Activiteiten van versie 1 migreren';
 $string['transcriptheading'] = 'Transcript voor deelnemers';
-$string['upgrade_v1approvaladopted'] = 'mod_elang: het lopende verwijderen van de oude gegevens uit versie 1 legt nu ook de gemigreerde versies vast.';
 $string['upgrade_v1notremoved_blocked'] = 'mod_elang: het goedgekeurde verwijderen van de oude gegevens uit versie 1 is niet uitgevoerd: iets blokkeert het. Zie de pagina voor de migratie van versie 1.';
 $string['upgrade_v1notremoved_busy'] = 'mod_elang: het goedgekeurde verwijderen van de oude gegevens uit versie 1 is niet uitgevoerd: er liep een andere stap van de migratie van versie 1. De volgende upgrade voert het uit.';
 $string['upgrade_v1notremoved_stale'] = 'mod_elang: het goedgekeurde verwijderen van de oude gegevens uit versie 1 is niet uitgevoerd: gewijzigd sinds de goedkeuring: {$a}. Trek de goedkeuring in en keur na een controle opnieuw goed.';

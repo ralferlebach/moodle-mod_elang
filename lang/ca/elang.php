@@ -637,7 +637,6 @@ $string['task_migratev1_migrated'] = 'elang {$a->id}: migrada (segments: {$a->cu
 $string['task_migratev1_requeued'] = 'Queden més activitats pendents; s\'ha posat un altre bloc a la cua.';
 $string['task_migratev1activities'] = 'Migra les activitats de la versió 1';
 $string['transcriptheading'] = 'Transcripció per als participants';
-$string['upgrade_v1approvaladopted'] = 'mod_elang: l\'eliminació en curs de les dades antigues de la versió 1 ara també vincula les versions migrades.';
 $string['upgrade_v1notremoved_blocked'] = 'mod_elang: l\'eliminació aprovada de les dades antigues de la versió 1 no s\'ha dut a terme: hi ha alguna cosa que la bloqueja. Vegeu la pàgina de migració de la versió 1.';
 $string['upgrade_v1notremoved_busy'] = 'mod_elang: l\'eliminació aprovada de les dades antigues de la versió 1 no s\'ha dut a terme: s\'estava executant un altre pas de la migració de la versió 1. La durà a terme la propera actualització.';
 $string['upgrade_v1notremoved_stale'] = 'mod_elang: l\'eliminació aprovada de les dades antigues de la versió 1 no s\'ha dut a terme: canviat des de l\'aprovació: {$a}. Retireu l\'aprovació i torneu a aprovar després d\'una revisió.';

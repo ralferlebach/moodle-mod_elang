@@ -59,3 +59,39 @@ id = "GHSA-ph9p-34f9-6g65"
 ignoreUntil = 2027-03-31T00:00:00Z
 reason = """tmp 0.0.33 (unsanitised prefix/postfix; prefixes set by Stryker, not by input). \
 Mutation-testing tool only: tools/mutation/stryker (@stryker-mutator/core 8.7.1 with its jest runner, #49 AK4), installed apart from the editor's dependencies, never in package-lock.json of the plugin, never shipped (tools/ is export-ignored). It runs in the Coverage measurement workflow on this repository's own code and configuration, in a job with a read-only token, no secret and no network-facing input; every path, glob, range and source file it reads is ours, so the advisory's attacker-controlled input does not exist there. Re-assess with an upgrade of Stryker (docs/dev/dependencies.md, mutation tooling)."""
+
+[[IgnoredVulns]]
+id = "GHSA-5h93-6whr-6q8j"
+ignoreUntil = 2027-03-31T00:00:00Z
+reason = """mcp 1.29.0 (MCP server component). \
+SAST tool only: tools/sast/requirements-semgrep.txt (Semgrep 1.188.0, #54 AK3), installed apart from the plugin and never shipped (tools/ is export-ignored). Semgrep pins it exactly (mcp==1.29.0, wcmatch~=8.3, also in the newest release 1.189.0), so no fixed version can be installed with Semgrep. CI runs only `semgrep scan --metrics=off` with this repository's own rules over its own files, in a job with a read-only token and no secret; the MCP server is never started and every glob is ours, so the advisory's attacker-controlled input does not exist there. Re-assess with a Semgrep release that lifts the pin (docs/dev/sast.md, Werkzeuge aktualisieren)."""
+
+[[IgnoredVulns]]
+id = "GHSA-84m7-p3x7-pcfv"
+ignoreUntil = 2027-03-31T00:00:00Z
+reason = """mcp 1.29.0 (MCP server component). \
+SAST tool only: tools/sast/requirements-semgrep.txt (Semgrep 1.188.0, #54 AK3), installed apart from the plugin and never shipped (tools/ is export-ignored). Semgrep pins it exactly (mcp==1.29.0, wcmatch~=8.3, also in the newest release 1.189.0), so no fixed version can be installed with Semgrep. CI runs only `semgrep scan --metrics=off` with this repository's own rules over its own files, in a job with a read-only token and no secret; the MCP server is never started and every glob is ours, so the advisory's attacker-controlled input does not exist there. Re-assess with a Semgrep release that lifts the pin (docs/dev/sast.md, Werkzeuge aktualisieren)."""
+
+[[IgnoredVulns]]
+id = "GHSA-qx49-fqc8-xw99"
+ignoreUntil = 2027-03-31T00:00:00Z
+reason = """mcp 1.29.0 (MCP server component). \
+SAST tool only: tools/sast/requirements-semgrep.txt (Semgrep 1.188.0, #54 AK3), installed apart from the plugin and never shipped (tools/ is export-ignored). Semgrep pins it exactly (mcp==1.29.0, wcmatch~=8.3, also in the newest release 1.189.0), so no fixed version can be installed with Semgrep. CI runs only `semgrep scan --metrics=off` with this repository's own rules over its own files, in a job with a read-only token and no secret; the MCP server is never started and every glob is ours, so the advisory's attacker-controlled input does not exist there. Re-assess with a Semgrep release that lifts the pin (docs/dev/sast.md, Werkzeuge aktualisieren)."""
+
+[[IgnoredVulns]]
+id = "GHSA-rwrf-2pqf-9j8j"
+ignoreUntil = 2027-03-31T00:00:00Z
+reason = """mcp 1.29.0 (MCP server component). \
+SAST tool only: tools/sast/requirements-semgrep.txt (Semgrep 1.188.0, #54 AK3), installed apart from the plugin and never shipped (tools/ is export-ignored). Semgrep pins it exactly (mcp==1.29.0, wcmatch~=8.3, also in the newest release 1.189.0), so no fixed version can be installed with Semgrep. CI runs only `semgrep scan --metrics=off` with this repository's own rules over its own files, in a job with a read-only token and no secret; the MCP server is never started and every glob is ours, so the advisory's attacker-controlled input does not exist there. Re-assess with a Semgrep release that lifts the pin (docs/dev/sast.md, Werkzeuge aktualisieren)."""
+
+[[IgnoredVulns]]
+id = "GHSA-w4fh-qvv9-3v23"
+ignoreUntil = 2027-03-31T00:00:00Z
+reason = """mcp 1.29.0 (MCP server component). \
+SAST tool only: tools/sast/requirements-semgrep.txt (Semgrep 1.188.0, #54 AK3), installed apart from the plugin and never shipped (tools/ is export-ignored). Semgrep pins it exactly (mcp==1.29.0, wcmatch~=8.3, also in the newest release 1.189.0), so no fixed version can be installed with Semgrep. CI runs only `semgrep scan --metrics=off` with this repository's own rules over its own files, in a job with a read-only token and no secret; the MCP server is never started and every glob is ours, so the advisory's attacker-controlled input does not exist there. Re-assess with a Semgrep release that lifts the pin (docs/dev/sast.md, Werkzeuge aktualisieren)."""
+
+[[IgnoredVulns]]
+id = "GHSA-53pm-wgxf-c6qf"
+ignoreUntil = 2027-03-31T00:00:00Z
+reason = """wcmatch 8.5.2 (glob matching; Semgrep matches the include/exclude globs of our own configuration). \
+SAST tool only: tools/sast/requirements-semgrep.txt (Semgrep 1.188.0, #54 AK3), installed apart from the plugin and never shipped (tools/ is export-ignored). Semgrep pins it exactly (mcp==1.29.0, wcmatch~=8.3, also in the newest release 1.189.0), so no fixed version can be installed with Semgrep. CI runs only `semgrep scan --metrics=off` with this repository's own rules over its own files, in a job with a read-only token and no secret; the MCP server is never started and every glob is ours, so the advisory's attacker-controlled input does not exist there. Re-assess with a Semgrep release that lifts the pin (docs/dev/sast.md, Werkzeuge aktualisieren)."""

@@ -241,15 +241,13 @@ jobs:
           EVENT: ${{ github.event_name }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           BEFORE: ${{ github.event.before }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          base=""
-          if [ "$EVENT" = pull_request ]; then
-            base="$PR_BASE"
-          elif [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] \
-               && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            base="$BEFORE"
-          fi
+          # Required and verified for main, development and pull requests;
+          # a missing base fails here instead of switching the diff gate off.
+          base=$(python3 -I tests/coverage/diff_base.py --event "$EVENT" --ref-name "$REF_NAME" \
+                   --pr-base "$PR_BASE" --before "$BEFORE")
           args=(--config tests/coverage/gate.json --root . --scope php --scope amd --scope ts
                 --require-branches php --require-branches amd --require-branches ts
                 --clover reports/gate-php/clover.xml --lcov reports/gate-php/phpbranches.lcov
@@ -260,9 +258,9 @@ jobs:
           if [ -n "$base" ]; then
             args+=(--diff-base "$base")
           else
-            # A new branch has no previous push to compare with; every file
-            # it adds is still judged by the scope thresholds.
-            echo "::notice::No base commit for the diff gate (new branch); scopes and critical modules still apply."
+            # Only a push to another branch gets here (diff_base.py); every
+            # file it adds is still judged by the scope thresholds.
+            echo "::notice::No base commit for the diff gate (push to $REF_NAME); scopes and critical modules still apply."
           fi
           status=0
           python3 tests/coverage/gate.py "${args[@]}" || status=$?
@@ -534,23 +532,23 @@ jobs:
           EVENT: ${{ github.event_name }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           BEFORE: ${{ github.event.before }}
+          REF_NAME: ${{ github.base_ref || github.ref_name }}
         run: |
           set -euo pipefail
-          base=""
-          if [ "$EVENT" = pull_request ]; then
-            base="$PR_BASE"
-          elif [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] \
-               && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            base="$BEFORE"
-          fi
+          mkdir -p quality/coverage
+          status=0
+          # The quality gate only runs for main, development and pull requests
+          # into them: a verified base is required, and gate.py refuses to run
+          # without one (--require-diff).
+          base=$(python3 -I tests/coverage/diff_base.py --event "$EVENT" --ref-name "$REF_NAME" \
+                   --pr-base "$PR_BASE" --before "$BEFORE") || status=$?
           args=(--config tests/coverage/gate.json --root . --lcov quality/merged.lcov
                 --require-branches php --require-branches php_entry --require-branches amd --require-branches ts
-                --baseline tests/coverage/baseline.json --out quality/coverage)
+                --baseline tests/coverage/baseline.json --require-diff --out quality/coverage)
           if [ -n "$base" ]; then args+=(--diff-base "$base"); fi
-          status=0
-          python3 -I tests/coverage/gate.py "${args[@]}" || status=$?
+          if [ "$status" -eq 0 ]; then python3 -I tests/coverage/gate.py "${args[@]}" || status=$?; fi
           echo "$status" > quality/coverage.exit
-          cat quality/coverage/summary.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -f quality/coverage/summary.md ]; then cat quality/coverage/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
 
       - name: Every required mutation report, fail closed
         run: |

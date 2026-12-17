@@ -639,7 +639,6 @@ $string['task_migratev1_migrated'] = 'elang {$a->id}: siirretty (segmentit: {$a-
 $string['task_migratev1_requeued'] = 'Odottavia aktiviteetteja on vielä jäljellä; uusi lohko on asetettu jonoon.';
 $string['task_migratev1activities'] = 'Siirrä version 1 aktiviteetit';
 $string['transcriptheading'] = 'Tekstivastine osallistujille';
-$string['upgrade_v1approvaladopted'] = 'mod_elang: käynnissä oleva version 1 vanhojen tietojen poisto sitoo nyt myös siirretyt versiot.';
 $string['upgrade_v1notremoved_blocked'] = 'mod_elang: version 1 vanhojen tietojen hyväksyttyä poistoa ei suoritettu: jokin estää sen. Katso version 1 siirron sivu.';
 $string['upgrade_v1notremoved_busy'] = 'mod_elang: version 1 vanhojen tietojen hyväksyttyä poistoa ei suoritettu: toinen version 1 siirron vaihe oli käynnissä. Seuraava päivitys suorittaa sen.';
 $string['upgrade_v1notremoved_stale'] = 'mod_elang: version 1 vanhojen tietojen hyväksyttyä poistoa ei suoritettu: muuttunut hyväksynnän jälkeen: {$a}. Peru hyväksyntä ja hyväksy uudelleen tarkistuksen jälkeen.';

@@ -103,8 +103,12 @@ test('authoring, publishing, attempting, reporting, exporting and restoring', as
         const dialog = author.getByRole('dialog', {name: langString('en', 'editor_import')});
         await expect(dialog).toBeVisible();
         await expect(dialog).toHaveAttribute('aria-modal', 'true');
-        // The focus moved into the dialog.
-        expect(await author.evaluate(() => document.activeElement?.closest('[role="dialog"]') !== null)).toBe(true);
+        // The focus moves into the dialog. It moves once the dialog has
+        // rendered, which can be a frame after it became visible: poll, do not
+        // read once (a single read failed once on Moodle 5.3/Chromium in run
+        // 50018327766 while the same step passed on Firefox and on 4.5).
+        await expect.poll(() => author.evaluate(() => document.activeElement?.closest('[role="dialog"]') !== null))
+            .toBe(true);
 
         const texttab = dialog.locator('[data-action="importtabtext"]');
         await expect(texttab).toHaveAttribute('role', 'tab');

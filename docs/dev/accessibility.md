@@ -168,7 +168,7 @@ Owner bzw. von ihm benannte Prüfende):
 | Prüfung | Umgebung | Ablauf | Ergebnis | Datum |
 |---|---|---|---|---|
 | Lernenden- und Autorenfluss, Bericht/Export | Orca 46.1 + Firefox 153 (Linux, Testumgebung) | siehe „Automatisierter Screenreader-Lauf (Orca)“ unten | **automatisiert** ausgeführt (Skript steuert echte Tasten, Orca spricht); Mängel behoben bzw. als Grenze eingetragen; ausgewertet durch den Entwicklungsagenten. **Keine manuelle Abnahme** im Sinn von #53 DoD1 | 10.12.2026 |
-| **Einmalige menschliche Abnahme der Kernaufgaben (#53 DoD1)** | frei wählbar, eine Kombination genügt (z. B. NVDA + Firefox oder Orca + Firefox) | „Offene einmalige menschliche Abnahme“ unten | **offen** — oder Owner-Entscheidung zur Gleichwertigkeit | — |
+| **Einmalige menschliche Abnahme der Kernaufgaben (#53 DoD1)** | frei wählbar, eine Kombination genügt (z. B. NVDA + Firefox oder Orca + Firefox) | „Offene einmalige menschliche Abnahme“ unten | **offen** (Gleichwertigkeit nur als ausdrückliche Kriteriumsänderung des Owners) | — |
 | Lernendenfluss | NVDA + Firefox | Übung öffnen, Cue anhören, Lücke füllen, prüfen, Hinweis anfordern, mit Enter weiter, abschließen | offen | — |
 | Lernendenfluss | VoiceOver + Safari | wie oben | offen | — |
 | Autorenfluss | NVDA + Chrome | Medium setzen, importieren, Cue wählen, Lücke bearbeiten, veröffentlichen | offen | — |
@@ -377,21 +377,35 @@ Gesamturteil (ja / nein mit Befunden): ________. Jeder Befund wird nach
 „Wie ein Befund behandelt wird“ behandelt; ein Befund im Moodle-Core oder im
 Screenreader wird als Grenze eingetragen, nicht als erledigt.
 
-**Alternative: Owner-Entscheidung zur Gleichwertigkeit.** Statt der
-menschlichen Abnahme kann der Owner ausdrücklich entscheiden; vorgeschlagener
-Wortlaut (nur gültig, wenn so oder geändert bestätigt):
+**Gleichwertigkeit nur als Kriteriumsänderung des Owners (Re-Audit
+2026121700).** DoD1 verlangt eine menschliche Abnahme. Der automatisierte
+Orca-Lauf erfüllt sie nicht und wird nicht als gleichwertig eingestuft. Eine
+Gleichwertigkeit zählt nur, wenn der Owner das **ursprüngliche Kriterium**
+ausdrücklich ändert (im Issue #53, mit Datum und Namen, z. B.: „DoD1 wird für
+2.1.0 geändert: statt einer menschlichen Abnahme genügt der automatisierte
+Orca-Lauf vom 10.12.2026; NVDA, VoiceOver und WebKit sind nicht geprüft; keine
+WCAG-Konformitätsaussage.“). Eine solche Änderung ist eine Owner-Entscheidung,
+kein Nachweis des Entwicklungsagenten; sie liegt nicht vor.
 
-> „Für mod_elang 2.1.0 erkenne ich den automatisierten Screenreader-Lauf vom
-> 10.12.2026 (Orca 46.1, Firefox 153, echte Tastaturereignisse über XTEST,
-> Sprachprotokoll, Commits c6baea4/b248d16/e259aa8) als gleichwertig zur
-> manuellen Tastatur- und Screenreader-Abnahme nach #53 DoD1 an. Der
-> Prüfzweck bleibt unverändert: Kernaufgaben für Lernende und Lehrende mit
-> Tastatur und Screenreader erledigbar. Mir ist bewusst, dass keine Person die
-> Oberfläche bedient oder die Ansagen beurteilt hat und dass NVDA, VoiceOver
-> und WebKit nicht geprüft sind. Die Einstufung gilt nicht als
-> WCAG-Konformitätsaussage.“ — Datum, Name.
+**Spaltenköpfe „Status“ und „Beantwortet“ — konkret zu prüfen.** Die
+menschliche Abnahme muss für diese beiden Spalten des Berichts ausdrücklich
+festhalten (Kernaufgabe 8, Bemerkungsspalte):
 
-Bis eine der beiden Varianten vorliegt, ist DoD1 nicht erfüllt; der
+1. Zeile im Lesemodus (Pfeil runter): Wird für die Zelle „Status“ der
+   Spaltenkopf angesagt? Für „Beantwortet“?
+2. Tabellennavigation Zelle zu Zelle (NVDA: Strg+Alt+Pfeil; Orca: Alt+Umschalt+Pfeil):
+   Wird beim Wechsel in die Spalte „Status“ bzw. „Beantwortet“ der Kopf angesagt?
+3. Ergebnis je Spalte: Kopf angesagt / nicht angesagt, tatsächliche Ansage.
+
+Die in „Zwei Spaltenköpfe im Bericht“ beschriebene ARIA-Änderung (`role="none"`
+an den Wrappern) ist **nicht umgesetzt** und wird ohne einen Lauf, der ihre
+Wirkung belegt, nicht umgesetzt; ein ungeprüfter ARIA-Eingriff könnte die
+Ansage des Fortschrittsbalkens verschlechtern. Ergibt die menschliche
+Abnahme „nicht angesagt“ und hindert das die Aufgabe, wird der Befund nach
+„Wie ein Befund behandelt wird“ behandelt (Änderung mit erneutem Lauf).
+
+Bis die menschliche Abnahme oder eine ausdrückliche Kriteriumsänderung des
+Owners vorliegt, ist DoD1 nicht erfüllt; der
 automatisierte Lauf wird nirgends als manuell bezeichnet.
 
 ### Prüfprotokoll-Vorlage für weitere menschliche Läufe (NVDA, VoiceOver, WebKit)

@@ -29,13 +29,18 @@
 #                    test method, CI job or finding fail; document in step
 #   mutation_report.py / stryker_report.py, fail closed (#49 AK4): empty run,
 #                    nothing scored, inconsistent counts, skipped/pending
-#                    mutants, tool or environment errors, scope mismatch
+#                    mutants, tool or environment errors, scope mismatch,
+#                    one review covering several places (occurrence.py),
+#                    unapproved Ignored, CompileError without diagnostic,
+#                    RuntimeError not the mutant's own
 #   mutation_gate.py a required module's report missing or invalid fails;
 #                    the workflow's mutation matrix equals mutation.json
 #   quality_runs.py  ready/wait/fail on the runs of exactly this event and
 #                    commit; look-alikes, push runs, forks, re-runs
 #   collect.py       pull request merge ref and event
-#   gate.py --baseline  no regression against the released baseline
+#   gate.py --baseline  no regression against the released baseline, at the
+#                    precision of the recorded figure; --require-diff
+#   diff_base.py     verified diff base for main, development and pull requests
 #   quality_manifest.py  PASS only with both gates passed, a missing part fails
 #
 # Optional: with COVERALLS_REPORTER_BIN pointing at the coverage reporter the
@@ -496,6 +501,37 @@ expect_out 'tool or environment failure' "mutation: names the environment failur
 expect 0 "mutation: an errored mutant failing on its own change counts as detected" mr mutanterror
 expect 1 "mutation: mutants outside the module's sources fail the scope check" mr foreign
 expect_out 'mutants outside the module: classes/other.php' "mutation: names the foreign file"
+# The same reviewed code in two functions of a file (#49 AK4): bound to its place.
+ar=$mx/root
+mkdir -p "$ar/tests/coverage" "$ar/classes"
+printf '<?php\nfunction one($a) {\n    return (int) $a;\n}\nfunction two($a) {\n    return (int) $a;\n}\n' > "$ar/classes/access.php"
+python3 -I - "$mx" "$ar" <<'PY'
+import json, sys
+mx, root = sys.argv[1], sys.argv[2]
+def mutant(line):
+    return {'mutator': {'mutatorName': 'CastInt', 'originalFilePath': '/m/mod/elang/classes/access.php',
+                        'originalStartLine': line},
+            'diff': '--- Original\n+++ New\n@@ @@\n-    return (int) $a;\n+    return $a;\n', 'processOutput': ''}
+kill = {'mutator': {'mutatorName': 'X', 'originalFilePath': '/m/mod/elang/classes/access.php', 'originalStartLine': 2},
+        'diff': '--- Original\n+++ New\n@@ @@\n-function one($a) {\n+function one($b) {\n', 'processOutput': ''}
+stats = {'totalMutantsCount': 11, 'killedCount': 9, 'escapedCount': 2, 'notCoveredCount': 0, 'timeOutCount': 0,
+         'errorCount': 0, 'syntaxErrorCount': 0, 'skippedCount': 0, 'ignoredCount': 0}
+json.dump({'stats': stats, 'escaped': [mutant(3), mutant(6)], 'killed': [kill] * 9, 'uncovered': [], 'timeouted': [],
+           'errored': [], 'syntaxErrors': [], 'ignored': []}, open(f'{mx}/twice.json', 'w'))
+json.dump({'min_msi': 90, 'modules': {'access': {'sources': ['classes/access.php'], 'tests': []}}},
+          open(f'{root}/tests/coverage/mutation.json', 'w'))
+entry = {'file': 'classes/access.php', 'line': 3, 'mutator': 'CastInt', 'original': 'return (int) $a;',
+         'mutated': 'return $a;', 'reason': 'x'}
+for name, entries in (('unbound', [entry]), ('one', [dict(entry, function='one')]),
+                      ('both', [dict(entry, function='one'), dict(entry, line=6, function='two')])):
+    json.dump({'modules': {'access': entries}}, open(f'{mx}/eq-{name}.json', 'w'))
+PY
+mt() { python3 -I "$here/mutation_report.py" "$mx/twice.json" access "$mx/eq-$1.json" 0 "$ar/tests/coverage/mutation.json"; }
+expect 1 "mutation: one review for the same code in two functions covers neither place" mt unbound
+expect_out 'UNREVIEWED classes/access.php:3 CastInt in one' "mutation: names the place by its function"
+expect 1 "mutation: a review bound to one function does not cover the other" mt one
+expect_out 'UNREVIEWED classes/access.php:6 CastInt in two' "mutation: names the uncovered place"
+expect 0 "mutation: each place reviewed and bound passes" mt both
 
 # ------------------------------------------------------ check_exclusions.py ---
 # #49 AK2: every coverage exclusion is listed one by one; no hint outside the list.
@@ -559,7 +595,34 @@ crash = dict(mutant('RuntimeError', 'BooleanLiteral', 5, 12, 17, 'true'),
 report('crash', killed + [crash])
 envfail = dict(mutant('RuntimeError', 'BooleanLiteral', 5, 12, 17, 'true'), statusReason='spawn ENOMEM')
 report('envfail', killed + [envfail])
-report('compile', killed + [mutant('CompileError', 'BooleanLiteral', 5, 12, 17, 'true')])
+report('compile', killed + [dict(mutant('CompileError', 'BooleanLiteral', 5, 12, 17, 'true'),
+                                 statusReason="error TS2322: Type 'boolean' is not assignable to type 'never'.")])
+report('compilebare', killed + [mutant('CompileError', 'BooleanLiteral', 5, 12, 17, 'true')])
+hitlimit = dict(mutant('RuntimeError', 'BooleanLiteral', 5, 12, 17, 'true'),
+                statusReason="Error: Stryker: Hit count limit reached (100000)")
+report('hitlimit', killed + [hitlimit])
+otherfile = dict(mutant('RuntimeError', 'BooleanLiteral', 5, 12, 17, 'true'),
+                 statusReason='Test runner crashed: /tmp/sandbox/amd/src/other.js:3 TypeError')
+report('otherfile', killed + [otherfile])
+report('ignored', killed + [eq, dict(mutant('Ignored', 'BooleanLiteral', 5, 12, 17, 'true'), statusReason='Ignored')])
+json.dump({'modules': {'m': [{'file': 'amd/src/m.js', 'line': 2, 'mutator': 'EqualityOperator', 'code': 'if (a > 1) {',
+           'original': 'a > 1', 'mutated': 'a >= 1', 'reason': 'x'}]},
+           'ignored': {'m': [{'file': 'amd/src/m.js', 'line': 5, 'mutator': 'BooleanLiteral', 'code': 'return false;',
+                              'original': 'false', 'mutated': 'true', 'reason': 'approved exclusion'}]}},
+          open(f'{out}/equivalents-ignored.json', 'w'))
+# The same reviewed code in two functions: each place needs its own review.
+twice = ('export const f = (a) => {\n    if (a > 1) {\n        return true;\n    }\n};\n'
+         'export const g = (a) => {\n    if (a > 1) {\n        return false;\n    }\n};\n')
+json.dump({'schemaVersion': '1', 'files': {'amd/src/m.js': {'language': 'javascript', 'source': twice,
+           'mutants': killed + [mutant('Survived', 'EqualityOperator', 2, 9, 14, 'a >= 1'),
+                                mutant('Survived', 'EqualityOperator', 7, 9, 14, 'a >= 1')]}}},
+          open(f'{out}/twice.json', 'w'))
+entry = {'file': 'amd/src/m.js', 'line': 2, 'mutator': 'EqualityOperator', 'code': 'if (a > 1) {',
+         'original': 'a > 1', 'mutated': 'a >= 1', 'reason': 'x'}
+json.dump({'modules': {'m': [entry]}}, open(f'{out}/eq-unbound.json', 'w'))
+json.dump({'modules': {'m': [dict(entry, function='f')]}}, open(f'{out}/eq-f.json', 'w'))
+json.dump({'modules': {'m': [dict(entry, function='f'), dict(entry, line=7, function='g')]}},
+          open(f'{out}/eq-fg.json', 'w'))
 json.dump({'mutate': ['amd/src/m.js', 'amd/src/n.js:1-9']}, open(f'{out}/conf-missing.json', 'w'))
 json.dump({'mutate': ['amd/src/m.js']}, open(f'{out}/conf.json', 'w'))
 json.dump({'modules': {'m': [{'file': 'amd/src/m.js', 'line': 2, 'mutator': 'EqualityOperator', 'code': 'if (a > 1) {',
@@ -577,8 +640,19 @@ expect_out "status 'Pending'" "stryker: names the pending mutant"
 expect 0 "stryker: a RuntimeError the mutant causes in its own file counts as detected" sr crash
 expect 1 "stryker: a RuntimeError of the tool or environment invalidates the run" sr envfail
 expect_out 'tool or environment' "stryker: names the environment failure"
-expect 0 "stryker: a CompileError is counted and listed, not silently dropped" sr compile
+expect 0 "stryker: a CompileError with a compiler diagnostic is counted and listed, not silently dropped" sr compile
 expect_out 'not scored: 1 CompileError' "stryker: lists the compile error"
+expect 1 "stryker: a CompileError without a compiler diagnostic invalidates the run" sr compilebare
+expect 0 "stryker: Stryker's endless-loop guard (hit count limit) counts as detected" sr hitlimit
+expect 1 "stryker: a RuntimeError pointing into another file is not the mutant's (no substring match)" sr otherfile
+expect 1 "stryker: an Ignored mutant without an approved exclusion invalidates the run" sr ignored
+expect_out 'Ignored without an approved exclusion' "stryker: names the unapproved exclusion"
+expect 0 "stryker: an approved exclusion with its reason is counted, not scored" python3 -I "$here/stryker_report.py" "$sx/ignored.json" m "$sx/equivalents-ignored.json" 90
+expect 1 "stryker: one review for the same code in two functions covers neither" python3 -I "$here/stryker_report.py" "$sx/twice.json" m "$sx/eq-unbound.json" 90
+expect_out 'UNREVIEWED amd/src/m.js:2 EqualityOperator .Survived. in f' "stryker: names the place by its function"
+expect 1 "stryker: a review bound to f does not cover the same code in g" python3 -I "$here/stryker_report.py" "$sx/twice.json" m "$sx/eq-f.json" 90
+expect_out 'UNREVIEWED amd/src/m.js:7 EqualityOperator .Survived. in g' "stryker: names the place in g"
+expect 0 "stryker: each place reviewed and bound passes" python3 -I "$here/stryker_report.py" "$sx/twice.json" m "$sx/eq-fg.json" 90
 expect 0 "stryker: every configured file has mutants" python3 -I "$here/stryker_report.py" "$sx/reviewed.json" m "$sx/equivalents.json" 90 "$sx/conf.json"
 expect 1 "stryker: a configured file without mutants fails the scope check" python3 -I "$here/stryker_report.py" "$sx/reviewed.json" m "$sx/equivalents.json" 90 "$sx/conf-missing.json"
 expect_out 'configured files without any mutant: amd/src/n.js' "stryker: names the file without mutants"
@@ -748,14 +822,35 @@ expect 1 "collector: an unknown event is refused" python3 -I "$here/collect.py" 
   --out "$qx/m.lcov" --manifest "$qx/m.json"
 
 # ------------------------------------------------------- gate.py --baseline ---
-# #49 AK3: no regression against the released baseline.
-printf '{"commit": "%s", "tolerance_pp": 0.25, "scopes": {"php": {"lines": 100.5, "branches": 50}, "amd": {"lines": 50, "branches": 50}}}' "$QSHA" > "$work/baseline-high.json"
-printf '{"commit": "%s", "tolerance_pp": 0.25, "scopes": {"php": {"lines": 50, "branches": 50}, "amd": {"lines": 50, "branches": 50}}}' "$QSHA" > "$work/baseline-low.json"
-printf '{"commit": "%s", "tolerance_pp": 0.25, "scopes": {"php": {"lines": 50, "branches": 50}}}' "$QSHA" > "$work/baseline-partial.json"
-expect 0 "gate: at or above the released baseline passes" g --lcov "$work/full.lcov" --require-branches php --require-branches amd --baseline "$work/baseline-low.json"
-expect 1 "gate: below the released baseline fails" g --lcov "$work/full.lcov" --require-branches php --require-branches amd --baseline "$work/baseline-high.json"
-expect_out 'scope php: lines .* below the released baseline 100.5%' "gate: names the regression"
+# #49 AK3: no regression against the released baseline, at the precision of
+# the recorded figure (exact counts or two printed decimals), no tolerance.
+bl() { printf '{"commit": "%s", "recorded_decimals": 2, "scopes": {%s}}' "$QSHA" "$1" > "$work/$2.json"; }
+bl '"php": {"lines": 50, "branches": 50}, "amd": {"lines": 50, "branches": 50}' baseline-low
+bl '"php": {"lines": 100.0, "branches": 50}, "amd": {"lines": 100.0, "branches": 50}' baseline-equal
+bl '"php": {"lines": 100.01, "branches": 50}, "amd": {"lines": 50, "branches": 50}' baseline-high
+bl '"php": {"lines": {"hit": 1, "of": 1}, "branches": 50}, "amd": {"lines": 50, "branches": 50}' baseline-counts
+bl '"php": {"lines": 50, "branches": 50}' baseline-partial
+expect 0 "gate: above the released baseline passes" g --lcov "$work/full.lcov" --require-branches php --require-branches amd --baseline "$work/baseline-low.json"
+expect 0 "gate: exactly the released baseline passes" g --lcov "$work/full.lcov" --require-branches php --require-branches amd --baseline "$work/baseline-equal.json"
+expect 1 "gate: 0.01 pp below the released baseline fails (no tolerance beyond its precision)" g --lcov "$work/full.lcov" --require-branches php --require-branches amd --baseline "$work/baseline-high.json"
+expect_out 'scope php: lines .* below the released baseline 100.01%' "gate: names the regression"
+expect 1 "gate: a real regression against exact counts fails" g --lcov "$work/low.lcov" --require-branches php --require-branches amd --baseline "$work/baseline-counts.json"
+expect_out 'below the released baseline 1/1' "gate: names the counts"
 expect 2 "gate: a judged scope without a baseline is an input error" g --lcov "$work/full.lcov" --baseline "$work/baseline-partial.json"
+expect 2 "gate: --require-diff without a base is an input error, never a pass" g --lcov "$work/full.lcov" --require-diff
+expect_out 'no base commit for the diff gate' "gate: says the base is missing"
+
+# ------------------------------------------------------------ diff_base.py ---
+# #49 AK3: a release- or merge-relevant run needs a verified base commit.
+HEADSHA=$(git -C "$repo" rev-parse HEAD)
+db() { python3 -I "$here/diff_base.py" --root "$repo" "$@"; }
+expect 0 "diff base: the commit before a push to development, present in the checkout" db --event push --ref-name development --before "$HEADSHA"
+expect_out "^$HEADSHA" "diff base: prints it"
+expect 1 "diff base: a push to main without a previous commit (zeros) is refused" db --event push --ref-name main --before 0000000000000000000000000000000000000000
+expect 1 "diff base: a push to development whose previous commit is not in the checkout is refused" db --event push --ref-name development --before 1234567890123456789012345678901234567890
+expect 1 "diff base: a pull request without a base is refused" db --event pull_request --ref-name feature --pr-base ''
+expect 0 "diff base: a new feature branch may go without one (not release-relevant)" db --event push --ref-name feature --before 0000000000000000000000000000000000000000
+expect 1 "diff base: an unknown event is refused" db --event workflow_run --ref-name main --before "$HEADSHA"
 
 # ---------------------------------------------------- quality_manifest.py ---
 # #55 AK8: PASS only when coverage and mutation both passed; a missing part fails.

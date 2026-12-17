@@ -632,7 +632,6 @@ $string['task_migratev1_migrated'] = 'elang {$a->id}: تمت الهجرة (ال�
 $string['task_migratev1_requeued'] = 'لا تزال هناك أنشطة معلّقة؛ جُدولت كتلة أخرى.';
 $string['task_migratev1activities'] = 'هجرة أنشطة الإصدار 1';
 $string['transcriptheading'] = 'النص للمتعلمين';
-$string['upgrade_v1approvaladopted'] = 'mod_elang: أصبحت إزالة البيانات القديمة من الإصدار 1 الجارية تربط الآن أيضًا النسخ المُهاجَرة.';
 $string['upgrade_v1notremoved_blocked'] = 'mod_elang: لم تُنفَّذ الإزالة المعتمدة للبيانات القديمة من الإصدار 1: هناك ما يمنعها. راجع صفحة هجرة الإصدار 1.';
 $string['upgrade_v1notremoved_busy'] = 'mod_elang: لم تُنفَّذ الإزالة المعتمدة للبيانات القديمة من الإصدار 1: كانت خطوة أخرى من هجرة الإصدار 1 قيد التشغيل. ستُنفَّذ في الترقية التالية.';
 $string['upgrade_v1notremoved_stale'] = 'mod_elang: لم تُنفَّذ الإزالة المعتمدة للبيانات القديمة من الإصدار 1: تغيّر منذ الاعتماد: {$a}. اسحب الاعتماد واعتمد من جديد بعد المراجعة.';

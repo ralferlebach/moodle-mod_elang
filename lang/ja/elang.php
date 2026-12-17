@@ -645,7 +645,6 @@ $string['task_migratev1_migrated'] = 'elang {$a->id}: 移行済み (セグメン
 $string['task_migratev1_requeued'] = '保留中の活動がまだあります。次のブロックを登録しました。';
 $string['task_migratev1activities'] = 'バージョン 1 の活動を移行する';
 $string['transcriptheading'] = '受講者向けの書き起こし';
-$string['upgrade_v1approvaladopted'] = 'mod_elang: 実行中のバージョン 1 の旧データの削除は、移行されたバージョンも対象として固定するようになりました。';
 $string['upgrade_v1notremoved_blocked'] = 'mod_elang: 承認されたバージョン 1 の旧データの削除は実行されませんでした。妨げているものがあります。バージョン 1 の移行ページを参照してください。';
 $string['upgrade_v1notremoved_busy'] = 'mod_elang: 承認されたバージョン 1 の旧データの削除は実行されませんでした。バージョン 1 の移行の別の手順が実行中でした。次回のアップグレードで実行されます。';
 $string['upgrade_v1notremoved_stale'] = 'mod_elang: 承認されたバージョン 1 の旧データの削除は実行されませんでした。承認後に変更されました: {$a}。承認を取り消し、確認のうえ改めて承認してください。';

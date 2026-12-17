@@ -642,7 +642,6 @@ $string['task_migratev1_migrated'] = 'elang {$a->id}: 이전됨 (세그먼트: {
 $string['task_migratev1_requeued'] = '대기 중인 활동이 더 남아 있어 다음 블록을 대기열에 넣었습니다.';
 $string['task_migratev1activities'] = '버전 1 활동 이전';
 $string['transcriptheading'] = '참여자를 위한 대본';
-$string['upgrade_v1approvaladopted'] = 'mod_elang: 진행 중인 버전 1 레거시 데이터 제거가 이제 이전된 버전도 고정합니다.';
 $string['upgrade_v1notremoved_blocked'] = 'mod_elang: 승인된 버전 1 레거시 데이터 제거가 수행되지 않았습니다. 이를 막는 항목이 있습니다. 버전 1 마이그레이션 페이지를 참조하세요.';
 $string['upgrade_v1notremoved_busy'] = 'mod_elang: 승인된 버전 1 레거시 데이터 제거가 수행되지 않았습니다. 버전 1 마이그레이션의 다른 단계가 실행 중이었습니다. 다음 업그레이드에서 수행됩니다.';
 $string['upgrade_v1notremoved_stale'] = 'mod_elang: 승인된 버전 1 레거시 데이터 제거가 수행되지 않았습니다. 승인 이후 변경됨: {$a}. 승인을 철회하고 검토 후 다시 승인하세요.';

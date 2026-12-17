@@ -16,6 +16,7 @@
 
 namespace mod_elang\fixtures;
 
+use mod_elang\local\migration\v1_decommissioner;
 use mod_elang\local\migration\v1_lifecycle;
 use mod_elang\local\migration\v1_migrator;
 use mod_elang\local\migration\v1_signoff;
@@ -187,5 +188,42 @@ class v1_decommission_fixture {
         }
 
         return $output;
+    }
+
+    /**
+     * SHA-256 over the decision about every V1 activity as manifest format 1
+     * (up to 2026120804) recorded it: id, state, migrated version id and
+     * the digest it was signed off against. The plugin no longer computes
+     * it (format 1 is never carried over, #37 AK3); tests use it to set up
+     * an approval exactly as 2026120804 stored it.
+     *
+     * @return string
+     */
+    public static function format1_activities_digest(): string {
+        global $DB;
+
+        $fields = 'id, v1state, v1versionid, v1approveddigest';
+        $rows = $DB->get_records_select('elang', 'v1state IS NOT NULL', [], 'id ASC', $fields);
+        $items = [];
+        foreach ($rows as $row) {
+            $items[] = [(int) $row->id, (string) $row->v1state, (int) $row->v1versionid, (string) $row->v1approveddigest];
+        }
+
+        return hash('sha256', json_encode($items, JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * Turn the recorded approval into one 2026120804 recorded: no format,
+     * activities as format 1 hashed them.
+     *
+     * @return \stdClass The stored approval
+     */
+    public static function as_format1_approval(): \stdClass {
+        $approval = v1_decommissioner::approval();
+        unset($approval->format);
+        $approval->manifest->activities = self::format1_activities_digest();
+        set_config(v1_decommissioner::APPROVAL_CONFIG, json_encode($approval, JSON_THROW_ON_ERROR), 'mod_elang');
+
+        return $approval;
     }
 }

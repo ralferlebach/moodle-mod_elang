@@ -640,7 +640,6 @@ $string['task_migratev1_migrated'] = 'elang {$a->id}：已移轉（片段：{$a-
 $string['task_migratev1_requeued'] = '仍有待處理的活動；已將另一個區塊排入佇列。';
 $string['task_migratev1activities'] = '移轉版本 1 的活動';
 $string['transcriptheading'] = '提供給參與者的逐字稿';
-$string['upgrade_v1approvaladopted'] = 'mod_elang：進行中的版本 1 舊資料移除現在也綁定了移轉後的版本。';
 $string['upgrade_v1notremoved_blocked'] = 'mod_elang：已核准的版本 1 舊資料移除未執行：有內容阻止了它。請參閱版本 1 遷移頁面。';
 $string['upgrade_v1notremoved_busy'] = 'mod_elang：已核准的版本 1 舊資料移除未執行：版本 1 遷移的另一個步驟正在執行。將由下一次升級執行。';
 $string['upgrade_v1notremoved_stale'] = 'mod_elang：已核准的版本 1 舊資料移除未執行：自核准以來已變更：{$a}。請撤回核准，並在審查後重新核准。';

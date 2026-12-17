@@ -6,7 +6,9 @@ Usage: mutation_report.py <infection.json> <module> <equivalents.json> <min msi>
 Reads Infection's JSON log of one module and the reviewed equivalent mutants
 of tests/coverage/mutation_equivalents.json. A surviving mutant (escaped or
 not covered) is equivalent only if the list names it: same file, mutator,
-original line and mutated line, so a changed line needs a new review. Prints
+original line and mutated line, so a changed line needs a new review. Where
+the same key occurs at more than one place of the run, the entry must also
+name the enclosing function (and its occurrence there): occurrence.py. Prints
 the MSI over all mutants and over non-equivalent ones, then every survivor
 the list does not name.
 
@@ -17,7 +19,9 @@ errors, and errored mutants whose output shows the tool or the environment
 failing (database, Moodle bootstrap, PHPUnit configuration, missing files)
 rather than the mutated code. A mutant whose own change makes PHP fail is
 detected, as Infection counts it. With <mutation.json>, every mutant must
-belong to the module's sources and every source must have mutants: a run
+belong to the module's sources and every source must have mutants, except
+the sources the module declares "without_mutants" with a reason (code no
+mutator applies to); a declared one that has mutants fails as well. A run
 over the wrong or an empty scope fails too.
 
 Exit status: 0 all survivors are reviewed equivalents and the MSI over
@@ -32,9 +36,24 @@ as a second guard.
 Not part of the plugin: excluded from release archives by .gitattributes.
 """
 
+import importlib.util
 import json
+import os
 import re
 import sys
+
+
+def _sibling(name):
+    """A module next to this script, loaded by its path: -I keeps the working
+    directory (and this one) out of sys.path, and nothing else is searched."""
+    spec = importlib.util.spec_from_file_location(name, os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                                      name + '.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+occurrence = _sibling('occurrence')
 
 # Infection's counters and the list each of them enumerates.
 COUNTS = {
@@ -85,13 +104,46 @@ def describe(mutant):
     }
 
 
+def bind(log, survivors, reviewed, root):
+    """(equivalent, unknown) survivors, each place bound to its own review."""
+    every = [dict(describe(m), _id=id(m)) for kind in COUNTS.values() if kind for m in log.get(kind, [])]
+    sources = {}
+
+    def function_of(entry):
+        if root is None:
+            return None
+        if entry['file'] not in sources:
+            try:
+                with open(os.path.join(root, entry['file']), encoding='utf-8') as handle:
+                    sources[entry['file']] = handle.read().split('\n')
+            except OSError:
+                sources[entry['file']] = None
+        lines = sources[entry['file']]
+        return None if lines is None else occurrence.enclosing_function(lines, entry['line'])
+
+    located = occurrence.places(every, key, function_of)
+    byid = {entry['_id']: located[id(entry)] for entry in every}
+    equivalent, unknown = [], []
+    for survivor in survivors:
+        place = byid[survivor['_id']]
+        survivor.update(function=place[1], occurrence=place[2], ambiguous=place[3])
+        reviews = [entry for entry in reviewed if key(entry) == key(survivor)]
+        if place[1] is None and place[3]:
+            reviews = []
+        (equivalent if any(occurrence.matches(entry, place) for entry in reviews) else unknown).append(survivor)
+    return equivalent, unknown
+
+
 def module_sources(path, module):
-    """The sources mutation.json lists for the module."""
+    """(sources, sources declared to have no mutable code) of the module in mutation.json."""
     with open(path, encoding='utf-8') as handle:
         modules = json.load(handle)['modules']
     if module not in modules:
         raise KeyError(f'module {module} not in {path}')
-    return set(modules[module]['sources'])
+    without = modules[module].get('without_mutants', {})
+    if any(not str(reason).strip() for reason in without.values()):
+        raise ValueError(f'module {module}: every source without mutants needs its reason')
+    return set(modules[module]['sources']), set(without)
 
 
 def invalid_run(log, sources):
@@ -121,13 +173,17 @@ def invalid_run(log, sources):
         reasons.append(f'{len(tool)} errored mutants show a tool or environment failure, not the mutant '
                        f'(first: {describe(tool[0])["file"]}:{describe(tool[0])["line"]})')
     if sources is not None:
+        sources, without = sources
         files = {describe(m)['file'] for listed in COUNTS.values() if listed for m in log.get(listed, [])}
         foreign = sorted(files - sources)
-        missing = sorted(sources - files)
+        missing = sorted(sources - files - without)
+        listed = sorted(without & files)
         if foreign:
             reasons.append('mutants outside the module: ' + ', '.join(foreign))
         if missing:
             reasons.append('sources of the module without any mutant: ' + ', '.join(missing))
+        if listed:
+            reasons.append('declared without mutants, but mutated: ' + ', '.join(listed))
     return reasons
 
 
@@ -145,7 +201,7 @@ def main(argv):
         stats = log['stats']
         total = stats['totalMutantsCount']
         invalid = invalid_run(log, sources)
-        survivors = [describe(m) for kind in ('escaped', 'uncovered') for m in log.get(kind, [])]
+        survivors = [dict(describe(m), _id=id(m)) for kind in ('escaped', 'uncovered') for m in log.get(kind, [])]
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         print(f'mutation_report: {error}', file=sys.stderr)
         return 2
@@ -153,12 +209,11 @@ def main(argv):
         for reason in invalid:
             print(f'{argv[2]}: INVALID RUN: {reason}', file=sys.stderr)
         return 1
-    known = {key(entry) for entry in reviewed}
     # Counted as Infection counts them: a mutant that times out or ends in a
     # fatal error of its own was detected by the tests.
     killed = stats['killedCount'] + stats['timeOutCount'] + stats['errorCount']
-    equivalent = [s for s in survivors if key(s) in known]
-    unknown = [s for s in survivors if key(s) not in known]
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(argv[5])))) if len(argv) == 6 else None
+    equivalent, unknown = bind(log, survivors, reviewed, root)
     scored = total - len(equivalent)
     if scored <= 0:
         print(f'{argv[2]}: INVALID RUN: no non-equivalent mutant left to score', file=sys.stderr)
@@ -169,7 +224,9 @@ def main(argv):
           f'{len(unknown)} unreviewed survivors')
     print(f'{argv[2]}: MSI all mutants {msi:.2f} %, non-equivalent mutants {nonequivalent:.2f} % (minimum {minimum:g} %)')
     for s in unknown:
-        print(f"UNREVIEWED {s['file']}:{s['line']} {s['mutator']}: {s['original']} => {s['mutated']}")
+        where = f" in {s['function'] or '(file level)'}" if s.get('ambiguous') else ''
+        nth = f" occurrence {s['occurrence']}" if s.get('occurrence') else ''
+        print(f"UNREVIEWED {s['file']}:{s['line']} {s['mutator']}{where}{nth}: {s['original']} => {s['mutated']}")
     return 0 if not unknown and nonequivalent >= minimum else 1
 
 

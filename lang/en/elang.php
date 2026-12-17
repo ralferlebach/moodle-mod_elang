@@ -619,7 +619,6 @@ $string['task_migratev1_migrated'] = 'elang {$a->id}: migrated (subtitles: {$a->
 $string['task_migratev1_requeued'] = 'More pending activities remain; another block has been queued.';
 $string['task_migratev1activities'] = 'Migrate version 1 activities';
 $string['transcriptheading'] = 'Transcript for learners';
-$string['upgrade_v1approvaladopted'] = 'mod_elang: the removal of the version 1 legacy data that is under way now also binds the migrated versions.';
 $string['upgrade_v1notremoved_blocked'] = 'mod_elang: the approved removal of the version 1 legacy data was not carried out: something blocks it. See the version 1 migration page.';
 $string['upgrade_v1notremoved_busy'] = 'mod_elang: the approved removal of the version 1 legacy data was not carried out: another version 1 migration step was running. It is carried out by the next upgrade.';
 $string['upgrade_v1notremoved_stale'] = 'mod_elang: the approved removal of the version 1 legacy data was not carried out: changed since the approval: {$a}. Withdraw the approval and approve again after a review.';

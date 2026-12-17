@@ -14,8 +14,11 @@ assigns every file to a scope from tests/coverage/gate.json, and fails when
   * fewer than the configured share of the new or changed executable lines
     between --diff-base and the working tree are covered (diff gate);
   * a report holds branch outcomes of a file that belongs to no scope;
-  * with --baseline, a judged scope falls more than the baseline's tolerance
-    below the figures of the released baseline (tests/coverage/baseline.json).
+  * with --baseline, a judged scope falls below the figures of the released
+    baseline (tests/coverage/baseline.json; exact counts, or the printed
+    percentage at its own precision, no further tolerance);
+  * with --require-diff, no --diff-base was given: a release- or
+    merge-relevant run without a verifiable base never passes.
 
 Branch outcomes are never dropped here: every outcome of the reports is
 accounted for (summary "branch_reconciliation"): it counts in a judged scope,
@@ -294,19 +297,36 @@ def check_threshold(failures, label, values, lines_min, branches_min, require_br
 
 
 def check_baseline(failures, name, values, baseline):
-    """No regression against the released baseline (#49 AK3): neither figure of a
-    judged scope may fall more than tolerance_pp percentage points below it. A
-    baseline only moves by a reviewed change of baseline.json."""
+    """No regression against the released baseline (#49 AK3).
+
+    A baseline figure is either exact counts ({"hit": h, "of": n}), compared
+    exactly (hit/of of the candidate >= h/n, no tolerance), or a percentage
+    as the released report printed it, with recorded_decimals decimals. Such
+    a figure is known only to half a unit of its last decimal; the candidate
+    passes when its unrounded figure is not below the released one at that
+    precision, i.e. when it rounds to the same or a higher value. No other
+    tolerance. A baseline only moves by a reviewed change of baseline.json."""
     base = baseline['scopes'][name]
-    tolerance = float(baseline['tolerance_pp'])
-    for kind, key in (('lines', 'line_pct'), ('branches', 'branch_pct')):
-        if base.get(kind) is None:
+    decimals = int(baseline['recorded_decimals'])
+    commit = str(baseline.get('commit', '?'))[:12]
+    for kind, hitkey, ofkey in (('lines', 'hit_lines', 'lines'), ('branches', 'hit_branches', 'branches')):
+        released = base.get(kind)
+        if released is None:
             continue
-        current = values[key]
-        if current is None or current < float(base[kind]) - tolerance:
-            shown = 'not measured' if current is None else f'{current}%'
-            failures.append(f'scope {name}: {kind} {shown} below the released baseline {base[kind]}% '
-                            f'(tolerance {tolerance} pp, {baseline.get("commit", "?")[:12]})')
+        hit, of = values[hitkey], values[ofkey]
+        if not of:
+            failures.append(f'scope {name}: {kind} not measured, the released baseline has them ({commit})')
+            continue
+        if isinstance(released, dict):
+            ok = hit * int(released['of']) >= int(released['hit']) * of
+            shown = f'{released["hit"]}/{released["of"]}'
+        else:
+            ok = round(100.0 * hit / of, decimals) >= float(released)
+            shown = f'{released}%'
+        if not ok:
+            failures.append(f'scope {name}: {kind} {100.0 * hit / of:.4f}% ({hit}/{of}) below the released '
+                            f'baseline {shown} ({commit}, compared at {decimals} decimals)')
+
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
@@ -324,6 +344,8 @@ def main(argv=None):
                         help='branchmap.json of tests/coverage/branches.php (repeatable): adds kind and '
                              'expression to outcomes.json')
     parser.add_argument('--baseline', help='baseline.json: released figures no judged scope may fall below')
+    parser.add_argument('--require-diff', action='store_true',
+                        help='a missing --diff-base is an error (release- and merge-relevant runs)')
     parser.add_argument('--out', help='directory for summary.json, summary.md and gaps.txt')
     args = parser.parse_args(argv)
 
@@ -345,6 +367,8 @@ def main(argv=None):
         for name in judged + args.require_branches:
             if name not in config['scopes']:
                 raise InputError(f'unknown scope {name}')
+        if args.require_diff and not args.diff_base:
+            raise InputError('no base commit for the diff gate: a release- or merge-relevant run needs one')
         diff = changed_lines(args.root, args.diff_base) if args.diff_base else None
         baseline = None
         if args.baseline:
@@ -429,7 +453,7 @@ def main(argv=None):
                             f'< {config["diff"]["lines"]}%')
 
     if baseline is not None:
-        summary['baseline'] = {'commit': baseline.get('commit'), 'tolerance_pp': baseline['tolerance_pp']}
+        summary['baseline'] = {'commit': baseline.get('commit'), 'recorded_decimals': baseline['recorded_decimals']}
     summary['failures'] = failures
     summary['passed'] = not failures
 

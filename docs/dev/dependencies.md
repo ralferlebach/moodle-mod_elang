@@ -91,6 +91,20 @@ davon wird ausgeliefert. Befristete Ausnahmen bis 2027-03-31 in
 `.github/osv-scanner.toml`; dann neu bewerten, bevorzugt mit einem
 Stryker-Update (das die Äquivalenzliste neu prüfen lässt).
 
+**SAST-Werkzeuge (Semgrep, seit 2026121701).** `tools/sast/requirements-semgrep.txt`
+pinnt Semgrep 1.188.0 mit allen Abhängigkeiten per Hash. Der SCA-Lauf vom
+17.12.2026 meldet sechs neue Advisories in zwei dieser Pakete: mcp 1.29.0
+(GHSA-5h93-6whr-6q8j, GHSA-84m7-p3x7-pcfv, GHSA-qx49-fqc8-xw99,
+GHSA-rwrf-2pqf-9j8j, GHSA-w4fh-qvv9-3v23; behoben in 1.30.0) und wcmatch 8.5.2
+(GHSA-53pm-wgxf-c6qf; behoben in 11.2). Semgrep selbst verlangt `mcp==1.29.0`
+und `wcmatch~=8.3`, auch in der neuesten Version 1.189.0 (Metadaten der Wheels
+geprüft); eine behobene Version ist mit Semgrep nicht installierbar. Bewertung:
+CI ruft nur `semgrep scan --metrics=off` mit eigenen Regeln über eigene Dateien
+auf, in einem Job ohne Secret mit Lesetoken; der MCP-Server wird nie gestartet,
+die Globs stammen aus der eigenen Konfiguration; nichts davon wird
+ausgeliefert. Befristete Ausnahmen bis 2027-03-31; neu bewerten, sobald eine
+Semgrep-Version den Pin anhebt. Laufzeit von mod_elang: nicht betroffen.
+
 ## Was tatsächlich ausgeliefert wird
 
 Nur **React und ReactDOM**, und auch die nicht als Dateien: sie sind in

@@ -590,14 +590,15 @@ function xmldb_elang_upgrade(int $oldversion): bool {
         // Sign-offs without a review digest, as 2026120802/2026120803 took
         // them over, go back to review unless this site's removal of the
         // legacy data is proved complete; a removal under way keeps the
-        // decisions it was approved on and is carried over to the manifest
-        // that binds the migrated versions (#36 AK5, #37 AK3).
+        // decisions it was approved on. Its approval is not carried over to
+        // the manifest that binds the migrated versions: format 1 cannot
+        // prove them, so such a removal stops (#36 AK5, #37 AK3).
         elang_upgrade_review_v1_signoffs();
 
         upgrade_mod_savepoint(true, 2026120805, 'elang');
     }
 
-    if ($oldversion < 2026121700) {
+    if ($oldversion < 2026121701) {
         // Retiring the V1 legacy data (#37) belongs before this step's
         // savepoint: if it fails half way, or a removal that has begun cannot
         // go on, the upgrade fails, the plugin version stays where it was and
@@ -608,7 +609,7 @@ function xmldb_elang_upgrade(int $oldversion): bool {
         // next one; tests/upgrade_test.php enforces it.
         elang_upgrade_retire_v1_legacy_data();
 
-        upgrade_mod_savepoint(true, 2026121700, 'elang');
+        upgrade_mod_savepoint(true, 2026121701, 'elang');
     }
 
     return true;

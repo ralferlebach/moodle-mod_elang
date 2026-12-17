@@ -23,11 +23,11 @@ use mod_elang\fixtures\v1_decommission_fixture;
  * The two remaining special cases of a removal under way (#37 AK3/AK4), through
  * Moodle's real upgrade pipeline:
  *
- * - a format-1 approval (2026120804) whose format-1 digest is unchanged while
- *   the migrated version is not — edited behind the plugin's back, with or
- *   without its stored content hash — or can no longer be checked because
- *   elang_cues is gone, is not carried over: the upgrade fails, nothing more
- *   is dropped, and only a proven state (or the backup) lets it go on;
+ * - a format-1 approval (2026120804) of a removal under way is never carried
+ *   over, unchanged or with the migrated version edited behind the plugin's
+ *   back (cue time, hint, transcript, media; content hash brought up to
+ *   date): the upgrade fails on every attempt, nothing more is dropped, no
+ *   savepoint; the way back is the backup from before the removal began;
  * - a structure already dropped that is back (partial restore, re-created
  *   by hand) stops the run before the next DROP and before the removal is
  *   recorded as done; it is never dropped automatically.
@@ -37,10 +37,9 @@ use mod_elang\fixtures\v1_decommission_fixture;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \mod_elang\local\migration\v1_decommissioner
  * @covers     \mod_elang\local\migration\v1_manifest
- * @covers     \mod_elang\local\migration\v1_verifier
  * @covers     \xmldb_elang_upgrade
  * @covers     \elang_upgrade_retire_v1_legacy_data
- * @covers     \elang_upgrade_adopt_v1_approval
+ * @covers     \elang_upgrade_review_v1_signoffs
  */
 final class v1_decommission_residual_test extends \advanced_testcase {
     /** @var int The version that recorded format-1 approvals and began their removal. */
@@ -97,19 +96,6 @@ final class v1_decommission_residual_test extends \advanced_testcase {
     }
 
     /**
-     * Turn the recorded approval into one 2026120804 recorded: manifest
-     * format 1, activities as format 1 hashed them.
-     *
-     * @return void
-     */
-    private function as_format1_approval(): void {
-        $approval = v1_decommissioner::approval();
-        unset($approval->format);
-        $approval->manifest->activities = v1_manifest::activities_digest_format1();
-        set_config(v1_decommissioner::APPROVAL_CONFIG, json_encode($approval), 'mod_elang');
-    }
-
-    /**
      * One cue of the migrated version.
      *
      * @return \stdClass
@@ -124,127 +110,135 @@ final class v1_decommission_residual_test extends \advanced_testcase {
     }
 
     /**
-     * Change the migrated version behind the plugin's back.
+     * Change the migrated version behind the plugin's back, the stored
+     * content hash updated to match (so a consistency check sees nothing).
      *
-     * @param string $edit transcript, transcript+hash or media
-     * @return callable Puts it back as migrated
+     * @param string $edit cue time, hint, transcript or media
+     * @return void
      */
-    private function edit_migrated_version(string $edit): callable {
+    private function edit_migrated_version(string $edit): void {
         global $DB;
 
         $cue = $this->migrated_cue();
-        $version = $DB->get_record('elang_version', ['id' => $cue->versionid]);
-        if ($edit === 'media') {
-            // Media are hashed but not compared with V1: only the hash can see this.
-            $DB->set_field('elang_version', 'mediaurl', 'https://example.org/other.mp4', ['id' => $version->id]);
-        } else {
-            $DB->set_field('elang_cue', 'transcript', $cue->transcript . ' (edited)', ['id' => $cue->id]);
-        }
-        if ($edit === 'transcript+hash') {
-            $DB->set_field(
-                'elang_version',
-                'contenthash',
-                (new \mod_elang\local\domain\version_manager())->compute_content_hash((int) $version->id),
-                ['id' => $version->id]
+        $versionid = (int) $cue->versionid;
+        if ($edit === 'cue time') {
+            // Not compared by the V1 verifier.
+            $DB->set_field('elang_cue', 'endtime', (int) $cue->endtime + 1000, ['id' => $cue->id]);
+        } else if ($edit === 'hint') {
+            // Hint values are not compared by the V1 verifier either.
+            $gapid = (int) $DB->get_field_sql(
+                'SELECT MIN(g.id) FROM {elang_gap} g JOIN {elang_cue} c ON c.id = g.cueid WHERE c.versionid = ?',
+                [$versionid]
             );
+            $DB->insert_record('elang_gaphint', (object) ['gapid' => $gapid, 'level' => 9, 'hinttype' => 'text',
+                'hinttext' => 'added later', 'penalty' => 50, 'timecreated' => time()]);
+        } else if ($edit === 'transcript') {
+            $DB->set_field('elang_cue', 'transcript', $cue->transcript . ' (edited)', ['id' => $cue->id]);
+        } else {
+            $DB->set_field('elang_version', 'mediaurl', 'https://example.org/other.mp4', ['id' => $versionid]);
         }
-
-        return function () use ($DB, $cue, $version): void {
-            $DB->set_field('elang_cue', 'transcript', $cue->transcript, ['id' => $cue->id]);
-            $DB->update_record('elang_version', $version);
-        };
+        $DB->set_field(
+            'elang_version',
+            'contenthash',
+            (new \mod_elang\local\domain\version_manager())->compute_content_hash($versionid),
+            ['id' => $versionid]
+        );
     }
 
     /**
-     * The ways a migrated version can be edited behind the plugin's back.
+     * A format-1 approval under way: unchanged, or the migrated version
+     * edited behind the plugin's back with its content hash brought up to
+     * date.
      *
      * @return array
      */
-    public static function edits(): array {
+    public static function format1_states(): array {
         return [
-            'content changed, stored content hash left' => ['transcript'],
-            'content and stored content hash changed' => ['transcript+hash'],
-            'media changed, stored content hash left' => ['media'],
+            'unchanged' => [null],
+            'cue time edited, hash updated' => ['cue time'],
+            'hint added, hash updated' => ['hint'],
+            'transcript edited, hash updated' => ['transcript'],
+            'media edited, hash updated' => ['media'],
         ];
     }
 
     /**
-     * A format-1 approval under way, the format-1 digest unchanged, the
-     * migrated version edited: not carried over, the upgrade fails, nothing
-     * more is dropped, the approval stays format 1. Back in the proven state,
-     * the next upgrade carries it over and finishes.
+     * A format-1 approval of a removal under way is never carried over —
+     * whatever the migrated version looks like now, since format 1 bound
+     * neither the version nor its media and settings, and the V1 sources
+     * left after a partial removal cannot prove them. The upgrade fails on
+     * every attempt, drops nothing more, keeps the approval and the journal
+     * as they were and reaches no savepoint: the database backup from before
+     * the upgrade that began the removal is the way back (see
+     * test_the_backup_from_before_the_removal_is_the_way_back).
      *
-     * @dataProvider edits
-     * @param string $edit What was edited
+     * @dataProvider format1_states
+     * @param string|null $edit What was edited, if anything
      * @return void
      */
-    public function test_a_format1_removal_with_an_edited_version_is_not_carried_over(string $edit): void {
+    public function test_a_format1_removal_under_way_stops_on_every_attempt(?string $edit): void {
         $this->stop_after('elang_check');
-        $this->as_format1_approval();
-        $before = v1_manifest::activities_digest_format1();
-        $restore = $this->edit_migrated_version($edit);
-        $this->assertSame($before, v1_manifest::activities_digest_format1(), 'format 1 cannot see the edit');
-        $this->assertFalse(v1_manifest::format1_migrations_proven());
+        $approval = v1_decommission_fixture::as_format1_approval();
+        if ($edit !== null) {
+            $this->edit_migrated_version($edit);
+            $format1 = v1_decommission_fixture::format1_activities_digest();
+            $this->assertSame($approval->manifest->activities, $format1, 'format 1 cannot see the edit');
+        }
         $left = v1_decommission_fixture::left();
 
-        $e = core_upgrade_run::failing($this, self::FORMAT1);
-        $this->assertSame('error_v1removalinterrupted_stale', $e->errorcode);
-        $this->assertStringContainsString('activities', $e->getMessage());
-        $this->assertSame($left, v1_decommission_fixture::left(), 'nothing more dropped');
-        $this->assertSame(['elang_check'], v1_decommissioner::progress());
-        $this->assertFalse(property_exists(v1_decommissioner::approval(), 'format'), 'not carried over');
-        $this->assertLessThan(core_upgrade_run::target(), core_upgrade_run::installed(), 'no final savepoint');
-
-        // Recovery: the version back as migrated (here by hand, on a site by
-        // the backup); the next upgrade, from where the site stands, proves
-        // it and goes on.
-        $restore();
-        $this->assertTrue(v1_manifest::format1_migrations_proven());
-        $output = v1_decommission_fixture::core_upgrade(core_upgrade_run::installed());
-        $this->assertStringContainsString(get_string('upgrade_v1approvaladopted', 'mod_elang'), $output);
-        $this->assertSame([], v1_decommission_fixture::left());
-        $this->assertSame(core_upgrade_run::target(), core_upgrade_run::installed());
-    }
-
-    /**
-     * A format-1 approval under way whose activity has no V1 cue left while
-     * the table is still there: nothing to verify against, not carried over,
-     * and the run stops as stale (not with the verifier's error).
-     *
-     * @return void
-     */
-    public function test_a_format1_removal_whose_activity_lost_its_cues_is_not_carried_over(): void {
-        global $DB;
-
-        $this->stop_after('elang_check');
-        $this->as_format1_approval();
-        $DB->delete_records('elang_cues', ['id_elang' => $this->elang->id]);
-        $left = v1_decommission_fixture::left();
-
-        $e = core_upgrade_run::failing($this, self::FORMAT1);
-        $this->assertSame('error_v1removalinterrupted_stale', $e->errorcode);
-        $this->assertSame($left, v1_decommission_fixture::left());
-        $this->assertFalse(property_exists(v1_decommissioner::approval(), 'format'));
-    }
-
-    /**
-     * A format-1 approval under way after elang_cues was dropped: nothing is
-     * left to prove the migrated versions against, even unchanged. Not
-     * carried over, the upgrade fails on every attempt, elang.options stays.
-     *
-     * @return void
-     */
-    public function test_a_format1_removal_without_the_v1_cues_is_not_carried_over(): void {
-        $this->stop_after('elang_cues');
-        $this->as_format1_approval();
-        $this->assertSame(['elang.options'], v1_decommission_fixture::left());
-
-        foreach ([self::FORMAT1, 2026120805] as $from) {
+        foreach ([self::FORMAT1, 2026121700] as $from) {
             $e = core_upgrade_run::failing($this, $from);
             $this->assertSame('error_v1removalinterrupted_stale', $e->errorcode, "from $from");
-            $this->assertSame(['elang.options'], v1_decommission_fixture::left(), "from $from");
-            $this->assertFalse(property_exists(v1_decommissioner::approval(), 'format'), "from $from");
+            $this->assertStringContainsString('activities', $e->getMessage(), "from $from");
+            $this->assertSame($left, v1_decommission_fixture::left(), "nothing more dropped, from $from");
+            $this->assertSame(['elang_check'], v1_decommissioner::progress(), "from $from");
+            $this->assertEquals($approval, v1_decommissioner::approval(), "approval left as it was, from $from");
+            $this->assertLessThan(core_upgrade_run::target(), core_upgrade_run::installed(), "no savepoint, from $from");
         }
+    }
+
+    /**
+     * The same after elang_cues is gone too: only elang.options is left, and
+     * it stays.
+     *
+     * @return void
+     */
+    public function test_a_format1_removal_without_the_v1_cues_stops_too(): void {
+        $this->stop_after('elang_cues');
+        v1_decommission_fixture::as_format1_approval();
+        $this->assertSame(['elang.options'], v1_decommission_fixture::left());
+
+        $e = core_upgrade_run::failing($this, self::FORMAT1);
+        $this->assertSame('error_v1removalinterrupted_stale', $e->errorcode);
+        $this->assertSame(['elang.options'], v1_decommission_fixture::left());
+    }
+
+    /**
+     * The way back: the database as the backup from before the upgrade that
+     * began the removal has it — every legacy structure there, the removal
+     * not begun, the format-1 approval stored. The upgrade then completes
+     * without dropping anything and reports the approval as no longer
+     * matching; after a new approval (current format, binding the migrated
+     * versions) the next upgrade carries the removal out.
+     *
+     * @return void
+     */
+    public function test_the_backup_from_before_the_removal_is_the_way_back(): void {
+        v1_decommission_fixture::as_format1_approval();
+        $all = v1_decommission_fixture::left();
+        $this->assertCount(5, $all);
+
+        $output = v1_decommission_fixture::core_upgrade(self::FORMAT1);
+        $this->assertStringContainsString(get_string('upgrade_v1notremoved_stale', 'mod_elang', 'activities'), $output);
+        $this->assertSame($all, v1_decommission_fixture::left(), 'nothing dropped');
+        $this->assertSame([], v1_decommissioner::progress());
+        $this->assertSame(core_upgrade_run::target(), core_upgrade_run::installed());
+
+        v1_decommissioner::approve(2);
+        $this->assertSame(v1_manifest::FORMAT, v1_decommissioner::approval()->format);
+        $output = v1_decommission_fixture::core_upgrade(2026121700);
+        $this->assertStringContainsString('version 1 legacy data removed', $output);
+        $this->assertSame([], v1_decommission_fixture::left());
     }
 
     /**
@@ -280,6 +274,37 @@ final class v1_decommission_residual_test extends \advanced_testcase {
         $this->assertStringContainsString('elang_check', $e->getMessage());
         $this->assertSame($left, v1_decommission_fixture::left(), 'not dropped, nothing else dropped');
         $this->assertSame(['elang_check', 'elang_help'], v1_decommissioner::progress());
+        $this->assertLessThan(core_upgrade_run::target(), core_upgrade_run::installed(), 'no final savepoint');
+    }
+
+    /**
+     * A structure that is back with content that has no canonical form (invalid
+     * UTF-8 in a binary column) still counts as back: the digest error is the
+     * answer "back", the run stops before the next DROP and the structure stays.
+     *
+     * @return void
+     */
+    public function test_a_structure_back_without_canonical_form_counts_as_back(): void {
+        global $DB;
+
+        $this->stop_after('elang_help');
+        $this->recreate('elang_check');
+        $dbman = $DB->get_manager();
+        $dbman->add_field(new \xmldb_table('elang_check'), new \xmldb_field('raw', XMLDB_TYPE_BINARY));
+        $DB->insert_record('elang_check', (object) ['id_elang' => 0, 'raw' => "\xB1\x31"]);
+        try {
+            v1_manifest::structure_digest('elang_check');
+            $this->fail('a structure digest over data without canonical form');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error_v1digestencoding', $e->errorcode);
+        }
+        $this->assertContains('elang_check', v1_manifest::structures_back(), 'counts as back, no exception');
+        $left = v1_decommission_fixture::left();
+
+        $e = core_upgrade_run::failing($this, self::FORMAT1);
+        $this->assertSame('error_v1removalinterrupted_stale', $e->errorcode);
+        $this->assertStringContainsString('elang_check', $e->getMessage());
+        $this->assertSame($left, v1_decommission_fixture::left(), 'not dropped, nothing else dropped');
         $this->assertLessThan(core_upgrade_run::target(), core_upgrade_run::installed(), 'no final savepoint');
     }
 

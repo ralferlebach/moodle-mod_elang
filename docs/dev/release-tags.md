@@ -23,9 +23,14 @@ eigenes Release. `v2.0.0` ist Vorfahre des aktuellen Stands (geprüft mit
 Unabhängig geprüft (Auditor, 08. und 11.12.2026): Tag `v2.0.0` zeigt auf
 `05e4e1eb4eda74838d5a90996ee1abfc3a52d62f`; das GitHub-Release `v2.0.0` ist
 öffentlich, **ohne angehängte Assets**. Der Release-Text nennt eine
-Veröffentlichung im Moodle-Plugin-Verzeichnis; welche Datei dort liegt und mit
-welcher SHA-256, ist extern nicht verifiziert (*Owner*: Link auf den
-Verzeichniseintrag und ggf. die Datei). Für 2.0.0 gibt es daher keine
+Veröffentlichung im Moodle-Plugin-Verzeichnis. Eigene Recherche
+(17.12.2026): Die öffentliche Seite `moodle.org/plugins/mod_elang` zeigt nur
+die alte V1-Datei `mod_elang_moodle31_2016070301.zip` (Moodle 3.1) und den
+Hinweis „defective or outdated“; ein Eintrag 2.0.0 (2026092700) ist dort
+nicht zu finden, die Versionsliste ist für automatische Abrufe gesperrt
+(robots.txt). Ob 2.0.0 im Verzeichnis eingereicht, in Prüfung oder
+abgelehnt ist, ist nur im Maintainer-Konto sichtbar (*Owner*, privat). Für
+2.0.0 gibt es daher keine
 maschinell belegte Zuordnung Asset → Commit; ab 2.1.0 schon (nächster
 Abschnitt).
 
@@ -66,8 +71,8 @@ behobene sicherheitsrelevante Fehler sind im `CHANGELOG.md` unter
 
 | Kriterium | Bewertung | Grundlage |
 |---|---|---|
-| `release_notes_vulns` | N/A | Kein veröffentlichtes Release behebt eine öffentlich bekannte Schwachstelle (keine Advisories, keine CVE). Die Abhängigkeits-Updates oben betreffen nur Bau-/Testwerkzeuge, die nicht ausgeliefert werden. |
-| `vulnerabilities_fixed_60_days` | Met | Keine öffentlich bekannte, ungepatchte Schwachstelle mittlerer oder höherer Schwere in mod_elang; SCA grün auf `5c6e590` ([Supply chain 48670604667](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670604667)). |
+| `release_notes_vulns` | Met ab 2.1.0 (2026121701) | 2.0.0 enthielt die öffentlich gemeldeten Schwächen #32–#47 (Audit gegen `05e4e1e`); keine CVE, kein Advisory. Die Release-Notes von 2.1.0 nennen sie gesammelt (`CHANGELOG.md` „Security fixes against 2.0.0“). Die Abhängigkeits-Updates oben betreffen nur Bau-/Testwerkzeuge und sind getrennt aufgeführt. |
+| `vulnerabilities_fixed_60_days` | offen bis zur Veröffentlichung | Laufzeit: #32–#47 seit 07.12.2026 öffentlich, im Code behoben, unveröffentlicht; Frist 05.02.2027. Entwicklungswerkzeuge getrennt: SCA grün ([Supply chain 48670604667](https://github.com/ralferlebach/moodle-mod_elang/actions/runs/48670604667)). |
 | `vulnerabilities_critical_fixed` | Met | Kritische Befunde der Entwicklungs-Toolchain wurden per Lockfile-Update behoben (siehe Tabelle); keine offene kritische Schwachstelle. |
 
 Offene Befunde aus internen Audits (Issues #31 ff.) sind **keine**

@@ -10,6 +10,9 @@
         "classes/local/grading/script_handler_manager.php",
         "classes/local/grading/grading_result.php"
       ],
+      "without_mutants": {
+        "classes/local/grading/grading_result.php": "Value object: three constants and a constructor that only assigns its typed parameters; Infection 0.29.14 has no mutator for it (canonical run: 0 mutants). Its values are checked through answer_evaluator_test."
+      },
       "tests": [
         "tests/local/grading/answer_evaluator_test.php",
         "tests/local/grading/grading_budget_test.php",

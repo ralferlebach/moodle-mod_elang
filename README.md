@@ -3,12 +3,12 @@ moodle-mod_elang
 
 <img src="pix/logo.svg" alt="eLang logo" width="72" align="right">
 
-[![Moodle Plugin Release CI (main)](https://github.com/ralferlebach/moodle-mod_elang/actions/workflows/moodle-release.yml/badge.svg?branch=main)](https://github.com/ralferlebach/moodle-mod_elang/actions/workflows/moodle-release.yml?query=branch%3Amain)
-[![Moodle Plugin CI (development)](https://github.com/ralferlebach/moodle-mod_elang/actions/workflows/moodle-ci.yml/badge.svg?branch=development)](https://github.com/ralferlebach/moodle-mod_elang/actions/workflows/moodle-ci.yml)
+[![Moodle Plugin CI](https://github.com/ralferlebach/moodle-mod_elang/actions/workflows/moodle-release.yml/badge.svg?branch=main)](https://github.com/ralferlebach/moodle-mod_elang/actions/workflows/moodle-release.yml?query=branch%3Amain)
+[![MDL Shield](https://img.shields.io/endpoint?url=https%3A%2F%2Fmdlshield.com%2Fapi%2Fbadge%2Fmod_elang)](https://mdlshield.com/plugins/mod_elang)
 [![Coverage Status](https://coveralls.io/repos/github/ralferlebach/moodle-mod_elang/badge.svg?branch=main)](https://coveralls.io/github/ralferlebach/moodle-mod_elang?branch=main)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/ralferlebach/moodle-mod_elang/badge)](https://scorecard.dev/viewer/?uri=github.com/ralferlebach/moodle-mod_elang)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17713/badge)](https://www.bestpractices.dev/projects/17713)
-[![MDL Shield](https://img.shields.io/endpoint?url=https%3A%2F%2Fmdlshield.com%2Fapi%2Fbadge%2Fmod_elang)](https://mdlshield.com/plugins/mod_elang)
+
 
 The badges are live images served by GitHub Actions, Coveralls, the OpenSSF
 Scorecard API and bestpractices.dev; they show whatever those services

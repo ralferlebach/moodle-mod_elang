@@ -169,7 +169,9 @@ sie, nur ihre Artefakte und nur ihr `quality.json` werden gelesen):
   ein anderer Commit heißt „not published for this commit“, ein nicht
   erreichter Dienst „unconfirmed: service not reached“, eine Antwort
   anderer Form (kein Objekt, kein JSON, Commit oder Stufe nicht als Text,
-  verschachteltes `repo` kein Objekt) „unconfirmed: unexpected answer“ —
+  verschachteltes `repo` kein Objekt; bei passendem Commit eine fehlende
+  oder falsch typisierte Kennzahl, Datum oder Stufe, eine Fehlerantwort oder
+  ein anderes Best-Practices-Projekt) „unconfirmed: unexpected answer“ —
   nie ein Erfolg und nie ein Absturz des Gates. Best Practices: die vom
   Dienst angezeigte Stufe, ausdrücklich keine Owner-Bestätigung.
 
@@ -178,7 +180,7 @@ Lauf, fehlendes, abgelaufenes oder digestloses Pflichtartefakt, fehlende
 `jobs.tsv`, fehlender, doppelter, fremder oder roter Pflichtjob, fehlendes oder
 nicht an Repository/Commit/Event/Lauf/Versuch gebundenes `quality.json`, kein `PASS`. Externe Dienste
 entscheiden nie. Das Manifest wird wie ZIP und SBOM signiert, verifiziert, als
-Release-Asset veröffentlicht und steht in `SHA256SUMS`. Fixtures (38 Fälle;
+Release-Asset veröffentlicht und steht in `SHA256SUMS`. Fixtures (49 Fälle;
 eine Ablehnung durch Absturz zählt als Fehler):
 `.github/scripts/test-release-report-manifest.sh` (im Supply-Chain-Workflow und
 im lokalen Gate).

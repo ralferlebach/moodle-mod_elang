@@ -214,33 +214,69 @@ def read_service(directory, name):
     return (data, None) if isinstance(data, dict) else (None, UNEXPECTED)
 
 
-def text(value):
-    """A scalar from a service answer for display; None for anything else."""
-    return value if isinstance(value, (str, int, float)) and not isinstance(value, bool) else None
+NUMBER = re.compile(r'^-?[0-9]+(\.[0-9]+)?$')
+BEST_PRACTICES_ID = 17713
+
+
+def number(value):
+    """A number from a service answer (also as a numeric string); None for anything else."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return value
+    if isinstance(value, str) and NUMBER.match(value.strip()):
+        return value.strip()
+    return None
+
+
+def word(value):
+    """A non-empty string from a service answer; None for anything else."""
+    return value if isinstance(value, str) and value.strip() else None
 
 
 def public_status(directory, repository, sha):
+    """What each service publishes, from its own answer.
+
+    "published for this commit" needs the commit and every field the
+    statement shows, of the expected type: a report with the right commit
+    but a missing or broken figure is "unconfirmed", never a success. Another
+    commit is "not published for this commit". Nothing here decides the
+    internal gate.
+    """
     coveralls, why = read_service(directory, 'coveralls.json')
-    if coveralls is None or not isinstance(coveralls.get('commit_sha'), str):
+    commit = None if coveralls is None else word(coveralls.get('commit_sha'))
+    if coveralls is None or commit is None:
         cstate = why or UNEXPECTED
-    elif coveralls.get('commit_sha') == sha:
-        cstate = (f'published for this commit: {text(coveralls.get("covered_percent"))} % '
-                  f'({text(coveralls.get("branch"))})')
-    else:
+    elif commit != sha:
         cstate = 'not published for this commit'
+    elif number(coveralls.get('covered_percent')) is None or word(coveralls.get('branch')) is None:
+        cstate = UNEXPECTED
+    else:
+        cstate = (f'published for this commit: {number(coveralls.get("covered_percent"))} % '
+                  f'({word(coveralls.get("branch"))})')
     scorecard, why = read_service(directory, 'scorecard.json')
-    if scorecard is None or not isinstance(scorecard.get('repo'), dict):
+    commit = None if scorecard is None else word(field(scorecard, 'repo', 'commit'))
+    if scorecard is None or commit is None:
         sstate = why or UNEXPECTED
-    elif text(field(scorecard, 'repo', 'commit')) == sha:
-        sstate = f'published for this commit: score {text(scorecard.get("score"))} ({text(scorecard.get("date"))})'
+    elif commit != sha:
+        date = word(scorecard.get('date')) or 'date unknown'
+        sstate = f'not published for this commit (latest analysed commit: {commit}, {date})'
+    elif number(scorecard.get('score')) is None or word(scorecard.get('date')) is None:
+        sstate = UNEXPECTED
     else:
-        other = text(field(scorecard, 'repo', 'commit')) or 'none'
-        sstate = f'not published for this commit (latest analysed commit: {other}, {text(scorecard.get("date"))})'
+        sstate = f'published for this commit: score {number(scorecard.get("score"))} ({word(scorecard.get("date"))})'
     practices, why = read_service(directory, 'bestpractices.json')
-    if practices is None or not isinstance(practices.get('badge_level'), (str, type(None))):
-        pstate = why or UNEXPECTED
+    if practices is None:
+        pstate = why
+    elif ('error' in practices or 'badge_level' not in practices
+          or not isinstance(practices.get('badge_level'), str)
+          or str(practices.get('id')) != str(BEST_PRACTICES_ID)):
+        # An error answer, another project, or no level field at all: nothing
+        # was published that this manifest could report.
+        pstate = UNEXPECTED
     else:
-        pstate = (f'level published by the service: {text(practices.get("badge_level")) or "none"} '
+        # The service's own level; an empty level is reported as such.
+        pstate = (f'level published by the service: {practices.get("badge_level") or "none"} '
                   f'(self-assessment; not confirmed by this manifest)')
     return {
         'coveralls': {'link': f'https://coveralls.io/github/{repository}', 'status': cstate},

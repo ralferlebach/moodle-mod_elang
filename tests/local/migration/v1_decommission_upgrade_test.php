@@ -47,9 +47,9 @@ use mod_elang\fixtures\v1_legacy_schema;
  */
 final class v1_decommission_upgrade_test extends \advanced_testcase {
     /** @var int The version before the step that carries out the removal. */
-    private const PREVIOUS = 2026121701;
+    private const PREVIOUS = 2026121702;
 
-    /** @var int An earlier installed version: its upgrade runs three real blocks, 2026120804, 2026120805 and 2026121702. */
+    /** @var int An earlier installed version: its upgrade runs three real blocks, 2026120804, 2026120805 and 2026121703. */
     private const EARLIER = 2026120803;
 
     /** @var \stdClass */
@@ -143,9 +143,9 @@ final class v1_decommission_upgrade_test extends \advanced_testcase {
      *
      * Two real installed versions, two real paths through upgrade_plugins():
      * a site at 2026120803 runs the blocks 2026120804, 2026120805 and
-     * 2026121702 without an approval and keeps its data; after the approval,
-     * a site at 2026121701 (the version that ran the removal before this
-     * build) runs only the block 2026121702, which carries it out — the
+     * 2026121703 without an approval and keeps its data; after the approval,
+     * a site at 2026121702 (the version that ran the removal before this
+     * build) runs only the block 2026121703, which carries it out — the
      * removal moved from one release's block to the next one's. The plugin code on disk
      * is one release, so the installed version is set as it would be on such
      * a site; no block is run twice under the same number. Later releases get

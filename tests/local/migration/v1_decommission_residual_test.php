@@ -191,7 +191,7 @@ final class v1_decommission_residual_test extends \advanced_testcase {
         }
         $left = v1_decommission_fixture::left();
 
-        foreach ([self::FORMAT1, 2026121700, 2026121701] as $from) {
+        foreach ([self::FORMAT1, 2026121700, 2026121701, 2026121702] as $from) {
             $e = core_upgrade_run::failing($this, $from);
             $this->assertSame('error_v1removalinterrupted_stale', $e->errorcode, "from $from");
             $this->assertStringContainsString('activities', $e->getMessage(), "from $from");
@@ -221,7 +221,7 @@ final class v1_decommission_residual_test extends \advanced_testcase {
         $this->assertSame(['approval'], v1_manifest::differences($approval));
         $left = v1_decommission_fixture::left();
 
-        foreach ([2026121700, 2026121701] as $from) {
+        foreach ([2026121700, 2026121701, 2026121702] as $from) {
             $e = core_upgrade_run::failing($this, $from);
             $this->assertSame('error_v1removalinterrupted_stale', $e->errorcode, "from $from");
             $this->assertStringContainsString('approval', $e->getMessage(), "from $from");

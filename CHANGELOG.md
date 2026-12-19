@@ -11,6 +11,23 @@ in the historical `ChangeLog` file of the 1.x repository and is not continued he
 
 ## [Unreleased]
 
+## [2.1.0] — 2026-12-17 (2026121703)
+
+### Static analysis (#51, #54, #55)
+The PHP 8.4 SAST job failed: Psalm level 2 typed `str_replace()` in the
+report's ORDER BY builder as `array|string` (`attempt_report.php:122`,
+`PossiblyInvalidOperand`). The direction is now applied with `explode()` and
+`implode()`, which stay `string`; same SQL, same allowlist, same tiebreak. No
+suppression, no lowered level. The removal moved to the upgrade step
+2026121703 so that an approval given after 2026121702 takes effect.
+
+### Release report manifest (#55)
+"published for this commit" now needs every field the statement shows, of
+the expected type (Coveralls percentage and branch, Scorecard score and date,
+the Best Practices level of project 17713); a report with the right commit
+but a broken or missing field, an error answer or another project is
+"unconfirmed". Numeric strings and an empty level stay valid. 49 fixtures.
+
 ## [2.1.0] — 2026-12-17 (2026121702)
 
 ### Migration — an approval counts only when its decision digest binds its manifest (#37)

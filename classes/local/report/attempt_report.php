@@ -117,9 +117,14 @@ final class attempt_report {
         $dir = strtoupper($direction) === 'ASC' ? 'ASC' : 'DESC';
         $column = self::SORT_COLUMNS[$sort];
 
+        // Every column of a multi-column key gets the direction. explode() and
+        // implode() keep this a plain string for every PHP version (Psalm on
+        // PHP 8.4 typed str_replace() here as array|string, #51/#54).
+        $ordered = implode(" $dir, ", explode(', ', $column));
+
         // A stable tiebreak, so paging cannot show the same attempt twice or
         // skip one when several rows share a sort value.
-        return str_replace(', ', " $dir, ", $column) . " $dir, a.id DESC";
+        return "$ordered $dir, a.id DESC";
     }
 
     /**

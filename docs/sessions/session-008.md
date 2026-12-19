@@ -3652,6 +3652,17 @@ Tree = lokaler Freeze `336c6bf`; 4 Kriterien abgenommen: #49 AK2/AK3/DoD1,
   dass ein Test ohne Upgrade je nach Seed eine Warnung „@covers … is invalid“
   auslöste (lokal mit Seed 1797522610 reproduziert, danach grün).
 
+## Inkrement 55 — Re-Audit 2026121702: 21 offene Kriterien (2026121703)
+
+Grundlage: Nacharbeitsauftrag 2026121702 (`development` = `089d87e`; #37
+geschlossen). Regulärer Lauf: PHP 8.4 SAST rot (Psalm `attempt_report.php:122`).
+
+- **#51/#55 SAST:** `str_replace()` → `explode()`/`implode()`; lokal Psalm
+  (PHP 8.3) grün, PHP 8.4 lokal nicht reproduzierbar (nur 8.3 installiert).
+- **#55 AK8:** „published“ nur mit vollständigen, typgerechten Berichtsfeldern;
+  49 Fixtures.
+- Version 2026121703, Abbau im Upgrade-Block 2026121703.
+
 ---
 
 ## Stand der acht UI-Issues

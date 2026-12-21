@@ -3663,6 +3663,16 @@ geschlossen). Regulärer Lauf: PHP 8.4 SAST rot (Psalm `attempt_report.php:122`)
   49 Fixtures.
 - Version 2026121703, Abbau im Upgrade-Block 2026121703.
 
+## Inkrement 56 — CI auf PR #59 (`3a54578`, 21.12.2026) (2026122100)
+
+- **Grunt 5.3 „stale“:** Die 5.3-Toolchain transpiliert Template-Literale zu
+  `.concat()`, die 4.5-Toolchain nicht; zwei Template-Literale in
+  `amd/src/player.js` durch Verkettung ersetzt, beide Builds byte-gleich.
+  Lokales Gate prüft den 5.3-Build jetzt wie CI (vorher N/A).
+- **Behat-Coverage-Zelle:** Instrumentierung mit `always()`.
+- **phpcpd:** drei Test-Klone in Helfer ausgelagert; lokales Gate prüft phpcpd.
+- Version 2026122100, Abbau im Upgrade-Block 2026122100.
+
 ---
 
 ## Stand der acht UI-Issues

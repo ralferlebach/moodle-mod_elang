@@ -11,6 +11,21 @@ in the historical `ChangeLog` file of the 1.x repository and is not continued he
 
 ## [Unreleased]
 
+## [2.1.0] — 2026-12-21 (2026122100)
+
+### CI
+- The two provider URLs in `amd/src/player.js` are built by concatenation
+  instead of template literals. The Moodle 5.3 Grunt toolchain transpiles
+  template literals to `.concat()`, the 4.5 one keeps them, so the committed
+  build (4.5) was reported stale on every 5.3 cell. Both toolchains now
+  produce byte-identical `amd/build/player.min.js(.map)`; behaviour unchanged.
+- The branch instrumentation of the entry points runs whenever Behat runs
+  (`always()`), so an earlier failure no longer adds a second, misleading
+  "not an instrumentation map" error.
+- Three test clones reported by the copy/paste detector are shared helpers
+  now (V1 test setup trait, media policy version helpers, restore runner).
+- The removal moved to the upgrade step 2026122100.
+
 ## [2.1.0] — 2026-12-17 (2026121703)
 
 ### Static analysis (#51, #54, #55)

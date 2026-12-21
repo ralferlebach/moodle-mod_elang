@@ -394,8 +394,11 @@ jobs:
       # Branch measurement of the entry points (#49, docs/dev/coverage.md
       # section 8): instrumented copies served on include by
       # tests/coverage/branch_include.php; the plugin on disk stays the original.
+      # always(), like Behat and the step that keeps its reports: an earlier
+      # failure (Grunt, say) must not leave Behat without its instrumentation
+      # and turn into a second, misleading "not an instrumentation map" error.
       - name: Instrumented copies for the branch measurement of the entry points
-        if: ${{ matrix.coverage }}
+        if: ${{ always() && matrix.coverage }}
         run: |
           set -euo pipefail
           plugindir="$(bash plugin/tests/coverage/plugindir.sh)"

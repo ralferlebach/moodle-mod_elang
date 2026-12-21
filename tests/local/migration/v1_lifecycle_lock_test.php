@@ -217,12 +217,12 @@ final class v1_lifecycle_lock_test extends \advanced_testcase {
         $left = v1_decommission_fixture::left();
 
         $this->while_another_process_holds_the_lock(function () use ($left) {
-            $e = core_upgrade_run::failing($this, 2026121702);
+            $e = core_upgrade_run::failing($this, 2026121703);
             $this->assertSame('error_v1removalinterrupted_busy', $e->errorcode);
-            $this->assertSame(2026121702, core_upgrade_run::installed());
+            $this->assertSame(2026121703, core_upgrade_run::installed());
             $this->assertSame($left, v1_decommission_fixture::left());
         });
-        v1_decommission_fixture::core_upgrade(2026121702);
+        v1_decommission_fixture::core_upgrade(2026121703);
         $this->assertSame(core_upgrade_run::target(), core_upgrade_run::installed());
         $this->assertSame([], v1_decommission_fixture::left());
     }

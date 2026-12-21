@@ -16,6 +16,10 @@
 
 namespace mod_elang\local\migration;
 
+defined('MOODLE_INTERNAL') || die();
+
+require_once(__DIR__ . '/../../fixtures/v1_migrated_activity_setup.php');
+
 use mod_elang\fixtures\v1_decommission_fixture;
 
 /**
@@ -39,46 +43,7 @@ use mod_elang\fixtures\v1_decommission_fixture;
  * @covers     \mod_elang\local\migration\v1_manifest
  */
 final class v1_decommission_guards_test extends \advanced_testcase {
-    /** @var \stdClass */
-    private $elang;
-
-    public static function setUpBeforeClass(): void {
-        require_once(__DIR__ . '/../../fixtures/v1_legacy_schema.php');
-        require_once(__DIR__ . '/../../fixtures/v1_decommission_fixture.php');
-        parent::setUpBeforeClass();
-    }
-
-    /**
-     * A real activity of V1 origin with content and a learner, migrated,
-     * verified and signed off.
-     *
-     * @return void
-     */
-    protected function setUp(): void {
-        parent::setUp();
-        $this->resetAfterTest();
-        // Real transactions, locks and DDL; the reset must not depend on
-        // rolling back an enclosing transaction.
-        $this->preventResetByRollback();
-        $this->setAdminUser();
-        [, , $this->elang] = v1_decommission_fixture::migrated_activity_with_learner($this->getDataGenerator());
-    }
-
-    protected function tearDown(): void {
-        v1_lifecycle::$onlock = null;
-        v1_decommission_fixture::restore_schema();
-        parent::tearDown();
-    }
-
-    /**
-     * Record steps as done, as a removal under way has them.
-     *
-     * @param string[] $steps The steps
-     * @return void
-     */
-    private function progress(array $steps): void {
-        set_config(v1_decommissioner::PROGRESS_CONFIG, json_encode($steps), 'mod_elang');
-    }
+    use \mod_elang\fixtures\v1_migrated_activity_setup;
 
     /**
      * Once a removal is under way, the sign-off blockers leave the source to

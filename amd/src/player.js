@@ -200,8 +200,11 @@ const GAP_TOKEN = /\{\{gap:([^}]+)\}\}/g;
 // need to url-encode the id into the provider's embed URL. Keep this table in
 // step with classes/local/media/provider_registry.php.
 const PROVIDER_EMBEDS = {
-    youtube: (ref) => `https://www.youtube-nocookie.com/embed/${encodeURIComponent(ref)}`,
-    vimeo: (ref) => `https://player.vimeo.com/video/${encodeURIComponent(ref)}`,
+    // Plain concatenation, not template literals: the Moodle 5.3 Grunt toolchain
+    // transpiles those to .concat() and the 4.5 one keeps them, so a committed
+    // build could only ever match one of them (stale-file check in CI).
+    youtube: (ref) => 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(ref),
+    vimeo: (ref) => 'https://player.vimeo.com/video/' + encodeURIComponent(ref),
 };
 
 /**

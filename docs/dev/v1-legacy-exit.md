@@ -307,7 +307,7 @@ keine Freigabe wird erneut geprüft; die Diagnose liefert das Journal
 **2. Ausführung (nur im Upgrade, versioniert).** Der Abbau läuft **innerhalb**
 des neuesten Upgrade-Schritts **vor** dessen Savepoint
 (`elang_upgrade_retire_v1_legacy_data()` in `db/upgradelib.php`, aufgerufen im
-Block 2026121703; die Blöcke 2026120804 und 2026120805 rufen ihn nicht mehr auf, die Blöcke 2026121700 bis 2026121702 existieren nicht mehr). Jeder künftige
+Block 2026122100; die Blöcke 2026120804 und 2026120805 rufen ihn nicht mehr auf, die Blöcke 2026121700 bis 2026121703 existieren nicht mehr). Jeder künftige
 Versionsschritt muss genauso enden; `tests/upgrade_test.php` prüft, dass der
 neueste Block zur Version aus `version.php` gehört, den Abbau vor seinem
 Savepoint aufruft und dass der Aufruf im ganzen Skript genau einmal vorkommt
@@ -521,7 +521,9 @@ aus (nur Block 2026121702). Mit 2026121703 (Typkorrektur im Bericht, ohne
 Schemaänderung) wandert der Aufruf in den Block 2026121703, damit eine
 nach 2026121702 erteilte Freigabe beim nächsten Upgrade wirksam wird; der
 Test läuft nach der Freigabe von 2026121702 aus. Eine Site auf 2026121700 bis
-2026121702 führt nur den Block 2026121703 aus.
+2026121702 führt nur den Block 2026121703 aus. Mit 2026122100 (CI-Korrekturen
+ohne Schemaänderung) gilt dasselbe für den Block 2026122100; der Test läuft
+nach der Freigabe von 2026121703 aus.
 
 ### Schema-Konvergenz
 

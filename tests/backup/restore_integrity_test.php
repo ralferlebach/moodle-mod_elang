@@ -18,8 +18,6 @@ namespace mod_elang\backup;
 
 use backup;
 use backup_controller;
-use restore_controller;
-use restore_dbops;
 use mod_elang\local\domain\attempt_manager;
 use mod_elang\local\domain\content_validator;
 use mod_elang\local\domain\version_manager;
@@ -175,29 +173,8 @@ final class restore_integrity_test extends \advanced_testcase {
      */
     private function restore(string $backupid, int $userid): \stdClass {
         global $DB;
-        $courseid = restore_dbops::create_new_course('Restored', 'R' . random_string(6), 1);
-        $rc = new restore_controller(
-            $backupid,
-            $courseid,
-            backup::INTERACTIVE_NO,
-            backup::MODE_GENERAL,
-            $userid,
-            backup::TARGET_NEW_COURSE
-        );
-        $rc->get_plan()->get_setting('users')->set_status(\backup_setting::NOT_LOCKED);
-        $rc->get_plan()->get_setting('users')->set_value(true);
         require_once(__DIR__ . '/../fixtures/restore_warning_capture.php');
-        \mod_elang\fixtures\restore_warning_capture::$messages = [];
-        $capture = new \mod_elang\fixtures\restore_warning_capture(backup::LOG_WARNING);
-        $logger = $rc->get_logger();
-        while ($logger->get_next() !== null) {
-            $logger = $logger->get_next();
-        }
-        $logger->set_next($capture);
-        $this->assertTrue($rc->execute_precheck());
-        $rc->execute_plan();
-        $rc->destroy();
-        $this->warnings = \mod_elang\fixtures\restore_warning_capture::$messages;
+        [$courseid, $this->warnings] = \mod_elang\fixtures\restore_warning_capture::restore_into_new_course($backupid, $userid);
 
         $cms = get_coursemodules_in_course('elang', $courseid);
         $this->assertCount(1, $cms);

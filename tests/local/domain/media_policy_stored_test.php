@@ -16,6 +16,10 @@
 
 namespace mod_elang\local\domain;
 
+defined('MOODLE_INTERNAL') || die();
+
+require_once(__DIR__ . '/../../fixtures/media_policy_version_helpers.php');
+
 /**
  * Media policy at publish and restore time, and its numeric edges (#49 AK4).
  *
@@ -33,6 +37,8 @@ namespace mod_elang\local\domain;
  * @covers     \mod_elang\local\domain\media_policy
  */
 final class media_policy_stored_test extends \advanced_testcase {
+    use \mod_elang\fixtures\media_policy_version_helpers;
+
     /** @var \stdClass */
     private $course;
     /** @var \context_module */
@@ -158,67 +164,6 @@ final class media_policy_stored_test extends \advanced_testcase {
         $this->assert_refused($version, 'error_mediafiletoolarge');
         $DB->set_field('course', 'maxbytes', strlen($png), ['id' => $this->course->id]);
         media_policy::assert_version_media($version, (int) $this->context->id);
-    }
-
-    /**
-     * Assert that the stored medium is refused with a code.
-     *
-     * @param \stdClass $version The version row
-     * @param string $code The expected error code
-     * @return void
-     */
-    private function assert_refused(\stdClass $version, string $code): void {
-        try {
-            media_policy::assert_version_media($version, (int) $this->context->id);
-            $this->fail("expected $code");
-        } catch (\moodle_exception $e) {
-            $this->assertSame($code, $e->errorcode);
-        }
-    }
-
-    /**
-     * A draft version row with media columns.
-     *
-     * @param mixed[] $media Column => value
-     * @return \stdClass
-     */
-    private function version(array $media): \stdClass {
-        global $DB;
-        $draft = (new version_manager())->create_draft((int) $this->elang->id, 2);
-        foreach ($media as $column => $value) {
-            $draft->$column = $value;
-        }
-        $DB->update_record('elang_version', $draft);
-        return $DB->get_record('elang_version', ['id' => $draft->id]);
-    }
-
-    /**
-     * A stored file.
-     *
-     * @param string $area File area
-     * @param string $name File name
-     * @param string $content Content
-     * @param int $itemid Item id
-     * @param string|null $mimetype Recorded type, null to let Moodle decide
-     * @param int|null $contextid Default the activity
-     * @param string $component Component
-     * @return \stored_file
-     */
-    private function stored(
-        string $area,
-        string $name,
-        string $content,
-        int $itemid,
-        ?string $mimetype = null,
-        ?int $contextid = null,
-        string $component = 'mod_elang'
-    ): \stored_file {
-        $record = ['contextid' => $contextid ?? $this->context->id, 'component' => $component, 'filearea' => $area,
-            'itemid' => $itemid, 'filepath' => '/', 'filename' => $name];
-        if ($mimetype !== null) {
-            $record['mimetype'] = $mimetype;
-        }
-        return get_file_storage()->create_file_from_string($record, $content);
     }
 
     /**

@@ -49,12 +49,15 @@ Which published release corresponds to which tag and commit is recorded in
 
 | Step | What the project does |
 |---|---|
-| Acknowledgement | The maintainer confirms receipt in the private advisory. No target time is committed yet; a concrete response timeframe will be stated here once the maintainer has set one (open decision in `GOVERNANCE.md`). |
+| Acknowledgement | The maintainer confirms receipt in the private advisory **within 7 calendar days** of the report. This is the time to a first response, not a time to fix: how long a fix takes depends on the finding and is agreed with you in the advisory. |
 | Triage | Reproduce on a test site, assess severity with CVSS v3.1/v4, decide whether it is in scope (this plugin vs. Moodle core vs. configuration). You are told the outcome. |
 | Fix | Developed in a private fork of the advisory (GitHub temporary private fork), with a regression test; the full CI and the release gate run before publication. |
 | Release | A patched release is published through the release workflow (signed, with SBOM and provenance attestation, see below). |
 | Disclosure | The GitHub Security Advisory is published together with the release, with a CVE requested through GitHub (CNA) where applicable, affected/fixed versions, and credit to the reporter unless you ask otherwise. Fixes are listed in `CHANGELOG.md` under "Security". |
-| Embargo | Details stay private until the fixed release is available. The default embargo ends with the release; a reporter's own disclosure date is agreed in the advisory. A maximum embargo period is not committed yet (open decision in `GOVERNANCE.md`). |
+| Embargo | Coordinated disclosure: details stay private until a fixed release is available; the date of publication is then agreed with you in the advisory. The project does not commit to a fixed maximum embargo period. |
+
+These commitments were confirmed by the maintainer on 22 December 2026
+(issue [#55](https://github.com/ralferlebach/moodle-mod_elang/issues/55)).
 
 Published advisories: <https://github.com/ralferlebach/moodle-mod_elang/security/advisories>.
 History of vulnerability reports and fixes: `docs/dev/release-tags.md`
@@ -66,15 +69,20 @@ Every release published by `.github/workflows/release-artefact.yml` carries:
 
 - the ZIP and its SHA-256 (`*.sha256`, `SHA256SUMS`);
 - a CycloneDX 1.6 SBOM (`*.cdx.json`);
-- Sigstore keyless signatures for ZIP and SBOM (`*.sigstore.json`);
+- Sigstore keyless signatures for ZIP, SBOM and report manifest
+  (`*.sigstore.json`);
 - GitHub build-provenance and SBOM attestations.
+
+The release workflow verifies these signatures and attestations itself before
+it publishes, and checks that a manipulated copy of the ZIP is rejected.
 
 ```sh
 cosign verify-blob --bundle moodle-mod_elang-<release>-<build>.zip.sigstore.json \
   --certificate-identity https://github.com/ralferlebach/moodle-mod_elang/.github/workflows/release-artefact.yml@refs/tags/v<release> \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   moodle-mod_elang-<release>-<build>.zip
-gh attestation verify moodle-mod_elang-<release>-<build>.zip --repo ralferlebach/moodle-mod_elang
+gh attestation verify moodle-mod_elang-<release>-<build>.zip --repo ralferlebach/moodle-mod_elang \
+  --signer-workflow ralferlebach/moodle-mod_elang/.github/workflows/release-artefact.yml
 ```
 
 A ZIP whose signature or attestation does not verify was not produced by the

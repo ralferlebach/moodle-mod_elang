@@ -12,6 +12,12 @@ The project currently has **one** maintainer. There is no second reviewer and
 none is claimed; continuity if the maintainer becomes unavailable is an open
 point (below).
 
+**Maintainer confirmation of 22 December 2026** (issue
+[#55](https://github.com/ralferlebach/moodle-mod_elang/issues/55)): the
+maintainer is the only person with sensitive write or admin access to the
+repository and its integrations (table below). Technical identities are listed
+separately under "Technical access"; they are not persons.
+
 ## Access to sensitive resources
 
 | Resource | Who has access | Notes |
@@ -45,9 +51,8 @@ No other repository or organisation secret is used by the workflows
 New collaborators: GitHub's default for invited collaborators is chosen
 explicitly at invitation time; the project policy is the lowest role that
 suffices (Triage or Read), granted manually, and write/admin only after a
-documented decision in an issue. No collaborator other than the maintainer
-currently exists. *(Pending maintainer confirmation: the list of collaborators
-and teams as configured on GitHub.)*
+documented decision in an issue. No person other than the maintainer holds
+write or admin access (maintainer confirmation of 22 December 2026, see above).
 
 ## Decisions
 
@@ -56,9 +61,18 @@ maintainer decides; reasons are recorded in the issue, the pull request or the
 documentation under `docs/dev/` (for example `dependencies.md`,
 `support-matrix.md`, `release-policy.md`).
 
-## Open decisions (owner)
+## Decided (owner)
+
+- Vulnerability reports (22 December 2026, #55): first response within
+  7 calendar days; this is not a time to fix. Coordinated disclosure after a
+  fixed release is available, with the date agreed with the reporter; no fixed
+  maximum embargo period. Recorded in `SECURITY.md`.
+
+## Not decided (owner, no obligation)
+
+These points are not project requirements; they are listed so that they are
+not forgotten.
 
 - Developer Certificate of Origin (`Signed-off-by`) for every commit – adopt or not.
-- Response time for vulnerability reports and maximum embargo (`SECURITY.md`).
 - Continuity: a second person with repository access in case the maintainer is
   unavailable, or a documented hand-over procedure.

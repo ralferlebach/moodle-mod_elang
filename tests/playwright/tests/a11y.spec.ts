@@ -86,8 +86,8 @@ test('an error state in the import modal is accessible', async({page}) => {
 });
 
 
-// What Orca 46 actually said in the manual screen-reader run of #53 DoD1
-// (docs/dev/accessibility.md, "Manuelle Tastatur- und Screenreader-Abnahme"),
+// What Orca 46 actually said in the automated screen-reader run of #53 DoD1
+// (docs/dev/accessibility.md, "Automatisierter Screenreader-Lauf (Orca)"),
 // kept as regressions. axe passed on all three before they were fixed.
 test('names and values a screen reader reads out are the real ones', async({page}) => {
     // The export toggle's name was "Export \uf078": the theme draws the caret

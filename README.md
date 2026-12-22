@@ -10,11 +10,6 @@ moodle-mod_elang
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17713/badge)](https://www.bestpractices.dev/projects/17713)
 
 
-The badges are live images served by GitHub Actions, Coveralls, the OpenSSF
-Scorecard API and bestpractices.dev; they show whatever those services
-currently report for `main` (CI: also `development`) and are not a statement
-made by this file.
-
 Video dictations for Moodle: gap-fill exercises on time-coded subtitles, with video or audio.
 
 Learners watch or listen to a medium while working through its transcript. Selected

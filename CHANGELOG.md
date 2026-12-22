@@ -11,6 +11,132 @@ in the historical `ChangeLog` file of the 1.x repository and is not continued he
 
 ## [Unreleased]
 
+## [2.1.0] — release notes (consolidated, not yet released)
+
+This section summarises everything that changed between 2.0.0 (tag `v2.0.0`,
+`05e4e1e`, 2026-09-27) and 2.1.0. The dated sections below it are the
+internal builds of the same unreleased 2.1.0 and are kept as the detailed
+history. 2.1.0 has no release date, tag or asset yet; the release workflow
+adds the commit, build number and SHA-256 to the GitHub release when it is
+published.
+
+### Requirements
+- Moodle 4.5 LTS to 5.3 LTS (`$plugin->supported = [405, 503]`); Moodle 5.3 LTS
+  is new. PHP, PostgreSQL, MariaDB and MySQL as each Moodle release supports
+  them (PHP 8.1–8.4 overall; table in `README.md`).
+
+### Upgrading from 2.0.0
+- Take a site backup first, as for any plugin upgrade, then run the normal
+  Moodle upgrade. No manual database step is needed.
+- Activities that still carry **version 1** data are migrated as before. The
+  version 1 tables and the column `elang.options` are removed **only after an
+  administrator has approved the removal** (Site administration page
+  `mod/elang/admin_migrate_v1.php`, or `php mod/elang/cli/decommission_v1.php
+  --check` / `--approve`). Without an approval the upgrade keeps that data and
+  nothing is deleted. An approval covers exactly the data it was given for;
+  if the data changes afterwards, the upgrade stops the removal and asks for a
+  new approval (`docs/dev/v1-legacy-exit.md`, #36, #37).
+- **Web service contract change** (#43): `mod_elang_save_draft_cues`,
+  `mod_elang_save_draft_version`, `mod_elang_set_draft_media` and
+  `mod_elang_publish_version` refuse a negative `expectedrevision` with
+  `invalidparameter`; `-1` no longer saves unconditionally. The plugin's own
+  editor is not affected; external clients must send the current revision.
+- An approval recorded by an earlier 2.1.0 development build is checked
+  again against the data it names; one that no longer matches stops the
+  removal instead of being carried over (#37).
+
+### Security
+2.0.0 was audited after its release; the findings were filed publicly as
+GitHub issues and are fixed in 2.1.0, each with regression tests. No CVE or
+GitHub security advisory has been assigned to any of them, and the project
+received no external vulnerability report between 22 June and 22 December
+2026 (maintainer confirmation, #55).
+
+- #32 report scope with groups fails closed; detail and delete use the
+  report's scope;
+- #33, #38, #45 one content validator for every write path, restore
+  included; content limits, strict numbers, regular-expression budget;
+- #34, #35 restore references, published pointer and grade scales fail
+  closed;
+- #36 version 1 provenance and sign-off no longer depend on person IDs;
+- #37 legacy DDL only in the upgrade; the removal is journalled,
+  transaction-safe and bound to what was approved;
+- #40 GET requests never change anything; every write is a POST with sesskey;
+- #42, #43 attempt lifecycle under one lock; media and publishing bound to the
+  draft revision;
+- #44 media policy on every channel (URLs, providers, bytes, file areas,
+  pluginfile);
+- #47 authorization matrix, export and privacy.
+
+Development-only dependencies (Jest, Stryker, Grunt, Semgrep; never part of
+the ZIP) were updated where fixes existed; the remaining time-limited
+exceptions are listed with reason and expiry in `.github/osv-scanner.toml`.
+
+How vulnerabilities are reported and handled: `SECURITY.md` (private
+reporting, first response within 7 calendar days, coordinated disclosure).
+
+### Added
+- Moodle 5.3 LTS support.
+- External interface reference `docs/dev/external-interfaces.md`: every web
+  service, page, file, export, CLI script and core contract (#56).
+
+### Changed
+- Assessment: learners get only the solution of the published version, after
+  a finished attempt at exactly that version. Two new activity settings,
+  **Attempts allowed** (`attemptlimit`, unlimited by default) and **Release
+  the solution after** (`solutionrelease`), separate practice from graded use
+  (#39).
+- Authoring: setting the medium and publishing are bound to the draft revision
+  the author saw; a stale media form without a draft is refused (#43).
+
+### Fixed
+- The attempt lifecycle runs under one lock; gradebook and completion are
+  repaired automatically (#42).
+- The version 1 migration rolls a refused activity back.
+- Restoring a backup without a required text is reported as a malformed
+  backup, not as a database error (#49).
+- Player and editor defects found by coverage and mutation testing (#43, #49).
+
+The build section 2026120701 below also lists changes that were already part
+of the code of the `v2.0.0` tag (recorded there under "Unreleased"); they are
+not repeated here.
+
+### Quality and release process (no change for users)
+- Blocking CI on every supported Moodle/PHP/database combination; SAST
+  (PHPStan, Psalm with taint analysis, Semgrep), dependency audit, secret scan
+  and workflow security checks (#50, #51, #54).
+- One quality gate for coverage (lines and branches of every production
+  scope) and mutation testing of the critical modules (#49).
+- Accessibility: axe and keyboard paths in Playwright, an automated Orca
+  screen-reader run; known limits in `docs/dev/accessibility.md` (#53). No
+  WCAG conformance claim.
+- Releases are built reproducibly from the tagged commit and signed (Sigstore)
+  with SBOM and build-provenance attestation; how to verify them:
+  `SECURITY.md` (#51). 2.0.0 and earlier carry only a SHA-256 checksum.
+
+## [2.1.0] — 2026-12-22 (2026122201)
+
+### Documentation (#53, #55)
+- Consolidated 2.1.0 release notes (above), with upgrade and security notes.
+- `SECURITY.md`: first response to a vulnerability report within 7 calendar
+  days (not a time to fix); coordinated disclosure with the reporter, no fixed
+  maximum embargo; the release signatures cover the report manifest too.
+- `GOVERNANCE.md`: maintainer confirmation of 22 December 2026 (sole person
+  with sensitive access); the response-time decision is recorded as decided.
+- `README.md`: the paragraph under the badges is removed; the badges stay.
+- `docs/dev/accessibility.md`: #53 closed by the maintainer's decision that
+  the automated acceptance suffices; the human check is no longer required;
+  the limits that remain (Status/Answered in the report, untested screen
+  readers and browsers) stay documented. No WCAG conformance claim.
+- OpenSSF Passing and Baseline matrices updated to the PR #59 CI runs and the
+  maintainer confirmation.
+- The removal moved to the upgrade step 2026122201.
+
+### Supply chain
+- wcmatch 8.5.2 (Semgrep, SAST tool only, never shipped): GHSA-5fhc-4v76-7q52,
+  published on 22 December 2026, gets the same time-limited exception as
+  GHSA-53pm-wgxf-c6qf; Semgrep 1.190.0 still pins `wcmatch~=8.3`.
+
 ## [2.1.0] — 2026-12-22 (2026122200)
 
 ### CI / supply chain

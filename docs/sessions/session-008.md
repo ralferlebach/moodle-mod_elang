@@ -3685,6 +3685,22 @@ geschlossen). Regulärer Lauf: PHP 8.4 SAST rot (Psalm `attempt_report.php:122`)
   reproduziert und danach 173/173 grün. Gleiches für `db/upgrade.php` und
   die Coverage-Klasse.
 
+## Inkrement 58 — Abschlussauftrag Dokumentation (2026122201)
+
+- Auftrag: nur Dokumentation (#55, #53 abgeschlossen), Buildnummer erhöhen,
+  keine neuen Testverfahren.
+- `SECURITY.md` (7 Kalendertage Erstreaktion, koordinierte Offenlegung),
+  `GOVERNANCE.md` (Owner-Bestätigung 22.12.2026), README-Absatz unter den
+  Badges entfernt, `accessibility.md` (menschliche Abnahme abbestellt,
+  Grenzen erhalten), Passing-/Baseline-Matrizen, `release-tags.md`,
+  konsolidierte 2.1.0-Release-Notes im `CHANGELOG.md`.
+- Neues Advisory wcmatch GHSA-5fhc-4v76-7q52 (22.12.2026 18:42 UTC, nach dem
+  PR-Lauf): Semgrep pinnt weiter `wcmatch~=8.3`; befristete Ausnahme wie
+  GHSA-53pm, damit der nächste reguläre SCA-Lauf nicht an einem nicht
+  behebbaren Werkzeugbefund scheitert.
+- Hinweis für den Tag: `release-artefact.yml` verlangt, dass das Datum in
+  `$plugin->version` dem Commit-Datum des getaggten `main`-Commits entspricht.
+
 ---
 
 ## Stand der acht UI-Issues

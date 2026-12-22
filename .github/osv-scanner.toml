@@ -85,3 +85,9 @@ id = "GHSA-53pm-wgxf-c6qf"
 ignoreUntil = 2027-03-31T00:00:00Z
 reason = """wcmatch 8.5.2 (glob matching; Semgrep matches the include/exclude globs of our own configuration). \
 SAST tool only: tools/sast/requirements-semgrep.txt (Semgrep 1.188.0, #54 AK3), installed apart from the plugin and never shipped (tools/ is export-ignored). Semgrep pins it exactly (mcp==1.29.0, wcmatch~=8.3, also in the newest release 1.189.0), so no fixed version can be installed with Semgrep. CI runs only `semgrep scan --metrics=off` with this repository's own rules over its own files, in a job with a read-only token and no secret; the MCP server is never started and every glob is ours, so the advisory's attacker-controlled input does not exist there. Re-assess with a Semgrep release that lifts the pin (docs/dev/sast.md, Werkzeuge aktualisieren)."""
+
+[[IgnoredVulns]]
+id = "GHSA-5fhc-4v76-7q52"
+ignoreUntil = 2027-03-31T00:00:00Z
+reason = """wcmatch 8.5.2 (glob matching; remaining case of GHSA-53pm-wgxf-c6qf for patterns with several `**`, published 2026-12-22, fixed in 13.0.0). \
+SAST tool only: tools/sast/requirements-semgrep.txt (Semgrep 1.188.0, #54 AK3), installed apart from the plugin and never shipped (tools/ is export-ignored). Semgrep pins wcmatch~=8.3 (also in the newest release 1.190.0), so no fixed version can be installed with Semgrep. CI runs only `semgrep scan --metrics=off` with this repository's own rules over its own files, in a job with a read-only token and no secret; none of our include/exclude globs has several `**`. The worst case, a slow match on a path in a pull request, stalls only that pull request's own job until its timeout. Re-assess with a Semgrep release that lifts the pin (docs/dev/sast.md, Werkzeuge aktualisieren)."""

@@ -154,7 +154,7 @@ Auswahlrand der Cue-Liste ist Kante **und** `aria-current`. Der Fortschritt bei
 | 4.1.2 Name, Rolle, Wert | automatisch | Rollen und Namen werden in den Tests gegen das Sprachpaket geprüft. Gefunden und behoben: der Fortschrittsbalken im Bericht hatte keinen Namen (`aria-progressbar-name`) |
 | 4.1.3 Statusmeldungen | automatisch | `role="status"`/`aria-live` an Editor-Status, Lückenstatus, Ladefehler |
 
-## Manuell zu prüfen — die Freigabeevidenz
+## Manuell zu prüfen — Stand und Grenzen
 
 Automatische Prüfungen finden, was sich im DOM erkennen lässt. Ob eine
 Statusänderung **verständlich angesagt** wird, ob die Reihenfolge der Ansagen
@@ -162,19 +162,24 @@ einen Sinn ergibt, ob ein Vollbild auf iOS noch bedienbar ist — das entscheide
 nur ein Mensch mit der Hilfstechnologie in Betrieb. Ebenso die muttersprachliche
 Abnahme der Übersetzungen (siehe `terminology.md`).
 
-Vor einer Stable-Freigabe durchzuführen und hier einzutragen (Verantwortung:
-Owner bzw. von ihm benannte Prüfende):
+**Owner-Entscheidung vom 22.12.2026** ([#53](https://github.com/ralferlebach/moodle-mod_elang/issues/53),
+abgeschlossen): Für 2.1.0 genügt die automatisierte technische Abnahme
+(axe, Playwright-Tastaturpfade und der automatisierte Orca-Lauf unten). Die
+einmalige menschliche Abnahme ist **abbestellt**, keine Freigabevoraussetzung.
+Die übrigen Zeilen der Tabelle sind **nicht geprüft** und bleiben als Grenze
+dokumentiert; sie sind keine Pflicht. Es gibt **keine
+WCAG-Konformitätsaussage** und keine Zertifizierung.
 
 | Prüfung | Umgebung | Ablauf | Ergebnis | Datum |
 |---|---|---|---|---|
 | Lernenden- und Autorenfluss, Bericht/Export | Orca 46.1 + Firefox 153 (Linux, Testumgebung) | siehe „Automatisierter Screenreader-Lauf (Orca)“ unten | **automatisiert** ausgeführt (Skript steuert echte Tasten, Orca spricht); Mängel behoben bzw. als Grenze eingetragen; ausgewertet durch den Entwicklungsagenten. **Keine manuelle Abnahme** im Sinn von #53 DoD1 | 10.12.2026 |
-| **Einmalige menschliche Abnahme der Kernaufgaben (#53 DoD1)** | frei wählbar, eine Kombination genügt (z. B. NVDA + Firefox oder Orca + Firefox) | „Offene einmalige menschliche Abnahme“ unten | **offen** (Gleichwertigkeit nur als ausdrückliche Kriteriumsänderung des Owners) | — |
-| Lernendenfluss | NVDA + Firefox | Übung öffnen, Cue anhören, Lücke füllen, prüfen, Hinweis anfordern, mit Enter weiter, abschließen | offen | — |
-| Lernendenfluss | VoiceOver + Safari | wie oben | offen | — |
-| Autorenfluss | NVDA + Chrome | Medium setzen, importieren, Cue wählen, Lücke bearbeiten, veröffentlichen | offen | — |
-| Vollbild mit Einblendung | iOS + Safari | Anbieter- und Dateimedium im Vollbild | offen | — |
-| RTL-Lernendenfluss | NVDA + Firefox, Oberfläche Arabisch | wie Lernendenfluss | offen | — |
-| WebKit/Safari Desktop | Safari aktuell | Player und Studio bedienen | offen | — |
+| Einmalige menschliche Abnahme der Kernaufgaben (#53 DoD1) | frei wählbar | „Menschliche Abnahme (#53 DoD1) — vom Owner abbestellt“ unten | **abbestellt** (Owner-Entscheidung, #53 abgeschlossen); nicht durchgeführt | 22.12.2026 |
+| Lernendenfluss | NVDA + Firefox | Übung öffnen, Cue anhören, Lücke füllen, prüfen, Hinweis anfordern, mit Enter weiter, abschließen | nicht geprüft | — |
+| Lernendenfluss | VoiceOver + Safari | wie oben | nicht geprüft | — |
+| Autorenfluss | NVDA + Chrome | Medium setzen, importieren, Cue wählen, Lücke bearbeiten, veröffentlichen | nicht geprüft | — |
+| Vollbild mit Einblendung | iOS + Safari | Anbieter- und Dateimedium im Vollbild | nicht geprüft | — |
+| RTL-Lernendenfluss | NVDA + Firefox, Oberfläche Arabisch | wie Lernendenfluss | nicht geprüft | — |
+| WebKit/Safari Desktop | Safari aktuell | Player und Studio bedienen | nicht geprüft | — |
 
 **Worauf dabei zu achten ist**, über „liest es vor“ hinaus:
 
@@ -189,14 +194,15 @@ Owner bzw. von ihm benannte Prüfende):
 
 ## Automatisierter Screenreader-Lauf (Orca) — keine manuelle Abnahme (#53 DoD1)
 
-**Einordnung vorab.** #53 DoD1 verlangt eine **manuelle** Tastatur- und
-Screenreader-Abnahme in der Testumgebung. Der folgende Lauf ist das nicht: ein
+**Einordnung vorab.** Der folgende Lauf ist **keine** manuelle Abnahme: ein
 Skript hat echte Tasten gedrückt, ein echter Screenreader hat gesprochen, und
 der Entwicklungsagent hat das Sprachprotokoll ausgewertet. Kein Mensch hat die
 Oberfläche bedient oder die Ansagen gehört. Der Lauf ist als automatisierte
-Evidenz abgenommen; die einmalige menschliche Abnahme bleibt offen (Abschnitt
-„Offene einmalige menschliche Abnahme“). Die frühere Überschrift „Manuelle
-Tastatur- und Screenreader-Abnahme“ war in diesem Punkt missverständlich.
+Evidenz abgenommen. Nach der Owner-Entscheidung vom 22.12.2026 genügt diese
+automatisierte technische Abnahme für #53; die menschliche Abnahme ist
+abbestellt (Abschnitt „Menschliche Abnahme (#53 DoD1) — vom Owner
+abbestellt“). Die frühere Überschrift „Manuelle Tastatur- und
+Screenreader-Abnahme“ war missverständlich.
 
 
 **Datum:** 10.12.2026. **Commits:** Erstlauf auf `c6baea4` (Ausgangsstand),
@@ -221,8 +227,8 @@ Gesteuert hat den Ablauf ein Skript, nicht eine Person; **bewertet** wurden die
 Ansagen anhand des Sprachprotokolls durch den Entwicklungsagenten. Das ist ein
 tatsächlicher Screenreader-Lauf in der Testumgebung, aber **keine Prüfung durch
 einen Menschen mit eigener Hilfstechnologie-Erfahrung** und keine
-Konformitätsaussage. Die Läufe mit NVDA, VoiceOver und iOS in der Tabelle
-oben bleiben offen (Prüfprotokoll-Vorlage unten). **WebKit wurde nicht
+Konformitätsaussage. NVDA, VoiceOver und iOS aus der Tabelle oben sind nicht
+geprüft (Prüfprotokoll-Vorlage unten, optional). **WebKit wurde nicht
 getestet.**
 
 ### Umgebung und Werkzeugversionen
@@ -342,18 +348,30 @@ Wrapper-Elementen ihre eigene Objektrolle nehmen, damit der Text Teil der
 Zelle wird — `role="none"` am Badge-`span` und am Flex-`div` (der
 `progressbar` bleibt erhalten), oder den Statustext ohne inneres
 inline-block-Element ausgeben. Wirkung erst nach einem erneuten Lauf belegbar;
-ohne Nachweis wird keine Verbesserung behauptet. Bis dahin: Prüfpunkt 14 der
-Vorlage unten. Kein neuer Sprachstring nötig.
+ohne Nachweis wird keine Verbesserung behauptet. Die Grenze bleibt
+dokumentiert: Orca 46 nennt im Lesemodus den Kopf der Spalten „Status“ und
+„Beantwortet“ nicht; andere Screenreader und die Zellnavigation sind nicht
+geprüft. Prüfpunkt 14 der Vorlage unten, falls später jemand prüft. Kein neuer Sprachstring nötig.
 
-### Offene einmalige menschliche Abnahme (#53 DoD1)
+### Menschliche Abnahme (#53 DoD1) — vom Owner abbestellt
 
-Erfüllt DoD1, wenn eine geeignete Person (Erfahrung mit dem gewählten
-Screenreader; nicht der Entwicklungsagent) die Kernaufgaben **einmal** in der
-Testumgebung bedient hat — keine neue Browser-/Betriebssystem-Matrix, kein
-Live-System. Grundlage: Seed `tests/playwright/seed.php`, Konten daraus. Die
-Befunde des automatisierten Laufs oben gelten als bekannt; die Person prüft,
-ob die Aufgaben mit Tastatur und Screenreader **verständlich erledigt werden
-können**.
+**Owner-Entscheidung vom 22.12.2026** ([#53](https://github.com/ralferlebach/moodle-mod_elang/issues/53),
+abgeschlossen): Die automatisierte technische Abnahme genügt; die einmalige
+menschliche Tastatur- und Screenreader-Abnahme wird für 2.1.0 nicht
+durchgeführt. Das ändert nichts daran, was geprüft ist:
+
+- **automatisiert geprüft:** axe in Playwright, Tastaturpfade des Kernablaufs
+  (oben), der automatisierte Orca-Lauf vom 10.12.2026 (Orca 46.1 + Firefox 153,
+  Linux) mit den dort behobenen Befunden;
+- **nicht geprüft:** NVDA, JAWS, VoiceOver, iOS/Safari, WebKit, die
+  Zellnavigation in Tabellen; kein Mensch hat die Ansagen gehört;
+- **bekannte Grenze:** Spalten „Status“ und „Beantwortet“ im Bericht (siehe
+  „Zwei Spaltenköpfe im Bericht“);
+- **keine WCAG-Konformitätsaussage**, keine Zertifizierung.
+
+Die folgende Vorlage bleibt für eine spätere, freiwillige menschliche Prüfung
+erhalten (Seed `tests/playwright/seed.php`, Konten daraus; keine neue
+Browser-/Betriebssystem-Matrix, kein Live-System).
 
 | Feld | Eintrag |
 |---|---|
@@ -373,47 +391,20 @@ können**.
 | 7 | Veröffentlichen, Bestätigung hören | Lehrende | | |
 | 8 | Bericht lesen (Spaltenzuordnung inkl. Status/Beantwortet), exportieren | Lehrende | | |
 
-Gesamturteil (ja / nein mit Befunden): ________. Jeder Befund wird nach
-„Wie ein Befund behandelt wird“ behandelt; ein Befund im Moodle-Core oder im
-Screenreader wird als Grenze eingetragen, nicht als erledigt.
-
-**Gleichwertigkeit nur als Kriteriumsänderung des Owners (Re-Audit
-2026121700).** DoD1 verlangt eine menschliche Abnahme. Der automatisierte
-Orca-Lauf erfüllt sie nicht und wird nicht als gleichwertig eingestuft. Eine
-Gleichwertigkeit zählt nur, wenn der Owner das **ursprüngliche Kriterium**
-ausdrücklich ändert (im Issue #53, mit Datum und Namen, z. B.: „DoD1 wird für
-2.1.0 geändert: statt einer menschlichen Abnahme genügt der automatisierte
-Orca-Lauf vom 10.12.2026; NVDA, VoiceOver und WebKit sind nicht geprüft; keine
-WCAG-Konformitätsaussage.“). Eine solche Änderung ist eine Owner-Entscheidung,
-kein Nachweis des Entwicklungsagenten; sie liegt nicht vor.
-
-**Spaltenköpfe „Status“ und „Beantwortet“ — konkret zu prüfen.** Die
-menschliche Abnahme muss für diese beiden Spalten des Berichts ausdrücklich
-festhalten (Kernaufgabe 8, Bemerkungsspalte):
-
-1. Zeile im Lesemodus (Pfeil runter): Wird für die Zelle „Status“ der
-   Spaltenkopf angesagt? Für „Beantwortet“?
-2. Tabellennavigation Zelle zu Zelle (NVDA: Strg+Alt+Pfeil; Orca: Alt+Umschalt+Pfeil):
-   Wird beim Wechsel in die Spalte „Status“ bzw. „Beantwortet“ der Kopf angesagt?
-3. Ergebnis je Spalte: Kopf angesagt / nicht angesagt, tatsächliche Ansage.
-
-Die in „Zwei Spaltenköpfe im Bericht“ beschriebene ARIA-Änderung (`role="none"`
-an den Wrappern) ist **nicht umgesetzt** und wird ohne einen Lauf, der ihre
-Wirkung belegt, nicht umgesetzt; ein ungeprüfter ARIA-Eingriff könnte die
-Ansage des Fortschrittsbalkens verschlechtern. Ergibt die menschliche
-Abnahme „nicht angesagt“ und hindert das die Aufgabe, wird der Befund nach
-„Wie ein Befund behandelt wird“ behandelt (Änderung mit erneutem Lauf).
-
-Bis die menschliche Abnahme oder eine ausdrückliche Kriteriumsänderung des
-Owners vorliegt, ist DoD1 nicht erfüllt; der
-automatisierte Lauf wird nirgends als manuell bezeichnet.
+Für die Spalten „Status“ und „Beantwortet“ (Kernaufgabe 8) festhalten: Kopf
+angesagt oder nicht, im Lesemodus und in der Zellnavigation (NVDA:
+Strg+Alt+Pfeil; Orca: Alt+Umschalt+Pfeil), mit der tatsächlichen Ansage. Die
+ARIA-Änderung aus „Zwei Spaltenköpfe im Bericht“ (`role="none"` an den
+Wrappern) ist **nicht umgesetzt**; ohne einen Lauf, der ihre Wirkung belegt,
+wird sie nicht umgesetzt, weil sie die Ansage des Fortschrittsbalkens
+verschlechtern könnte. Ein Befund wird nach „Wie ein Befund behandelt wird“
+behandelt; ein Befund im Moodle-Core oder im Screenreader wird als Grenze
+eingetragen.
 
 ### Prüfprotokoll-Vorlage für weitere menschliche Läufe (NVDA, VoiceOver, WebKit)
 
-Ausführlich, für die optionalen Zeilen der Tabelle „Manuell zu prüfen“ (nicht
-Voraussetzung für DoD1).
-
-Für die offenen Zeilen der Tabelle „Manuell zu prüfen“. Testsite wie oben
+Ausführlich, für die nicht geprüften Zeilen der Tabelle „Manuell zu prüfen“
+(optional, keine Freigabevoraussetzung). Testsite wie oben
 (Seed, Konten aus `seed.php`); je Zeile Ergebnis **ok / Mangel** mit der
 tatsächlichen Ansage eintragen. Erwartet ist sinngemäß (Wortlaut je
 Screenreader verschieden):

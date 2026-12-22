@@ -115,6 +115,13 @@ die Globs stammen aus der eigenen Konfiguration; nichts davon wird
 ausgeliefert. Befristete Ausnahmen bis 2027-03-31; neu bewerten, sobald eine
 Semgrep-Version den Pin anhebt. Laufzeit von mod_elang: nicht betroffen.
 
+Am 22.12.2026 kam für wcmatch 8.5.2 GHSA-5fhc-4v76-7q52 hinzu (mittlere
+Schwere; Restfall von GHSA-53pm für Muster mit mehreren `**`, behoben in
+13.0.0). Auch Semgrep 1.190.0 verlangt `wcmatch~=8.3`; dieselbe Bewertung und
+Frist. Keine eigene Glob-Angabe der Semgrep-Konfiguration hat mehrere `**`;
+im ungünstigsten Fall hält ein Pfad in einem Pull Request nur dessen eigenen
+Job bis zum Timeout auf.
+
 ## Was tatsächlich ausgeliefert wird
 
 Nur **React und ReactDOM**, und auch die nicht als Dateien: sie sind in

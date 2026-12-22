@@ -66,5 +66,8 @@
     ],
     "coverageDirectory": "coverage",
     "coverageProvider": "babel"
+  },
+  "overrides": {
+    "parse5": "8.1.1"
   }
 }

@@ -31,6 +31,17 @@ namespace mod_elang;
  * @covers     \mod_elang_coverage
  */
 final class coverage_scope_test extends \basic_testcase {
+    /**
+     * Define mod_elang_coverage (tests/coverage.php), which this class covers,
+     * before any of its tests runs.
+     *
+     * @return void
+     */
+    public static function setUpBeforeClass(): void {
+        self::info();
+        parent::setUpBeforeClass();
+    }
+
     /** @var string[] Paths that are not production code, relative to the plugin root. */
     private const NOT_PRODUCTION = [
         '~^tests/~',

@@ -46,6 +46,17 @@ require_once($CFG->dirroot . '/mod/elang/backup/moodle2/restore_elang_activity_t
  */
 final class backup_links_test extends \advanced_testcase {
     /**
+     * Define the backup and restore classes this class covers.
+     *
+     * @return void
+     */
+    public static function setUpBeforeClass(): void {
+        // The classes named as covered must exist before any test of the class.
+        require_once(__DIR__ . '/../fixtures/backup_classes.php');
+        parent::setUpBeforeClass();
+    }
+
+    /**
      * Encoding replaces exactly the two link forms.
      *
      * @return void

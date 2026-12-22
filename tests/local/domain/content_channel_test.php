@@ -47,6 +47,17 @@ require_once(__DIR__ . '/../../fixtures/content_fixtures.php');
  * @covers     \restore_elang_activity_structure_step
  */
 final class content_channel_test extends \advanced_testcase {
+    /**
+     * Define the backup and restore classes this class covers.
+     *
+     * @return void
+     */
+    public static function setUpBeforeClass(): void {
+        // The classes named as covered must exist before any test of the class.
+        require_once(__DIR__ . '/../../fixtures/backup_classes.php');
+        parent::setUpBeforeClass();
+    }
+
     /** @var \stdClass */
     private $course;
 

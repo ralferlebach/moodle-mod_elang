@@ -47,6 +47,17 @@ require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
  * @covers     \mod_elang\local\domain\version_manager::get_published
  */
 final class restore_integrity_test extends \advanced_testcase {
+    /**
+     * Define the backup and restore classes this class covers.
+     *
+     * @return void
+     */
+    public static function setUpBeforeClass(): void {
+        // The classes named as covered must exist before any test of the class.
+        require_once(__DIR__ . '/../fixtures/backup_classes.php');
+        parent::setUpBeforeClass();
+    }
+
     /** @var array Warnings written to the restore log by the last restore. */
     private $warnings = [];
 

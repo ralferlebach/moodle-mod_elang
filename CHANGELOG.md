@@ -11,6 +11,21 @@ in the historical `ChangeLog` file of the 1.x repository and is not continued he
 
 ## [Unreleased]
 
+## [2.1.0] — 2026-12-22 (2026122200)
+
+### CI / supply chain
+- parse5 7.3.0 → 8.1.1 via `overrides` (GHSA-wp8c-jm64-5g84, high; dev-only
+  through jest-environment-jsdom, never shipped). Jest 443/443 unchanged.
+- The obsolete glob exception GHSA-c6wh-w8c3-cv3g is removed: the advisory now
+  affects only glob 14.0.0 to before 14.0.6, the lockfile has glob 7.2.3.
+- The SCA negative fixtures take the advisories the scanner reports for the
+  vulnerable lockfile instead of a fixed advisory id, and also check that one
+  advisory without a current exception still fails.
+- Tests that name backup/restore classes, upgrade functions or the coverage
+  class as covered load them before their first test, so a random test order
+  (Infection) no longer reports "@covers … is invalid".
+- The removal moved to the upgrade step 2026122200.
+
 ## [2.1.0] — 2026-12-21 (2026122100)
 
 ### CI

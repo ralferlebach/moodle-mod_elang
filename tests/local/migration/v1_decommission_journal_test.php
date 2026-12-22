@@ -52,7 +52,7 @@ use mod_elang\fixtures\v1_decommission_fixture;
  */
 final class v1_decommission_journal_test extends \advanced_testcase {
     /** @var int The version before the step that carries out the removal. */
-    private const PREVIOUS = 2026121703;
+    private const PREVIOUS = 2026122100;
 
     /** @var int The version that recorded format-1 approvals; its upgrade also runs the block 2026120805. */
     private const FORMAT1 = 2026120804;
@@ -69,6 +69,7 @@ final class v1_decommission_journal_test extends \advanced_testcase {
         // loads that file only when the upgrade runs, so a test that does not run
         // it needs it defined, whatever ran before (random order under Infection).
         require_once($CFG->dirroot . '/mod/elang/db/upgradelib.php');
+        require_once($CFG->dirroot . '/mod/elang/db/upgrade.php');
         parent::setUpBeforeClass();
     }
 

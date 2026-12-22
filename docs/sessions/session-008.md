@@ -3673,6 +3673,18 @@ geschlossen). Regulärer Lauf: PHP 8.4 SAST rot (Psalm `attempt_report.php:122`)
 - **phpcpd:** drei Test-Klone in Helfer ausgelagert; lokales Gate prüft phpcpd.
 - Version 2026122100, Abbau im Upgrade-Block 2026122100.
 
+## Inkrement 57 — Supply Chain und Infection auf PR #59 / development (2026122200)
+
+- **SCA-Fixture:** GHSA-c6wh (glob) wurde auf glob 14 eingegrenzt; der
+  Negativtest mit glob 7.2.3 bewies nichts mehr. Fixtures nehmen jetzt die
+  vom Scanner gemeldeten Advisories; Teilausnahme-Fall ergänzt. Ungenutzte
+  glob-Ausnahme gestrichen.
+- **Neues Advisory parse5 (hoch):** behoben per `overrides` 8.1.1.
+- **Infection version_manager (Seed 1797881391):** Restore-Tests laden die
+  Backup-/Restore-Klassen in `setUpBeforeClass()`; mit demselben Seed lokal
+  reproduziert und danach 173/173 grün. Gleiches für `db/upgrade.php` und
+  die Coverage-Klasse.
+
 ---
 
 ## Stand der acht UI-Issues

@@ -57,6 +57,7 @@ final class v1_decommission_residual_test extends \advanced_testcase {
         // loads that file only when the upgrade runs, so a test that does not run
         // it needs it defined, whatever ran before (random order under Infection).
         require_once($CFG->dirroot . '/mod/elang/db/upgradelib.php');
+        require_once($CFG->dirroot . '/mod/elang/db/upgrade.php');
         parent::setUpBeforeClass();
     }
 
@@ -191,7 +192,7 @@ final class v1_decommission_residual_test extends \advanced_testcase {
         }
         $left = v1_decommission_fixture::left();
 
-        foreach ([self::FORMAT1, 2026121700, 2026121701, 2026121702, 2026121703] as $from) {
+        foreach ([self::FORMAT1, 2026121700, 2026121701, 2026121702, 2026121703, 2026122100] as $from) {
             $e = core_upgrade_run::failing($this, $from);
             $this->assertSame('error_v1removalinterrupted_stale', $e->errorcode, "from $from");
             $this->assertStringContainsString('activities', $e->getMessage(), "from $from");
@@ -221,7 +222,7 @@ final class v1_decommission_residual_test extends \advanced_testcase {
         $this->assertSame(['approval'], v1_manifest::differences($approval));
         $left = v1_decommission_fixture::left();
 
-        foreach ([2026121700, 2026121701, 2026121702, 2026121703] as $from) {
+        foreach ([2026121700, 2026121701, 2026121702, 2026121703, 2026122100] as $from) {
             $e = core_upgrade_run::failing($this, $from);
             $this->assertSame('error_v1removalinterrupted_stale', $e->errorcode, "from $from");
             $this->assertStringContainsString('approval', $e->getMessage(), "from $from");

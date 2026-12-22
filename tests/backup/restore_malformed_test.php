@@ -45,6 +45,17 @@ require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
  * @covers     \restore_elang_activity_structure_step
  */
 final class restore_malformed_test extends \advanced_testcase {
+    /**
+     * Define the backup and restore classes this class covers.
+     *
+     * @return void
+     */
+    public static function setUpBeforeClass(): void {
+        // The classes named as covered must exist before any test of the class.
+        require_once(__DIR__ . '/../fixtures/backup_classes.php');
+        parent::setUpBeforeClass();
+    }
+
     /** The version in the backup. */
     private const V = '/activity/elang/versions/version[1]';
 

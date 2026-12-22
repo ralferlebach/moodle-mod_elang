@@ -44,6 +44,8 @@ final class v1_decommission_restore_test extends \advanced_testcase {
     private $student;
 
     public static function setUpBeforeClass(): void {
+        // The classes named as covered must exist before any test of the class.
+        require_once(__DIR__ . '/../../fixtures/backup_classes.php');
         require_once(__DIR__ . '/../../fixtures/v1_legacy_schema.php');
         require_once(__DIR__ . '/../../fixtures/v1_decommission_fixture.php');
         require_once(__DIR__ . '/../../fixtures/course_copy.php');

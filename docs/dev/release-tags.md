@@ -65,7 +65,7 @@ behobene sicherheitsrelevante Fehler sind im `CHANGELOG.md` unter
 | 2.0.0-beta.7 | Build-Werkzeug `esbuild` < 0.25 (GHSA-67mh-4wv8-2f99) | auf `^0.25` (nur Bauwerkzeug, nie ausgeliefert) |
 | 2.0.0-beta.30 | `esbuild` < 0.28.1 (GHSA-gv7w-rqvm-qjhr) | auf `^0.28` |
 | 2.1.0 (unveröffentlicht) | Berichts-Scope, Restore, Medienpolitik, GET ohne Seiteneffekte, Validierung aller Schreibwege (#32–#45, MDL-Shield-Befund 1) | siehe `CHANGELOG.md` „Security" in den 2.1.0-Abschnitten |
-| 2.1.0 (unveröffentlicht) | Entwicklungs-Abhängigkeiten im Editor-Lockfile (brace-expansion, cross-spawn, handlebars, js-yaml, ws – nur Test-/Build-Werkzeuge) | Lockfile-Update ohne Bereichsänderung (`npm audit fix --package-lock-only`); verbleibend: glob (GHSA-c6wh-w8c3-cv3g) als begründete, ablaufende Ausnahme, `docs/dev/dependencies.md` |
+| 2.1.0 (unveröffentlicht) | Entwicklungs-Abhängigkeiten im Editor-Lockfile (brace-expansion, cross-spawn, handlebars, js-yaml, ws – nur Test-/Build-Werkzeuge) | Lockfile-Update ohne Bereichsänderung (`npm audit fix --package-lock-only`); glob-Ausnahme (GHSA-c6wh-w8c3-cv3g) mit 2026122200 entfallen (Advisory auf glob 14 eingegrenzt); parse5 8.1.1 per `overrides` (GHSA-wp8c-jm64-5g84), `docs/dev/dependencies.md` |
 
 ### Bewertung für die Passing-Kriterien (#55 AK-PASS-2)
 

@@ -39,10 +39,20 @@ Aktualisierte Pakete: brace-expansion 1.1.18 → 1.1.22, cross-spawn 7.0.6 →
 byte-identisch zur eingecheckten Datei (`afec773c…`), `tsc --noEmit` grün, Jest
 101/101 (Nachweis `sca.log`, `reproducible_build.log`).
 
-**Ausnahme GHSA-c6wh-w8c3-cv3g (glob, moderat):** nur Testwerkzeug (Jest 29
-findet Test-/Coverage-Dateien im eigenen Repository mit eigenen Mustern), nicht
-ausgeliefert; einziger Fix wäre glob 14, das Jest 29 nicht annimmt. Ablauf
-2027-03-31, dann neu bewerten – zusammen mit der Jest-30-Frage unten.
+**Ausnahme GHSA-c6wh-w8c3-cv3g (glob) entfernt (2026122200):** Das Advisory
+betrifft nach seiner Korrektur nur noch glob 14.0.0 bis vor 14.0.6; das
+Lockfile enthält glob 7.2.3, die Ausnahme war ungenutzt (osv-scanner:
+„unused ignores“) und ist gestrichen.
+
+**parse5 7.3.0 → 8.1.1 (GHSA-wp8c-jm64-5g84, hoch, 2026122200):**
+Denial of Service durch zwei aufeinanderfolgende Low-Surrogates; betroffen
+7.0.0 bis vor 8.1.1, kein 7.x-Fix. parse5 kommt nur als Entwicklungs-
+abhängigkeit über `jest-environment-jsdom` → `jsdom` 20 und `@types/jsdom`,
+wird nie ausgeliefert. Behoben statt ausgenommen: `overrides` in
+`package.json` setzt parse5 8.1.1 (ESM; jsdom lädt es über `require()` von
+Node 22). Danach: Lockfile-Änderung nur parse5 und dessen Abhängigkeit
+entities 6.0.1 → 9.0.0, Jest 443/443 grün, Editor-Bundle unverändert
+(parse5 ist nicht Teil davon), osv-scanner ohne Befund.
 
 ## Ergebnis (Stand `2.0.0-beta.30`, historisch)
 

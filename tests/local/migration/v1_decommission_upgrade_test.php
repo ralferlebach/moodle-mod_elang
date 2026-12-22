@@ -47,9 +47,9 @@ use mod_elang\fixtures\v1_legacy_schema;
  */
 final class v1_decommission_upgrade_test extends \advanced_testcase {
     /** @var int The version before the step that carries out the removal. */
-    private const PREVIOUS = 2026121703;
+    private const PREVIOUS = 2026122100;
 
-    /** @var int An earlier installed version: its upgrade runs three real blocks, 2026120804, 2026120805 and 2026122100. */
+    /** @var int An earlier installed version: its upgrade runs three real blocks, 2026120804, 2026120805 and 2026122200. */
     private const EARLIER = 2026120803;
 
     /** @var \stdClass */
@@ -69,6 +69,7 @@ final class v1_decommission_upgrade_test extends \advanced_testcase {
         // loads that file only when the upgrade runs, so a test that does not run
         // it needs it defined, whatever ran before (random order under Infection).
         require_once($CFG->dirroot . '/mod/elang/db/upgradelib.php');
+        require_once($CFG->dirroot . '/mod/elang/db/upgrade.php');
         parent::setUpBeforeClass();
     }
 
@@ -143,9 +144,9 @@ final class v1_decommission_upgrade_test extends \advanced_testcase {
      *
      * Two real installed versions, two real paths through upgrade_plugins():
      * a site at 2026120803 runs the blocks 2026120804, 2026120805 and
-     * 2026122100 without an approval and keeps its data; after the approval,
-     * a site at 2026121703 (the version that ran the removal before this
-     * build) runs only the block 2026122100, which carries it out — the
+     * 2026122200 without an approval and keeps its data; after the approval,
+     * a site at 2026122100 (the version that ran the removal before this
+     * build) runs only the block 2026122200, which carries it out — the
      * removal moved from one release's block to the next one's. The plugin code on disk
      * is one release, so the installed version is set as it would be on such
      * a site; no block is run twice under the same number. Later releases get

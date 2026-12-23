@@ -64,6 +64,11 @@ Install the plugin into the folder
 
 See http://docs.moodle.org/en/Installing_plugins for details on installing Moodle plugins.
 
+The release ZIP holds only what a site needs. A git checkout also holds the
+development files (`tools/`, `tests/`, `docs/`, `.github/`). None of them does
+anything over HTTP, but a site needs none of them either: prefer the ZIP, or keep
+your web server from serving these directories.
+
 
 Usage & Settings
 ----------------

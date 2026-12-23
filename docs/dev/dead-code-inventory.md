@@ -289,7 +289,7 @@ Nicht entfernt, begründet:
 | Kandidat | Grund |
 |---|---|
 | `v1_signoff::is_approved()`, `v1_signoff::count_pending_approval()` (nur von Tests erreicht) | Test-Orakel der abgenommenen #36-Sign-off-Nachweise; Entfernen hieße abgenommene Belege umschreiben, ohne Laufzeitgewinn |
-| `tools/cleanup_stale.sh` mit Pfaden längst gelöschter Bundles | Zweck des Skripts: alte Arbeitskopien aufräumen ([scripts-inventory.md](scripts-inventory.md)) |
+| `tools/cleanup_stale.sh` mit Pfaden längst gelöschter Dateien | Zweck des Skripts: alte Arbeitskopien aufräumen ([scripts-inventory.md](scripts-inventory.md)) |
 | React-Kompatibilitätspfade (`window.mod_elang_editor`-Global, `mount`-Default-Export) | Ladeweg von `edit.php`/`amd/src/editor.js`; kein Kompatibilitätsumbau ohne Anlass |
 | Historische Pfade in `docs/materials`, `docs/sessions`, `CHANGELOG.md` | Historie, kein Code |
 
@@ -349,6 +349,7 @@ fünf Testdateien, zu lange Variablennamen in `version_manager_test` und
 | `shellcheck:.github/scripts/test-support-matrix.sh:SC2086` | shellcheck | (im Code) $ok ist absichtlich eine Liste von NEED=RESULT-Wörtern und wird wortgetrennt an simulate übergeben; Wert ist im Skript fest definiert. |
 | `shellcheck:.github/scripts/test-plugin-layout.sh:SC2016,SC2001` | shellcheck | (im Code) PHP-/sed-Text steht absichtlich in einfachen Anführungszeichen (keine Expansion gewünscht); sed rückt mehrzeilige Ausgaben ein. |
 | `shellcheck:.github/scripts/test-release-zip.sh:SC2016,SC2001` | shellcheck | (im Code) wie test-plugin-layout.sh: wörtlicher Text in einfachen Anführungszeichen, sed rückt Ausgaben ein. |
+| `shellcheck:.github/scripts/test-web-exposure.sh:SC2016,SC2001` | shellcheck | (im Code) wie test-release-zip.sh: PHP-Text in einfachen Anführungszeichen, sed rückt Ausgaben ein. |
 | `shellcheck:.github/workflows/migration-v1.yml:SC2086` | shellcheck | $PHP_LEGACY_FLAGS enthält absichtlich mehrere -d-Optionen und muss wortgetrennt werden; Wert ist im Workflow fest definiert, keine Eingabe. |
 | `shellcheck:.github/workflows/migration-v1.yml:SC2086#2` | shellcheck | wie oben (zweiter php-Aufruf mit $PHP_LEGACY_FLAGS). |
 | `coverage-inline:js/src/components/CueRow.tsx:if` | coverage-inline | (im Code) Unreachable: the button is rendered together with the textarea, so the ref is attached whenever it can be pressed (docs/dev/coverage.md). |
@@ -382,6 +383,19 @@ fünf Testdateien, zu lange Variablennamen in `version_manager_test` und
 | `python:tests/load/stub_moodle.py:N802#2` | python | (im Code) - http.server API |
 | `phpcs:tools/i18n_scan.php:moodle.Files.MoodleInternal.MoodleInternalGlobalState` | phpcs | Eigenständiges Entwicklerwerkzeug ohne Moodle-Bootstrap; nicht im Release (export-ignore), weist einen Webaufruf ab (Kopf der Datei). |
 | `phpcs:tools/mustache_check.php:moodle.Files.MoodleInternal.MoodleInternalGlobalState` | phpcs | wie i18n_scan.php: eigenständiges CLI-Werkzeug, nicht im Release, Webaufruf abgewiesen. |
+| `phpcs:cli/migrate_v1.php:moodle.Files.MoodleInternal.MoodleInternalGlobalState` | phpcs | (im Code) SAPI-Sperre als erste Anweisung, vor `config.php` (#60); die Regel erwartet dort `config.php`. Produkt-CLI. |
+| `phpcs:cli/decommission_v1.php:moodle.Files.MoodleInternal.MoodleInternalGlobalState` | phpcs | (im Code) SAPI-Sperre als erste Anweisung, vor `config.php` (#60); die Regel erwartet dort `config.php`. Produkt-CLI. |
+| `phpcs:tests/fixtures/authoring_operation.php:moodle.Files.MoodleInternal.MoodleInternalGlobalState` | phpcs | (im Code) SAPI-Sperre als erste Anweisung, vor `config.php` (#60); die Regel erwartet dort `config.php`. Kindprozess eines Nebenläufigkeitstests. |
+| `phpcs:tests/fixtures/hold_learner_lock.php:moodle.Files.MoodleInternal.MoodleInternalGlobalState` | phpcs | (im Code) SAPI-Sperre als erste Anweisung, vor `config.php` (#60); die Regel erwartet dort `config.php`. Kindprozess eines Nebenläufigkeitstests. |
+| `phpcs:tests/fixtures/learner_operation.php:moodle.Files.MoodleInternal.MoodleInternalGlobalState` | phpcs | (im Code) SAPI-Sperre als erste Anweisung, vor `config.php` (#60); die Regel erwartet dort `config.php`. Kindprozess eines Nebenläufigkeitstests. |
+| `phpcs:tests/fixtures/v1_operation.php:moodle.Files.MoodleInternal.MoodleInternalGlobalState` | phpcs | (im Code) SAPI-Sperre als erste Anweisung, vor `config.php` (#60); die Regel erwartet dort `config.php`. Kindprozess eines Nebenläufigkeitstests. |
+| `phpcs:tests/load/bench.php:moodle.Files.MoodleInternal.MoodleInternalGlobalState` | phpcs | (im Code) SAPI-Sperre als erste Anweisung, vor `config.php` (#60); die Regel erwartet dort `config.php`. Leistungsmessung, nur Checkout. |
+| `phpcs:tests/load/seed_large.php:moodle.Files.MoodleInternal.MoodleInternalGlobalState` | phpcs | (im Code) SAPI-Sperre als erste Anweisung, vor `config.php` (#60); die Regel erwartet dort `config.php`. Lasttest-Daten, nur Checkout. |
+| `phpcs:tests/migration/assert_v2.php:moodle.Files.MoodleInternal.MoodleInternalGlobalState` | phpcs | (im Code) SAPI-Sperre als erste Anweisung, vor `config.php` (#60); die Regel erwartet dort `config.php`. Migrationslauf, nur Checkout. |
+| `phpcs:tests/migration/seed_v1.php:moodle.Files.MoodleInternal.MoodleInternalGlobalState` | phpcs | (im Code) SAPI-Sperre als erste Anweisung, vor `config.php` (#60); die Regel erwartet dort `config.php`. Migrationslauf, nur Checkout. |
+| `phpcs:tests/playwright/seed.php:moodle.Files.MoodleInternal.MoodleInternalGlobalState` | phpcs | (im Code) SAPI-Sperre als erste Anweisung, vor `config.php` (#60); die Regel erwartet dort `config.php`. Playwright-Daten, nur Checkout. |
+| `phpcs:tools/web_exposure.php:moodle.Files.MoodleInternal.MoodleInternalGlobalState` | phpcs | wie i18n_scan.php: eigenständiges CLI-Werkzeug, nicht im Release, Webaufruf abgewiesen. |
+| `phpcs:tools/web_exposure.php:moodle.NamingConventions.ValidVariableName.VariableNameUnderscore` | phpcs | (im Code) `$http_response_header` ist der von PHP vorgegebene Name. |
 | `phpmd-baseline:backup/moodle2/restore_elang_stepslib.php:WeightedMethodCount` | phpmd-baseline | Wiederherstellungsschritt: je Tabelle ein process_*-Pfad (Kern-API restore_activity_structure_step) plus Validierung jeder Version; die Summe der Komplexität folgt der Zahl der Tabellen. Getestet: restore_test, restore_integrity_test, restore_malformed_test, restore_scale_test. |
 | `phpmd-baseline:backup/moodle2/restore_elang_stepslib.php:CyclomaticComplexity:process_elang_version` | phpmd-baseline | Version: Statusabbildung, ID-Mapping, Inhalts-/Medienprüfung (content_validator, media_policy) vor dem Einfügen; jede Verzweigung ist eine Abweisungsregel aus TB9. restore_integrity_test, restore_malformed_test. |
 | `phpmd-baseline:backup/moodle2/restore_elang_stepslib.php:CyclomaticComplexity:process_elang_gap` | phpmd-baseline | Lücke: Mapping auf Cue, Offsets/Algorithmus prüfen, ungültige verwerfen; Regeln aus TB9, je Regel ein Fall in restore_malformed_test. |
@@ -591,3 +605,4 @@ fünf Testdateien, zu lange Variablennamen in `version_manager_test` und
 | `dependabot:.github/dependabot.yml:ignore:"@types/react*"` | dependabot | (im Code) React stays on 18 until the plugin's minimum Moodle is 5.2 (dependencies.md). |
 | `dependabot:.github/dependabot.yml:ignore:"jest*"` | dependabot | (im Code) Jest 30 is a separate decision (dependencies.md, "esbuild und Jest"). |
 | `dependabot:.github/dependabot.yml:ignore:ts-jest` | dependabot | (im Code) Jest 30 is a separate decision (dependencies.md, "esbuild und Jest"). |
+| `dependabot:.github/dependabot.yml:allow:semgrep` | dependabot | (im Code) Semgrep pinnt seine Abhängigkeiten selbst; der PR ist das Signal, die ganze Datei neu zu erzeugen (sast.md). Schwachstellen aller 67 Pakete meldet die SCA. |

@@ -21,8 +21,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {Page, TestInfo, expect} from '@playwright/test';
-import type AxeBuilder from '@axe-core/playwright';
+import {Locator, Page, TestInfo, expect} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import {readFileSync} from 'fs';
 import {join} from 'path';
 
@@ -141,13 +141,119 @@ function equivalentControl(rule: string, html: string): boolean {
 }
 
 /**
+ * What a page must be before a scan of it means anything (#61).
+ *
+ * An empty page, a login form or an error message can be perfectly accessible.
+ * Everything here is therefore checked first, and text is mandatory: a page
+ * that is unexpectedly empty must not look like one that has nothing to show.
+ */
+export interface PageIdentity {
+    /** The script that has to have answered, e.g. view.php. */
+    script: string;
+    /** The course module it has to have answered for. */
+    cmid: string;
+    /** Regions only this page in this state has, each with text it must show. At least one. */
+    shows: [[Locator, string | RegExp], ...Array<[Locator, string | RegExp]>];
+    /** Controls that must be there to be used in this state. */
+    controls?: Locator[];
+}
+
+/**
+ * Fail unless the page is the one, and in the state, the test is about (#61).
+ *
+ * Checked: the document answered with HTTP 200, the address after every
+ * redirect is the expected script for the expected activity, Moodle shows
+ * neither its login form nor an error page, and the regions and controls of the
+ * expected state are visible.
+ *
+ * @param page The Playwright page.
+ * @param label A short label for the page under test.
+ * @param identity What it has to be.
+ * @param timeout How long content may take to appear, in milliseconds.
+ */
+export async function expectPageIdentity(
+    page: Page,
+    label: string,
+    identity: PageIdentity,
+    timeout = 20000
+): Promise<void> {
+    // The browser's own record of the current document, so it also covers a page
+    // that was opened long before, or reached through a redirect.
+    const status = await page.evaluate(() => {
+        const [entry] = performance.getEntriesByType('navigation');
+        return (entry as PerformanceNavigationTiming | undefined)?.responseStatus;
+    });
+    if (status !== 200) {
+        throw new Error(`${label}: the page answered with HTTP status ${status}, not 200`);
+    }
+    const url = new URL(page.url());
+    if (!url.pathname.endsWith(`/mod/elang/${identity.script}`) || url.searchParams.get('id') !== identity.cmid) {
+        throw new Error(`${label}: ended up on ${url.pathname}${url.search}, not on ${identity.script} of ${identity.cmid}`);
+    }
+    if (await page.locator('#page-login-index, #loginbtn, .errorbox, [data-rel="fatalerror"]').count()) {
+        throw new Error(`${label}: Moodle shows its login form or an error page`);
+    }
+    for (const [region, text] of identity.shows) {
+        await expect(region, `${label}: the expected content`).toBeVisible({timeout});
+        await expect(region, `${label}: the expected content`).toContainText(text, {timeout});
+    }
+    for (const control of identity.controls ?? []) {
+        await expect(control, `${label}: the expected control`).toBeVisible({timeout});
+    }
+}
+
+/**
+ * The player as a learner works with it: an attempt has started and there is a
+ * gap to fill.
+ *
+ * @param page The Playwright page.
+ * @param cmid The course module.
+ * @param status The status line the state has, the ready message by default.
+ * @returns The identity to scan against.
+ */
+export function learnerPlayer(
+    page: Page,
+    cmid: string,
+    status: string | RegExp = langString('en', 'player_ready')
+): PageIdentity {
+    const player = page.locator('[data-region="mod_elang/player"]');
+    return {
+        script: 'view.php',
+        cmid,
+        shows: [[player.locator('> [data-region="status"]'), status]],
+        controls: [player.locator('.mod_elang-gapwrap input').first()],
+    };
+}
+
+/**
+ * The studio with its toolbar mounted.
+ *
+ * @param page The Playwright page.
+ * @param cmid The course module.
+ * @returns The identity to scan against.
+ */
+export function studio(page: Page, cmid: string): PageIdentity {
+    return {
+        script: 'edit.php',
+        cmid,
+        shows: [[page.locator('[data-region="editorroot"] [data-action="save"]'), langString('en', 'editor_save')]],
+    };
+}
+
+/**
  * Fail with a readable message listing the serious/critical accessibility
  * violations axe found, if any.
  *
- * @param builder A configured AxeBuilder for the current page.
+ * The page is identified first, always: there is no way to scan without saying
+ * what is being scanned (#61).
+ *
+ * @param page The Playwright page.
  * @param label A short label for the page under test.
+ * @param identity What the page has to be.
  */
-export async function expectNoSeriousA11yViolations(builder: AxeBuilder, label: string): Promise<void> {
+export async function expectNoSeriousA11yViolations(page: Page, label: string, identity: PageIdentity): Promise<void> {
+    await expectPageIdentity(page, label, identity);
+
     // Moodle's own course index drawer is left out. In Firefox it becomes a
     // scrollable region without a focusable element as soon as the course
     // lists more activities than fit — axe reports that as
@@ -157,7 +263,7 @@ export async function expectNoSeriousA11yViolations(builder: AxeBuilder, label: 
     // WCAG 2.0, 2.1 and 2.2, levels A and AA (#53 AK1): axe tags its rules by
     // the version that introduced the criterion, so naming only wcag2a/wcag2aa
     // would leave out everything added since 2.0 — target size among them.
-    const results = await builder
+    const results = await new AxeBuilder({page})
         .exclude('#theme_boost-drawers-courseindex')
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze();

@@ -7,6 +7,11 @@
 # merged automatically. Major versions of the editor's runtime (React) and of
 # the test stack are decisions documented in docs/dev/dependencies.md, so they
 # are ignored here and taken by hand.
+#
+# Every lockfile and requirements file has an entry: .github/sca-lockfiles.tsv
+# is the list, .github/scripts/sca-lockfiles.py compares both ways in the
+# "Dependency audit (SCA)" job. Known vulnerabilities do not wait for these
+# intervals: the same job scans every file weekly and on every push.
 version: 2
 updates:
   # Actions are pinned to commit SHAs; Dependabot updates SHA and comment together.
@@ -75,3 +80,56 @@ updates:
     open-pull-requests-limit: 2
     commit-message:
       prefix: "deps(sbom)"
+
+  # Tooling that never ships (tools/ is export-ignored). Monthly, because every
+  # update needs a look at its effect: a new analyser reports new findings, a
+  # new mutator changes the reviewed list of equivalent mutants.
+  - package-ecosystem: npm
+    directory: /tools/mutation/stryker
+    target-branch: development
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    versioning-strategy: lockfile-only
+    commit-message:
+      prefix: "deps(stryker)"
+    groups:
+      stryker-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: composer
+    directory: /tools/mutation
+    target-branch: development
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    versioning-strategy: lockfile-only
+    commit-message:
+      prefix: "deps(infection)"
+    groups:
+      infection-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: composer
+    directory: /tools/sast
+    target-branch: development
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "deps(sast)"
+
+  # Semgrep pins its own closure, so only Semgrep itself is proposed: the pull
+  # request is the signal to regenerate the whole hash-pinned file by hand
+  # (docs/dev/sast.md, "Werkzeuge aktualisieren"). Its SAST job fails until the
+  # closure matches (pip check).
+  - package-ecosystem: pip
+    directory: /tools/sast
+    target-branch: development
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    allow:
+      - dependency-name: semgrep
+    commit-message:
+      prefix: "deps(semgrep)"

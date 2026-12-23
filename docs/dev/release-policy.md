@@ -34,7 +34,7 @@ Zustand fehlen. Konkret:
   Checkout.
 - `tools/cleanup_stale.sh` liegt **nicht** auf der Zielsite. Wer eine
   Installation von einem älteren Stand aufräumen muss, holt es aus dem
-  Repository. `db/removed_files.txt` liegt bei, damit die Liste der zu
+  Repository; es entfernt genau die Pfade aus `db/removed_files.txt`. `db/removed_files.txt` liegt bei, damit die Liste der zu
   entfernenden Pfade auf der Site verfügbar ist, auch wenn das Werkzeug selbst
   es nicht ist.
 - README, `SECURITY.md` (Meldeweg, unterstützte Versionen, Prüfung der

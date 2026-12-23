@@ -40,8 +40,7 @@
  */
 
 import {expect, Page, test} from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
-import {cmidForProject, expectNoSeriousA11yViolations, langString, loginAs, requireEnv} from './helpers';
+import {cmidForProject, expectNoSeriousA11yViolations, langString, learnerPlayer, loginAs, requireEnv} from './helpers';
 
 /**
  * How far the page scrolls sideways, in pixels.
@@ -136,7 +135,8 @@ test.describe('interface languages', () => {
                 expect(box!.x).toBeGreaterThanOrEqual(0);
                 expect(box!.x + box!.width).toBeLessThanOrEqual(ui.width + 1);
 
-                await expectNoSeriousA11yViolations(new AxeBuilder({page}), `view.php in ${ui.lang}`);
+                await expectNoSeriousA11yViolations(page, `view.php in ${ui.lang}`,
+                    learnerPlayer(page, cmidForProject('UNICODE', testInfo), langString(ui.lang, 'player_ready')));
             });
     }
 });

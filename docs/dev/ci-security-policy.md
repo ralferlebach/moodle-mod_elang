@@ -38,9 +38,10 @@ Inventar aller Workflows (Trigger, Rechte, Secrets, Datenflüsse in Senken):
 ## 3. Abhängigkeiten und Updates (AK4)
 
 - **Keine ungeprüften Upgrades.** Dependabot (`.github/dependabot.yml`) schlägt
-  Updates für Actions (SHA + Kommentar), das Editor-`package-lock.json`, die
-  Playwright-Suite und das SBOM-Werkzeug **nur als Pull Request gegen
-  `development`** vor. Gemergt wird nach grüner Pipeline (inkl. SCA,
+  Updates für Actions (SHA + Kommentar) und für jede Datei aus
+  `.github/sca-lockfiles.tsv` **nur als Pull Request gegen `development`** vor:
+  Editor und Playwright wöchentlich; SBOM-, Analyse- und Mutationswerkzeuge
+  monatlich. Gemergt wird nach grüner Pipeline (inkl. SCA,
   reproduzierbarem Bundle, Workflow-Security) und Review durch den Maintainer
   (`.github/CODEOWNERS`, Ruleset). Kein Auto-Merge.
 - Major-Sprünge von React und Jest sind dokumentierte Entscheidungen
@@ -48,12 +49,22 @@ Inventar aller Workflows (Trigger, Rechte, Secrets, Datenflüsse in Senken):
 - `npm ci` überall (Lockfile ist Pflicht, Integritäts-Hashes werden geprüft);
   `npm install` nur bewusst lokal beim Aktualisieren.
 - **SCA** (`supply-chain.yml`, Job *Dependency audit (SCA)*, blockierend):
-  osv-scanner über alle Lockfiles; `npm audit --omit=dev` für die ausgelieferte
-  Laufzeit. Ein Befund wird **kontextbezogen** bewertet: Fix (Update) oder ein
+  osv-scanner über jede Datei aus `.github/sca-lockfiles.tsv` (npm, Composer,
+  Python); `npm audit --omit=dev` für die ausgelieferte Laufzeit.
+  `sca-lockfiles.py` macht den Job rot, wenn eine versionierte Lock- oder
+  Requirements-Datei oder ein Manifest nicht gelistet ist, Dependabot sie nicht
+  abdeckt oder der Scanner nicht genau die gepinnten Pakete gelesen hat. Ein Befund wird **kontextbezogen** bewertet: Fix (Update) oder ein
   begründeter, **ablaufender** Eintrag in `.github/osv-scanner.toml` (Grund,
   Erreichbarkeit, `ignoreUntil`). Ausgeliefertes (React/ReactDOM/Scheduler) darf
   nie ausgenommen werden. Wöchentlicher Lauf für neue Advisories.
-  Composer: N/A (kein `composer.json`, im Job geprüft).
+  Composer: Das Plugin selbst liefert keine PHP-Abhängigkeit aus. Die zwei
+  Composer-Lockfiles der Entwicklungswerkzeuge (`tools/sast`, `tools/mutation`)
+  werden gescannt.
+- **Ohne Lockfile, deshalb außerhalb der SCA:** Werkzeuge, die die CI direkt
+  installiert: `moodle-plugin-ci` (`^4`, mit den Abhängigkeiten seines Releases),
+  PHPCompatibility, PyYAML und knip (feste Version), `update-browserslist-db`
+  (jeweils aktuell, nur Browserdaten), JMeter und die per SHA-256 geprüften
+  Binärdateien. Sie laufen in Jobs mit Lesetoken und ohne Secret.
 
 ## 4. Exakter Commit, Pre-Merge-Prüfung, Required Checks (AK1, AK-BL2-2)
 

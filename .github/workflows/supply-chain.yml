@@ -134,21 +134,24 @@ jobs:
           echo "${OSV_SCANNER_SHA256}  $RUNNER_TEMP/osv-scanner" | sha256sum -c -
           chmod +x "$RUNNER_TEMP/osv-scanner"
 
-      # Blocking. Every lockfile: the editor (shipped React plus its
-      # build/test toolchain), the Playwright suite, the SBOM tooling, the
-      # pinned PHP analysis tooling of #54 (tools/sast/composer.lock) and the
-      # pinned mutation tooling of #49 (tools/mutation: Infection, Stryker).
+      # Blocking. Every lockfile and pinned requirements file, from one list:
+      # .github/sca-lockfiles.tsv (editor, Playwright, SBOM tooling, SAST tools
+      # of #54 including Semgrep's Python closure, mutation tools of #49).
+      # sca-lockfiles.py fails when a tracked lockfile, requirements file or
+      # manifest is missing from the list or from Dependabot, and when the
+      # scanner does not report having read every package of every file.
       # Exceptions only through .github/osv-scanner.toml (reason + expiry).
       - name: osv-scanner over every lockfile
         shell: bash
         run: |
-          "$RUNNER_TEMP/osv-scanner" scan source --config .github/osv-scanner.toml \
-            --lockfile package-lock.json \
-            --lockfile tests/playwright/package-lock.json \
-            --lockfile .github/sbom/package-lock.json \
-            --lockfile tools/sast/composer.lock \
-            --lockfile tools/mutation/composer.lock \
-            --lockfile tools/mutation/stryker/package-lock.json 2>&1 | tee osv-scanner.log
+          python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --user --quiet "PyYAML==${PYYAML_VERSION}"
+          python3 .github/scripts/sca-lockfiles.py scan --osv "$RUNNER_TEMP/osv-scanner" 2>&1 | tee osv-scanner.log
+
+      # A lockfile left out, unread or read in part must turn the step above red.
+      - name: SCA scope fixtures (omitted lockfile, silent scanner)
+        if: ${{ always() }}
+        shell: bash
+        run: bash .github/scripts/test-sca-lockfiles.sh 2>&1 | tee sca-scope-fixtures.log
 
       # Blocking: what ships (React, ReactDOM, Scheduler and their closure).
       - name: npm audit of the shipped runtime dependencies
@@ -176,21 +179,6 @@ jobs:
         env:
           OSV_SCANNER: ${{ runner.temp }}/osv-scanner
         run: bash .github/scripts/test-sca.sh 2>&1 | tee sca-fixtures.log
-
-      - name: Composer manifests are all audited
-        run: |
-          # The plugin itself ships no PHP dependency. The only composer
-          # manifests are development-only tooling, export-ignored: SAST
-          # (tools/sast, #54) and mutation testing (tools/mutation, #49), whose
-          # lockfiles osv-scanner audits above. Any other composer manifest
-          # fails here until it is added to that scan.
-          others=$(git ls-files | grep -E '(^|/)composer\.(json|lock)$' \
-            | grep -vxE 'tools/(sast|mutation)/composer\.(json|lock)' || true)
-          if [ -n "$others" ]; then
-            echo "Composer manifest not covered by the osv-scanner step: $others"
-            exit 1
-          fi
-          echo "Composer manifests: tools/sast and tools/mutation only (dev tooling), audited by osv-scanner."
 
       - name: Keep the logs
         if: ${{ always() }}

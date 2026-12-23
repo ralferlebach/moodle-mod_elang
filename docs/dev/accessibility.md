@@ -43,6 +43,23 @@ Plugin (`tests/playwright/tests/helpers.ts`).
 | Bericht mit Versuch | `journey.spec.ts` | Tabelle mit Daten statt leerer Hinweis |
 | Player in Arabisch, Persisch, Japanisch, Chinesisch | `scripts.spec.ts` | RTL-Spiegelung und CJK-Schrift bei 390 px bzw. 200 % |
 
+**Jeder Scan weist zuerst nach, was er scannt (#61, seit 2026122300).** Eine
+leere Seite, ein Anmeldeformular oder eine Fehlermeldung kann barrierefrei sein;
+ein grünes axe-Ergebnis darauf sagt nichts. `expectNoSeriousA11yViolations`
+verlangt deshalb eine Seitenidentität und prüft vor axe: HTTP-Status 200 des
+Dokuments, die Adresse nach allen Weiterleitungen samt Aktivität, kein
+Anmeldeformular und keine Fehlerseite, sichtbarer Inhalt genau dieses Zustands.
+`a11y.spec.ts` belegt die Ablehnung an echten falschen Seiten (404, Weiterleitung
+zur Anmeldung, andere Aktivität, Player im Fehlerzustand) und an nachgestellten
+Antworten (500, leer, Bericht ohne Kennzahlen, Fehlerseite mit 200), mit
+Positivkontrolle.
+
+Dabei hat sich gezeigt: Der frühere Einzelscan von `view.php` lief mit der
+Lehrkraft, die keinen Versuch starten darf, und damit auf der Fehlermeldung des
+Players. Der arbeitende Player war nur in `journey.spec.ts` und
+`scripts.spec.ts` gescannt. Jetzt scannt `a11y.spec.ts` ihn als Lernende:r und
+den Zustand ohne Versuchsrecht ausdrücklich als solchen.
+
 ### Kernablauf von Anfang bis Ende (#53 DoD1)
 
 `journey.spec.ts`, je Browser auf einer eigenen Aktivität, die als Entwurf mit

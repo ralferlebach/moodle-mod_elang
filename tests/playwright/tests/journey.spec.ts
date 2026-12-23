@@ -27,8 +27,8 @@
  * states; its scope is the whole page minus Moodle's course index drawer
  * (helpers.expectNoSeriousA11yViolations explains why). The screen-reader
  * checks assert what can be asserted in a browser — role, accessible name,
- * live region — and are not a substitute for the manual NVDA/VoiceOver runs
- * in docs/dev/accessibility.md.
+ * live region — and say nothing about what a screen reader makes of it; the
+ * limits are listed in docs/dev/accessibility.md.
  *
  * @package    mod_elang
  * @copyright  2026 Ralf Erlebach
@@ -36,9 +36,10 @@
  */
 
 import {expect, Page, test} from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
 import {readFileSync} from 'fs';
-import {cmidForProject, expectNoSeriousA11yViolations, langString, loginAs, requireEnv} from './helpers';
+import {
+    cmidForProject, expectNoSeriousA11yViolations, langString, learnerPlayer, loginAs, requireEnv, studio,
+} from './helpers';
 
 const VTT = `WEBVTT
 
@@ -93,7 +94,7 @@ test('authoring, publishing, attempting, reporting, exporting and restoring', as
         const status = author.locator('[data-region="editorroot"] [data-region="status"]').first();
         await expect(status).toHaveAttribute('role', 'status');
         await expect(status).toHaveAttribute('aria-live', 'polite');
-        await expectNoSeriousA11yViolations(new AxeBuilder({page: author}), 'empty editor');
+        await expectNoSeriousA11yViolations(author, 'empty editor', studio(author, cmid));
     });
 
     await test.step('the import dialog is a named modal dialog and reports a broken file', async() => {
@@ -122,7 +123,11 @@ test('authoring, publishing, attempting, reporting, exporting and restoring', as
         const error = dialog.locator('[data-region="importerror"]');
         await expect(error).toBeVisible();
         await expect(error).toHaveAttribute('role', 'alert');
-        await expectNoSeriousA11yViolations(new AxeBuilder({page: author}), 'import dialog with an error');
+        await expectNoSeriousA11yViolations(author, 'import dialog with an error', {
+            script: 'edit.php',
+            cmid,
+            shows: [[error, /\S/]],
+        });
 
         // The real file, with a [gap] marker that allows a hint.
         await dialog.locator('[data-region="importtext"]').fill(VTT);
@@ -174,7 +179,10 @@ test('authoring, publishing, attempting, reporting, exporting and restoring', as
         await expect(state).toHaveAttribute('role', 'status');
         await expect(state).toHaveAttribute('aria-live', 'polite');
         await expect(state).toContainText(langString('en', 'player_stateincorrect'));
-        await expectNoSeriousA11yViolations(new AxeBuilder({page: learner}), 'player with an incorrect answer');
+        await expectNoSeriousA11yViolations(learner, 'player with an incorrect answer', {
+            ...learnerPlayer(learner, cmid),
+            shows: [[state, langString('en', 'player_stateincorrect')]],
+        });
     });
 
     await test.step('a hint is requested with the keyboard and announced with its text', async() => {
@@ -201,7 +209,8 @@ test('authoring, publishing, attempting, reporting, exporting and restoring', as
         await learner.keyboard.press('Enter');
         const status = learner.locator('[data-region="mod_elang/player"] > [data-region="status"]');
         await expect(status).toHaveText(filled('player_finished'), {timeout: 20000});
-        await expectNoSeriousA11yViolations(new AxeBuilder({page: learner}), 'player after finishing');
+        await expectNoSeriousA11yViolations(learner, 'player after finishing',
+            learnerPlayer(learner, cmid, filled('player_finished')));
     });
     await learnercontext.close();
 
@@ -215,7 +224,11 @@ test('authoring, publishing, attempting, reporting, exporting and restoring', as
         // bar" (axe aria-progressbar-name, WCAG 4.1.2).
         const progress = table.getByRole('progressbar', {name: langString('en', 'report_answered')}).first();
         await expect(progress).toHaveAttribute('aria-valuenow', '100');
-        await expectNoSeriousA11yViolations(new AxeBuilder({page: author}), 'report with an attempt');
+        await expectNoSeriousA11yViolations(author, 'report with an attempt', {
+            script: 'report.php',
+            cmid,
+            shows: [[table, 'Elang Learner']],
+        });
     });
 
     await test.step('the report exports with the attempt in it', async() => {

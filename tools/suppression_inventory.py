@@ -280,10 +280,14 @@ def configs(root, files, found):
     dependabot = '.github/dependabot.yml'
     if dependabot in files:
         lines = read(root, dependabot).split('\n')
+        rule = 'ignore'
         for number, text in enumerate(lines, 1):
+            # "allow" narrows an entry just as "ignore" does.
+            section = re.match(r'\s*(ignore|allow):\s*$', text)
+            rule = section.group(1) if section else rule
             match = re.match(r'\s*-\s*dependency-name:\s*(\S+)', text)
             if match:
-                add(found, 'dependabot', dependabot, 'ignore:' + match.group(1),
+                add(found, 'dependabot', dependabot, rule + ':' + match.group(1),
                     nearest_comment(lines, number - 1, '#'), number)
 
 

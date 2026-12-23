@@ -68,6 +68,9 @@ received no external vulnerability report between 22 June and 22 December
   pluginfile);
 - #47 authorization matrix, export and privacy.
 
+- #60 development files of a git checkout below the web root do nothing over
+  HTTP; this never affected a release archive.
+
 Development-only dependencies (Jest, Stryker, Grunt, Semgrep; never part of
 the ZIP) were updated where fixes existed; the remaining time-limited
 exceptions are listed with reason and expiry in `.github/osv-scanner.toml`.
@@ -113,6 +116,39 @@ not repeated here.
 - Releases are built reproducibly from the tagged commit and signed (Sigstore)
   with SBOM and build-provenance attestation; how to verify them:
   `SECURITY.md` (#51). 2.0.0 and earlier carry only a SHA-256 checksum.
+
+## [2.1.0] — 2026-12-23 (2026122300)
+
+### Security (#60)
+- PHP samples for the tests of the static analysis could be run by a web server
+  when a git checkout of the development branch lay below the web root. They
+  were added after 2.0.0 and are in no release archive. They are now stored as
+  text and turned into PHP only in a temporary directory outside the checkout.
+  If you deployed the development branch from git, update the checkout; if you
+  unpacked an archive over one, run `tools/cleanup_stale.sh`.
+- Every command-line and development script now refuses HTTP requests (404) as
+  its first statement, before `config.php`. Moodle itself refused them before.
+- `tools/web_exposure.php` requests every PHP file of the checkout and of the
+  release archive over HTTP in the static gates; browser tests repeat it on
+  Moodle 4.5 and 5.3.
+- `tools/cleanup_stale.sh` removes every file listed in `db/removed_files.txt`.
+
+### Supply chain (#51)
+- The dependency audit in CI also scans the Python packages of Semgrep, which
+  it had left out. Its files come from `.github/sca-lockfiles.tsv`; a lockfile
+  that is not listed, not covered by Dependabot or not read completely by the
+  scanner fails the job.
+- Dependabot also covers the static analysis and mutation testing tools.
+
+### Tests (#61)
+- No accessibility scan runs any more before the page is proven to be the one it
+  is about (status, address, content of the state). The scan of the activity
+  page had run on the player's error message, because the teacher account cannot
+  attempt the exercise; it now runs as a learner, and the other state separately.
+
+### Other
+- `version.php` no longer mentions optional integrations the plugin does not have.
+- The removal moved to the upgrade step 2026122300.
 
 ## [2.1.0] — 2026-12-22 (2026122201)
 

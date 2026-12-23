@@ -150,13 +150,36 @@ run_semgrep() {
     verdict "Semgrep $("$semgrep" --version)" "$count"
 }
 
+# materialise_fixtures DEST: copy the rule fixtures to DEST, PHP ones as .php.
+# In the repository every PHP fixture is stored as .txt, because a checkout may
+# lie below a web root and deliberately insecure PHP must not run there (#60).
+# DEST is therefore a temporary directory outside the checkout. A fixture still
+# stored as .php, a .txt that is no PHP, or a name clash fails.
+materialise_fixtures() {
+    local dest="$1" file
+    file="$(find "$here/fixtures" -type f \( -iname '*.php' -o -iname '*.phtml' -o -iname '*.phar' \) | head -1)"
+    [[ -z "$file" ]] || fail "$file: PHP fixtures are stored as .txt, never as executable PHP (#60)."
+    cp -R "$here/fixtures/." "$dest/"
+    while IFS= read -r file; do
+        [[ "$(head -c 5 "$file")" == '<?php' ]] || fail "$file is stored as .txt but holds no PHP."
+        [[ ! -e "${file%.txt}.php" ]] || fail "$file: ${file%.txt}.php exists already."
+        mv "$file" "${file%.txt}.php"
+    done < <(find "$dest" -type f -name '*.txt')
+    [[ -n "$(find "$dest" -type f -name '*.php' -print -quit)" ]] || fail "no PHP fixture was materialised."
+}
+
 run_fixtures() {
     need_tools
     command -v "$semgrep" > /dev/null || fail "semgrep not found."
     local rc=0 dir rule file status out
-    # Semgrep: tools/sast/fixtures/semgrep/<rule id>/{bad*,good*} (also below
+    # Not below ELANG_SAST_TMP: its default lies in the checkout.
+    fixtures="$(mktemp -d "${TMPDIR:-/tmp}/elang-sast-fixtures.XXXXXX")"
+    trap 'rm -rf "$fixtures"' EXIT
+    case "$(cd "$fixtures" && pwd -P)/" in "$(cd "$plugin" && pwd -P)"/*) fail "the fixture directory $fixtures lies inside the checkout." ;; esac
+    materialise_fixtures "$fixtures"
+    # Semgrep: fixtures/semgrep/<rule id>/{bad*,good*} (also below
     # .github/workflows/ for the workflow rules, whose paths filter needs it).
-    for dir in "$here"/fixtures/semgrep/*/; do
+    for dir in "$fixtures"/semgrep/*/; do
         rule="$(basename "$dir")"
         grep -q -- "- id: $rule\$" "$here"/semgrep/*.yml || { echo "FAIL fixture dir $rule names no rule"; rc=1; continue; }
         while IFS= read -r file; do
@@ -190,11 +213,11 @@ PY
 
     # Psalm taint: the same configuration, the fixtures as the only project files.
     [[ -f "$here/build/moodle-aliases.phpstub" ]] || fail "Run 'prepare' first."
-    python3 -I - "$here/psalm.xml" "$here/build/psalm-fixtures.xml" <<'PY'
+    python3 -I - "$here/psalm.xml" "$here/build/psalm-fixtures.xml" "$fixtures/psalm-taint" <<'PY'
 import re, sys
 s = open(sys.argv[1]).read()
 s = re.sub(r'<projectFiles>.*?</projectFiles>',
-           '<projectFiles>\n        <directory name="fixtures/psalm-taint"/>\n    </projectFiles>', s, flags=re.S)
+           lambda m: f'<projectFiles>\n        <directory name="{sys.argv[3]}"/>\n    </projectFiles>', s, flags=re.S)
 s = re.sub(r'<issueHandlers>.*?</issueHandlers>', '', s, flags=re.S)
 # The generated file lives in build/: every relative path moves one level down.
 s = re.sub(r'name="((?:\.\./|build/|fixtures/|stubs/)[^"]*)"', r'name="../\1"', s)

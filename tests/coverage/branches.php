@@ -71,12 +71,12 @@
 // phpcs:disable moodle.Files.MoodleInternal.MoodleInternalGlobalState
 // The visitor methods enterNode()/leaveNode() are named by nikic/php-parser.
 // phpcs:disable moodle.NamingConventions.ValidFunctionName.LowercaseMethod
-define('CLI_SCRIPT', true);
-
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
+
+define('CLI_SCRIPT', true);
 
 /**
  * Print usage and stop.

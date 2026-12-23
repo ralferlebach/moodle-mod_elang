@@ -3701,6 +3701,24 @@ geschlossen). Regulärer Lauf: PHP 8.4 SAST rot (Psalm `attempt_report.php:122`)
 - Hinweis für den Tag: `release-artefact.yml` verlangt, dass das Datum in
   `$plugin->version` dem Commit-Datum des getaggten `main`-Commits entspricht.
 
+## Inkrement 59 — Produktionsreife-Audit: #60, #51 AK3, #61 (2026122300)
+
+- **#60 (P0):** ausführbare PHP-Beispiele der SAST-Regeltests im Checkout.
+  Beispiele als `.txt`, `run.sh` erzeugt PHP nur in einem temporären
+  Verzeichnis außerhalb des Checkouts. SAPI-Sperre als erste Anweisung in jedem
+  Kommandozeilenskript. `tools/web_exposure.php` prüft statisch und über HTTP;
+  gegen 2026122201 meldet es 46 Befunde. Lehre: `export-ignore` ist keine
+  Web-Sicherheitsmaßnahme; Prüfumfang ist der ganze Checkout.
+- **#51 AK3:** `requirements-semgrep.txt` fehlte im CI-Aufruf von osv-scanner,
+  lokal war sie dabei. Eine Liste (`.github/sca-lockfiles.tsv`), Abgleich mit
+  Git, Dependabot und den gelesenen Paketzahlen (706, davon 67 Python).
+- **#61:** Seitenidentität vor jedem axe-Scan. Der Einzelscan von `view.php`
+  lief tatsächlich auf der Fehlermeldung des Players (Lehrkraft ohne
+  Versuchsrecht).
+- Offen für den Owner: Lehrkräfte sehen in der Aktivitätsansicht „The exercise
+  could not be loaded. Please reload the page.“, obwohl nur das Versuchsrecht
+  fehlt. Nicht geändert, kein Teil des Auftrags.
+
 ---
 
 ## Stand der acht UI-Issues

@@ -33,6 +33,14 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+// First statement: never over HTTP, also in a git checkout below the web root
+// (#60). Nothing is read, loaded or written before it.
+// phpcs:ignore moodle.Files.MoodleInternal.MoodleInternalGlobalState -- the guard has to come before config.php.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
 define('CLI_SCRIPT', true);
 define('ABORT_AFTER_CONFIG', true);
 
@@ -45,7 +53,7 @@ $args = array_values(array_diff($args, ['--pause']));
 $ops = ['media' => 8, 'publish' => 5, 'save' => 6];
 $numeric = array_slice($args, 3, ($args[2] ?? '') === 'save' ? 2 : 5);
 if (
-    PHP_SAPI !== 'cli' || count($args) < 3 || !isset($ops[$args[2]]) || count($args) !== $ops[$args[2]]
+    count($args) < 3 || !isset($ops[$args[2]]) || count($args) !== $ops[$args[2]]
     || !is_dir($args[0]) || !preg_match('/^[a-z0-9]{1,20}$/', $args[1])
     || array_filter($numeric, fn($value) => !ctype_digit($value))
     || (($args[2] === 'save') && !preg_match('/^[a-z]{1,20}$/', $args[5]))

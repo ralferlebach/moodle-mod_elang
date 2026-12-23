@@ -47,7 +47,14 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-if (PHP_SAPI !== 'cli' || $argc !== 3) {
+// First statement: never over HTTP, also in a git checkout below the web root
+// (#60). Nothing is read, loaded or written before it.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
+if ($argc !== 3) {
     fwrite(STDERR, "Usage: php psalm-prepare.php <moodle root> <build dir>\n");
     exit(1);
 }

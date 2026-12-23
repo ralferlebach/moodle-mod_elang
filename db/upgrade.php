@@ -598,7 +598,7 @@ function xmldb_elang_upgrade(int $oldversion): bool {
         upgrade_mod_savepoint(true, 2026120805, 'elang');
     }
 
-    if ($oldversion < 2026122201) {
+    if ($oldversion < 2026122300) {
         // Retiring the V1 legacy data (#37) belongs before this step's
         // savepoint: if it fails half way, or a removal that has begun cannot
         // go on, the upgrade fails, the plugin version stays where it was and
@@ -609,7 +609,7 @@ function xmldb_elang_upgrade(int $oldversion): bool {
         // next one; tests/upgrade_test.php enforces it.
         elang_upgrade_retire_v1_legacy_data();
 
-        upgrade_mod_savepoint(true, 2026122201, 'elang');
+        upgrade_mod_savepoint(true, 2026122300, 'elang');
     }
 
     return true;

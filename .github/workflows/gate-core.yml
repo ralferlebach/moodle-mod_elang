@@ -249,6 +249,15 @@ jobs:
         if: ${{ always() && inputs.phpcompat }}
         run: set -o pipefail; bash plugin/.github/scripts/test-release-zip.sh 2>&1 | tee ci-logs/release-zip-fixtures.log
 
+      # Nothing but the plugin's pages may do anything over HTTP, in a git
+      # checkout (development files below the web root) as in the release
+      # archive (#60). Both trees are served by PHP's own web server on
+      # 127.0.0.1 with a stand-in config.php and every PHP file is requested;
+      # planted defects and dead setups must be refused.
+      - name: Web exposure of the checkout and the release archive
+        if: ${{ always() && inputs.phpcompat }}
+        run: set -o pipefail; bash plugin/.github/scripts/test-web-exposure.sh 2>&1 | tee ci-logs/web-exposure.log
+
       # Checks that decide whether other checks passed (#50/#54). A step that
       # pipes a check into tee without pipefail reports tee's status, so the
       # workflows are scanned for that; actionlint (with shellcheck on every
@@ -336,6 +345,8 @@ jobs:
           python3 -m venv semgrep-venv
           semgrep-venv/bin/python -m pip install --quiet --require-hashes --no-deps \
             -r plugin/tools/sast/requirements-semgrep.txt 2>&1 | tee -a ci-logs/sast-install.log
+          # --no-deps installs whatever the file pins; this proves the pins fit together.
+          semgrep-venv/bin/python -m pip check 2>&1 | tee -a ci-logs/sast-install.log
           "$SEMGREP" --version
 
       - name: Fetch the pinned Moodle cores

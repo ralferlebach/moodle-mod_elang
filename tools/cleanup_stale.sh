@@ -14,15 +14,18 @@
 # You should have received a copy of the GNU General Public License
 # along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
-# One-time cleanup: remove the stale React bundle artefacts that used to live in
-# amd/build/ before alpha.66 moved the bundle to js/vendor/react/. They cannot
-# be removed by extracting a release ZIP (a ZIP only adds/updates files), and
-# while present they break the CI JS lint job, because moodle-plugin-ci wipes
-# amd/build/ and re-runs Grunt, then flags any file Grunt did not regenerate.
+# Remove files of earlier versions that extracting a release ZIP leaves behind
+# (a ZIP only adds and updates files):
 #
-# Run once from the plugin root, then commit:
+#  - every path listed in db/removed_files.txt;
+#  - the React bundle artefacts that used to live in amd/build/ before alpha.66
+#    moved the bundle to js/vendor/react/. While present they break the CI JS
+#    lint job, because moodle-plugin-ci wipes amd/build/ and re-runs Grunt, then
+#    flags any file Grunt did not regenerate.
+#
+# Run from anywhere; it works on the plugin directory it lies in. In a git
+# checkout, commit the removal afterwards.
 #   bash tools/cleanup_stale.sh
-#   git commit -m "Remove stale editor_lazy build artefacts (moved to js/vendor/react)"
 
 set -euo pipefail
 
@@ -32,6 +35,12 @@ stale=(
     "amd/build/editor_lazy.min.js"
     "amd/build/editor_lazy.min.js.map"
 )
+while IFS= read -r path; do
+    [[ -z "$path" || "$path" == \#* ]] && continue
+    # A path of this list never leaves the plugin directory.
+    [[ "$path" != /* && "/$path/" != */../* ]] || { echo "Refusing $path in db/removed_files.txt" >&2; exit 1; }
+    stale+=("$path")
+done < db/removed_files.txt
 
 removed=0
 for file in "${stale[@]}"; do
@@ -47,7 +56,7 @@ for file in "${stale[@]}"; do
 done
 
 if [ "$removed" -eq 0 ]; then
-    echo "Nothing to remove: amd/build/ is already clean."
+    echo "Nothing to remove: no stale files."
 else
-    echo "Done. Now commit the removal."
+    echo "Done. In a git checkout, commit the removal."
 fi

@@ -243,6 +243,13 @@ Ausnahmen E-XSS-1/2 und E-URL-1.
 Superglobal- und Redirect-Fluss müssen `TaintedSql`, `TaintedHtml` bzw.
 `TaintedHeader` auslösen, gebundene Parameter, `s()`/`format_string()` und eine
 feste `moodle_url` nicht.
+PHP-Beispiele liegen im Repository als `.txt`: Ein Checkout kann unter einem
+Webroot liegen, und absichtlich unsicheres PHP darf dort nicht laufen (#60).
+`run.sh` kopiert die Beispiele für die Prüfung in ein temporäres Verzeichnis
+außerhalb des Checkouts, gibt den PHP-Beispielen dort ihre Endung zurück und
+löscht es danach; eine eingecheckte `.php`-Datei unter `fixtures/` lässt den
+Lauf scheitern. In dieser Beschreibung heißen die Dateien wie dort, z. B.
+`bad-echo.php`.
 `bash tools/sast/run.sh fixtures` prüft alles; der Schritt „SAST rule fixtures“
 im Gate-Kern führt ihn bei jedem Push aus.
 
@@ -451,6 +458,11 @@ Die Kern-Checkouts brauchen ein `vendor/` (`composer install` im Kern) und werde
 nur gelesen; nie eine laufende Test-Site verwenden.
 
 ## Werkzeuge aktualisieren
+
+Dependabot schlägt PHPStan, Psalm und Semgrep monatlich vor
+(`.github/dependabot.yml`); bei Semgrep ist der PR nur das Signal, die ganze
+hash-gepinnte Datei neu zu erzeugen, `pip check` im SAST-Job verlangt
+zusammenpassende Pins.
 
 Ein Upgrade ist eine eigene, geprüfte Änderung: Version in
 `tools/sast/composer.json` bzw. `requirements-semgrep.txt` setzen,

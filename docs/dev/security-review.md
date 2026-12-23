@@ -70,6 +70,7 @@ Bericht/Transkript     --Download----->  core\dataformat (CSV/XLSX/ODS/JSON/HTML
 | TB9 | Wiederherstellung | Inhalt einer fremden `.mbz` | jede Version gegen `content_validator`/`media_policy`; Versuche nur an gemappte Versionen derselben Aktivität; unbekannte Personen nicht übernommen | DB, Dateien | `restore_integrity_test`, `restore_test` |
 | TB10 | V1-Altdaten | JSON in `elang_cues`/`elang_users` | `v1_cue_parser`, ungültige Links verworfen, Lebenszyklussperre, Digest-gebundene Freigabe | DB | `v1_*_test` (#36/#37) |
 | TB11 | Administration, CLI | Aktionen, Digest | `moodle/site:config`, POST + `sesskey`; CLI nur Shell | DB, Konfiguration | Behat `write_entry_points.feature`, `authorization_matrix_test::test_the_migration_page_is_site_administration` |
+| TB13 | Web → übrige Dateien eines Git-Checkouts | direkter Aufruf jeder PHP-Datei unter dem Webroot, auch `tools/`, `tests/`, `cli/` | nur die sieben Seiten laden Moodle; jede andere PHP-Datei beginnt mit `MOODLE_INTERNAL`- oder SAPI-Sperre oder deklariert nur; unsichere Analyse-Beispiele liegen als `.txt` vor (Abschnitt 3b) | keine Ausgabe, kein `config.php` | `tools/web_exposure.php` mit `.github/scripts/test-web-exposure.sh`, Playwright `web-exposure.spec.ts` |
 | TB12 | Cron | Warteschlangendaten | nur IDs; gelöschte Aktivität/Person → keine Wirkung | Noten, Abschluss | `reconcile_learner_task_test`, `attempt_interleaving_test` |
 
 ## 3a. Senken → Schutz → Test/Regel (AK4, DoD3)
@@ -78,7 +79,8 @@ Jede Senkenart, die der Produktionscode enthält, mit der Schutzmaßnahme
 (Kern-API bevorzugt) und dem Test bzw. der SAST-Regel, die die Maßnahme
 festhält. SAST-Regeln: [sast.md](sast.md) (Semgrep-Regel-IDs, Psalm-Taint mit
 Moodle-Quellen/-Senken aus `tools/sast/psalm-prepare.php`); jede Regel hat
-positive und negative Fixtures unter `tools/sast/fixtures/`.
+positive und negative Fixtures unter `tools/sast/fixtures/` (PHP-Beispiele
+liegen dort als `.txt`, Abschnitt 3b).
 
 | Senke | Fundstellen (Code) | Schutz | Test | SAST-Regel |
 |---|---|---|---|---|
@@ -94,6 +96,38 @@ positive und negative Fixtures unter `tools/sast/fixtures/`.
 | Regulärer Ausdruck von Autor:innen | `answer_evaluator` (`@preg_match` mit Budget) | nur mit `useregex`; Kompilierprüfung, Backtracking-/Rekursionsgrenzen, Probeläufe | `regex_budget_test`, `regex_matching_test`, Matrixzeile `save_draft_cues editor regexdraft refused` | – |
 | Temporäre Dateien | `docx_writer`, `odt_writer` | `make_request_directory()` (Kern, je Anfrage), fester Dateiname | `docx_writer_test`, `odt_writer_test` | – |
 | Workflows (CI) | `.github/workflows/*` | gepinnte Actions, minimale Rechte, keine Ausdrücke in `run` | `.github/scripts/check-workflow-security.py` | Semgrep `elang-gha-*` (4 Regeln) |
+
+## 3b. Dateien außerhalb der Seiten (#60)
+
+`export-ignore` schützt das Release-ZIP, nicht einen Git-Checkout unter dem
+Webroot. Der Prüfumfang ist deshalb der ganze Checkout. `tools/web_exposure.php`
+ordnet jede PHP-Datei ein und ruft sie zusätzlich über einen eigenen Webserver
+auf 127.0.0.1 auf (GET, POST, Optionen in der Query; Attrappe statt
+`config.php`, kein Moodle, keine Datenbank):
+
+| Art | Regel | Erwartung über HTTP |
+|---|---|---|
+| Seite | die sieben Dateien in `ELANG_EXPOSURE_PAGES` | erreicht `config.php` (Positivkontrolle) |
+| Kommandozeile | erste Anweisung ist die Sperre `PHP_SAPI !== 'cli'` → 404, `exit` | 404, leer, `config.php` nicht geladen; auf der Kommandozeile erreicht das Skript `config.php` |
+| intern | erste Anweisung ist `defined('MOODLE_INTERNAL') \|\| die()` | leer |
+| deklarativ | nur Klassen, Funktionen, Konstanten | leer |
+| vorgeschaltet | drei Dateien der CI-Coverage-Messung (`auto_prepend_file`), ohne ihre Umgebungsvariablen wirkungslos | leer |
+
+Alles andere ist ein Befund, ebenso weitere Endungen, die Webserver als PHP
+ausführen können (`.phtml`, `.phar`, `x.php.txt`), und jede geänderte Datei.
+`.github/scripts/test-web-exposure.sh` prüft damit Checkout **und** Release-ZIP
+und muss elf eingepflanzte Defekte und vier untaugliche Aufbauten ablehnen; der
+Lauf ist Teil von „Static gates – PHP 8.4“. `web-exposure.spec.ts` ruft
+dieselben Skripte auf echten Moodle-Installationen (4.5 und 5.3) auf.
+
+Die Kommandozeilenskripte waren schon vorher durch den Kern geschützt
+(`CLI_SCRIPT` mit `REMOTE_ADDR` bricht in `lib/setup.php` ab, auch bei
+`ABORT_AFTER_CONFIG`); die eigene Sperre wirkt jetzt, bevor `config.php`
+geladen wird.
+
+Nicht abgedeckt sind Verzeichnisse, die Entwickelnde selbst in einem Checkout
+anlegen (`node_modules/`, `tools/*/vendor/`): Analysewerkzeuge nicht in einer
+erreichbaren Site installieren.
 
 ## 4. Bedrohungsmodell (STRIDE je Grenze)
 
@@ -144,6 +178,7 @@ taucht eine solche Senke auf, ist die Bedrohung neu zu bewerten.
 | Wiederholungsaufgabe hätte für eine inzwischen gelöschte Person eine Note neu angelegt | Aufbewahrung | Aufgabe prüft, ob die Person noch existiert |
 | Löschen aller Personendaten einer Aktivität ließ abgeleitete Noten stehen (Kern löscht nur im Kurskontext) | Konsistenz | Noten des Bewertungsaspekts werden zurückgesetzt (wie `mod_workshop`) |
 | Berichtsexport als HTML/PDF gab den Namen einer lernenden Person unescaped aus (Kern-Writer mit `supports_html()` erwarten sicheres HTML; ein Name mit Markup kann aus einer externen Nutzerquelle stammen) | Stored XSS in der heruntergeladenen Datei (gefunden durch `export_disclosure_test`, HTML-Zeile) | `attempt_report::export_formatter()` escaped für HTML-fähige Formate, `report.php` übergibt ihn; Bytes-Test und Verdrahtungstest |
+| PHP-Beispiele der SAST-Regeltests waren in einem Git-Checkout unter dem Webroot ausführbar; dieses Review hatte nur den Produktionscode betrachtet (#60, Audit 23.12.2026) | nur Checkouts des Entwicklungsstands; in keinem Release enthalten | Beispiele als `.txt`, Prüfumfang auf den ganzen Checkout erweitert (Abschnitt 3b) |
 | XSS (übrige Senken), SQL-Injection, offene Weiterleitung, Pfadmanipulation, Formel-Injection | in dieser Prüfung kein Befund | durch die genannten Tests festgehalten; Werkzeugbefunde in [sast.md](sast.md) |
 
 ## 6. Kryptografie (AK-PASS)

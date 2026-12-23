@@ -6,10 +6,10 @@ Nachweis zu RR-11, #51 AK3/AK4 und #55 AK-BL2-2 (OSPS-DO-06.01, DO-07.01).
 
 | Frage | Regel |
 |---|---|
-| Was ist eine Abhängigkeit? | Ausgeliefert: nur React, ReactDOM, Scheduler (ins Editor-Bundle kompiliert, `thirdpartylibs.xml`). Build/Test: npm-`devDependencies` (`package.json`), Playwright-Suite (`tests/playwright/package.json`), SBOM-Werkzeug (`.github/sbom/package.json`), Analyse- und Mutationswerkzeuge (`tools/sast/composer.lock`, `tools/mutation/composer.lock` mit Infection 0.29.14, `tools/mutation/stryker/package-lock.json` mit Stryker 8.7.1; alle `export-ignore`, nie im ZIP), Moodle und `moodle-plugin-ci` in der CI, GitHub Actions. Ausgeliefertes PHP: **keine** Drittbibliothek. |
+| Was ist eine Abhängigkeit? | Ausgeliefert: nur React, ReactDOM, Scheduler (ins Editor-Bundle kompiliert, `thirdpartylibs.xml`). Build/Test: npm-`devDependencies` (`package.json`), Playwright-Suite (`tests/playwright/package.json`), SBOM-Werkzeug (`.github/sbom/package.json`), Analyse- und Mutationswerkzeuge (`tools/sast/composer.lock`, `tools/sast/requirements-semgrep.txt` mit Semgrep und 66 Python-Paketen, `tools/mutation/composer.lock` mit Infection 0.29.14, `tools/mutation/stryker/package-lock.json` mit Stryker 8.7.1; alle `export-ignore`, nie im ZIP), Moodle und `moodle-plugin-ci` in der CI, GitHub Actions. Ausgeliefertes PHP: **keine** Drittbibliothek. |
 | Auswahl | Neue Abhängigkeit nur mit Begründung im PR (`CONTRIBUTING.md` Punkt 7): gepflegt, FLOSS-Lizenz kompatibel zu GPL-3.0-or-later, kein Ersatz durch Moodle-Kern-API möglich. Laufzeit-Abhängigkeiten zusätzlich in `thirdpartylibs.xml` und `js/vendor/react/readme_moodle.txt`. |
 | Bezug | ausschließlich über Standardwerkzeuge und Lockfiles: `npm ci` (prüft Integritäts-Hashes aus `package-lock.json`, scheitert bei Abweichung von `package.json`); Actions per Commit-SHA; heruntergeladene CI-Werkzeuge mit fester Version und SHA-256 (`docs/dev/ci-security-policy.md` §1). |
-| Verfolgung | Dependabot schlägt Updates als PR vor (`.github/dependabot.yml`, kein Auto-Merge); SCA bei jedem Push/PR und wöchentlich (`supply-chain.yml`, Job *Dependency audit (SCA)*); SBOM je Release (`.github/scripts/sbom.sh`). |
+| Verfolgung | Dependabot schlägt Updates als PR vor (`.github/dependabot.yml`, kein Auto-Merge); SCA bei jedem Push/PR und wöchentlich (`supply-chain.yml`, Job *Dependency audit (SCA)*). Umfang beider: `.github/sca-lockfiles.tsv`, maschinell abgeglichen; SBOM je Release (`.github/scripts/sbom.sh`). |
 | Befunde | Fix per Update, oder begründete, **ablaufende** Ausnahme in `.github/osv-scanner.toml` (Grund, Erreichbarkeit, `ignoreUntil`). Ausgeliefertes wird nie ausgenommen. |
 
 ## Build der Software und ihrer Abhängigkeiten
@@ -24,6 +24,29 @@ git archive --format=zip --prefix=elang/ -o moodle-mod_elang.zip HEAD   # Releas
 AMD-Module (`amd/build/`) baut Moodles eigenes Grunt im Moodle-Baum
 (`tools/check_amd_builds.sh`, `docs/dev/moodle-test-environment-setup.md`
 Abschnitt 9). Was eingecheckt und warum: `docs/dev/generated-assets.md`.
+
+## Umfang der SCA seit 23.12.2026 (2026122300, #51 AK3)
+
+Bis 2026122201 nannte der CI-Aufruf sechs Lockfiles; die Python-Abhängigkeiten
+von Semgrep (`tools/sast/requirements-semgrep.txt`) fehlten und wurden nur bei
+lokalen Gesamtläufen gescannt. Der grüne CI-Job belegte sie also nicht. Jetzt
+liest der Job seine Dateien aus `.github/sca-lockfiles.tsv` und vergleicht die
+Paketzahl jeder Datei mit dem, was der Scanner gelesen hat:
+
+| Datei | Pakete |
+|---|---:|
+| `package-lock.json` | 386 |
+| `tests/playwright/package-lock.json` | 9 |
+| `.github/sbom/package-lock.json` | 33 |
+| `tools/mutation/stryker/package-lock.json` | 177 |
+| `tools/mutation/composer.lock` | 31 |
+| `tools/sast/composer.lock` | 3 |
+| `tools/sast/requirements-semgrep.txt` | 67 |
+| **Summe** | **706** |
+
+Eine neue Lock- oder Requirements-Datei braucht eine Zeile dort und einen
+Eintrag in `.github/dependabot.yml`; sonst ist der Job rot
+(`.github/scripts/test-sca-lockfiles.sh`, 16 Fälle).
 
 ## SCA-Stand 09.12.2026 (2026120804)
 
@@ -167,14 +190,13 @@ Ladestelle ist in `edit.php` kommentiert.
 ```bash
 cd mod/elang           && npm ci && npm audit && npm audit --omit=dev
 cd tests/playwright    && npm ci && npm audit
-osv-scanner scan source --config .github/osv-scanner.toml \
-  --lockfile package-lock.json --lockfile tests/playwright/package-lock.json \
-  --lockfile .github/sbom/package-lock.json
+python3 .github/scripts/sca-lockfiles.py scan --osv osv-scanner   # jede gelistete Datei
 ```
 
 In der CI: `supply-chain.yml`, mit Fixtures, die belegen, dass der Scanner bei
 einem verwundbaren Lockfile und bei einer abgelaufenen Ausnahme scheitert
-(`.github/scripts/test-sca.sh`).
+(`.github/scripts/test-sca.sh`), und dass eine ausgelassene oder nicht gelesene
+Datei auffällt (`.github/scripts/test-sca-lockfiles.sh`).
 
 `npm ci` schlägt fehl, wenn `package.json` und `package-lock.json`
 auseinanderlaufen — das ist der eigentliche Wert des Kommandos hier, nicht die

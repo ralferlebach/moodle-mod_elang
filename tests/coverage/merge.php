@@ -62,12 +62,12 @@
 
 // Runs on its own, without Moodle: there is no config.php to include.
 // phpcs:disable moodle.Files.MoodleInternal.MoodleInternalGlobalState
-define('CLI_SCRIPT', true);
-
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
+
+define('CLI_SCRIPT', true);
 
 if ($argc !== 3 && $argc !== 5) {
     fwrite(STDERR, "Usage: php merge.php <coverage-dir> <output.lcov> [<moodle root> <plugin dir>]\n");

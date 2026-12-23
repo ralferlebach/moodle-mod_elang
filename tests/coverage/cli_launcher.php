@@ -43,7 +43,14 @@
 // Runs before Moodle: the script it starts includes config.php itself.
 // phpcs:disable moodle.Files.MoodleInternal.MoodleInternalGlobalState
 
-if (PHP_SAPI !== 'cli' || $argc < 2) {
+// First statement: never over HTTP, also in a git checkout below the web root
+// (#60). Nothing is read, loaded or written before it.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
+if ($argc < 2) {
     fwrite(STDERR, "Usage: php cli_launcher.php <.../mod/elang/cli/<script>.php> [options...]\n");
     exit(2);
 }

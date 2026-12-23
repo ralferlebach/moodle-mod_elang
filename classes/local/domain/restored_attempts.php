@@ -37,7 +37,7 @@ final class restored_attempts {
     /** @var float Tolerance for scores stored with five decimals. */
     private const TOLERANCE = 0.000011;
 
-    /** @var array Derived totals of an attempt without answers. */
+    /** @var mixed[] Derived totals of an attempt without answers. */
     private const NO_ANSWERS = ['answered' => 0, 'exact' => 0, 'correct' => 0, 'hinted' => 0, 'points' => 0.0,
         'responsescores' => true];
 
@@ -77,7 +77,7 @@ final class restored_attempts {
      * that were restored with it.
      *
      * @param int $elangid The restored activity
-     * @return array attempt id => ['answered', 'exact', 'correct', 'hinted', 'points', 'responsescores']
+     * @return array<int,mixed[]> attempt id => its derived totals (the keys of add())
      */
     public static function derive(int $elangid): array {
         global $DB;
@@ -116,10 +116,10 @@ final class restored_attempts {
     /**
      * Add one answer to an attempt's derived totals.
      *
-     * @param array $d The totals so far
+     * @param mixed[] $d The totals so far
      * @param stdClass $response The answer
-     * @param array $penalties "gapid:level" => penalty
-     * @return array The new totals
+     * @param float[] $penalties "gapid:level" => penalty
+     * @return mixed[] The new totals: answered, exact, correct, hinted, points, responsescores
      */
     private static function add(array $d, stdClass $response, array $penalties): array {
         $level = (int) $response->hintlevel;
@@ -139,7 +139,7 @@ final class restored_attempts {
      * Whether an attempt's stored counters and score follow from its answers.
      *
      * @param stdClass $attempt Attempt row with counters, totalgaps and score
-     * @param array|null $derived Its entry from derive(), null when it has no answers
+     * @param mixed[]|null $derived Its entry from derive(), null when it has no answers
      * @return bool
      */
     public static function matches(stdClass $attempt, ?array $derived): bool {

@@ -25,6 +25,16 @@ beabsichtigte Funktion und bleibt davon unberührt.
   abgeschlossenen Versuch an genau dieser Version. Ein Versuch an einer
   früheren Version gibt nichts von einer neueren frei. Frühere Versionen
   exportiert nur, wer `mod/elang:exportsolution` hat.
+- **`always`:** Die Lösung der veröffentlichten Version gibt es auch ganz ohne
+  Versuch. `solutionrelease` spielt dann keine Rolle. Die Aussage „erst nach
+  eigenem abgeschlossenen Versuch" gilt nur für `aftersubmission`.
+- **Was das Limit zählt.** `attemptlimit` zählt **alle begonnenen Versuche**
+  einer Aktivität, **versionsübergreifend** und **einschließlich
+  abgebrochener** — nicht nur bewertete oder abgeschlossene. Eine neue
+  Veröffentlichung setzt das Limit **nicht** zurück: Wer sein Limit an Version
+  1 ausgeschöpft hat, kann an Version 2 keinen Versuch mehr beginnen. Das ist
+  die gewählte Semantik; eine andere (etwa je Version) wäre eine didaktische
+  Entscheidung, die ausdrücklich getroffen werden müsste.
 - **`final`:** Die Lösung gibt es erst, wenn alle erlaubten Versuche
   verbraucht sind (jeder begonnene Versuch zählt, auch ein abgebrochener) und
   keiner mehr läuft. `final` setzt deshalb ein Limit voraus; das Formular
@@ -51,8 +61,12 @@ Lösung erreichbar macht, solange noch weitere Versuche möglich sind:
 - `final` ohne Limit.
 
 Die Aktivitätsseite zeigt Lehrenden (`moodle/course:manageactivities`) dann
-`gradingriskwarning`. Das Formular zeigt dieselbe Warnung, solange die
-Lösung freigegeben wird und nicht `final` gewählt ist. Die Kombination bleibt
+`gradingriskwarning`. Das Einstellungsformular wendet **dieselbe** Funktion auf
+die gerade eingegebenen Werte an (`mod_form::definition_after_data()`): Es
+warnt genau dann, wenn die Aktivitätsseite nach dem Speichern warnen würde —
+auch bei `always` mit noch eingestelltem `final`, wo `final` keine Rolle
+spielt, bei numerischer Bewertung wie bei einer Skala. Früher blendete das
+Formular die Warnung allein wegen `final` aus (#39 AK3). Die Kombination bleibt
 erlaubt, denn beim Üben ist sie gewollt.
 
 ## Upgrade
@@ -71,5 +85,6 @@ Version nicht mehr frei.
 | `tests/local/domain/attempt_policy_test.php::test_solution_release_matrix` | 42 Fälle: alle Freigaberegeln × Version A/B × eigener, fremder oder kein Versuch × laufend, abgebrochen oder abgeschlossen × Limit offen oder erschöpft × Bewertung 0, Punkte oder Skala; Lehrende immer |
 | `…::test_the_limit_is_enforced_on_start_and_closes_the_release` | Limit beim Start, Wiederaufnahme, Freigabe erst nach dem letzten Versuch, danach kein Start mehr |
 | `…::test_grading_risk` | Warnregel |
-| `tests/behat/solution_policy.feature` | Üben (Lösung nach Abschluss, erneuter Versuch möglich); alte Version öffnet nichts, in PDF, TXT, DOCX und ODT; bewertet mit `final` und Limit; Warnung nur für Lehrende; Formularprüfung |
+| `tests/behat/solution_policy.feature` | Üben (Lösung nach Abschluss, erneuter Versuch möglich); alte Version öffnet nichts, in PDF, TXT, DOCX und ODT; bewertet mit `final` und Limit; Warnung nur für Lehrende; Formularprüfung; Wechsel `aftersubmission`/`final` → `always`: Formular und Seite warnen gleich, zurück → keine Warnung; formativ (Bewertung 0) → keine |
+| `tests/local/domain/attempt_interleaving_test.php::test_attempt_limit_and_solution_release_under_concurrency` | echte Mehrprozess-Wettläufe mit Barriere (#42-Infrastruktur): zwei Starts am letzten Platz → derselbe offene Versuch, kein dritter; Abschluss gegen Start → Start abgewiesen, Lösung nicht vor dem Commit des Abschlusses; Start gegen Abschluss; neue Version wird nicht freigegeben |
 | `tests/navigation_test.php` | Navigation und `always`/`aftersubmission` mit veröffentlichter Version |

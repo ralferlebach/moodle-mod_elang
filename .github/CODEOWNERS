@@ -1,0 +1,7 @@
+# Review responsibility (#51 AK4, #55 AK-BL2-1, GOVERNANCE.md).
+# The project has one maintainer; every change, including Dependabot updates,
+# is reviewed by him before it is merged (enforced by the main ruleset,
+# docs/dev/rulesets/main-branch.json). No second reviewer is claimed.
+*                    @ralferlebach
+/.github/            @ralferlebach
+/SECURITY.md         @ralferlebach

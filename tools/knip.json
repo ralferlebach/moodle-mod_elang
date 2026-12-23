@@ -1,0 +1,32 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [
+        "js/src/mount.tsx",
+        "js/tests/**/*.test.{ts,tsx}",
+        "js/tests/setup.ts",
+        "amd/src/*.js",
+        "build.mjs"
+      ],
+      "project": [
+        "js/src/**/*.{ts,tsx}",
+        "js/tests/**/*.{ts,tsx}",
+        "amd/src/*.js"
+      ],
+      "ignoreDependencies": [
+        "core",
+        "mod_elang"
+      ]
+    },
+    "tests/playwright": {
+      "entry": [
+        "tests/**/*.spec.ts",
+        "playwright.config.ts"
+      ],
+      "project": [
+        "**/*.ts"
+      ]
+    }
+  }
+}

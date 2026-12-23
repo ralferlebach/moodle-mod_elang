@@ -20,6 +20,7 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
+use mod_elang\local\domain\revision_token;
 
 /**
  * Publish a draft version, making it the activity's live content.
@@ -39,6 +40,11 @@ class publish_version extends external_api {
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters([
             'versionid' => new external_value(PARAM_INT, 'Id of the draft version to publish'),
+            'expectedrevision' => new external_value(
+                PARAM_INT,
+                'Draft revision the publisher confirms (0 or more, as returned by the server); '
+                    . 'refused with error_draftrevisionmismatch if it has moved on'
+            ),
         ]);
     }
 
@@ -46,20 +52,29 @@ class publish_version extends external_api {
      * Validate and publish a draft version.
      *
      * @param int $versionid Id of the draft version to publish
-     * @return array The published version, see execute_returns()
+     * @param int $expectedrevision The draft revision the publisher confirms
+     * @return array<string, mixed> The published version, see execute_returns()
      */
-    public static function execute(int $versionid): array {
+    public static function execute(int $versionid, int $expectedrevision): array {
         global $USER;
 
-        ['versionid' => $versionid] = self::validate_parameters(self::execute_parameters(), [
-            'versionid' => $versionid,
-        ]);
+        ['versionid' => $versionid, 'expectedrevision' => $expectedrevision] = self::validate_parameters(
+            self::execute_parameters(),
+            ['versionid' => $versionid, 'expectedrevision' => $expectedrevision]
+        );
+
+        // A token the server never issued is refused before anything else
+        // (#43): -1 would skip the check inside, and clamping it to 0 would
+        // turn it into a valid revision.
+        $expectedrevision = revision_token::from_request($expectedrevision);
 
         self::require_manage_version($versionid);
 
         // Publishing always validates: an incoherent draft is refused with the
         // collected problems rather than shipped to learners.
-        $published = self::get_version_manager()->publish($versionid, (int) $USER->id);
+        // Exactly the revision the publisher saw goes live (#43): a change
+        // from another tab or editor in between refuses the publish.
+        $published = self::get_version_manager()->publish($versionid, (int) $USER->id, $expectedrevision);
 
         return [
             'versionid' => (int) $published->id,

@@ -469,6 +469,18 @@
  * cue form expanded at once, and the connection between what was playing and
  * what was being edited was lost in the scrolling. */
 
+/* Bootstrap's .row pulls itself out by the gutter on both sides and relies on
+ * the surrounding container's padding to take that back. Inside Moodle's page
+ * at 200 % zoom (640 px) that padding is smaller than the gutter, and the
+ * workspace stuck out of the page by a few pixels — enough for a sideways
+ * scrollbar, which WCAG 1.4.10 rules out (#53). */
+/* Two classes, so this wins over the theme's .row whichever order the
+ * stylesheets are compiled in. */
+.mod_elang-editor-workspace.row {
+    margin-left: 0;
+    margin-right: 0;
+}
+
 .mod_elang-cuelist-items {
     max-height: 30rem;
     overflow-y: auto;
@@ -717,4 +729,10 @@
      * without relying on colour. */
     border-style: dashed;
     border-width: 2px;
+}
+
+/* A finished onboarding step (#53): struck through at full contrast rather than
+ * greyed out, which on the info alert fell below WCAG 1.4.3. */
+.mod_elang-onboarding-done {
+    text-decoration: line-through;
 }

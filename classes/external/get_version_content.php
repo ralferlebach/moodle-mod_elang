@@ -53,7 +53,7 @@ class get_version_content extends external_api {
      * Return a version's metadata and full content.
      *
      * @param int $versionid Id of the version to read
-     * @return array The version metadata and its cues, see execute_returns()
+     * @return array<string, mixed> The version metadata and its cues, see execute_returns()
      */
     public static function execute(int $versionid): array {
         ['versionid' => $versionid] = self::validate_parameters(self::execute_parameters(), [
@@ -72,12 +72,7 @@ class get_version_content extends external_api {
             'revision' => (int) $version->revision,
             'language' => (string) $version->language,
             'jarothreshold' => (float) $version->jarothreshold,
-            'mediakind' => (string) ($version->mediakind ?? ''),
-            'mediaurl' => (string) ($version->mediaurl ?? ''),
-            'mediaprovider' => (string) ($version->mediaprovider ?? ''),
-            'mediaproviderref' => (string) ($version->mediaproviderref ?? ''),
-            'mediamime' => (string) ($version->mediamime ?? ''),
-            'mediaduration' => $version->mediaduration !== null ? (int) $version->mediaduration : 0,
+        ] + self::media_fields($version) + [
             'mediafilename' => $mediafile['name'],
             'mediafileurl' => $mediafile['url'],
             'posterfilename' => $posterfile['name'],
@@ -96,7 +91,7 @@ class get_version_content extends external_api {
      * @param int $contextid The activity context id
      * @param string $area The file area (media or poster)
      * @param int $versionid The version id used as the file itemid
-     * @return array A ['name' => ..., 'url' => ...] pair
+     * @return array<string, mixed> A ['name' => ..., 'url' => ...] pair
      */
     private static function first_file(int $contextid, string $area, int $versionid): array {
         $files = get_file_storage()->get_area_files($contextid, 'mod_elang', $area, $versionid, 'filepath, filename', false);

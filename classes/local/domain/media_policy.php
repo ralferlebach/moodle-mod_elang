@@ -98,7 +98,7 @@ final class media_policy {
      * File-manager options for the media area.
      *
      * @param int $maxbytes Size limit in bytes, 0 for the site/course limit
-     * @return array
+     * @return array<string, mixed>
      */
     public static function media_file_options(int $maxbytes = 0): array {
         return ['subdirs' => 0, 'maxfiles' => 1, 'maxbytes' => $maxbytes, 'accepted_types' => ['video', 'audio']];
@@ -108,7 +108,7 @@ final class media_policy {
      * File-manager options for the poster area.
      *
      * @param int $maxbytes Size limit in bytes, 0 for the site/course limit
-     * @return array
+     * @return array<string, mixed>
      */
     public static function poster_file_options(int $maxbytes = 0): array {
         return [
@@ -138,7 +138,7 @@ final class media_policy {
      * null. Provider references come back normalised, so the stored value is
      * the same whichever link form the author pasted.
      *
-     * @param array $media kind, url, provider, providerref, mime, duration
+     * @param mixed[] $media kind, url, provider, providerref, mime, duration
      * @return array{kind: string, url: ?string, provider: ?string, providerref: ?string, mime: ?string, duration: ?int}
      * @throws \moodle_exception When the medium violates the policy
      */
@@ -308,7 +308,7 @@ final class media_policy {
             && in_array(self::content_type($file), $types, true);
     }
 
-    /** @var array Extension-derived types Moodle records for allowed media that libmagic names differently. */
+    /** @var array<string, string[]> Extension-derived types Moodle records for allowed media that libmagic names differently. */
     private const EXTENSION_TYPES = [
         'media' => ['audio/mp3', 'audio/x-mpeg', 'audio/m4a', 'video/mpeg', 'audio/x-ogg', 'video/x-ogg'],
         'poster' => ['image/pjpeg'],

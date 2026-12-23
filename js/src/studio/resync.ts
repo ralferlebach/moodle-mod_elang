@@ -116,11 +116,10 @@ function mapPosition(
             return pos + delta;
         }
     }
+    // Both bias branches return unless prefix < pos < oldTailStart; positions
+    // are whole codepoints, so oldSpan is at least 2 here and never divides by 0.
     const oldSpan = oldTailStart - prefix;
     const newSpan = newTailStart - prefix;
-    if (oldSpan <= 0) {
-        return prefix;
-    }
     return prefix + Math.round(((pos - prefix) * newSpan) / oldSpan);
 }
 

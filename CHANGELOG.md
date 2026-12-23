@@ -11,6 +11,442 @@ in the historical `ChangeLog` file of the 1.x repository and is not continued he
 
 ## [Unreleased]
 
+## [2.1.0] — release notes (consolidated, not yet released)
+
+This section summarises everything that changed between 2.0.0 (tag `v2.0.0`,
+`05e4e1e`, 2026-09-27) and 2.1.0. The dated sections below it are the
+internal builds of the same unreleased 2.1.0 and are kept as the detailed
+history. 2.1.0 has no release date, tag or asset yet; the release workflow
+adds the commit, build number and SHA-256 to the GitHub release when it is
+published.
+
+### Requirements
+- Moodle 4.5 LTS to 5.3 LTS (`$plugin->supported = [405, 503]`); Moodle 5.3 LTS
+  is new. PHP, PostgreSQL, MariaDB and MySQL as each Moodle release supports
+  them (PHP 8.1–8.4 overall; table in `README.md`).
+
+### Upgrading from 2.0.0
+- Take a site backup first, as for any plugin upgrade, then run the normal
+  Moodle upgrade. No manual database step is needed.
+- Activities that still carry **version 1** data are migrated as before. The
+  version 1 tables and the column `elang.options` are removed **only after an
+  administrator has approved the removal** (Site administration page
+  `mod/elang/admin_migrate_v1.php`, or `php mod/elang/cli/decommission_v1.php
+  --check` / `--approve`). Without an approval the upgrade keeps that data and
+  nothing is deleted. An approval covers exactly the data it was given for;
+  if the data changes afterwards, the upgrade stops the removal and asks for a
+  new approval (`docs/dev/v1-legacy-exit.md`, #36, #37).
+- **Web service contract change** (#43): `mod_elang_save_draft_cues`,
+  `mod_elang_save_draft_version`, `mod_elang_set_draft_media` and
+  `mod_elang_publish_version` refuse a negative `expectedrevision` with
+  `invalidparameter`; `-1` no longer saves unconditionally. The plugin's own
+  editor is not affected; external clients must send the current revision.
+- An approval recorded by an earlier 2.1.0 development build is checked
+  again against the data it names; one that no longer matches stops the
+  removal instead of being carried over (#37).
+
+### Security
+2.0.0 was audited after its release; the findings were filed publicly as
+GitHub issues and are fixed in 2.1.0, each with regression tests. No CVE or
+GitHub security advisory has been assigned to any of them, and the project
+received no external vulnerability report between 22 June and 22 December
+2026 (maintainer confirmation, #55).
+
+- #32 report scope with groups fails closed; detail and delete use the
+  report's scope;
+- #33, #38, #45 one content validator for every write path, restore
+  included; content limits, strict numbers, regular-expression budget;
+- #34, #35 restore references, published pointer and grade scales fail
+  closed;
+- #36 version 1 provenance and sign-off no longer depend on person IDs;
+- #37 legacy DDL only in the upgrade; the removal is journalled,
+  transaction-safe and bound to what was approved;
+- #40 GET requests never change anything; every write is a POST with sesskey;
+- #42, #43 attempt lifecycle under one lock; media and publishing bound to the
+  draft revision;
+- #44 media policy on every channel (URLs, providers, bytes, file areas,
+  pluginfile);
+- #47 authorization matrix, export and privacy.
+
+- #60 development files of a git checkout below the web root do nothing over
+  HTTP; this never affected a release archive.
+
+Development-only dependencies (Jest, Stryker, Grunt, Semgrep; never part of
+the ZIP) were updated where fixes existed; the remaining time-limited
+exceptions are listed with reason and expiry in `.github/osv-scanner.toml`.
+
+How vulnerabilities are reported and handled: `SECURITY.md` (private
+reporting, first response within 7 calendar days, coordinated disclosure).
+
+### Added
+- Moodle 5.3 LTS support.
+- External interface reference `docs/dev/external-interfaces.md`: every web
+  service, page, file, export, CLI script and core contract (#56).
+
+### Changed
+- Assessment: learners get only the solution of the published version, after
+  a finished attempt at exactly that version. Two new activity settings,
+  **Attempts allowed** (`attemptlimit`, unlimited by default) and **Release
+  the solution after** (`solutionrelease`), separate practice from graded use
+  (#39).
+- Authoring: setting the medium and publishing are bound to the draft revision
+  the author saw; a stale media form without a draft is refused (#43).
+
+### Fixed
+- The attempt lifecycle runs under one lock; gradebook and completion are
+  repaired automatically (#42).
+- The version 1 migration rolls a refused activity back.
+- Restoring a backup without a required text is reported as a malformed
+  backup, not as a database error (#49).
+- Player and editor defects found by coverage and mutation testing (#43, #49).
+
+The build section 2026120701 below also lists changes that were already part
+of the code of the `v2.0.0` tag (recorded there under "Unreleased"); they are
+not repeated here.
+
+### Quality and release process (no change for users)
+- Blocking CI on every supported Moodle/PHP/database combination; SAST
+  (PHPStan, Psalm with taint analysis, Semgrep), dependency audit, secret scan
+  and workflow security checks (#50, #51, #54).
+- One quality gate for coverage (lines and branches of every production
+  scope) and mutation testing of the critical modules (#49).
+- Accessibility: axe and keyboard paths in Playwright, an automated Orca
+  screen-reader run; known limits in `docs/dev/accessibility.md` (#53). No
+  WCAG conformance claim.
+- Releases are built reproducibly from the tagged commit and signed (Sigstore)
+  with SBOM and build-provenance attestation; how to verify them:
+  `SECURITY.md` (#51). 2.0.0 and earlier carry only a SHA-256 checksum.
+
+## [2.1.0] — 2026-12-23 (2026122300)
+
+### Security (#60)
+- PHP samples for the tests of the static analysis could be run by a web server
+  when a git checkout of the development branch lay below the web root. They
+  were added after 2.0.0 and are in no release archive. They are now stored as
+  text and turned into PHP only in a temporary directory outside the checkout.
+  If you deployed the development branch from git, update the checkout; if you
+  unpacked an archive over one, run `tools/cleanup_stale.sh`.
+- Every command-line and development script now refuses HTTP requests (404) as
+  its first statement, before `config.php`. Moodle itself refused them before.
+- `tools/web_exposure.php` requests every PHP file of the checkout and of the
+  release archive over HTTP in the static gates; browser tests repeat it on
+  Moodle 4.5 and 5.3.
+- `tools/cleanup_stale.sh` removes every file listed in `db/removed_files.txt`.
+
+### Supply chain (#51)
+- The dependency audit in CI also scans the Python packages of Semgrep, which
+  it had left out. Its files come from `.github/sca-lockfiles.tsv`; a lockfile
+  that is not listed, not covered by Dependabot or not read completely by the
+  scanner fails the job.
+- Dependabot also covers the static analysis and mutation testing tools.
+
+### Tests (#61)
+- No accessibility scan runs any more before the page is proven to be the one it
+  is about (status, address, content of the state). The scan of the activity
+  page had run on the player's error message, because the teacher account cannot
+  attempt the exercise; it now runs as a learner, and the other state separately.
+
+### Other
+- `version.php` no longer mentions optional integrations the plugin does not have.
+- The removal moved to the upgrade step 2026122300.
+
+## [2.1.0] — 2026-12-22 (2026122201)
+
+### Documentation (#53, #55)
+- Consolidated 2.1.0 release notes (above), with upgrade and security notes.
+- `SECURITY.md`: first response to a vulnerability report within 7 calendar
+  days (not a time to fix); coordinated disclosure with the reporter, no fixed
+  maximum embargo; the release signatures cover the report manifest too.
+- `GOVERNANCE.md`: maintainer confirmation of 22 December 2026 (sole person
+  with sensitive access); the response-time decision is recorded as decided.
+- `README.md`: the paragraph under the badges is removed; the badges stay.
+- `docs/dev/accessibility.md`: #53 closed by the maintainer's decision that
+  the automated acceptance suffices; the human check is no longer required;
+  the limits that remain (Status/Answered in the report, untested screen
+  readers and browsers) stay documented. No WCAG conformance claim.
+- OpenSSF Passing and Baseline matrices updated to the PR #59 CI runs and the
+  maintainer confirmation.
+- The removal moved to the upgrade step 2026122201.
+
+### Supply chain
+- wcmatch 8.5.2 (Semgrep, SAST tool only, never shipped): GHSA-5fhc-4v76-7q52,
+  published on 22 December 2026, gets the same time-limited exception as
+  GHSA-53pm-wgxf-c6qf; Semgrep 1.190.0 still pins `wcmatch~=8.3`.
+
+## [2.1.0] — 2026-12-22 (2026122200)
+
+### CI / supply chain
+- parse5 7.3.0 → 8.1.1 via `overrides` (GHSA-wp8c-jm64-5g84, high; dev-only
+  through jest-environment-jsdom, never shipped). Jest 443/443 unchanged.
+- The obsolete glob exception GHSA-c6wh-w8c3-cv3g is removed: the advisory now
+  affects only glob 14.0.0 to before 14.0.6, the lockfile has glob 7.2.3.
+- The SCA negative fixtures take the advisories the scanner reports for the
+  vulnerable lockfile instead of a fixed advisory id, and also check that one
+  advisory without a current exception still fails.
+- Tests that name backup/restore classes, upgrade functions or the coverage
+  class as covered load them before their first test, so a random test order
+  (Infection) no longer reports "@covers … is invalid".
+- The removal moved to the upgrade step 2026122200.
+
+## [2.1.0] — 2026-12-21 (2026122100)
+
+### CI
+- The two provider URLs in `amd/src/player.js` are built by concatenation
+  instead of template literals. The Moodle 5.3 Grunt toolchain transpiles
+  template literals to `.concat()`, the 4.5 one keeps them, so the committed
+  build (4.5) was reported stale on every 5.3 cell. Both toolchains now
+  produce byte-identical `amd/build/player.min.js(.map)`; behaviour unchanged.
+- The branch instrumentation of the entry points runs whenever Behat runs
+  (`always()`), so an earlier failure no longer adds a second, misleading
+  "not an instrumentation map" error.
+- Three test clones reported by the copy/paste detector are shared helpers
+  now (V1 test setup trait, media policy version helpers, restore runner).
+- The removal moved to the upgrade step 2026122100.
+
+## [2.1.0] — 2026-12-17 (2026121703)
+
+### Static analysis (#51, #54, #55)
+The PHP 8.4 SAST job failed: Psalm level 2 typed `str_replace()` in the
+report's ORDER BY builder as `array|string` (`attempt_report.php:122`,
+`PossiblyInvalidOperand`). The direction is now applied with `explode()` and
+`implode()`, which stay `string`; same SQL, same allowlist, same tiebreak. No
+suppression, no lowered level. The removal moved to the upgrade step
+2026121703 so that an approval given after 2026121702 takes effect.
+
+### Release report manifest (#55)
+"published for this commit" now needs every field the statement shows, of
+the expected type (Coveralls percentage and branch, Scorecard score and date,
+the Best Practices level of project 17713); a report with the right commit
+but a broken or missing field, an error answer or another project is
+"unconfirmed". Numeric strings and an empty level stay valid. 49 fixtures.
+
+## [2.1.0] — 2026-12-17 (2026121702)
+
+### Migration — an approval counts only when its decision digest binds its manifest (#37)
+The unreleased development build 2026121700 could rewrite a format-1 approval
+of a removal under way to format 2 (current activities digest) while keeping
+the old decision digest. An approval now counts only when its recorded
+digest is the SHA-256 of exactly the stored manifest; otherwise the
+difference "approval" stops every upgrade of a removal under way (no DROP,
+no savepoint, nothing rewritten); the way back is the backup from before the
+removal began. A genuine approval still resumes. The removal moved to the
+upgrade step 2026121702; the step 2026121701 is gone.
+
+### Quality gate (#49, #55)
+The privacy equivalence entry for `provider.php:228` is bound to the current
+code (it still carried the source before 2026120804 and matched no mutant).
+The release report manifest treats any service answer that is not the
+expected JSON object (array, string, invalid JSON, nested fields of another
+type) as "unconfirmed" instead of failing, and binds the quality manifest to
+the repository as well; 38 fixtures, a refusal by crash counts as a failure.
+
+## [2.1.0] — 2026-12-17 (2026121701)
+
+### Security fixes against 2.0.0 (release notes for publicly known issues)
+2.0.0 (tag `v2.0.0`, `05e4e1e`) was audited after its release; the findings
+were filed publicly as GitHub issues. No CVE or GitHub advisory has been
+assigned to any of them. Fixed in 2.1.0, each with regression tests
+(`docs/dev/coverage.md`, ELA table):
+
+- #32 (ELA-01) report scope with groups fails closed; detail and delete use the report's scope;
+- #33, #38 (ELA-02, ELA-07) one content validator for every write path, restore included;
+- #34, #35 (ELA-03, ELA-04) restore references, published pointer and grade scales fail closed;
+- #36 (ELA-05) V1 provenance and sign-off independent of person IDs;
+- #37 (ELA-06) legacy DDL only in the upgrade, decommission transaction-safe;
+- #40 (ELA-09) GET never changes anything; POST with sesskey for every write;
+- #42, #43 (ELA-11, ELA-12) attempt lifecycle under one lock; media and publishing bound to the draft revision;
+- #44 (ELA-13) media policy on every channel (URLs, providers, bytes, file areas, pluginfile);
+- #45 (ELA-14) content limits, strict numbers, regular-expression budget;
+- #47 (ELA-16) authorization matrix, export and privacy.
+
+Development-toolchain advisories (Jest, Stryker, Grunt dependencies; Semgrep's
+pinned mcp and wcmatch; never shipped in the ZIP) are tracked separately in `docs/dev/dead-code-inventory.md`
+and `.github/osv-scanner.toml`; they are not runtime vulnerabilities of mod_elang.
+
+### Migration — a format-1 approval is never carried over (#37)
+The carry-over of a format-1 approval (2026120804) for a removal already under
+way is removed. Format 1 bound neither the media files nor all content and
+settings of the migrated versions, so their unchanged state cannot be proven
+historically; a content hash that matches the current content proves nothing.
+Such a removal now stops on every upgrade (`error_v1removalinterrupted_stale`,
+`activities`): no further DROP, no new baseline, no savepoint. The way back is
+the backup from before the removal began; there the format-1 approval is
+stale and is given again in format 2. The removal moved to the upgrade step
+2026121701; the step 2026121700 is gone. Tested with real core upgrades,
+including content changed past the plugin with an updated hash (cue time,
+hint, transcript, medium).
+
+### Quality gate (#49, #51, #55)
+The diff gate needs a verified base on main, development and pull requests
+(`diff_base.py`); a missing base fails. The baseline is compared exactly
+(counts) or at the printed precision, without a tolerance. An equivalent
+mutant is bound to its place (function, occurrence) when the same change
+occurs more than once. Stryker `RuntimeError`, `CompileError` and `Ignored`
+only count with their evidence (hit limit or a crash in the mutated file,
+compiler diagnostic, approved exclusion); anything else is an invalid run.
+The release report manifest binds exactly the counted runs and attempts,
+their required checks and artefacts, and the quality manifest of that run;
+external services are reported as they publish, never as confirmed. CI fixes:
+Infection installs without the blocked Composer plugin, the suppression
+inventory lists the Stryker toolchain advisories, a Playwright focus check
+waits for the dialog. File delivery through `pluginfile.php` is tested over
+HTTP (`tests/playwright/tests/pluginfile.spec.ts`).
+
+## [2.1.0] — 2026-12-17 (2026121700)
+
+### Migration — two remaining special cases of a removal under way (#37)
+A format-1 approval (2026120804) of a removal already under way is carried
+over to the current manifest only when the migrated versions are proven
+against the V1 sources still present: stored content hash equals the
+recomputed one, and the content matches the V1 cues (no finding). Otherwise —
+including once `elang_cues` is gone — no new baseline is recorded, nothing
+more is dropped and the upgrade fails on every attempt; the recovery is the
+database backup (`docs/dev/v1-legacy-exit.md`). A legacy structure that is back
+after its removal (partial restore, re-created by hand) counts as a difference:
+the run stops before the next DROP and checks that all five structures are gone
+before it records itself as done; it never drops the returned structure. The
+removal moved to the new upgrade step 2026121700, which also retries the
+carry-over.
+
+### Quality gate — coverage and mutation as one blocking check (#49, #51, #55)
+The Coverage measurement workflow gains mutation testing in CI (Infection per
+module, Stryker for editor and player, one configuration, pinned and audited
+tooling in `tools/mutation`) and the **Quality gate**: on pushes to
+main/development and on pull requests into them (the exact merge candidate) it
+judges all four coverage scopes, the critical modules, the diff, a released
+baseline and every required mutation report of exactly that commit, fail
+closed. Mutation reports are invalid when empty, inconsistent, skipped,
+pending or failed by the tool rather than by the mutant. All its jobs are
+required checks of the release gate and the main ruleset template. The release
+workflow writes and signs a pre-publish report manifest. `docs/dev/quality-gate.md`.
+
+### Restore — a backup without a required text is malformed, not a database error (#49 AK2)
+A cue, gap, answer or learner response whose backup lacks its required text
+(transcript, solution, answer, response text) used to end the whole restore
+with a database error. The version is now rejected as malformed (content) or
+the record left out (learner data), as for every other malformed field. Found
+while assigning the remaining branches of the critical areas
+(`docs/dev/coverage-critical-gaps.md`); covered by new restore, attempt and
+migration edge tests.
+
+### Documentation (#51, #53, #55)
+Release order up to ruleset activation and tag, accessibility review template
+and the classification of the two column headers Orca did not announce,
+OpenSSF Passing and Baseline matrices against criteria v2026.08.28, governance
+and technical access, external publication status, PHP 8.1 runtime evidence.
+
+## [2.1.0] — 2026-12-10 (2026120805)
+
+### Migration — the removal of the version 1 data is journalled and crash-safe (#36, #37)
+Every DROP of the removal is journalled: an intent naming the step and the
+approval is written before the DDL, progress and the cleared intent after it,
+in one transaction. A run that finds an open intent accepts a missing
+structure as done only if it is exactly the next approved step and everything
+else still matches the manifest; otherwise it drops nothing. Once a removal has
+begun, a new approval (which used to reset the progress), a withdrawal,
+verification, sign-off and migration are refused, and a busy lock or a change
+from the approval fails the upgrade (the plugin version stays, the same
+upgrade resumes) instead of ending in the savepoint. The manifest now also
+binds each migrated version (number, revision, stored and recomputed content
+hash); later V2 publishing stays allowed. Digests fail closed on data
+`json_encode()` cannot encode. Upgrade step 2026120805 sends sign-offs without a
+review digest back to review unless the removal is proved complete; a sign-off
+check no longer skips a missing cue table, and options-only V1 activities
+without a state block the removal. `docs/dev/v1-legacy-exit.md`.
+The migration page and `cli/decommission_v1.php --check` report an open intent.
+
+### Authoring — stale media forms without a draft (#43)
+The media page token also names the published version it showed, so a form
+opened without a draft is refused once someone else has created and published
+a draft in the meantime. **Web service contract change:**
+`mod_elang_save_draft_cues`, `mod_elang_save_draft_version`,
+`mod_elang_set_draft_media` and `mod_elang_publish_version` refuse a negative
+`expectedrevision` with `invalidparameter`; `-1` no longer saves
+unconditionally and is no longer clamped to 0. The plugin's own editor always
+sends the server's revision and is not affected.
+
+### Security, privacy, exports (#47)
+A test derives every entry point (web services, page actions, file areas,
+export formats, tasks, CLI, capabilities, output kinds) from the code and
+requires a row with an existing positive and negative test in
+`docs/dev/authorization-matrix.md`; 63 page cases run the real scripts and
+check that refused calls leave data unchanged. The core CSV/Excel/ODS writers
+are shown to neutralise formula prefixes. Every personal field of
+`install.xml` is checked for metadata, export and deletion. The security
+review maps every sink to its guard and test and inventories cryptography.
+
+### Code inventory and suppressions (#48)
+The reference inventory covers TypeScript modules, assets, export kinds and
+ownership; every suppression or exception (235) carries a reason and the CI
+dead-code scan fails on one without; LOC and bundle deltas are recorded.
+
+### Coverage and mutation (#49)
+Branch outcomes are counted per operand of `&&`/`||`; the gate accounts for
+every outcome of every report and excludes only exact, justified entries
+(none for PHP). Two mutants listed as equivalent were not and are now killed;
+the Stryker equivalents are versioned and gate the run. ELA-01 to ELA-24 are
+mapped to their regression tests and CI jobs and checked.
+
+### CI, SAST, load (#50, #52, #54)
+The plugin layout check accepts test fixtures and declared subplugins but
+still rejects nested plugins (the Playwright jobs failed on a fixture's
+`version.php`). The support contract check rejects `continue-on-error` on
+blocking jobs; the release ZIP is checked for absent analysis tools and
+fixtures; Psalm's informational diagnostics are classified in
+`docs/dev/sast.md`. New load scenarios (report filters, XLSX/PDF export,
+backup and restore separately) with budgets; the budget gate also runs in the
+release workflow.
+
+## [2.1.0] — 2026-12-10 (2026120804)
+
+### Migration — the removal of the version 1 data is bound to what was approved (#36, #37)
+The approval of the removal now records a manifest: one SHA-256 per legacy
+structure (every row of `elang_check`, `elang_help`, `elang_users`,
+`elang_cues` in id order, orphans included; `elang.options`) and one over the
+decision about every V1 activity. The removal runs inside the newest upgrade
+step before its savepoint, compares every remaining structure with the
+manifest before each DROP, records each step durably and stops on any
+difference, also after a partial removal; a failed step leaves the plugin
+version in place, so running the same upgrade again resumes. A sign-off covers
+the version the migration created (`elang.v1versionid`, new) and all four
+legacy tables; publishing later versions leaves it valid, a changed source
+needs a new sign-off. Ambiguous partial data is never treated as having no
+content. `docs/dev/v1-legacy-exit.md`.
+
+### Authoring — media and publish are bound to the draft revision (#43)
+The media page, `mod_elang_set_draft_media` and `mod_elang_publish_version`
+require the draft revision the author saw (`expectedrevision`); every change
+to cues, gaps or the medium bumps it. A stale form, editor or publisher is
+refused instead of overwriting or publishing content nobody reviewed.
+`set_draft_media` groups the upload's draft areas into `files`.
+
+### Assessment — warning and attempt limit (#39)
+The settings form warns by the same rule as the activity page.
+
+### Security, privacy, exports (#47)
+Report exports as HTML or PDF escape learner names. The privacy provider now
+covers the V1 learner table and the decommission approval, resets grades when
+all users' data of an activity is erased, and the reconcile task skips deleted
+learners. Authorization matrix, privacy matrix, security review and threat
+model in `docs/dev/`.
+
+### Player and editor — defects found by coverage and mutation testing (#43, #49)
+The player no longer counts a second try when a learner leaves a gap, sends
+the typed answer before Check or Hint, fills both placeholders of the consent
+text and lets playback continue past a stop. The editor no longer reports a
+refused save as saved, no longer lets publishing overtake a running save, and
+"Replace all" on import now also deletes the old subtitles on the server.
+
+### Quality and supply chain (#46, #48–#55)
+SAST gate (PHPStan level 8, Psalm level 2 with taint analysis, Semgrep);
+coverage gates per scope (PHP 98.94 % lines / 95.35 % branches, entry scripts
+100 / 98.58, AMD 99.86 / 99.46, TypeScript 100 / 100) and mutation gates for
+the critical modules, published to Coveralls through the official action;
+exact-commit release gate, pinned actions, SCA, SBOM, signed and attested
+release assets; support contract checked against the CI matrix (PHP 8.1 runs
+again); load budgets, query plans and restart tests; dead code removed;
+`SECURITY.md`, governance and OpenSSF matrices.
+
 ## [2.1.0] — 2026-12-08 (2026120803)
 
 ### Assessment integrity — the solution belongs to one version; graded use can wait for the last attempt (#39)

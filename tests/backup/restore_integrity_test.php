@@ -18,8 +18,6 @@ namespace mod_elang\backup;
 
 use backup;
 use backup_controller;
-use restore_controller;
-use restore_dbops;
 use mod_elang\local\domain\attempt_manager;
 use mod_elang\local\domain\content_validator;
 use mod_elang\local\domain\version_manager;
@@ -49,6 +47,17 @@ require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
  * @covers     \mod_elang\local\domain\version_manager::get_published
  */
 final class restore_integrity_test extends \advanced_testcase {
+    /**
+     * Define the backup and restore classes this class covers.
+     *
+     * @return void
+     */
+    public static function setUpBeforeClass(): void {
+        // The classes named as covered must exist before any test of the class.
+        require_once(__DIR__ . '/../fixtures/backup_classes.php');
+        parent::setUpBeforeClass();
+    }
+
     /** @var array Warnings written to the restore log by the last restore. */
     private $warnings = [];
 
@@ -175,29 +184,8 @@ final class restore_integrity_test extends \advanced_testcase {
      */
     private function restore(string $backupid, int $userid): \stdClass {
         global $DB;
-        $courseid = restore_dbops::create_new_course('Restored', 'R' . random_string(6), 1);
-        $rc = new restore_controller(
-            $backupid,
-            $courseid,
-            backup::INTERACTIVE_NO,
-            backup::MODE_GENERAL,
-            $userid,
-            backup::TARGET_NEW_COURSE
-        );
-        $rc->get_plan()->get_setting('users')->set_status(\backup_setting::NOT_LOCKED);
-        $rc->get_plan()->get_setting('users')->set_value(true);
         require_once(__DIR__ . '/../fixtures/restore_warning_capture.php');
-        \mod_elang\fixtures\restore_warning_capture::$messages = [];
-        $capture = new \mod_elang\fixtures\restore_warning_capture(backup::LOG_WARNING);
-        $logger = $rc->get_logger();
-        while ($logger->get_next() !== null) {
-            $logger = $logger->get_next();
-        }
-        $logger->set_next($capture);
-        $this->assertTrue($rc->execute_precheck());
-        $rc->execute_plan();
-        $rc->destroy();
-        $this->warnings = \mod_elang\fixtures\restore_warning_capture::$messages;
+        [$courseid, $this->warnings] = \mod_elang\fixtures\restore_warning_capture::restore_into_new_course($backupid, $userid);
 
         $cms = get_coursemodules_in_course('elang', $courseid);
         $this->assertCount(1, $cms);
@@ -303,6 +291,30 @@ final class restore_integrity_test extends \advanced_testcase {
                     $copy->getElementsByTagName('isregex')->item(0)->nodeValue = '1';
                     $copy->getElementsByTagName('answer')->item(0)->nodeValue = 'ch' . $i;
                     $answers->appendChild($copy);
+                }
+            }, 'restore_reason_content'],
+            // The same running total, crossed at a gap and at a hint.
+            'gap text beyond the version budget' => [fn(\DOMXPath $x) => self::set(
+                $x,
+                "$v2/solution",
+                str_repeat('a', content_validator::MAX_CONTENT_CHARS + 1)
+            ), 'restore_reason_content'],
+            'hint text beyond the version budget' => [fn(\DOMXPath $x) => self::set(
+                $x,
+                "$v2/hints/hint[1]/hinttext",
+                str_repeat('a', content_validator::MAX_CONTENT_CHARS + 1)
+            ), 'restore_reason_content'],
+            'more cues than a version may have' => [function (\DOMXPath $x) {
+                $cues = $x->query('/activity/elang/versions/version[2]/cues')->item(0);
+                $template = $x->query('/activity/elang/versions/version[2]/cues/cue[1]')->item(0)->cloneNode(true);
+                foreach ($x->query('.//gaps', $template) as $gaps) {
+                    $gaps->parentNode->removeChild($gaps);
+                }
+                for ($i = 0; $i < content_validator::MAX_CUES; $i++) {
+                    $copy = $template->cloneNode(true);
+                    $copy->setAttribute('id', (string) (600000 + $i));
+                    $copy->getElementsByTagName('cuekey')->item(0)->nodeValue = 'k' . $i;
+                    $cues->appendChild($copy);
                 }
             }, 'restore_reason_content'],
             'gap outside its transcript' => [fn(\DOMXPath $x) => self::set($x, "$v2/charstart", '40'),
@@ -483,6 +495,10 @@ final class restore_integrity_test extends \advanced_testcase {
                 'restore_reason_unmappeduser'],
             'response to a gap of the other version' => [
                 fn(\DOMXPath $x) => self::set($x, "{$a}[2]/responses/response[1]/gapid", (string) $seed->gap1),
+                'restore_reason_foreigngap',
+            ],
+            'response to an unknown gap' => [
+                fn(\DOMXPath $x) => self::set($x, "{$a}[2]/responses/response[1]/gapid", '99999999'),
                 'restore_reason_foreigngap',
             ],
             'counters that do not fit' => [fn(\DOMXPath $x) => self::set($x, "{$a}[2]/totalgaps", '5'),

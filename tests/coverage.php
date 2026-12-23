@@ -25,9 +25,16 @@
  * the whole production tree here. Files no test loads are reported as 0 %,
  * which is what makes the denominator honest.
  *
- * Deliberately not in scope: tests/ (apart from the generator Moodle adds),
- * lang/ (string tables, no logic), version.php (metadata), node_modules and
- * the generated JavaScript bundles, which are not PHP.
+ * Deliberately not in scope: tests/ (including the data generator Moodle
+ * would otherwise add: test support, not production code), lang/ (string
+ * tables, no logic), version.php (metadata), node_modules and the generated
+ * JavaScript bundles, which are not PHP. db/access.php and db/services.php are
+ * constant arrays Moodle reads at install and upgrade, before any test or
+ * request is measured; they are never "run" in a measured context, and their
+ * contents are asserted by tests/external/security_contract_test.php instead.
+ * tests/coverage/gate.json, the gate's view of the same scope, carries the
+ * same exclusions with their reasons; tests/coverage_scope_test.php checks
+ * that both agree and that the excluded files really hold no logic.
  *
  * @package    mod_elang
  * @category   test
@@ -70,10 +77,15 @@ class mod_elang_coverage extends phpunit_coverage_info {
     ];
 
     /** @var array Folders relative to the plugin root to exclude. */
-    protected $excludelistfolders = [];
+    protected $excludelistfolders = [
+        'tests/generator',
+    ];
 
     /** @var array Files relative to the plugin root to exclude. */
-    protected $excludelistfiles = [];
+    protected $excludelistfiles = [
+        'db/access.php',
+        'db/services.php',
+    ];
 }
 
 return new mod_elang_coverage();

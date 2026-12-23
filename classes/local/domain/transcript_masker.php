@@ -45,7 +45,7 @@ final class transcript_masker {
      * non-ASCII transcript.
      *
      * @param string $transcript The cue's full, unredacted transcript
-     * @param iterable $gaps Each element an object/array with charstart, charlength and gapkey
+     * @param iterable $gaps Each element a \stdClass or an array with charstart, charlength and gapkey
      * @return string The transcript with every gap range replaced by a {{gap:<gapkey>}} token
      */
     public static function mask(string $transcript, iterable $gaps): string {
@@ -87,7 +87,7 @@ final class transcript_masker {
     /**
      * Read charstart from either an object or an array gap representation.
      *
-     * @param object|array $gap The gap to use.
+     * @param \stdClass|array<string,mixed> $gap The gap to use.
      * @return int The resulting number.
      */
     private static function charstart_of($gap): int {
@@ -97,7 +97,7 @@ final class transcript_masker {
     /**
      * Read charlength from either an object or an array gap representation.
      *
-     * @param object|array $gap The gap to use.
+     * @param \stdClass|array<string,mixed> $gap The gap to use.
      * @return int The resulting number.
      */
     private static function charlength_of($gap): int {
@@ -107,7 +107,7 @@ final class transcript_masker {
     /**
      * Read gapkey from either an object or an array gap representation.
      *
-     * @param object|array $gap The gap to use.
+     * @param \stdClass|array<string,mixed> $gap The gap to use.
      * @return string The resulting text.
      */
     private static function gapkey_of($gap): string {

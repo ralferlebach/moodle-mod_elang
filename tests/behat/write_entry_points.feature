@@ -114,20 +114,35 @@ Feature: State-changing page actions accept only a POST with a valid session key
     When I send a GET request to "media.php" of elang "Test elang" with "id={cmid}&_qf__mod_elang_form_media_form=1&mediaurl=https://example.org/new.mp4&mediafiles=0&posterfiles=0&submitbutton=1" and a valid session key
     Then the elang request should have been carried out
     And elang "Test elang" should have 0 drafts
-    When I send a POST request to "media.php" of elang "Test elang" with "id={cmid}&_qf__mod_elang_form_media_form=1&mediaurl=https://example.org/new.mp4&mediafiles=0&posterfiles=0&submitbutton=1" and no session key
+    When I send a POST request to "media.php" of elang "Test elang" with "id={cmid}&_qf__mod_elang_form_media_form=1&versionid=0&revision=0&publishedid={published}&mediaurl=https://example.org/new.mp4&mediafiles=0&posterfiles=0&submitbutton=1" and no session key
     Then the elang request should have been refused with "A required parameter (sesskey) was missing"
     And elang "Test elang" should have 0 drafts
-    When I send a POST request to "media.php" of elang "Test elang" with "id={cmid}&_qf__mod_elang_form_media_form=1&mediaurl=https://example.org/new.mp4&mediafiles=0&posterfiles=0&submitbutton=1" and an invalid session key
+    When I send a POST request to "media.php" of elang "Test elang" with "id={cmid}&_qf__mod_elang_form_media_form=1&versionid=0&revision=0&publishedid={published}&mediaurl=https://example.org/new.mp4&mediafiles=0&posterfiles=0&submitbutton=1" and an invalid session key
     Then the elang request should have been refused with "Your session has most likely timed out"
     And elang "Test elang" should have 0 drafts
-    When I send a POST request to "media.php" of elang "Test elang" with "id={cmid}&_qf__mod_elang_form_media_form=1&mediaurl=https://example.org/new.mp4&mediafiles=0&posterfiles=0&submitbutton=1" and a valid session key
+    When I send a POST request to "media.php" of elang "Test elang" with "id={cmid}&_qf__mod_elang_form_media_form=1&versionid=0&revision=0&publishedid={published}&mediaurl=https://example.org/new.mp4&mediafiles=0&posterfiles=0&submitbutton=1" and a valid session key
     Then the elang request should have been carried out
     And elang "Test elang" should have 1 draft
     And elang "Test elang" draft medium should be "https://example.org/new.mp4"
 
+  Scenario: A media form post without the full revision token saves nothing
+    Given I am on the "Test elang" "elang activity" page logged in as teacher1
+    # No token at all, then a negative revision: neither was issued by the
+    # page, so media.php refuses them as a stale form before reading the
+    # medium (#43). The issued token afterwards is accepted.
+    When I send a POST request to "media.php" of elang "Test elang" with "id={cmid}&_qf__mod_elang_form_media_form=1&mediaurl=https://example.org/new.mp4&mediafiles=0&posterfiles=0&submitbutton=1" and a valid session key
+    Then the elang request should have been carried out
+    And elang "Test elang" should have 0 drafts
+    When I send a POST request to "media.php" of elang "Test elang" with "id={cmid}&_qf__mod_elang_form_media_form=1&versionid=0&revision=-1&publishedid={published}&mediaurl=https://example.org/new.mp4&mediafiles=0&posterfiles=0&submitbutton=1" and a valid session key
+    Then the elang request should have been carried out
+    And elang "Test elang" should have 0 drafts
+    When I send a POST request to "media.php" of elang "Test elang" with "id={cmid}&_qf__mod_elang_form_media_form=1&versionid=0&revision=0&publishedid={published}&mediaurl=https://example.org/new.mp4&mediafiles=0&posterfiles=0&submitbutton=1" and a valid session key
+    Then the elang request should have been carried out
+    And elang "Test elang" should have 1 draft
+
   Scenario: Saving the medium is refused without the authoring capability
     Given I am on the "Test elang" "elang activity" page logged in as teacher2
-    When I send a POST request to "media.php" of elang "Test elang" with "id={cmid}&_qf__mod_elang_form_media_form=1&mediaurl=https://example.org/new.mp4&mediafiles=0&posterfiles=0&submitbutton=1" and a valid session key
+    When I send a POST request to "media.php" of elang "Test elang" with "id={cmid}&_qf__mod_elang_form_media_form=1&versionid=0&revision=0&publishedid={published}&mediaurl=https://example.org/new.mp4&mediafiles=0&posterfiles=0&submitbutton=1" and a valid session key
     Then the elang request should have been refused with "Sorry, but you do not currently have permissions to do that"
     And elang "Test elang" should have 0 drafts
 

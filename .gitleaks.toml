@@ -1,0 +1,14 @@
+# Secret scan configuration (#51 AK-PASS/DoD-PASS, docs/dev/ci-security-policy.md).
+# gitleaks' default rules, plus one narrowly scoped allowlist: the synthetic
+# fixture token built from the sequence 0123456789abcdef that the load-input
+# fixtures use as a dummy secret. A real credential never looks like that.
+# Historical false positives are listed by fingerprint in .gitleaksignore.
+title = "mod_elang gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Synthetic dummy token in test fixtures (hex counting sequence)"
+regexTarget = "match"
+regexes = ['''(0123456789abcdef){2}''']

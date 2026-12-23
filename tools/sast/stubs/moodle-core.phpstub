@@ -1,0 +1,235 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Type corrections for Moodle 4.5 core APIs, used by PHPStan and Psalm (#54).
+ *
+ * Never loaded at run time; tools/ is not part of the release. Each entry
+ * narrows a core docblock that is wider than the implementation, and nothing
+ * else: no entry hides a finding in the plugin's own code. Every correction
+ * names the core lines it follows (Moodle v4.5.17), so it can be re-checked
+ * when the pinned core moves.
+ *
+ * @package    mod_elang
+ * @copyright  2026 Ralf Erlebach
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+namespace core\context {
+
+    /**
+     * lib/classes/context/module.php:250-275 — with MUST_EXIST (2, the
+     * default) a missing module makes get_record() throw; false is returned
+     * only for IGNORE_MISSING. The docblock says "module|false" for both.
+     */
+    class module extends \core\context {
+        /**
+         * Correction of the core docblock.
+         *
+         * @param int $cmid
+         * @param int $strictness
+         * @return ($strictness is 2 ? module : module|false)
+         */
+        public static function instance($cmid, $strictness = MUST_EXIST) {
+        }
+    }
+
+    /**
+     * lib/classes/context/course.php — same contract as module::instance().
+     */
+    class course extends \core\context {
+        /**
+         * Correction of the core docblock.
+         *
+         * @param int $courseid
+         * @param int $strictness
+         * @return ($strictness is 2 ? course : course|false)
+         */
+        public static function instance($courseid, $strictness = MUST_EXIST) {
+        }
+    }
+
+    /**
+     * lib/classes/context/user.php — same contract as module::instance().
+     */
+    class user extends \core\context {
+        /**
+         * Correction of the core docblock.
+         *
+         * @param int $userid
+         * @param int $strictness
+         * @return ($strictness is 2 ? user : user|false)
+         */
+        public static function instance($userid, $strictness = MUST_EXIST) {
+        }
+    }
+}
+
+namespace core {
+
+    /**
+     * lib/classes/context.php — instance_by_id() follows the same strictness
+     * contract as the level-specific instance() methods.
+     *
+     * @implements \IteratorAggregate<string, mixed>
+     */
+    abstract class context extends \stdClass implements \IteratorAggregate {
+        /**
+         * Correction of the core docblock.
+         *
+         * @param int $id
+         * @param int $strictness
+         * @return ($strictness is 2 ? context : context|false)
+         */
+        public static function instance_by_id($id, $strictness = MUST_EXIST) {
+        }
+    }
+}
+
+namespace {
+
+    /**
+     * Declared so the stub is self-contained: PHPStan validates stub files
+     * on their own, without the scanned core. Adds nothing to the real class.
+     */
+    class file_storage {
+    }
+
+    /**
+     * lib/moodlelib.php:6262-6290 — "?file_storage", but null is returned
+     * only for the reset call get_file_storage(true).
+     *
+     * @param bool $reset
+     * @return ($reset is true ? null : file_storage)
+     */
+    function get_file_storage($reset = false) {
+    }
+
+    /**
+     * lib/filelib.php:399-408 — the $itemid line itself says "Can be null if
+     * there are no files yet" and the body tests is_null($itemid); the type
+     * written there is int only.
+     *
+     * @param int $draftitemid
+     * @param int $contextid
+     * @param string $component
+     * @param string $filearea
+     * @param int|null $itemid
+     * @param array<string, mixed>|null $options
+     * @param string|null $text
+     * @return string|null
+     */
+    function file_prepare_draft_area(&$draftitemid, $contextid, $component, $filearea, $itemid, ?array $options = null,
+            $text = null) {
+    }
+
+    /**
+     * lib/dml/moodle_recordset.php:37-43 — every driver's current() returns
+     * the row as a stdClass; the abstract declaration says only "object".
+     *
+     * @implements \Iterator<mixed, \stdClass>
+     */
+    abstract class moodle_recordset implements \Iterator {
+    }
+
+    /**
+     * Declared so the stub is self-contained (see file_storage above).
+     */
+    class xmldb_object {
+    }
+
+    /**
+     * Declared so the stub is self-contained (see file_storage above).
+     */
+    abstract class moodleform {
+    }
+
+    /**
+     * course/moodleform_mod.php:164-170 — documented "@return int", but the
+     * method returns the course record ($this->_course).
+     */
+    abstract class moodleform_mod extends moodleform {
+        /**
+         * Correction of the core docblock.
+         *
+         * @return \stdClass
+         */
+        public function get_course() {
+        }
+    }
+
+    /**
+     * lib/datalib.php:1222-1238 — "stdClass|false"; with MUST_EXIST (2) a
+     * missing module makes get_record() throw, so false is returned only for
+     * IGNORE_MISSING (the default).
+     *
+     * @param string $modulename
+     * @param int $cmid
+     * @param int $courseid
+     * @param bool $sectionnum
+     * @param int $strictness
+     * @return ($strictness is 2 ? \stdClass : \stdClass|false)
+     */
+    function get_coursemodule_from_id($modulename, $cmid, $courseid = 0, $sectionnum = false, $strictness = IGNORE_MISSING) {
+    }
+
+    /**
+     * lib/clilib.php:208-215 — documented "@return void (does not return)":
+     * the function ends the process with die().
+     *
+     * @param string $text
+     * @param int $errorcode
+     * @return never
+     */
+    function cli_error($text, $errorcode = 1) {
+    }
+
+    /**
+     * lib/xmldb/xmldb_table.php:809-814 documents the index type as int and
+     * xmldb_index.php:59-64 as string; the constants callers pass are
+     * booleans (lib/xmldb/xmldb_constants.php:82-84: XMLDB_INDEX_UNIQUE =
+     * true, XMLDB_INDEX_NOTUNIQUE = false), as in core's own upgrade code.
+     */
+    class xmldb_table extends xmldb_object {
+        /**
+         * Correction of the core docblock.
+         *
+         * @param string $name
+         * @param bool $type
+         * @param array<int, string> $fields
+         * @param array<int, string> $hints
+         * @return void
+         */
+        public function add_index($name, $type, $fields, $hints = []) {
+        }
+    }
+
+    /**
+     * See xmldb_table::add_index() above.
+     */
+    class xmldb_index extends xmldb_object {
+        /**
+         * Correction of the core docblock.
+         *
+         * @param string $name
+         * @param bool|null $type
+         * @param array<int, string> $fields
+         * @param array<int, string> $hints
+         */
+        public function __construct($name, $type = null, $fields = [], $hints = []) {
+        }
+    }
+}

@@ -21,7 +21,10 @@
  * Creates a throwaway course, an elang activity, and a published version with
  * many cues and gaps, enables the REST web service for
  * mod_elang_get_version_content and mints a permanent admin token. It prints
- * `export BASE_URL/TOKEN/CMID/VERSIONID` lines, which `make load-seed` captures.
+ * `export BASE_URL/TOKEN/CMID/VERSIONID/MEDIABYTES/CUES` lines, which
+ * `make load-seed` and .github/scripts/load-site.sh capture. The token line is
+ * a credential: load-site.sh moves it into a file only its user can read and
+ * deletes the rest of the output.
  *
  * This writes data and enables a web-service protocol: run it on a disposable
  * dev/staging site only, never in production.
@@ -32,6 +35,14 @@
  * @copyright  2026 Ralf Erlebach
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
+// First statement: never over HTTP, also in a git checkout below the web root
+// (#60). Nothing is read, loaded or written before it.
+// phpcs:ignore moodle.Files.MoodleInternal.MoodleInternalGlobalState -- the guard has to come before config.php.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 
 define('CLI_SCRIPT', true);
 
@@ -243,4 +254,5 @@ echo "export TOKEN='" . $token . "'\n";
 echo "export CMID='" . $cmid . "'\n";
 echo "export VERSIONID='" . $version->id . "'\n";
 echo "export MEDIABYTES='" . $medium->get_filesize() . "'\n";
+echo "export CUES='" . $numcues . "'\n";
 echo "# Seeded {$numcues} cues into course {$course->id} (cmid {$cmid}).\n";

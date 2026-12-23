@@ -1,0 +1,37 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stryker-mutator/stryker-js/v8.7.1/packages/api/schema/stryker-core.json",
+  "_comment": "Targeted mutation testing of the player's decision code in amd/src/player.js (#49 AK4): error text and placeholder filling, provider consent, result display, submit/blur/Enter rules, the cue-boundary stop and resume logic, the active-cue sync, finishing and resuming an attempt. Run by tests/coverage/stryker.sh <tools> tests/coverage/stryker-player.conf.json; separate from stryker.conf.json because it takes about a quarter of an hour.",
+  "packageManager": "npm",
+  "testRunner": "jest",
+  "jest": {
+    "projectType": "custom",
+    "configFile": "package.json",
+    "enableFindRelatedTests": true
+  },
+  "coverageAnalysis": "perTest",
+  "mutate": [
+    "amd/src/player.js:302-436",
+    "amd/src/player.js:704-980",
+    "amd/src/player.js:1093-1609"
+  ],
+  "thresholds": {
+    "high": 95,
+    "low": 90,
+    "break": 90
+  },
+  "reporters": [
+    "clear-text",
+    "html",
+    "json",
+    "progress"
+  ],
+  "htmlReporter": {
+    "fileName": "reports/mutation/stryker-player.html"
+  },
+  "jsonReporter": {
+    "fileName": "reports/mutation/stryker-player.json"
+  },
+  "tempDirName": ".stryker-tmp",
+  "concurrency": 3,
+  "timeoutMS": 20000
+}

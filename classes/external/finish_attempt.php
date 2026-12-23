@@ -46,7 +46,7 @@ class finish_attempt extends external_api {
      * Finish an in-progress attempt.
      *
      * @param int $attemptid Attempt id
-     * @return array The finished attempt's final state, see execute_returns()
+     * @return array<string, mixed> The finished attempt's final state, see execute_returns()
      */
     public static function execute(int $attemptid): array {
         ['attemptid' => $attemptid] = self::validate_parameters(self::execute_parameters(), [

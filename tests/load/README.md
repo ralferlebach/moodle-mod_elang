@@ -1,54 +1,61 @@
-mod_elang — load tests (E6)
-===========================
+mod_elang — load, performance and restart tests
+================================================
 
-Read-endpoint load tests for the batched content-assembly web service
-`mod_elang_get_version_content` — the read every learner performs when opening
-an exercise, and the one that carries the whole payload.
+Everything here runs against a **disposable** site only: the PHPUnit test site,
+a site the load workflows build on a GitHub runner, or one you set up for the
+purpose. Nothing here is meant for a production site. The full description,
+the profiles, the budgets and the measured baselines are in
+`docs/dev/load-testing.md` (German).
 
-The runner is **k6**: a single static binary, scenarios written in JavaScript.
-A JMeter plan lived here until 2.0.0-beta.27; it measured the same endpoint,
-needed a JVM that nothing else in this repository needs, and had drifted out of
-step. The scenarios and both latency figures are documented in
-`docs/dev/load-testing.md`.
+Performance budgets (PHP, no web server)
+----------------------------------------
 
-> **Run against a disposable dev/staging site only.** The seeder writes data and
-> enables the REST web-service protocol; never point it at production.
-
-Quick start
------------
-
-From the plugin root:
+`bench.php` drives the plugin's own entry points — the web-service functions
+through core's `external_api`, the report and export classes, backup/restore
+and the V1 migrator — against the initialised PHPUnit site, for a small
+(50 cues) and a large (1000 cues x 2 gaps) activity, sequentially and with
+concurrent learner processes. Per operation it records p50/p95/p99/max, errors,
+reads/writes and peak memory, and compares them with `budgets.json`.
 
 ```
-make load-seed OPLOG=500      # seed a 500-cue exercise + mint a REST token
-make load-k6                  # k6 run    (auto-reads the seeded params)
+php mod/elang/tests/load/bench.php [--sizes=small,large] [--explain] [--json=FILE]
+bash mod/elang/tests/load/test-bench-gate.sh      # the gate refuses every kind of breach
 ```
 
-`make load-seed` runs `seed_large.php`, which prints and stores
-`BASE_URL/TOKEN/CMID/VERSIONID` in `tests/load/.load-env`; the `load-k6` and
-you seeded by hand, pass the values yourself:
+`--explain` plans every hot statement on a plugin table on the live database
+(PostgreSQL with sequential scans disabled, MariaDB/MySQL `EXPLAIN FORMAT=JSON`)
+and refuses one without a usable index. Exit 0 = all budgets met, 1 = breach,
+2 = harness error.
+
+Restart tests (PHPUnit)
+-----------------------
+
+`restart_test.php` and `restart_task_test.php` inject failures into the
+database (a trigger), the File API (`fixtures/failing_file_system.php` through
+`$CFG->alternative_file_system_class`) and the lock/task layer (a second process
+holding the learner lock), and check rollback, lock release, retry and
+idempotence. They run with the normal test suite.
+
+HTTP load (k6 and JMeter)
+-------------------------
+
+`elang-read-endpoints.k6.js` and `elang-read-endpoints.jmx` measure a learner
+session — content read plus the start of the medium — with the same profile
+and the same expectations. In CI they are started by
+`.github/workflows/load-k6.yml` / `load-jmeter.yml` through
+`.github/scripts/load-site.sh`, which also keeps the web-service token out of
+command lines, URLs and artefacts. `selftest-plans.sh k6|jmeter` proves both
+plans against `stub_moodle.py` with a dummy token; `check_jtl.py` judges a
+JMeter result file.
+
+By hand, against a seeded disposable site (`seed_large.php` prints the values):
 
 ```
-make load-k6 BASE_URL=https://moodle.example/moodle TOKEN=... CMID=12 VERSIONID=34
+k6 run elang-read-endpoints.k6.js -e BASE_URL=<wwwroot> -e TOKEN_FILE=<0600 file> \
+    -e VERSIONID=<id> -e EXPECTED_CUES=50 -e MEDIABYTES=<bytes> -e REQUIRE_MEDIUM=1
 ```
 
-k6
---
-
-`elang-read-endpoints.k6.js` ramps virtual users (default 25) and fails the run
-if the endpoint errors on more than 1% of requests. It also guards p95 latency,
-but that is a regression signal rather than an absolute SLA: latency is dominated
-by the response payload size, so it scales with the number of cues. The default
-seed (`OPLOG`, 500 cues) stays well under the default p95 budget; for a stress
-run of several thousand cues (`make load-seed OPLOG=5000`), raise the budget with
-`-e P95=<ms>`. Tunables via `-e`: `VUS`, `RAMPUP`, `DURATION`, `P95` (ms). `make
-k6-setup` downloads the k6 binary locally if it is not on `PATH`.
-
-------
-
-`elang-read-endpoints.jmx` runs a thread group (default 25 threads) and asserts
-each response is HTTP 200 with no web-service `exception`. Tunables via `-J`:
-must be installed to run it. Results are written to `elang-load-results.jtl`.
+Pass the token as a file, never on the command line.
 
 Ignored artefacts
 -----------------

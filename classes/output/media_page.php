@@ -18,10 +18,10 @@ namespace mod_elang\output;
 
 use context_module;
 use moodle_url;
-use renderable;
-use renderer_base;
+use core\output\renderable;
+use core\output\renderer_base;
 use stdClass;
-use templatable;
+use core\output\templatable;
 
 /**
  * The media page: choose a medium on the left, see the current one on the right.
@@ -67,7 +67,7 @@ class media_page implements renderable, templatable {
     /**
      * Describe the medium currently set on the draft.
      *
-     * @return array The medium, or an empty array when none is set
+     * @return array<string, mixed> The medium, or an empty array when none is set
      */
     private function current_medium(): array {
         $kind = (string) ($this->draft->mediakind ?? '');
@@ -165,7 +165,7 @@ class media_page implements renderable, templatable {
      * Export the page for the template.
      *
      * @param renderer_base $output The renderer
-     * @return array The template context
+     * @return array<string, mixed> The template context
      */
     public function export_for_template(renderer_base $output): array {
         $medium = $this->current_medium();

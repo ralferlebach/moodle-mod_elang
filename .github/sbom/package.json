@@ -1,0 +1,12 @@
+{
+  "name": "mod_elang-sbom-tooling",
+  "private": true,
+  "description": "CI-only: pinned CycloneDX generator for the release SBOM (#51 AK2). Installed with npm ci from the lockfile next to this file; never shipped.",
+  "license": "GPL-3.0-or-later",
+  "devDependencies": {
+    "@cyclonedx/cyclonedx-npm": "7.0.1",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "ajv-formats-draft2019": "1.6.1"
+  }
+}

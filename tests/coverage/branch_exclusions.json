@@ -1,0 +1,103 @@
+{
+ "comment": "Every coverage exclusion of mod_elang, one entry per excluded outcome (#49 AK2). outcomes: PHP branch outcomes left out of the LCOV by tests/coverage/branches.php report (exact match of file, line, kind, expression and outcome; stale, duplicate, incomplete or taken entries stop the report; tests/coverage_instrumentation_test.php checks the list against the code on every PHPUnit run). istanbul: the only istanbul ignore hints allowed in js/src and amd/src. php_ignore: the only @codeCoverageIgnore allowed in production PHP. tests/coverage/check_exclusions.py (run by test_gate.sh) fails on any hint in the code that is not listed here, and on any entry whose hint is gone. No patterns, no globs. docs/dev/coverage.md section 2.",
+ "categories": {
+  "ref-while-rendered": "Nullable React/DOM-Ref, den TypeScript zu prüfen verlangt; das auslösende Element existiert nur, solange der Ref gesetzt ist.",
+  "effect-before-event": "Rückfall für einen Zustand vor dem ersten Effekt; React führt ausstehende Effekte vor jedem diskreten Ereignis aus.",
+  "index-from-rendered-list": "Suche nach einem Element, das aus derselben Liste desselben Renders stammt; der Nicht-gefunden-Zweig ist ohne Programmfehler unerreichbar.",
+  "disabled-control": "Prüfung im Handler einer Schaltfläche, die in genau diesem Zustand deaktiviert oder nicht gerendert ist."
+ },
+ "outcomes": [],
+ "istanbul": [
+  {
+   "file": "js/src/components/CueRow.tsx",
+   "line": 92,
+   "hint": "/* istanbul ignore if */",
+   "code": "if (!textarea) {",
+   "outcome": "then-branch of if (!textarea)",
+   "category": "ref-while-rendered",
+   "reason": "addGapFromSelection: die Schaltfläche wird zusammen mit dem Textfeld gerendert; solange sie bedienbar ist, ist textareaRef gesetzt. `if (!textarea)` ist die von TypeScript verlangte Prüfung eines nullable Refs."
+  },
+  {
+   "file": "js/src/components/EditorApp.tsx",
+   "line": 227,
+   "hint": "await (autosaveRef.current ? autosaveRef.current.flush() : /* istanbul ignore next */ save());",
+   "code": "setStatus(t('editor_saved'));",
+   "outcome": "else-branch save() of the ternary",
+   "category": "effect-before-event",
+   "reason": "handleSave: der Autosave-Controller entsteht in einem Effekt, der vor jedem möglichen Klick läuft (React führt ausstehende Effekte vor diskreten Ereignissen aus); der Rückfall `save()` greift nur ohne Controller."
+  },
+  {
+   "file": "js/src/components/EditorApp.tsx",
+   "line": 271,
+   "hint": "await (autosaveRef.current ? autosaveRef.current.flush() : /* istanbul ignore next */ save());",
+   "code": "// Now the checks have actually run against what the author typed.",
+   "outcome": "else-branch save() of the ternary",
+   "category": "effect-before-event",
+   "reason": "handlePublish: wie handleSave, derselbe Controller aus demselben Effekt."
+  },
+  {
+   "file": "js/src/components/EditorApp.tsx",
+   "line": 335,
+   "hint": "/* istanbul ignore if */",
+   "code": "if (index < 0) {",
+   "outcome": "then-branch of if (index < 0)",
+   "category": "index-from-rendered-list",
+   "reason": "repairProposal: wird nur für die geöffnete Untertitelzeile aufgerufen, die aus derselben Liste stammt, die cuesRef in diesem Render hält; findIndex liefert nie -1."
+  },
+  {
+   "file": "js/src/components/EditorApp.tsx",
+   "line": 364,
+   "hint": "/* istanbul ignore if */",
+   "code": "if (index < 0) {",
+   "outcome": "then-branch of if (index < 0)",
+   "category": "index-from-rendered-list",
+   "reason": "repairCueByKey: die Reparatur-Schaltfläche gehört zur geöffneten Zeile, kein Ereignis kann sie im selben Batch entfernen. Der Nachbarzweig repaired === null ist erreichbar und getestet."
+  },
+  {
+   "file": "js/src/components/ImportModal.tsx",
+   "line": 168,
+   "hint": ") ?? /* istanbul ignore next: listener removed before unmount (docs/dev/coverage.md) */ []",
+   "code": ").filter((element) => element.offsetParent !== null);",
+   "outcome": "right side of ??",
+   "category": "ref-while-rendered",
+   "reason": "focusable: der Tastatur-Listener wird beim Unmount entfernt, bevor der Dialog-Ref null wird; `?? []` ist die von TypeScript verlangte Behandlung des nullable Refs."
+  },
+  {
+   "file": "js/src/components/ImportModal.tsx",
+   "line": 267,
+   "hint": "/* istanbul ignore if */",
+   "code": "if (text.trim() === '') {",
+   "outcome": "then-branch of if (text.trim() === '')",
+   "category": "disabled-control",
+   "reason": "preview: die Prüfen-Schaltfläche ist bei leerem Text deaktiviert; React löst auf deaktivierten Schaltflächen kein onClick aus."
+  },
+  {
+   "file": "js/src/components/ImportModal.tsx",
+   "line": 301,
+   "hint": "/* istanbul ignore if */",
+   "code": "if (parsed === null) {",
+   "outcome": "then-branch of if (parsed === null)",
+   "category": "disabled-control",
+   "reason": "apply: beide Übernehmen-Schaltflächen sind bis zu einer erfolgreichen Prüfung deaktiviert."
+  },
+  {
+   "file": "js/src/components/RuleGapControl.tsx",
+   "line": 104,
+   "hint": "/* istanbul ignore if */",
+   "code": "if (pending === null) {",
+   "outcome": "then-branch of if (pending === null)",
+   "category": "disabled-control",
+   "reason": "handleApply: die Schaltfläche wird nur gerendert, solange ein Ergebnis vorliegt."
+  },
+  {
+   "file": "js/src/components/Timeline.tsx",
+   "line": 95,
+   "hint": "/* istanbul ignore if */",
+   "code": "if (!strip) {",
+   "outcome": "then-branch of if (!strip)",
+   "category": "ref-while-rendered",
+   "reason": "handleDrag: die Griffe sind Kinder des Streifens; sein Ref ist gesetzt, solange sie Ereignisse erhalten."
+  }
+ ],
+ "php_ignore": []
+}

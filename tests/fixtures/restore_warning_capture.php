@@ -32,6 +32,44 @@ final class restore_warning_capture extends \base_logger {
     public static $messages = [];
 
     /**
+     * Restore a backup into a new course with user data, keeping the warnings
+     * the restore logs. Shared by the restore tests.
+     *
+     * @param string $backupid The backup
+     * @param int $userid The restoring user
+     * @return array{0: int, 1: string[]} The new course id and the warnings
+     */
+    public static function restore_into_new_course(string $backupid, int $userid): array {
+        global $CFG;
+        require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
+        $courseid = \restore_dbops::create_new_course('Restored', 'R' . random_string(6), 1);
+        $rc = new \restore_controller(
+            $backupid,
+            $courseid,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $userid,
+            \backup::TARGET_NEW_COURSE
+        );
+        $rc->get_plan()->get_setting('users')->set_status(\backup_setting::NOT_LOCKED);
+        $rc->get_plan()->get_setting('users')->set_value(true);
+        self::$messages = [];
+        $logger = $rc->get_logger();
+        while ($logger->get_next() !== null) {
+            $logger = $logger->get_next();
+        }
+        $logger->set_next(new self(\backup::LOG_WARNING));
+        if (!$rc->execute_precheck()) {
+            $rc->destroy();
+            throw new \coding_exception('restore precheck failed');
+        }
+        $rc->execute_plan();
+        $rc->destroy();
+
+        return [$courseid, self::$messages];
+    }
+
+    /**
      * Keep one message if it is a warning.
      *
      * @param string $message The message

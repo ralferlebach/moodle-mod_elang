@@ -36,9 +36,12 @@ $attemptid = optional_param('attemptid', 0, PARAM_INT);
 $page = optional_param('page', 0, PARAM_INT);
 
 // Cap the attempt list per page so the report never loads an activity's whole
-// attempt history into memory at once.
-/** @var int The number of attempts shown per page in the report overview. */
-const ELANG_REPORT_PERPAGE = 50;
+// attempt history into memory at once. A plain variable rather than a
+// constant: pcov, which measures the browser runs, never reports a top-level
+// const or a define() of a literal as run, while PHPUnit's report counts both
+// as executable lines (docs/dev/coverage.md).
+// The number of attempts shown per page in the report overview.
+$perpage = 50;
 
 [$course, $cm] = get_course_and_cm_from_cmid($id, 'elang');
 $elang = $DB->get_record('elang', ['id' => $cm->instance], '*', MUST_EXIST);
@@ -53,7 +56,7 @@ $dataformat = optional_param('dataformat', '', PARAM_ALPHA);
 // Filters and sorting travel in the URL, so a filtered view can be bookmarked
 // and the paging bar and column headings only have to carry the same
 // parameters. Every value is validated again in
-// attempt_report::clean_filters() and against the sort whitelist before it
+// report_filters::clean() and against the sort whitelist before it
 // reaches a query — nothing here is trusted.
 //
 // These names differ from the filter form's own field names on purpose. A
@@ -67,12 +70,12 @@ $rawfilters = [
     'to' => optional_param('fto', 0, PARAM_INT),
     'attemptnumber' => optional_param('fattempt', 0, PARAM_INT),
 ];
-$filters = \mod_elang\local\report\attempt_report::clean_filters($rawfilters);
+$filters = \mod_elang\local\report\report_filters::clean($rawfilters);
 $sort = optional_param('tsort', '', PARAM_ALPHA);
 $direction = optional_param('tdir', 'DESC', PARAM_ALPHA);
 
-/** @var array<string, string> Canonical URL parameter name for each filter. */
-const ELANG_FILTER_PARAMS = [
+// Canonical URL parameter name for each filter.
+$filterparams = [
     'userid' => 'fuser',
     'state' => 'fstate',
     'from' => 'ffrom',
@@ -82,7 +85,7 @@ const ELANG_FILTER_PARAMS = [
 
 $urlparams = ['id' => $cm->id];
 foreach ($filters as $key => $value) {
-    $urlparams[ELANG_FILTER_PARAMS[$key]] = $value;
+    $urlparams[$filterparams[$key]] = $value;
 }
 if ($sort !== '') {
     $urlparams['tsort'] = $sort;
@@ -124,7 +127,8 @@ if ($dataformat !== '' && $attemptid === 0) {
         clean_filename(format_string($elang->name) . '-attempts'),
         $dataformat,
         $report->export_columns(),
-        $report->export_rows((int) $elang->id, $scope, $filters, $sort, $direction)
+        $report->export_rows((int) $elang->id, $scope, $filters, $sort, $direction),
+        \mod_elang\local\report\attempt_report::export_formatter()
     );
     exit;
 }
@@ -144,11 +148,7 @@ if ($action === 'delete') {
         // Only a POST with a valid session key deletes; a GET carrying the
         // same parameters (a prefetch, a scanner, a reload) is refused.
         elang_require_post();
-        $manager = new \mod_elang\local\domain\attempt_manager(
-            new \mod_elang\local\grading\answer_evaluator(
-                new \mod_elang\local\grading\script_handler_manager()
-            )
-        );
+        $manager = \mod_elang\local\domain\attempt_manager::create();
         // Grade and completion are recomputed inside the learner lock, after
         // the delete committed, so they cannot race a finish of the same
         // learner; a failure there queues a durable retry (#42).
@@ -207,7 +207,7 @@ if (!$attemptid && !$scope->is_none()) {
     // so what the teacher then sees is a link they can bookmark or pass on —
     // and every later request reads scalars only.
     if ($formdata = $filterform->get_data()) {
-        $chosen = \mod_elang\local\report\attempt_report::clean_filters([
+        $chosen = \mod_elang\local\report\report_filters::clean([
             'userid' => (int) ($formdata->filteruserid ?? 0),
             'state' => (string) ($formdata->filterstate ?? ''),
             'from' => (int) ($formdata->filterfrom ?? 0),
@@ -216,7 +216,7 @@ if (!$attemptid && !$scope->is_none()) {
         ]);
         $target = ['id' => $cm->id];
         foreach ($chosen as $key => $value) {
-            $target[ELANG_FILTER_PARAMS[$key]] = $value;
+            $target[$filterparams[$key]] = $value;
         }
         redirect(new moodle_url('/mod/elang/report.php', $target));
     }
@@ -242,7 +242,9 @@ if ($attemptid) {
         echo groups_print_activity_menu($cm, $PAGE->url, true);
     }
 
-    if ($scope->is_none()) {
+    // The filter form exists exactly when the scope shows somebody (it is
+    // built above for the overview, which this is, unless the scope is none).
+    if ($scope->is_none() || $filterform === null) {
         // Nothing about any learner — no table, no totals, no names in a
         // filter — only why the page is empty.
         echo $OUTPUT->notification(get_string('report_noscope', 'mod_elang'), \core\output\notification::NOTIFY_INFO);
@@ -268,7 +270,7 @@ if ($attemptid) {
             (int) $elang->id,
             $scope,
             $page,
-            ELANG_REPORT_PERPAGE,
+            $perpage,
             $filters,
             $sort,
             $direction
@@ -286,7 +288,7 @@ if ($attemptid) {
     echo $OUTPUT->paging_bar(
         $report->count_for_activity((int) $elang->id, $scope, $filters),
         $page,
-        ELANG_REPORT_PERPAGE,
+        $perpage,
         $baseurl
     );
 }

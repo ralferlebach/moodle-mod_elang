@@ -63,7 +63,7 @@ class preview_import extends external_api {
      * @param int $versionid Id of the draft version being edited
      * @param string $subtitles Raw WebVTT or SubRip file content
      * @param bool $parsegaps Whether to recognise V1 inline gap markers
-     * @return array The parsed cues, a count and any warnings, see execute_returns()
+     * @return array<string, mixed> The parsed cues, a count and any warnings, see execute_returns()
      */
     public static function execute(int $versionid, string $subtitles, bool $parsegaps = false): array {
         [

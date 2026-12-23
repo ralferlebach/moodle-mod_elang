@@ -8,12 +8,16 @@
 # NOTE: the button only appears in the Actions UI once this file exists on the
 # repository's DEFAULT branch. From then on it can target any branch.
 #
-# Two modes:
-#   selfcontained (default) — build a fresh Moodle, install this plugin, seed a
-#                             50-cue exercise and load-test it here.
-#   external                — point at a Moodle you already run and seeded
-#                             (enter base_url and versionid; the token is the
-#                             repository secret ELANG_LOAD_TOKEN).
+# One mode, selfcontained: build a fresh Moodle, install this plugin, seed a
+# 50-cue exercise with a medium and load-test it here. The external mode (a
+# site you run, with a long-lived token as repository secret) stays locked
+# until the owner releases it (#51); load-site.sh refuses it.
+#
+# The token never leaves the runner's loopback interface, is on no command
+# line and in no URL, and every artefact is sanitised before upload (#51,
+# docs/dev/load-testing.md). Before the real run, the plan proves against a
+# local stub with a dummy token that it refuses a foreign media origin and a
+# redirect, and checks content and medium (tests/load/selftest-plans.sh).
 #
 # Not wired into the blocking pipeline: a hosted runner's throughput varies
 # enough that a threshold in a pull request would produce false alarms rather
@@ -43,31 +47,19 @@ name: Load test (k6)
 on:
   workflow_dispatch:
     inputs:
-      mode:
-        description: 'selfcontained (build+seed here) or external (your own site)'
-        type: choice
-        options: [selfcontained, external]
-        default: selfcontained
-        required: true
       scenario:
-        description: 'smoke (25), classroom (200) or lecturehall (2000) learners, all on 50 cues'
+        description: 'smoke (25 learners / 90 s), classroom (200 / 180 s) or lecturehall (2000 / 180 s), all on 50 cues'
         type: choice
         options: [smoke, classroom, lecturehall, custom]
         default: smoke
         required: true
-      base_url:
-        description: '[external mode] Base URL of your seeded Moodle'
-        required: false
-      versionid:
-        description: '[external mode] Published elang_version id to read'
-        required: false
-      vus:
-        description: '[custom] Concurrent virtual users'
+      learners:
+        description: '[custom] Learners, one session each'
         default: '200'
         required: false
-      duration:
-        description: '[custom] Plateau duration in seconds'
-        default: '120'
+      window:
+        description: '[custom] Arrival window = profile duration in seconds'
+        default: '180'
         required: false
       p95:
         description: 'p95 latency in ms above which the run fails'
@@ -87,7 +79,7 @@ concurrency:
 
 jobs:
   k6:
-    name: "k6 (${{ inputs.mode }} / ${{ inputs.scenario }})"
+    name: "k6 (selfcontained / ${{ inputs.scenario }})"
     runs-on: ubuntu-24.04
 
     services:
@@ -110,25 +102,22 @@ jobs:
       MOODLE_WWWROOT: http://127.0.0.1:8000
       LOAD_STATE: /tmp/elang-load
       LOAD_TOOL: k6
-      LOAD_MODE: ${{ inputs.mode }}
+      LOAD_MODE: selfcontained
       LOAD_SCENARIO: ${{ inputs.scenario }}
-      LOAD_CUSTOM_LOAD: ${{ inputs.vus }}
-      LOAD_CUSTOM_DURATION: ${{ inputs.duration }}
+      LOAD_CUSTOM_LEARNERS: ${{ inputs.learners }}
+      LOAD_CUSTOM_WINDOW: ${{ inputs.window }}
       LOAD_P95: ${{ inputs.p95 }}
       LOAD_P95TARGET: ${{ inputs.p95target }}
-      LOAD_EXT_BASE_URL: ${{ inputs.base_url }}
-      LOAD_EXT_VERSIONID: ${{ inputs.versionid }}
 
     steps:
       - name: Check out plugin
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           path: plugin
           persist-credentials: false
 
       - name: Set up PHP
-        if: ${{ inputs.mode == 'selfcontained' }}
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.3'
           extensions: pgsql, gd, intl, zip, soap, mbstring, curl, xml, exif
@@ -138,110 +127,102 @@ jobs:
       - name: Resolve the scenario
         id: scenario
         # Shapes, roles and the validation of every input live in one place for
-        # both load tools: smoke 25 (gate), classroom 200 and lecturehall 2000
-        # (diagnostic), all on 50 cues. See docs/dev/load-testing.md.
+        # both load tools: smoke 25 / 90 s (gate), classroom 200 / 180 s and
+        # lecturehall 2000 / 180 s (diagnostic), all on 50 cues. See
+        # docs/dev/load-testing.md.
         run: bash plugin/.github/scripts/load-site.sh resolve
 
       - name: Build, install and seed a self-contained site
-        if: ${{ inputs.mode == 'selfcontained' }}
         # No web server is started here: seeding is a CLI script and needs
         # none, and a background server does not reliably survive beyond the
-        # step that started it. The run step starts its own. The seed reports
-        # problems on stderr and is checked for a published version with a
-        # medium; its outputs go to files in $LOAD_STATE, the token readable
-        # only by the runner user and masked.
+        # step that started it. The run step starts its own. The seed output
+        # is taken apart at once: the token goes to a 0600 file, the rest of
+        # the output is deleted.
         env:
           LOAD_CUES: ${{ steps.scenario.outputs.cues }}
         run: bash plugin/.github/scripts/load-site.sh install-seed
 
-      - name: Take the target of an external site
-        if: ${{ inputs.mode == 'external' }}
-        # The token is a repository secret, never a dispatch input: inputs are
-        # shown in the run's metadata.
-        env:
-          LOAD_EXT_TOKEN: ${{ secrets.ELANG_LOAD_TOKEN }}
-        run: bash plugin/.github/scripts/load-site.sh external
-
       - name: Set up k6
-        uses: grafana/setup-k6-action@v1
+        uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
+
+      - name: Self-test of the plan (stub, dummy token)
+        shell: bash
+        run: bash plugin/tests/load/selftest-plans.sh k6
 
       - name: Run the read-endpoint load plan
+        shell: bash
         env:
-          LOAD_REQUIRE_MEDIUM: ${{ inputs.mode == 'selfcontained' && '1' || '0' }}
+          LOAD_REQUIRE_MEDIUM: '1'
+          LOAD_OUT: ${{ github.workspace }}/results
           ROLE: ${{ steps.scenario.outputs.role }}
           LEARNERS: ${{ steps.scenario.outputs.learners }}
+          WINDOW: ${{ steps.scenario.outputs.window }}
           P95: ${{ steps.scenario.outputs.p95 }}
           P95_TARGET: ${{ steps.scenario.outputs.p95target }}
         run: |
-          if [ "$LOAD_MODE" = selfcontained ]; then
-            bash plugin/.github/scripts/load-site.sh serve
-          fi
-          # Pre-flight: the target answers, the content read works and, when
-          # the site was seeded here, the medium answers a Range request with
-          # 206 and the seeded size. A dead or empty target otherwise surfaces
+          mkdir -p "$LOAD_OUT"
+          bash plugin/.github/scripts/load-site.sh serve
+          # Pre-flight: the target answers, the content read is the seeded
+          # version and the medium answers a Range request with 206, the
+          # seeded size and 64 KB. A dead or empty target otherwise surfaces
           # as "100% of requests failed" and looks like a plugin problem.
           bash plugin/.github/scripts/load-site.sh preflight
-
-          # k6 reads the environment as __ENV; the token is never on a
-          # command line.
-          BASE_URL=$(cat "$LOAD_STATE/base_url") \
-          TOKEN=$(cat "$LOAD_STATE/token") \
-          VERSIONID=$(cat "$LOAD_STATE/versionid") \
-          ARRIVAL_WINDOW=180 \
-            k6 run --summary-export=k6-summary.json plugin/tests/load/elang-read-endpoints.k6.js
+          # k6 reads the token from its 0600 file (TOKEN_FILE).
+          bash plugin/.github/scripts/load-site.sh run-k6 2>&1 | tee "$LOAD_OUT/k6-console.log"
 
       - name: Show the tail of the server log on failure
-        if: failure() && inputs.mode == 'selfcontained'
-        run: tail -100 /tmp/moodle-server.log || true
+        if: failure()
+        run: tail -100 /tmp/moodle-server.log
 
       - name: Write a run description alongside the numbers
         if: always()
+        shell: bash
         env:
           REF: ${{ github.ref }}
           SHA: ${{ github.sha }}
           JOB_STATUS: ${{ job.status }}
-          OUT_MODE: ${{ steps.scenario.outputs.mode }}
           OUT_SCENARIO: ${{ steps.scenario.outputs.scenario }}
           OUT_ROLE: ${{ steps.scenario.outputs.role }}
           OUT_LEARNERS: ${{ steps.scenario.outputs.learners }}
+          OUT_WINDOW: ${{ steps.scenario.outputs.window }}
           OUT_CUES: ${{ steps.scenario.outputs.cues }}
-          OUT_DURATION: ${{ steps.scenario.outputs.duration }}
           OUT_P95: ${{ steps.scenario.outputs.p95 }}
           OUT_P95TARGET: ${{ steps.scenario.outputs.p95target }}
-          OUT_THREADS: ${{ steps.scenario.outputs.threads }}
-          OUT_LOOPS: ${{ steps.scenario.outputs.loops }}
-          OUT_RAMPUP: ${{ steps.scenario.outputs.rampup }}
         run: |
           # A load summary is only interpretable next to the conditions it was
           # produced under, and a hosted runner is not a fixed reference point.
           # Inputs are printed from the validated outputs, not as typed.
+          mkdir -p results
           {
             echo "ref:       $REF"
             echo "sha:       $SHA"
-            echo "mode:      $OUT_MODE"
+            echo "mode:      selfcontained (php -S, 8 workers, PostgreSQL 16 service)"
             echo "scenario:  $OUT_SCENARIO"
             echo "role:      $OUT_ROLE"
-            echo "learners:  $OUT_LEARNERS"
-            echo "arrival:   180s"
+            echo "learners:  $OUT_LEARNERS (one session each)"
+            echo "window:    ${OUT_WINDOW}s (arrival window = profile duration)"
             echo "cues:      $OUT_CUES"
-            echo "duration:  ${OUT_DURATION}s"
-            echo "p95 limit: ${OUT_P95}ms (fails above)"
+            echo "p95 limit: ${OUT_P95}ms (fails above, gate role only)"
             echo "p95 target:${OUT_P95TARGET}ms (reported)"
             echo "runner:    $(nproc) CPUs, $(free -m | awk '/^Mem:/{print $2}') MB RAM"
             echo "status:    $JOB_STATUS"
-          } > k6-run-context.txt
-          cat k6-run-context.txt
+          } > results/k6-run-context.txt
+          cat results/k6-run-context.txt
+
+      # Every artefact passes sanitize: no trace of the token may leave the
+      # runner, whatever a tool chose to log.
+      - name: Sanitise the results
+        if: always()
+        run: bash plugin/.github/scripts/load-site.sh sanitize results
 
       # Always uploaded, unlike the lint/test pipelines: a load result only
       # means something compared with earlier ones, so the green runs are
       # exactly the ones worth keeping.
       - name: Upload results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: k6-summary-${{ github.run_number }}
-          path: |
-            k6-summary.json
-            k6-run-context.txt
+          path: results
           retention-days: 30
           if-no-files-found: ignore

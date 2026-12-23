@@ -31,6 +31,14 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+// First statement: never over HTTP, also in a git checkout below the web root
+// (#60). Nothing is read, loaded or written before it.
+// phpcs:ignore moodle.Files.MoodleInternal.MoodleInternalGlobalState -- the guard has to come before config.php.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
 define('CLI_SCRIPT', true);
 
 require(__DIR__ . '/../../../config.php');
@@ -67,7 +75,8 @@ if (!v1_lifecycle::legacy_present()) {
 }
 
 $status = v1_decommissioner::status();
-cli_writeln(get_string('cli_decommission_left', 'mod_elang', implode(', ', array_keys(array_filter($status->inventory)))));
+$listsep = get_string('listsep', 'langconfig') . ' ';
+cli_writeln(get_string('cli_decommission_left', 'mod_elang', implode($listsep, array_keys(array_filter($status->inventory)))));
 cli_writeln(get_string('cli_decommission_orphans', 'mod_elang', $status->orphanrows));
 if ($status->approval !== null) {
     cli_writeln(get_string(
@@ -75,6 +84,12 @@ if ($status->approval !== null) {
         'mod_elang',
         userdate((int) $status->approval->time)
     ));
+    if ($status->progress !== []) {
+        cli_writeln(get_string('migratev1_decommissionprogress', 'mod_elang', implode($listsep, $status->progress)));
+    }
+}
+if ($status->intent !== null) {
+    cli_writeln(get_string('migratev1_decommissionintent', 'mod_elang', $status->intent->step));
 }
 
 if (!empty($status->blockers)) {
@@ -99,6 +114,10 @@ if (!$options['yes']) {
     }
 }
 
-v1_decommissioner::approve((int) get_admin()->id);
+$admin = get_admin();
+if ($admin === false) {
+    cli_error(get_string('cli_decommission_noadmin', 'mod_elang'));
+}
+v1_decommissioner::approve((int) $admin->id);
 cli_writeln(get_string('migratev1_decommissionapproved', 'mod_elang'));
 exit(0);

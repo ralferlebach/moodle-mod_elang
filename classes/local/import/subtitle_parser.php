@@ -70,7 +70,7 @@ class subtitle_parser {
      * Parse subtitle file content into ordered cue segments.
      *
      * @param string $content The raw subtitle file content
-     * @return object An object with a `cues` array (each with sortorder,
+     * @return \stdClass An object with a `cues` array (each with sortorder,
      *         starttime, endtime and transcript) and a `warnings` string array
      *         listing the non-fatal problems that caused a block to be skipped
      */
@@ -97,7 +97,9 @@ class subtitle_parser {
 
         $content = str_replace(["\r\n", "\r"], "\n", $content);
 
-        $blocks = preg_split('/\n[ \t]*\n/', trim($content));
+        // A false from preg_split() means an internal PCRE failure; that reads
+        // as no blocks, exactly as the foreach over false did before (#54).
+        $blocks = preg_split('/\n[ \t]*\n/', trim($content)) ?: [];
 
         $sortorder = 0;
         foreach ($blocks as $block) {
@@ -186,7 +188,7 @@ class subtitle_parser {
      * after the end timestamp are ignored.
      *
      * @param string $line The timing line
-     * @return array|null A two-element [start, end] list in milliseconds, or null if unparseable
+     * @return array{0: int, 1: int}|null A two-element [start, end] list in milliseconds, or null if unparseable
      */
     private function parse_timing_line(string $line): ?array {
         if (!preg_match('/([0-9:.,]+)\s*-->\s*([0-9:.,]+)/', $line, $matches)) {
@@ -215,7 +217,7 @@ class subtitle_parser {
             return null;
         }
 
-        $hours = (int) ($matches[1] ?? 0);
+        $hours = (int) $matches[1];
         $minutes = (int) $matches[2];
         $seconds = (int) $matches[3];
         $millis = (int) str_pad($matches[4] ?? '0', 3, '0', STR_PAD_RIGHT);

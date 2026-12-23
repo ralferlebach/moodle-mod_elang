@@ -35,7 +35,10 @@ fi
 
 case "$eventref" in
   refs/tags/*)
-    tagged=$(git -C "$repo" rev-parse --verify --quiet --end-of-options "${eventref}^{commit}" || true)
+    # A tag that does not resolve locally leaves only the event SHA to compare.
+    if ! tagged=$(git -C "$repo" rev-parse --verify --quiet --end-of-options "${eventref}^{commit}"); then
+      tagged=""
+    fi
     mismatch=0
     [ "$resolved" = "$eventsha" ] || mismatch=1
     if [ -n "$tagged" ] && [ "$resolved" != "$tagged" ]; then mismatch=1; fi

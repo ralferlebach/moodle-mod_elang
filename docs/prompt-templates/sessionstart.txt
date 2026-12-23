@@ -288,9 +288,9 @@ Kurzfassung des Ablaufs (Details in der Anleitung):
   1. Systempakete (php-pgsql/mbstring/curl/intl/zip/gd/soap, postgresql, locales)
   2. PHP konfigurieren (max_input_vars=5000, locale en_AU.UTF-8)
   3. PostgreSQL starten + Moodle-DB/-User anlegen
-  4. Moodle klonen (git, MOODLE_405_STABLE) und Plugin nach mod/vimipad spiegeln
+  4. Moodle klonen (git, MOODLE_405_STABLE) und Plugin nach mod/elang spiegeln
   5. config.php mit PHPUnit- und Behat-Blöcken schreiben
-  6. PHPUnit-Env initialisieren -> vendor/bin/phpunit --filter mod_vimipad
+  6. PHPUnit-Env initialisieren -> vendor/bin/phpunit --testsuite mod_elang_testsuite
   7. moodle-cs (aktuell) via Composer -> phpcs --severity=1 (Ziel 0/0)
   8. moodle-plugin-ci PHAR -> phplint/phpmd/phpcpd/phpdoc/validate/savepoints/mustache
   9. Moodles Grunt-Toolchain (npm ci) -> npx grunt amd (AMD reproduzierbar bauen)

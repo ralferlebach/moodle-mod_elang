@@ -43,6 +43,7 @@
 
 THIS_DIR      := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 PLUGIN_DIR    ?= $(THIS_DIR)
+LOAD_DIR      ?= $(PLUGIN_DIR)/tests/load
 MOODLE_ROOT   ?= $(abspath $(PLUGIN_DIR)/../..)
 PLUGIN_NAME   ?= mod_elang
 PLUGIN_REL    ?= mod/elang
@@ -60,7 +61,9 @@ MOODLE_WWWROOT = $(shell $(PHP) -r "define('CLI_SCRIPT',1); define('ABORT_AFTER_
 
 # Load-test parameters (override on the command line):
 BASE_URL       ?= $(or $(MOODLE_WWWROOT),http://localhost:8000)
-TOKEN          ?=
+# The web-service token is read from a file (#51): never on a command line,
+# in a URL or in a log. `make load-seed` writes it with mode 0600.
+TOKEN_FILE     ?= $(LOAD_DIR)/.load-token
 CMID           ?=
 VERSIONID      ?=
 THREADS        ?= 25
@@ -259,11 +262,12 @@ playwright: clear
 load-seed: clear
 	@echo ""
 	@echo "=== Seed large exercise + web-service token (cues = $(OPLOG)) ==="
-	@$(PHP) $(PLUGIN_DIR)/tests/load/seed_large.php $(OPLOG) | tee $(LOAD_DIR)/.load-seed.out
-	@sed -n "s/^export \([A-Z_][A-Z_]*\)=.\(.*\)./\1=\2/p" $(LOAD_DIR)/.load-seed.out > $(LOAD_DIR)/.load-env
+	@umask 077; $(PHP) $(PLUGIN_DIR)/tests/load/seed_large.php $(OPLOG) > $(LOAD_DIR)/.load-seed.out
+	@umask 077; sed -n "s/^export TOKEN=.\(.*\)./\1/p" $(LOAD_DIR)/.load-seed.out > $(TOKEN_FILE)
+	@sed -n "s/^export \([A-Z_][A-Z_]*\)=.\(.*\)./\1=\2/p" $(LOAD_DIR)/.load-seed.out | grep -v '^TOKEN=' > $(LOAD_DIR)/.load-env
 	@rm -f $(LOAD_DIR)/.load-seed.out
 	@echo ""
-	@echo "Saved BASE_URL/TOKEN/CMID/VERSIONID to $(LOAD_DIR)/.load-env"
+	@echo "Saved BASE_URL/CMID/VERSIONID to $(LOAD_DIR)/.load-env, the token to $(TOKEN_FILE) (0600)"
 	@echo "Now just run:  make load-k6 — no eval needed."
 
 # --- Read-endpoint load test (k6) ------------------------------------------
@@ -314,27 +318,31 @@ jmeter-setup:
 jmeter: clear jmeter-setup
 	@echo ""
 	@echo "=== JMeter load test — read endpoints ==="
-	@if [ -z "$(TOKEN)" ] || [ -z "$(CMID)" ]; then \
+	@if [ ! -s "$(TOKEN_FILE)" ] || [ -z "$(CMID)" ]; then \
 		echo "Missing required parameters. Usage:"; \
-		echo "  make jmeter BASE_URL=<wwwroot> TOKEN=<token> CMID=<id> [VERSIONID=<id>]"; \
+		echo "  make jmeter BASE_URL=<wwwroot> TOKEN_FILE=<file> CMID=<id> [VERSIONID=<id>]"; \
 		exit 1; \
 	fi
-	@cd $(LOAD_DIR) && "$(JMETER)" -n -t elang-read-endpoints.jmx \
-		-Jbase_url='$(BASE_URL)' -Jtoken='$(TOKEN)' \
-		-Jcmid='$(CMID)' -Jversionid='$(VERSIONID)' \
-		-Jthreads='$(THREADS)' -Jrampup='$(RAMPUP)' -Jloops='$(LOOPS)' \
-		-Jp95='$(P95)' \
-		-l elang-jmeter.jtl -e -o jmeter-report
+	@# The plan's parameters and the token handling are load-site.sh's (#51):
+	@# token in a 0600 property file, POST only, sample counts checked after.
+	@STATE=$$(mktemp -d) && trap 'rm -rf "$$STATE"' EXIT && chmod 700 "$$STATE" && \
+		printf '%s' '$(BASE_URL)' > "$$STATE/base_url" && \
+		printf '%s' '$(VERSIONID)' > "$$STATE/versionid" && \
+		(umask 077 && cat '$(TOKEN_FILE)' > "$$STATE/token") && \
+		PATH="$(dir $(JMETER)):$$PATH" LOAD_STATE="$$STATE" \
+		LOAD_PLAN='$(abspath $(LOAD_DIR))/elang-read-endpoints.jmx' LOAD_OUT='$(abspath $(LOAD_DIR))' \
+		THREADS='$(THREADS)' RAMPUP='$(RAMPUP)' LOOPS='$(LOOPS)' ARRIVALS=0 LATENCY_ASSERTION='$(MAXDURATION)' \
+		bash $(PLUGIN_DIR)/.github/scripts/load-site.sh run-jmeter
 
 load-k6: clear k6-setup
 	@echo ""
 	@echo "=== k6 load test — read endpoints ==="
-	@if [ -z "$(TOKEN)" ] || [ -z "$(CMID)" ]; then \
+	@if [ ! -s "$(TOKEN_FILE)" ] || [ -z "$(CMID)" ]; then \
 		echo "Missing required parameters. Usage:"; \
-		echo "  make load-k6 BASE_URL=<wwwroot> TOKEN=<token> CMID=<id> [VERSIONID=<id>]"; \
+		echo "  make load-k6 BASE_URL=<wwwroot> TOKEN_FILE=<file> CMID=<id> [VERSIONID=<id>]"; \
 		exit 1; \
 	fi
 	@K6BIN=$$(command -v $(K6) 2>/dev/null || echo "$(LOAD_DIR)/k6"); \
 	cd $(LOAD_DIR) && "$$K6BIN" run elang-read-endpoints.k6.js \
-		-e BASE_URL='$(BASE_URL)' -e TOKEN='$(TOKEN)' \
+		-e BASE_URL='$(BASE_URL)' -e TOKEN_FILE='$(abspath $(TOKEN_FILE))' \
 		-e CMID='$(CMID)' -e VERSIONID='$(VERSIONID)'

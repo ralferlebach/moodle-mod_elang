@@ -54,6 +54,18 @@ final class save_draft_version_test extends \advanced_testcase {
     }
 
     /**
+     * The draft's stored revision: the token a client holds after loading it.
+     * The web services refuse a negative token (#43), so the tests send this.
+     *
+     * @return int
+     */
+    private function revision(): int {
+        global $DB;
+
+        return (int) $DB->get_field('elang_version', 'revision', ['id' => $this->draft->id], MUST_EXIST);
+    }
+
+    /**
      * Build a one-cue, one-gap payload with the given gap solution.
      *
      * @param string $solution The gap solution to embed
@@ -74,7 +86,7 @@ final class save_draft_version_test extends \advanced_testcase {
 
         $this->setUser($this->teacher);
 
-        $result = save_draft_version::execute((int) $this->draft->id, -1, $this->payload('chat'));
+        $result = save_draft_version::execute((int) $this->draft->id, $this->revision(), $this->payload('chat'));
         $result = external_api::clean_returnvalue(save_draft_version::execute_returns(), $result);
 
         $this->assertSame(2, $result['revision']);
@@ -98,8 +110,8 @@ final class save_draft_version_test extends \advanced_testcase {
 
         $this->setUser($this->teacher);
 
-        save_draft_version::execute((int) $this->draft->id, -1, $this->payload('chat'));
-        save_draft_version::execute((int) $this->draft->id, -1, $this->payload('chien'));
+        save_draft_version::execute((int) $this->draft->id, $this->revision(), $this->payload('chat'));
+        save_draft_version::execute((int) $this->draft->id, $this->revision(), $this->payload('chien'));
 
         $this->assertSame(1, $DB->count_records('elang_cue', ['versionid' => $this->draft->id]));
         $cue = $DB->get_record('elang_cue', ['versionid' => $this->draft->id], '*', MUST_EXIST);
@@ -133,11 +145,11 @@ final class save_draft_version_test extends \advanced_testcase {
     public function test_a_published_version_cannot_be_edited(): void {
         $this->setUser($this->teacher);
 
-        save_draft_version::execute((int) $this->draft->id, -1, $this->payload('chat'));
+        save_draft_version::execute((int) $this->draft->id, $this->revision(), $this->payload('chat'));
         (new version_manager())->publish((int) $this->draft->id, (int) $this->teacher->id);
 
         $this->expectException(\moodle_exception::class);
-        save_draft_version::execute((int) $this->draft->id, -1, $this->payload('chien'));
+        save_draft_version::execute((int) $this->draft->id, $this->revision(), $this->payload('chien'));
     }
 
     /**
@@ -149,6 +161,6 @@ final class save_draft_version_test extends \advanced_testcase {
         $this->setUser($this->student);
 
         $this->expectException(\required_capability_exception::class);
-        save_draft_version::execute((int) $this->draft->id, -1, $this->payload('chat'));
+        save_draft_version::execute((int) $this->draft->id, $this->revision(), $this->payload('chat'));
     }
 }

@@ -16,15 +16,22 @@
 //
 // k6 read-endpoint load test for mod_elang.
 //
-// Drives the REST web service `mod_elang_get_version_content` — the batched
-// content-assembly read that the N+1 work made scale flat with cue/gap count —
-// under a ramping virtual-user load, and fails the run if too many requests
-// error or the p95 latency regresses past the threshold.
+// One iteration is one learner session: open the exercise (the REST web service
+// `mod_elang_get_version_content`), start the medium (a Range request through
+// mod_elang_pluginfile) and, for half of the learners, replay it later. The run
+// fails when the content or the medium is wrong, when requests fail, when k6
+// could not start every session the profile asks for and — in the gate role —
+// when the p95 latency passes the limit.
 //
-// Run against a disposable dev/staging site only. Seed a large exercise and mint
-// a token first (make load-seed), then:
-//   k6 run elang-read-endpoints.k6.js -e BASE_URL=<wwwroot> -e TOKEN=<t> \
-//       -e CMID=<id> -e VERSIONID=<id>
+// Run against a disposable dev/staging site only. The CI workflow starts it
+// through .github/scripts/load-site.sh run-k6; by hand:
+//   k6 run elang-read-endpoints.k6.js -e BASE_URL=<wwwroot> -e TOKEN_FILE=<file> \
+//       -e VERSIONID=<id> [-e EXPECTED_CUES=50 -e MEDIABYTES=<bytes> -e REQUIRE_MEDIUM=1]
+//
+// The token (#51): read from TOKEN_FILE, so it is on no command line; sent only
+// in POST bodies, so it is in no URL, log line or summary; sent only to the
+// origin of BASE_URL (a media URL from the response must have exactly that
+// origin) and never along a redirect (maxRedirects 0).
 //
 // @package    mod_elang
 // @copyright  2026 Ralf Erlebach
@@ -32,13 +39,21 @@
 //
 
 import http from 'k6/http';
-import {sleep} from 'k6';
-import {check, fail} from 'k6';
-import {Rate, Trend} from 'k6/metrics';
+import {sleep, check, fail} from 'k6';
+import {Counter, Rate, Trend} from 'k6/metrics';
 
-const BASE_URL = __ENV.BASE_URL;
-const TOKEN = __ENV.TOKEN;
-const VERSIONID = __ENV.VERSIONID;
+const BASE_URL = String(__ENV.BASE_URL || '').replace(/\/$/, '');
+const TOKEN = __ENV.TOKEN_FILE ? open(__ENV.TOKEN_FILE).trim() : String(__ENV.TOKEN || '');
+const VERSIONID = Number(__ENV.VERSIONID || 0);
+
+/** Cues the seeded version has; 0 = do not check the count. */
+const EXPECTED_CUES = Number(__ENV.EXPECTED_CUES || 0);
+/** Size of the seeded medium in bytes; 0 = only check the shape of Content-Range. */
+const MEDIABYTES = Number(__ENV.MEDIABYTES || 0);
+/** 1 when the version must have a medium as a file (the selfcontained seed has one). */
+const REQUIRE_MEDIUM = String(__ENV.REQUIRE_MEDIUM || '0') === '1';
+/** The Range every media request asks for, and the bytes it must return. */
+const RANGE_BYTES = 65536;
 
 // A dedicated error rate and latency trend for the content read, so thresholds
 // judge this endpoint specifically rather than every request k6 makes.
@@ -51,29 +66,29 @@ const VERSIONID = __ENV.VERSIONID;
 const contentErrors = new Rate('elang_content_errors');
 const httpErrors = new Rate('elang_http_errors');
 const exceptionResponses = new Rate('elang_exception_responses');
+// A read that arrived and parsed but is not the seeded version: wrong id, not
+// published, wrong number of cues, a cue without its gap, a missing medium.
+const contentMismatch = new Rate('elang_content_mismatch');
 const contentLatency = new Trend('elang_content_latency', true);
 
 // The share of reads that met the target. A **metric**, deliberately not a
 // threshold: k6 has no notion of a threshold that only reports — any crossed
-// threshold sets exit code 99, and abortOnFail only decides whether the run
-// stops early. Expressing "should feel like this" as a threshold therefore
-// turned every run that was perfectly acceptable into a failed one.
+// threshold sets exit code 99. Expressing "should feel like this" as a
+// threshold turned every acceptable run into a failed one.
 const contentWithinTarget = new Rate('elang_content_within_target');
 
 // The medium is served by mod_elang_pluginfile, which is this plugin's code:
 // capability, then whether this person may have this version. Measured
-// separately because it answers a different question from the content read and
-// would otherwise be hidden inside one average.
+// separately because it answers a different question from the content read.
 const mediaLatency = new Trend('elang_media_latency', true);
 const mediaErrors = new Rate('elang_media_errors');
+const mediaRequests = new Counter('elang_media_requests');
+const sessionsStarted = new Counter('elang_sessions');
 
 /**
- * How long a cohort takes to arrive, in seconds.
- *
- * Three minutes, from practice: a lesson starts, and the class opens the
- * exercise over the next few minutes rather than in the same second. This is
- * the number that turns "200 learners" into a request rate, and getting it
- * wrong by an order of magnitude is what made the previous plan meaningless.
+ * How long a cohort takes to arrive, in seconds — the profile duration. Set by
+ * load-site.sh resolve for both tools: smoke 90 s, classroom and lecturehall
+ * 180 s (a class opens the exercise over the first minutes of a lesson).
  */
 const ARRIVAL_WINDOW = Number(__ENV.ARRIVAL_WINDOW || 180);
 
@@ -86,140 +101,160 @@ const GAPS_BEFORE_REPLAY = Number(__ENV.GAPS_BEFORE_REPLAY || 10);
 /** Share of learners who open the medium a second time (1:1.5 in practice). */
 const MEDIA_REPLAY_PROBABILITY = Number(__ENV.MEDIA_REPLAY || 0.5);
 
-/** How many learners the scenario represents. */
-const LEARNERS = Number(__ENV.LEARNERS || __ENV.VUS || 25);
+/** How many learners the scenario represents: exactly one session each. */
+const LEARNERS = Number(__ENV.LEARNERS || 25);
 
 // What a red run means depends on what the run was for, so the thresholds do.
 //
 //   gate        a modest, repeatable load. Everything is a threshold, latency
-//               included: this is the shape a release claims to handle, so a
-//               breach is evidence against the release.
+//               included: this is the shape a release claims to handle.
 //   diagnostic  a deliberately oversized run, used to find where the cliff is.
-//               Getting slow is the answer, not a failure — so latency is a
-//               reported metric here and nothing else.
+//               Getting slow is the answer, not a failure.
 //
-// Correctness gates in both roles. A dropped connection or a Moodle exception
-// is never "expected under this much load"; it is either a defect or an
-// infrastructure limit worth stopping for, and neither should be waved through
-// because the run was labelled diagnostic.
+// Correctness gates in both roles: a dropped connection, a Moodle exception, a
+// wrong answer about the content or the medium, a session k6 never started.
 const ROLE = (__ENV.ROLE || 'gate').toLowerCase();
+const P95 = Number(__ENV.P95 || 800);
 
 const THRESHOLDS = {
-    elang_http_errors: ['rate<0.01'],
-    elang_exception_responses: ['rate==0'],
-    http_req_failed: ['rate<0.01'],
+    'elang_http_errors': ['rate<0.01'],
+    'elang_exception_responses': ['rate==0'],
+    'elang_content_mismatch': ['rate==0'],
+    'http_req_failed': ['rate<0.01'],
+    // Every learner of the profile had a session, and none was dropped because
+    // k6 ran out of virtual users: a run that did not produce the load it
+    // describes measures the generator, and its latency looks falsely good.
+    'elang_sessions': ['count>=' + LEARNERS],
+    'dropped_iterations': ['count==0'],
 };
-
+if (REQUIRE_MEDIUM) {
+    THRESHOLDS.elang_media_errors = ['rate<0.01'];
+    THRESHOLDS.elang_media_requests = ['count>=' + LEARNERS];
+}
 if (ROLE !== 'diagnostic') {
     // p95 < 800 ms: above this a learner typing an answer waits long enough to
-    // wonder whether the key registered, and every answer here is a request.
-    // The 300 ms the exercise should feel like stays a reported trend
-    // (elang_content_within_target), because a run at 400 ms is worth knowing
-    // about and is not a failure.
-    THRESHOLDS.elang_content_latency = ['p(95)<' + Number(__ENV.P95 || 800)];
+    // wonder whether the key registered. The 300 ms the exercise should feel
+    // like stays a reported trend (elang_content_within_target).
+    THRESHOLDS.elang_content_latency = ['p(95)<' + P95];
     THRESHOLDS.elang_content_errors = ['rate<0.01'];
+    if (REQUIRE_MEDIUM) {
+        THRESHOLDS.elang_media_latency = ['p(95)<' + P95];
+    }
 }
 
 export const options = {
     scenarios: {
         read_content: {
-            // Arrival rate, not concurrency. The scenario says how many
-            // learners open the exercise and over how long — which is the event
-            // a teacher can describe, and the only reading under which
-            // "2000 learners" is a sentence about people rather than about
-            // sockets.
+            // Arrival rate, not concurrency: the scenario says how many
+            // learners open the exercise and over how long.
             //
             // preAllocatedVUs covers the learners who overlap: a session lasts
             // as long as its replay pause, so roughly rate x session length run
-            // at once. maxVUs gives headroom rather than letting k6 drop
-            // iterations and report a rate it never achieved.
+            // at once. maxVUs gives headroom; a dropped iteration still fails
+            // the run (dropped_iterations).
             executor: 'constant-arrival-rate',
             rate: LEARNERS,
             timeUnit: ARRIVAL_WINDOW + 's',
             duration: ARRIVAL_WINDOW + 's',
             preAllocatedVUs: Math.max(10, Math.ceil(LEARNERS / 4)),
             maxVUs: Math.max(50, LEARNERS),
+            // A replay waits up to 3 + GAPS_BEFORE_REPLAY x GAP_THINK_TIME
+            // seconds; the last sessions must be allowed to finish it.
+            gracefulStop: (10 + GAPS_BEFORE_REPLAY * GAP_THINK_TIME * 2) + 's',
         },
     },
+    // A redirect would carry the POST body — the token — to wherever it points.
+    maxRedirects: 0,
+    summaryTrendStats: ['avg', 'min', 'med', 'max', 'p(90)', 'p(95)', 'p(99)', 'count'],
     thresholds: THRESHOLDS,
 };
 
 export function setup() {
     if (!BASE_URL || !TOKEN || !VERSIONID) {
-        fail('BASE_URL, TOKEN and VERSIONID must be provided via -e (see make load-seed).');
+        fail('BASE_URL, TOKEN_FILE and VERSIONID must be provided (see load-site.sh run-k6).');
     }
-    return {
-        url: BASE_URL.replace(/\/$/, '') + '/webservice/rest/server.php',
-    };
+    if (!/^https?:\/\/[A-Za-z0-9.-]+(:[0-9]+)?(\/[A-Za-z0-9._~-]+)*$/.test(BASE_URL)) {
+        fail('BASE_URL is not a plain http(s) origin with an optional path.');
+    }
+    return {url: BASE_URL + '/webservice/rest/server.php'};
 }
 
-export default function (data) {
+export default function(data) {
     // One iteration is one learner opening the exercise, not one request in an
-    // endless loop. That distinction is the whole point of this rewrite: the
-    // plan used to run N virtual users with no pause, so "200 learners" meant
-    // 200 requests permanently in flight. A class of 200 does not do that —
-    // they open the exercise once each, spread over the first minutes of a
-    // lesson, and then spend the time answering gaps.
-    const params = {
+    // endless loop: a class of 200 opens the exercise once each, spread over
+    // the first minutes of a lesson, and then spends the time answering gaps.
+    sessionsStarted.add(1);
+    const res = http.post(data.url, {
         wstoken: TOKEN,
         wsfunction: 'mod_elang_get_version_content',
         moodlewsrestformat: 'json',
-        versionid: VERSIONID,
-    };
-
-    const res = http.get(data.url + '?' + toQuery(params), {
-        tags: {name: 'get_version_content'},
-    });
+        versionid: String(VERSIONID),
+    }, {tags: {name: 'get_version_content'}});
     contentLatency.add(res.timings.duration);
     contentWithinTarget.add(res.timings.duration < Number(__ENV.P95_TARGET || 300));
 
     // A Moodle web-service error still returns HTTP 200 with an "exception"
-    // field, so a valid content read is 200 *and* carries a cues array.
+    // field, so a valid content read is 200 *and* the seeded content.
     const transportok = res.status === 200;
     let exception = false;
-    let ok = transportok;
     let body = null;
-    if (ok) {
+    if (transportok) {
         try {
             body = JSON.parse(res.body);
-            exception = !!body.exception;
-            ok = !exception && Array.isArray(body.cues);
+            exception = !!(body && body.exception);
         } catch (e) {
-            // Unparseable body: the server answered with something that is not
-            // the documented response. Counted as a transport failure, since no
-            // Moodle exception was reported either.
-            ok = false;
+            body = null;
         }
     }
+    const mismatch = transportok && !exception && !contentMatches(body);
+    const ok = transportok && body !== null && !exception && !mismatch;
     httpErrors.add(!transportok);
     exceptionResponses.add(exception);
+    contentMismatch.add(mismatch);
     contentErrors.add(!ok);
-    check(res, {'content read ok': () => ok});
+    check(res, {'content read is the seeded version': () => ok});
 
-    if (!ok || !body) {
+    if (!ok) {
         return;
     }
 
     // The medium, if the exercise has one as a file. Requested with a Range
     // header for the first 64 KB rather than downloaded whole: what belongs to
-    // this plugin is the authorisation in mod_elang_pluginfile — capability,
-    // then whether this person may have this version — and that runs before a
-    // single byte is sent. Transferring a whole video 3000 times would measure
-    // the runner's network and nothing else.
+    // this plugin is the authorisation in mod_elang_pluginfile, and that runs
+    // before a single byte is sent.
     const mediaurl = body.mediafileurl || '';
     if (mediaurl !== '') {
         requestMedium(mediaurl);
 
         // Half of the learners come back to the medium once during the
         // exercise: they rewind, or replay a sentence they did not catch.
-        // A ratio of 1:1.5 was the estimate from practice.
         if (Math.random() < MEDIA_REPLAY_PROBABILITY) {
-            // Somewhere in the working time, not immediately. Gap-to-gap is
-            // about three seconds, so a replay lands after a handful of gaps.
             sleep(3 + Math.random() * (GAPS_BEFORE_REPLAY * GAP_THINK_TIME));
             requestMedium(mediaurl);
         }
     }
+}
+
+/**
+ * Whether a parsed content response is the seeded version.
+ *
+ * @param {Object|null} body The parsed response
+ * @returns {boolean} True when it is the published version with its cues, gaps and medium
+ */
+function contentMatches(body) {
+    if (!body || body.versionid !== VERSIONID || body.status !== 'published' || !Array.isArray(body.cues)) {
+        return false;
+    }
+    if (EXPECTED_CUES > 0 && body.cues.length !== EXPECTED_CUES) {
+        return false;
+    }
+    if (!body.cues.every((cue) => Array.isArray(cue.gaps) && cue.gaps.length > 0)) {
+        return false;
+    }
+    if (REQUIRE_MEDIUM && (body.mediakind !== 'file' || !body.mediafileurl)) {
+        return false;
+    }
+    return true;
 }
 
 /**
@@ -229,110 +264,83 @@ export default function (data) {
  * @returns {void}
  */
 function requestMedium(url) {
-    // The content response hands back a pluginfile.php URL, which is the right
-    // URL for a browser: it authenticates by session. This plan authenticates
-    // by token and has no session, so that URL answers 303 to the login page —
-    // which counts as a failed request and makes a healthy run look broken.
-    //
-    // webservice/pluginfile.php is the same file area reached with a token, and
-    // it runs the same mod_elang_pluginfile callback, so the authorisation this
-    // measures is unchanged.
-    const tokenurl = url.replace('/pluginfile.php/', '/webservice/pluginfile.php/')
-        + (url.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(TOKEN);
+    // The content response hands back a pluginfile.php URL, which authenticates
+    // by session. This plan authenticates by token, so it asks
+    // webservice/pluginfile.php for the same file area — the same
+    // mod_elang_pluginfile callback. The token goes only to BASE_URL's origin:
+    // a URL from the response that points anywhere else is an error, not a
+    // request.
+    const prefix = BASE_URL + '/pluginfile.php/';
+    const rest = url.startsWith(prefix) ? url.substring(prefix.length) : '';
+    mediaRequests.add(1);
+    if (!/^[0-9]+\/mod_elang\/media\/[0-9]+\/[A-Za-z0-9._%-]+$/.test(rest)) {
+        mediaErrors.add(true);
+        check(null, {'medium URL has the origin of BASE_URL': () => false});
+        return;
+    }
 
-    const res = http.get(tokenurl, {
-        headers: {Range: 'bytes=0-65535'},
+    const res = http.post(BASE_URL + '/webservice/pluginfile.php/' + rest, {token: TOKEN}, {
+        headers: {Range: 'bytes=0-' + (RANGE_BYTES - 1)},
+        responseType: 'binary',
         tags: {name: 'media_file'},
     });
 
-    // 206 is the expected answer to a Range request; 200 means the server
-    // ignored the header and sent everything, which is still a success for the
-    // authorisation path this measures — but only with media bytes. The web
-    // service answers a refused token or service with HTTP 200 and a JSON
-    // error body, and counting that as served once hid that the seeded service
-    // could not download files at all.
+    // 206 with exactly the requested bytes of the seeded file, as audio or
+    // video. The web service answers a refused token or service with HTTP 200
+    // and a JSON error body; counting that as served once hid that the seeded
+    // service could not download files at all.
     const type = String(res.headers['Content-Type'] || '').toLowerCase();
-    const media = type.startsWith('video/') || type.startsWith('audio/');
-    const ok = (res.status === 206 || res.status === 200) && media;
+    const range = String(res.headers['Content-Range'] || '');
+    const expectedrange = MEDIABYTES > 0
+        ? range === 'bytes 0-' + (RANGE_BYTES - 1) + '/' + MEDIABYTES
+        : /^bytes 0-65535\/[0-9]+$/.test(range);
+    const bytes = res.body ? res.body.byteLength : 0;
+    const ok = res.status === 206 && expectedrange && bytes === RANGE_BYTES
+        && (type.startsWith('video/') || type.startsWith('audio/'));
     mediaLatency.add(res.timings.duration);
     mediaErrors.add(!ok);
-    check(res, {'medium served': () => ok});
+    check(res, {'medium served as 206 with the requested bytes': () => ok});
 }
 
 /**
- * Build a URL query string from a params object.
+ * One line of a trend for the summary.
  *
- * @param {object} params Key/value pairs to encode.
- * @returns {string} The encoded query string.
+ * @param {Object} metric The metric from the end-of-test data
+ * @returns {string} p50/p95/p99/max in ms
  */
-function toQuery(params) {
-    return Object.keys(params)
-        .map((k) => encodeURIComponent(k) + '=' + encodeURIComponent(params[k]))
-        .join('&');
+function trendLine(metric) {
+    const v = metric.values;
+    return 'p50 ' + v.med.toFixed(1) + ' ms, p95 ' + v['p(95)'].toFixed(1) + ' ms, p99 '
+        + v['p(99)'].toFixed(1) + ' ms, max ' + v.max.toFixed(1) + ' ms';
 }
 
 /**
  * Print the verdict alongside k6's own summary.
  *
- * Three numbers — p95, limit, target — are enough to work it out and easy to
- * misread, especially in a CI log skimmed after a red build. The gate and the
- * aspiration are different things and are said to be different things here.
- *
  * @param {Object} data The end-of-test summary k6 assembles
  * @returns {Object} What to write where
  */
 export function handleSummary(data) {
-    const limit = Number(__ENV.P95 || 800);
+    const m = data.metrics;
     const target = Number(__ENV.P95_TARGET || 300);
-    const p95 = data.metrics.elang_content_latency
-        ? data.metrics.elang_content_latency.values['p(95)']
-        : null;
-    const within = data.metrics.elang_content_within_target
-        ? data.metrics.elang_content_within_target.values.rate * 100
-        : null;
-
+    const rate = (name) => (m[name] ? (m[name].values.rate * 100).toFixed(2) + ' %' : 'n/a');
+    const count = (name) => (m[name] ? m[name].values.count : 0);
     const lines = ['', '=== mod_elang Lastergebnis ==='];
-    if (p95 === null) {
+    lines.push('Rolle:          ' + ROLE + ', ' + LEARNERS + ' Lernende ueber ' + ARRIVAL_WINDOW + ' s');
+    lines.push('Sitzungen:      ' + count('elang_sessions') + ' von ' + LEARNERS
+        + ', verworfen: ' + count('dropped_iterations'));
+    if (!m.elang_content_latency) {
         lines.push('Keine Messwerte — der Lauf hat den Endpunkt nicht erreicht.');
     } else {
-        lines.push('p95:            ' + p95.toFixed(1) + ' ms');
-        lines.push('Grenze:         ' + limit + ' ms  ' + (p95 < limit ? '(eingehalten)' : '(UEBERSCHRITTEN)'));
-        lines.push('Ziel:           ' + target + ' ms  ' + (p95 < target ? '(erreicht)' : '(nicht erreicht)'));
-        if (within !== null) {
-            lines.push('unter dem Ziel: ' + within.toFixed(1) + ' % der Abrufe');
-        }
-
-        // The media path is reported too. handleSummary replaces k6's own
-        // table, so anything not printed here is invisible — which is how the
-        // media half of every session managed to fail unnoticed in a run that
-        // otherwise looked healthy.
-        const media = data.metrics.elang_media_latency;
-        const mediaerrors = data.metrics.elang_media_errors;
-        lines.push('');
-        lines.push('Medium (mod_elang_pluginfile, erste 64 KB):');
-        if (media) {
-            lines.push('  p95:          ' + media.values['p(95)'].toFixed(1) + ' ms');
-            lines.push('  Median:       ' + media.values.med.toFixed(1) + ' ms');
-        } else {
-            lines.push('  keine Abrufe — hat die Uebung ueberhaupt ein Medium?');
-        }
-        if (mediaerrors) {
-            lines.push('  Fehlerquote:  ' + (mediaerrors.values.rate * 100).toFixed(2) + ' %');
-        }
-
-        const sessions = data.metrics.iterations;
-        if (sessions) {
-            lines.push('');
-            lines.push('Sitzungen:      ' + sessions.values.count
-                + ' Lernende, angekommen ueber ' + ARRIVAL_WINDOW + ' s');
-        }
-        if (p95 >= target && p95 < limit) {
-            lines.push('');
-            lines.push('Der Lauf ist bestanden. Das Ziel ist eine Beobachtungsgroesse,');
-            lines.push('keine Bedingung — siehe docs/dev/load-testing.md.');
-        }
+        const p95 = m.elang_content_latency.values['p(95)'];
+        lines.push('Inhalt:         ' + trendLine(m.elang_content_latency));
+        lines.push('  Grenze ' + P95 + ' ms ' + (p95 < P95 ? '(eingehalten)' : '(UEBERSCHRITTEN)')
+            + ', Ziel ' + target + ' ms ' + (p95 < target ? '(erreicht)' : '(nicht erreicht)'));
+        lines.push('  HTTP-Fehler ' + rate('elang_http_errors') + ', Exceptions ' + rate('elang_exception_responses')
+            + ', falscher Inhalt ' + rate('elang_content_mismatch'));
+        lines.push('Medium:         ' + (m.elang_media_latency ? trendLine(m.elang_media_latency) : 'keine Abrufe'));
+        lines.push('  Abrufe ' + count('elang_media_requests') + ', Fehler ' + rate('elang_media_errors'));
     }
     lines.push('');
-
     return {stdout: lines.join('\n')};
 }

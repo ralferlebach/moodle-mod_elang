@@ -8,12 +8,17 @@
 # NOTE: the button only appears in the Actions UI once this file exists on the
 # repository's DEFAULT branch. From then on it can target any branch.
 #
-# Two modes:
-#   selfcontained (default) — build a fresh Moodle, install this plugin, seed a
-#                             50-cue exercise and load-test it here.
-#   external                — point at a Moodle you already run and seeded
-#                             (enter base_url and versionid; the token is the
-#                             repository secret ELANG_LOAD_TOKEN).
+# One mode, selfcontained: build a fresh Moodle, install this plugin, seed a
+# 50-cue exercise with a medium and load-test it here. The external mode stays
+# locked until the owner releases it (#51); load-site.sh refuses it.
+#
+# The token (#51): passed to JMeter in a 0600 property file (-q), never as a
+# -J argument; sent in POST bodies only, so it is in no URL, .jtl row or HTML
+# report; only ever sent to the loopback target (a media URL of another origin
+# fails the session, redirects are not followed). The seed output that held
+# the token is deleted after it was taken apart, and every artefact passes
+# `load-site.sh sanitize` before upload. A self-test with a dummy token against
+# a local stub runs before the real plan (tests/load/selftest-plans.sh).
 #
 # The second, independent measurement of the same read path. It exists next to
 # the k6 workflow on purpose: two tools measuring one endpoint can disagree, and
@@ -39,31 +44,19 @@ name: Load test (JMeter)
 on:
   workflow_dispatch:
     inputs:
-      mode:
-        description: 'selfcontained (build+seed here) or external (your own site)'
-        type: choice
-        options: [selfcontained, external]
-        default: selfcontained
-        required: true
       scenario:
-        description: 'smoke (25), classroom (200) or lecturehall (2000) threads, all on 50 cues'
+        description: 'smoke (25 learners / 90 s), classroom (200 / 180 s) or lecturehall (2000 / 180 s), all on 50 cues'
         type: choice
         options: [smoke, classroom, lecturehall, custom]
         default: smoke
         required: true
-      base_url:
-        description: '[external mode] Base URL of your seeded Moodle'
-        required: false
-      versionid:
-        description: '[external mode] Published elang_version id to read'
-        required: false
-      threads:
-        description: '[custom] Concurrent threads'
+      learners:
+        description: '[custom] Learners, one session each (same meaning as in the k6 workflow)'
         default: '200'
         required: false
-      loops:
-        description: '[custom] Requests per thread'
-        default: '20'
+      window:
+        description: '[custom] Arrival window = profile duration in seconds'
+        default: '180'
         required: false
       p95:
         description: 'p95 latency in ms above which the run fails'
@@ -83,7 +76,7 @@ concurrency:
 
 jobs:
   jmeter:
-    name: "JMeter (${{ inputs.mode }} / ${{ inputs.scenario }})"
+    name: "JMeter (selfcontained / ${{ inputs.scenario }})"
     runs-on: ubuntu-24.04
 
     services:
@@ -106,28 +99,27 @@ jobs:
       MOODLE_WWWROOT: http://127.0.0.1:8000
       LOAD_STATE: /tmp/elang-load
       LOAD_TOOL: jmeter
-      LOAD_MODE: ${{ inputs.mode }}
+      LOAD_MODE: selfcontained
       LOAD_SCENARIO: ${{ inputs.scenario }}
-      LOAD_CUSTOM_LOAD: ${{ inputs.threads }}
-      LOAD_CUSTOM_DURATION: ${{ inputs.loops }}
+      LOAD_CUSTOM_LEARNERS: ${{ inputs.learners }}
+      LOAD_CUSTOM_WINDOW: ${{ inputs.window }}
       LOAD_P95: ${{ inputs.p95 }}
       LOAD_P95TARGET: ${{ inputs.p95target }}
-      LOAD_EXT_BASE_URL: ${{ inputs.base_url }}
-      LOAD_EXT_VERSIONID: ${{ inputs.versionid }}
-      # Pinned: a load result is comparable with the next one only if the tool
-      # that produced it is the same.
+      # Pinned and verified: a load result is comparable with the next one only
+      # if the tool that produced it is the same, and a downloaded tool runs
+      # with the token in reach. SHA-512 from the Apache archive's .sha512 file.
       JMETER_VERSION: 5.6.3
+      JMETER_SHA512: 5978a1a35edb5a7d428e270564ff49d2b1b257a65e17a759d259a9283fc17093e522fe46f474a043864aea6910683486340706d745fcdf3db1505fd71e689083
 
     steps:
       - name: Check out plugin
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           path: plugin
           persist-credentials: false
 
       - name: Set up PHP
-        if: ${{ inputs.mode == 'selfcontained' }}
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.3'
           extensions: pgsql, gd, intl, zip, soap, mbstring, curl, xml, exif
@@ -137,182 +129,124 @@ jobs:
       - name: Resolve the scenario
         id: scenario
         # Shapes, roles and the validation of every input live in one place for
-        # both load tools: smoke 25 (gate), classroom 200 and lecturehall 2000
-        # (diagnostic), all on 50 cues. See docs/dev/load-testing.md.
+        # both load tools: smoke 25 / 90 s (gate), classroom 200 / 180 s and
+        # lecturehall 2000 / 180 s (diagnostic), all on 50 cues; JMeter gets
+        # threads x loops = learners exactly. See docs/dev/load-testing.md.
         run: bash plugin/.github/scripts/load-site.sh resolve
 
       - name: Build, install and seed a self-contained site
-        if: ${{ inputs.mode == 'selfcontained' }}
-        # No web server is started here: seeding is a CLI script and needs
-        # none, and a background server does not reliably survive beyond the
-        # step that started it. The run step starts its own. The seed reports
-        # problems on stderr and is checked for a published version with a
-        # medium; its outputs go to files in $LOAD_STATE, the token readable
-        # only by the runner user and masked.
+        # No web server is started here; the run step starts its own. The seed
+        # output is taken apart at once: the token goes to a 0600 file, the
+        # rest of the output is deleted.
         env:
           LOAD_CUES: ${{ steps.scenario.outputs.cues }}
         run: bash plugin/.github/scripts/load-site.sh install-seed
 
-      - name: Take the target of an external site
-        if: ${{ inputs.mode == 'external' }}
-        # The token is a repository secret, never a dispatch input: inputs are
-        # shown in the run's metadata.
-        env:
-          LOAD_EXT_TOKEN: ${{ secrets.ELANG_LOAD_TOKEN }}
-        run: bash plugin/.github/scripts/load-site.sh external
-
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: '21'
 
       - name: Set up JMeter
+        shell: bash
         run: |
-          # Pinned, and fetched from the Apache archive rather than the mirror
-          # redirector: a load result is only comparable with the next one if the
-          # tool that produced it is the same.
+          # Pinned, fetched from the Apache archive rather than the mirror
+          # redirector, and checked against the pinned SHA-512 before use.
           curl -fsSL "https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-${JMETER_VERSION}.tgz" \
             -o /tmp/jmeter.tgz
+          echo "${JMETER_SHA512}  /tmp/jmeter.tgz" | sha512sum -c -
           tar xzf /tmp/jmeter.tgz -C /tmp
           echo "/tmp/apache-jmeter-${JMETER_VERSION}/bin" >> "$GITHUB_PATH"
 
+      - name: Self-test of the plan (stub, dummy token)
+        shell: bash
+        run: bash plugin/tests/load/selftest-plans.sh jmeter
+
       - name: Run the read-endpoint load plan
+        shell: bash
         env:
-          LOAD_REQUIRE_MEDIUM: ${{ inputs.mode == 'selfcontained' && '1' || '0' }}
-          ROLE: ${{ steps.scenario.outputs.role }}
-          LEARNERS: ${{ steps.scenario.outputs.learners }}
+          LOAD_REQUIRE_MEDIUM: '1'
+          LOAD_OUT: ${{ github.workspace }}/results
           THREADS: ${{ steps.scenario.outputs.threads }}
           RAMPUP: ${{ steps.scenario.outputs.rampup }}
           LOOPS: ${{ steps.scenario.outputs.loops }}
           ARRIVALS: ${{ steps.scenario.outputs.arrivals }}
-          P95: ${{ steps.scenario.outputs.p95 }}
           LATENCY_ASSERTION: ${{ steps.scenario.outputs.latencyassertion }}
         run: |
-          if [ "$LOAD_MODE" = selfcontained ]; then
-            bash plugin/.github/scripts/load-site.sh serve
-          fi
-          # Pre-flight: the target answers, the content read works and, when
-          # the site was seeded here, the medium answers a Range request with
-          # 206 and the seeded size.
+          mkdir -p "$LOAD_OUT"
+          bash plugin/.github/scripts/load-site.sh serve
+          # Pre-flight: the target answers, the content read is the seeded
+          # version and the medium answers a Range request with 206, the
+          # seeded size and 64 KB.
           bash plugin/.github/scripts/load-site.sh preflight
-
-          cmid=0
-          [ -f "$LOAD_STATE/cmid" ] && cmid=$(cat "$LOAD_STATE/cmid")
-          # -n: no GUI. The .jtl holds every sample, the HTML report is what a
-          # human reads, and both are uploaded. Values come from the validated
-          # files and step outputs, never from the dispatch form directly.
-          jmeter -n -t plugin/tests/load/elang-read-endpoints.jmx \
-            -Jbase_url="$(cat "$LOAD_STATE/base_url")" \
-            -Jtoken="$(cat "$LOAD_STATE/token")" \
-            -Jversionid="$(cat "$LOAD_STATE/versionid")" \
-            -Jcmid="$cmid" \
-            -Jthreads="$THREADS" \
-            -Jrampup="$RAMPUP" \
-            -Jloops="$LOOPS" \
-            -Jarrivals_per_minute="$ARRIVALS" \
-            -Jp95="$P95" \
-            -Jlatency_assertion="$LATENCY_ASSERTION" \
-            -l jmeter-results.jtl -e -o jmeter-report
-
-          # JMeter exits 0 even when assertions failed, so the samples decide.
-          # Without this the workflow would report a green run over a wall of
-          # failed requests.
-          failures=$(awk -F, 'NR>1 && $8=="false"' jmeter-results.jtl | wc -l)
-          total=$(( $(wc -l < jmeter-results.jtl) - 1 ))
-          echo "samples=$total failures=$failures"
-
-          # A request without a query string means the plan is broken, not the
-          # server. JMeter silently drops configured arguments when the path
-          # holds an absolute URL, and the symptom is indistinguishable from an
-          # outage unless it is named.
-          if ! awk -F',' 'NR==2 {exit ($14 ~ /wsfunction=/) ? 0 : 1}' jmeter-results.jtl; then
-            echo "Die aufgerufene URL enthält keine Parameter — der Testplan ist fehlerhaft,"
-            echo "nicht das Ziel. Erste URL:"
-            awk -F',' 'NR==2 {print "  " $14}' jmeter-results.jtl
-            exit 1
-          fi
-          if [ "$total" -eq 0 ]; then
-            echo "Keine Messwerte — der Lauf hat den Endpunkt nicht erreicht."
-            exit 1
-          fi
-          # The same 1% error budget as the k6 plan.
-          if [ "$(( failures * 100 ))" -gt "$total" ]; then
-            echo "Mehr als 1 % der Anfragen sind fehlgeschlagen ($failures von $total)."
-            echo ""
-            # Why they failed, not just how many. A plan that sends a malformed
-            # request produces 100% failures at a few milliseconds each, which
-            # reads exactly like a dead server until you see the message — that
-            # cost a full debugging round once already.
-            echo "Erste Fehlermeldungen aus der .jtl:"
-            awk -F',' 'NR>1 && $8=="false" {print "  " $4 " " $5 " :: " $9}' jmeter-results.jtl \
-              | sort | uniq -c | sort -rn | head -5
-            echo ""
-            echo "Aufgerufene URL (erste Zeile):"
-            awk -F',' 'NR==2 {print "  " $14}' jmeter-results.jtl
-            exit 1
-          fi
-
+          # JMeter exits 0 even when assertions failed; run-jmeter lets
+          # tests/load/check_jtl.py judge the samples: exactly one content read
+          # and one media request per session, no exception, no wrong content,
+          # at most 1 % failures, no token-shaped parameter in a recorded URL.
+          bash plugin/.github/scripts/load-site.sh run-jmeter 2>&1 | tee "$LOAD_OUT/jmeter-console.log"
 
       - name: Show the tail of the server log on failure
-        if: failure() && inputs.mode == 'selfcontained'
-        run: tail -100 /tmp/moodle-server.log || true
+        if: failure()
+        run: tail -100 /tmp/moodle-server.log
 
       - name: Write a run description alongside the numbers
         if: always()
+        shell: bash
         env:
           REF: ${{ github.ref }}
           SHA: ${{ github.sha }}
           JOB_STATUS: ${{ job.status }}
-          OUT_MODE: ${{ steps.scenario.outputs.mode }}
           OUT_SCENARIO: ${{ steps.scenario.outputs.scenario }}
           OUT_ROLE: ${{ steps.scenario.outputs.role }}
           OUT_LEARNERS: ${{ steps.scenario.outputs.learners }}
+          OUT_WINDOW: ${{ steps.scenario.outputs.window }}
           OUT_CUES: ${{ steps.scenario.outputs.cues }}
-          OUT_DURATION: ${{ steps.scenario.outputs.duration }}
           OUT_P95: ${{ steps.scenario.outputs.p95 }}
-          OUT_P95TARGET: ${{ steps.scenario.outputs.p95target }}
           OUT_THREADS: ${{ steps.scenario.outputs.threads }}
           OUT_LOOPS: ${{ steps.scenario.outputs.loops }}
           OUT_RAMPUP: ${{ steps.scenario.outputs.rampup }}
+          OUT_ARRIVALS: ${{ steps.scenario.outputs.arrivals }}
         run: |
           # A load summary is only interpretable next to the conditions it was
-          # produced under, and a hosted runner is not a fixed reference point.
-          # Inputs are printed from the validated outputs, not as typed.
+          # produced under. Inputs are printed from the validated outputs.
+          mkdir -p results
           {
             echo "ref:       $REF"
             echo "sha:       $SHA"
-            echo "mode:      $OUT_MODE"
+            echo "mode:      selfcontained (php -S, 8 workers, PostgreSQL 16 service)"
             echo "scenario:  $OUT_SCENARIO"
-            echo "learners:  $OUT_LEARNERS"
-            echo "arrival:   180s"
-            echo "threads:   $OUT_THREADS"
-            echo "cues:      $OUT_CUES"
-            echo "loops:     $OUT_LOOPS"
-            echo "rampup:    ${OUT_RAMPUP}s"
             echo "role:      $OUT_ROLE"
+            echo "learners:  $OUT_LEARNERS (= threads x loops = $OUT_THREADS x $OUT_LOOPS sessions)"
+            echo "window:    ${OUT_WINDOW}s (arrival window = profile duration, $OUT_ARRIVALS sessions/min)"
+            echo "samples:   expected $OUT_LEARNERS content reads + $OUT_LEARNERS media requests"
+            echo "cues:      $OUT_CUES"
+            echo "rampup:    ${OUT_RAMPUP}s"
             if [ "$OUT_ROLE" = "gate" ]; then
-              echo "limit:     ${OUT_P95}ms per request (assertion)"
+              echo "limit:     ${OUT_P95}ms per content request (assertion)"
             else
               echo "limit:     none (diagnostic run; latency is reported, not asserted)"
             fi
-            echo "jmeter:    ${JMETER_VERSION}"
+            echo "jmeter:    ${JMETER_VERSION} (sha512 verified)"
             echo "runner:    $(nproc) CPUs, $(free -m | awk '/^Mem:/{print $2}') MB RAM"
             echo "status:    $JOB_STATUS"
-          } > jmeter-run-context.txt
-          cat jmeter-run-context.txt
+          } > results/jmeter-run-context.txt
+          cat results/jmeter-run-context.txt
+
+      # Every artefact passes sanitize: no trace of the token may leave the
+      # runner, whatever JMeter chose to log or report.
+      - name: Sanitise the results
+        if: always()
+        run: bash plugin/.github/scripts/load-site.sh sanitize results
 
       # Always uploaded, unlike the lint/test pipelines: a load result only
       # means something compared with earlier ones, so the green runs are
       # exactly the ones worth keeping.
       - name: Upload results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: jmeter-results-${{ github.run_number }}
-          path: |
-            jmeter-results.jtl
-            jmeter-report
-            jmeter-run-context.txt
+          path: results
           retention-days: 30
           if-no-files-found: ignore

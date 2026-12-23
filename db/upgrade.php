@@ -35,7 +35,9 @@
  * @return bool Success
  */
 function xmldb_elang_upgrade(int $oldversion): bool {
-    global $DB;
+    global $CFG, $DB;
+
+    require_once($CFG->dirroot . '/mod/elang/db/upgradelib.php');
 
     $dbman = $DB->get_manager();
 
@@ -541,7 +543,7 @@ function xmldb_elang_upgrade(int $oldversion): bool {
         // verification is clean and the approver still exists; the rest wait
         // for a new sign-off. Rows that already have a state are kept, so a
         // repeated run changes nothing.
-        \mod_elang\local\migration\v1_lifecycle::classify();
+        \mod_elang\local\migration\v1_classifier::classify();
 
         upgrade_mod_savepoint(true, 2026120802, 'elang');
     }
@@ -564,17 +566,50 @@ function xmldb_elang_upgrade(int $oldversion): bool {
         upgrade_mod_savepoint(true, 2026120803, 'elang');
     }
 
-    // Retiring the V1 legacy data (#37). Not tied to one version: every
-    // plugin upgrade reaches this, so an approval recorded after a site's last
-    // upgrade is carried out with its next one, and a site without an
-    // approval keeps its data. The call re-checks the blockers and the
-    // approved set under the lifecycle lock, and each of its steps is skipped
-    // once done, so an interrupted run completes at the next upgrade.
-    $decommission = \mod_elang\local\migration\v1_decommissioner::run_from_upgrade();
-    if ($decommission->executed) {
-        mtrace('mod_elang: version 1 legacy data removed (' . implode(', ', $decommission->dropped) . ').');
-    } else if (in_array($decommission->reason, ['blocked', 'stale', 'busy'], true)) {
-        mtrace("mod_elang: approved removal of version 1 legacy data not carried out ({$decommission->reason}).");
+    if ($oldversion < 2026120804) {
+        // The version a V1 migration created (#36 AK3): what a sign-off
+        // covers, independent of versions published later.
+        $table = new xmldb_table('elang');
+        $field = new xmldb_field('v1versionid', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'v1approveddigest');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        // Rows migrated before the version was recorded: the activity's first
+        // version is the one the migration published. Then classify what is
+        // still unclassified, now with all four legacy tables (#36 AK5).
+        $migrated = $DB->get_fieldset_select('elang', 'id', 'v1state IN (?, ?, ?)', ['migrated', 'verified', 'approved']);
+        foreach ($migrated as $elangid) {
+            \mod_elang\local\migration\v1_classifier::record_migrated_version((int) $elangid);
+        }
+        \mod_elang\local\migration\v1_classifier::classify();
+
+        upgrade_mod_savepoint(true, 2026120804, 'elang');
+    }
+
+    if ($oldversion < 2026120805) {
+        // Sign-offs without a review digest, as 2026120802/2026120803 took
+        // them over, go back to review unless this site's removal of the
+        // legacy data is proved complete; a removal under way keeps the
+        // decisions it was approved on. Its approval is not carried over to
+        // the manifest that binds the migrated versions: format 1 cannot
+        // prove them, so such a removal stops (#36 AK5, #37 AK3).
+        elang_upgrade_review_v1_signoffs();
+
+        upgrade_mod_savepoint(true, 2026120805, 'elang');
+    }
+
+    if ($oldversion < 2026122300) {
+        // Retiring the V1 legacy data (#37) belongs before this step's
+        // savepoint: if it fails half way, or a removal that has begun cannot
+        // go on, the upgrade fails, the plugin version stays where it was and
+        // running the upgrade again resumes it. Every later version step has
+        // to end the same way — move this call into the new step, before its
+        // savepoint and before any change to data the manifest binds — so an
+        // approval recorded after a site's last upgrade is carried out by its
+        // next one; tests/upgrade_test.php enforces it.
+        elang_upgrade_retire_v1_legacy_data();
+
+        upgrade_mod_savepoint(true, 2026122300, 'elang');
     }
 
     return true;

@@ -133,7 +133,7 @@ Feature: Attempt a language exercise in the player
     # so nothing has reached the provider yet.
     And ".mod_elang-consent" "css_element" should exist
     And "iframe.mod_elang-embed" "css_element" should not exist
-    And I should see "This video is provided by youtube"
+    And I should see "This video is provided by YouTube"
 
   Scenario: Agreeing loads the provider frame
     Given the following "activities" exist:
@@ -143,6 +143,6 @@ Feature: Attempt a language exercise in the player
     And elang "Provider ex2" has a youtube medium "dQw4w9WgXcQ"
     And I am on the "Provider ex2" "elang activity" page logged in as student1
     And I should see "Exercise ready."
-    When I press "Load the video from youtube"
+    When I press "Load the video from YouTube"
     Then "iframe.mod_elang-embed" "css_element" should exist
     And ".mod_elang-consent" "css_element" should not exist

@@ -1,0 +1,16 @@
+# Every lockfile and pinned requirements file of this repository (#51 AK3).
+#
+# The one list the dependency audit (supply-chain.yml, SCA) scans and
+# .github/dependabot.yml has to cover. sca-lockfiles.py fails when a tracked
+# lockfile, requirements file or manifest is not listed, when a listed file is
+# missing, when Dependabot does not cover it, and when osv-scanner did not
+# report having read every package of it.
+#
+# path <TAB> osv-scanner parser <TAB> Dependabot ecosystem <TAB> what it pins
+package-lock.json	package-lock.json	npm	editor: shipped React/ReactDOM/Scheduler and the build/test toolchain
+tests/playwright/package-lock.json	package-lock.json	npm	browser tests (Playwright, axe)
+.github/sbom/package-lock.json	package-lock.json	npm	SBOM generator
+tools/mutation/stryker/package-lock.json	package-lock.json	npm	mutation testing of the JavaScript (Stryker)
+tools/mutation/composer.lock	composer.lock	composer	mutation testing of the PHP (Infection)
+tools/sast/composer.lock	composer.lock	composer	static analysis (PHPStan, Psalm)
+tools/sast/requirements-semgrep.txt	requirements.txt	pip	static analysis (Semgrep and its Python closure)

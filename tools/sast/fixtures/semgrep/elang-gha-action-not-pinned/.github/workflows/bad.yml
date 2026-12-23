@@ -1,0 +1,10 @@
+# Fixture (#54 DoD2): an action by a movable tag.
+name: Fixture
+on: push
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4

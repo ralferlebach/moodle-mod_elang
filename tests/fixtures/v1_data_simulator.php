@@ -113,8 +113,6 @@ final class v1_data_simulator {
      *         re-derive which activity/cue/user row is the edge case.
      */
     public function generate(): object {
-        global $DB;
-
         mt_srand((int) $this->options['seed']);
 
         $this->summary = (object) ['elangids' => [], 'edgecases' => []];
@@ -206,7 +204,7 @@ final class v1_data_simulator {
             // earlier cue had more than one gap, and is why it must be
             // reproduced this way rather than as one running counter.
             $ordercounter = $cueindex;
-            [$title, $json, $gapcount] = $this->build_cue_from_template($template, $ordercounter);
+            [$title, $json] = $this->build_cue_from_template($template, $ordercounter);
 
             // Table elang_cues has real V1 columns begin/end, both SQL
             // reserved words on at least PostgreSQL — see

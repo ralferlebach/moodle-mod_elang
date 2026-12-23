@@ -46,7 +46,10 @@ export function Onboarding({t, hasmedia}: Props): JSX.Element {
             <h4>{t('editor_onboardingtitle')}</h4>
             <p className="mb-1">{t('editor_onboardingintro')}</p>
             <ol className="mb-0">
-                <li className={hasmedia ? 'text-muted' : ''}>{t('editor_onboardingmedia')}</li>
+                {/* Done is struck through, not greyed: Bootstrap's text-muted on the
+                    info alert's background fell below the 4.5:1 contrast of WCAG
+                    1.4.3 (#53). */}
+                <li className={hasmedia ? 'mod_elang-onboarding-done' : ''}>{t('editor_onboardingmedia')}</li>
                 <li>{t('editor_onboardingimport')}</li>
                 <li>{t('editor_onboardinggaps')}</li>
             </ol>

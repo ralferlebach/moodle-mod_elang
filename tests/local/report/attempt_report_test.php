@@ -27,6 +27,7 @@ use mod_elang\local\grading\script_handler_manager;
  * @copyright  2026 Ralf Erlebach
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \mod_elang\local\report\attempt_report
+ * @covers     \mod_elang\local\report\report_filters
  */
 final class attempt_report_test extends \advanced_testcase {
     /**
@@ -437,13 +438,13 @@ final class attempt_report_test extends \advanced_testcase {
      * @return void No return value.
      */
     public function test_unknown_filter_values_are_discarded(): void {
-        $this->assertSame([], attempt_report::clean_filters(['state' => 'elsewhere']));
-        $this->assertSame([], attempt_report::clean_filters(['userid' => 0]));
-        $this->assertSame(['state' => 'finished'], attempt_report::clean_filters(['state' => 'finished']));
+        $this->assertSame([], report_filters::clean(['state' => 'elsewhere']));
+        $this->assertSame([], report_filters::clean(['userid' => 0]));
+        $this->assertSame(['state' => 'finished'], report_filters::clean(['state' => 'finished']));
 
         // A reversed range would return nothing and read as an empty activity,
         // so the impossible end is dropped instead.
-        $cleaned = attempt_report::clean_filters(['from' => 2000, 'to' => 1000]);
+        $cleaned = report_filters::clean(['from' => 2000, 'to' => 1000]);
         $this->assertSame(['from' => 2000], $cleaned);
     }
 

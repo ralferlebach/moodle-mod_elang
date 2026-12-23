@@ -41,17 +41,20 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-if ($hassiteconfig) {
-    $ADMIN->add(
-        'modsettings',
-        new admin_externalpage(
-            'elangmigratev1',
-            get_string('migratev1_heading', 'mod_elang'),
-            new moodle_url('/mod/elang/admin_migrate_v1.php'),
-            'moodle/site:config'
-        )
-    );
-}
+// No check of $hassiteconfig here: core includes an activity module's
+// settings.php only for a user who holds moodle/site:config
+// (core\plugininfo\mod::load_settings() returns before it otherwise, in every
+// supported release), so such a check could never be false. The page itself
+// requires moodle/site:config again when it is opened.
+$ADMIN->add(
+    'modsettings',
+    new admin_externalpage(
+        'elangmigratev1',
+        get_string('migratev1_heading', 'mod_elang'),
+        (new moodle_url('/mod/elang/admin_migrate_v1.php'))->out(false),
+        'moodle/site:config'
+    )
+);
 
 if ($ADMIN->fulltree) {
     // Which content languages the activity settings form offers. An empty
@@ -79,6 +82,6 @@ if ($ADMIN->fulltree) {
         'mod_elang/providerconsent',
         get_string('providerconsent', 'mod_elang'),
         get_string('providerconsent_desc', 'mod_elang'),
-        1
+        '1'
     ));
 }

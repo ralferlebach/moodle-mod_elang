@@ -32,6 +32,7 @@
 
 import {useEffect, useRef, useState} from 'react';
 import {ImportResult, Translator} from '../types';
+import {fillString, formatNumber} from '../studio/format';
 
 interface Props {
     t: Translator;
@@ -58,20 +59,26 @@ const ACCEPTED_EXTENSIONS = ['vtt', 'srt'];
 const ACCEPTED_MIME = ['text/vtt', 'text/plain', 'application/x-subrip', 'text/srt'];
 
 /**
- * A file size a person can read.
+ * A file size a person can read: bytes below 1 KB, whole kilobytes below 1 MB, megabytes with one decimal above.
+ *
+ * Exported for its own unit test (js/tests/format-bytes.test.ts): the dialog
+ * itself only shows the 2 MB limit and a larger file.
  *
  * @param bytes The size in bytes.
+ * @param t Translator for the unit strings.
  * @returns The size with a unit.
  */
-function formatBytes(bytes: number): string {
+export function formatBytes(bytes: number, t: Translator): string {
+    // The unit comes from the language pack and the number is formatted for
+    // the page's language (1,5 MB in German), not glued together in code.
     if (bytes < 1024) {
-        return bytes + ' B';
+        return fillString(t('editor_sizebytes'), formatNumber(bytes));
     }
     if (bytes < 1024 * 1024) {
-        return Math.round(bytes / 1024) + ' KB';
+        return fillString(t('editor_sizekb'), formatNumber(Math.round(bytes / 1024)));
     }
 
-    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    return fillString(t('editor_sizemb'), formatNumber(bytes / (1024 * 1024), 1));
 }
 
 /** What the summary panel reports about a successful parse. */
@@ -158,7 +165,7 @@ export function ImportModal({t, hascues, onPreview, onApply, onClose}: Props): J
             dialogref.current?.querySelectorAll<HTMLElement>(
                 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]),'
                 + ' textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-            ) ?? []
+            ) ?? /* istanbul ignore next: listener removed before unmount (docs/dev/coverage.md) */ []
         ).filter((element) => element.offsetParent !== null);
 
         const onkeydown = (event: KeyboardEvent): void => {
@@ -238,9 +245,10 @@ export function ImportModal({t, hascues, onPreview, onApply, onClose}: Props): J
         }
 
         if (file.size > MAX_IMPORT_BYTES) {
-            setError(t('editor_importtoolarge')
-                .replace('{$a->size}', formatBytes(file.size))
-                .replace('{$a->max}', formatBytes(MAX_IMPORT_BYTES)));
+            setError(fillString(t('editor_importtoolarge'), {
+                size: formatBytes(file.size, t),
+                max: formatBytes(MAX_IMPORT_BYTES, t),
+            }));
             return;
         }
 
@@ -255,6 +263,8 @@ export function ImportModal({t, hascues, onPreview, onApply, onClose}: Props): J
     };
 
     const preview = async(): Promise<void> => {
+        // Unreachable: the check button is disabled for empty text (docs/dev/coverage.md).
+        /* istanbul ignore if */
         if (text.trim() === '') {
             return;
         }
@@ -286,6 +296,9 @@ export function ImportModal({t, hascues, onPreview, onApply, onClose}: Props): J
     };
 
     const apply = (replace: boolean): void => {
+        // Unreachable: both apply buttons are disabled until a check succeeded
+        // (docs/dev/coverage.md).
+        /* istanbul ignore if */
         if (parsed === null) {
             return;
         }

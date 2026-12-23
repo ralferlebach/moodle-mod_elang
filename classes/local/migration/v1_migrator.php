@@ -105,7 +105,7 @@ final class v1_migrator {
      * before it.
      *
      * @param int $elangid The V1 activity to migrate
-     * @return object The migration report — see the class docblock for what
+     * @return \stdClass The migration report — see the class docblock for what
      *         each field means; ->parseerrors, ->invalidlinks and
      *         ->orphanedresponses are non-fatal findings, not exceptions:
      *         the activity still migrates as completely as the data allows,
@@ -123,7 +123,7 @@ final class v1_migrator {
      * Migrate one activity; the caller holds the lifecycle lock.
      *
      * @param int $elangid The activity
-     * @return object The migration report
+     * @return \stdClass The migration report
      */
     private function migrate_locked(int $elangid): object {
         global $DB;
@@ -137,6 +137,11 @@ final class v1_migrator {
         }
         if ($elang->options === null) {
             throw new \coding_exception("elang $elangid has no V1 options to migrate from");
+        }
+        // Once the removal of the legacy data has started, the source may be
+        // incomplete; never migrate from what is left of it (#37).
+        if (v1_lifecycle::removal_started()) {
+            throw new \coding_exception("the V1 legacy data is partly removed; refusing to migrate elang $elangid");
         }
 
         $options = json_decode((string) $elang->options, true) ?? [];
@@ -183,7 +188,12 @@ final class v1_migrator {
 
             // Same transaction as the content: a version without the state,
             // or the state without a version, cannot be left behind.
-            $DB->set_field('elang', 'v1state', v1_lifecycle::STATE_MIGRATED, ['id' => $elangid]);
+            $DB->update_record('elang', (object) [
+                'id' => $elangid,
+                'v1state' => v1_lifecycle::STATE_MIGRATED,
+                // The version this migration made: what a sign-off covers.
+                'v1versionid' => (int) $version->id,
+            ]);
 
             $transaction->allow_commit();
         } catch (\Throwable $e) {
@@ -204,13 +214,13 @@ final class v1_migrator {
      * @param int $versionid The draft elang_version id to attach cues to
      * @param int $elangid The V1 activity id
      * @param string $gradingalgorithm This activity's mapped algorithm (same for every gap)
-     * @param object $report Mutated in place
+     * @param \stdClass $report Mutated in place
      * @return array<int, array<int, array{id: int, solution: string}>> Map
      *         of V1 elang_cues.id to [1-indexed gap position => migrated gap
      *         info], for migrate_learners() to resolve elang_users.json
      *         entries against
      */
-    private function migrate_cues(int $versionid, int $elangid, string $gradingalgorithm, object $report): array {
+    private function migrate_cues(int $versionid, int $elangid, string $gradingalgorithm, \stdClass $report): array {
         global $DB;
 
         $cuemap = [];
@@ -221,7 +231,11 @@ final class v1_migrator {
             try {
                 $parsed = v1_cue_parser::parse($v1cue->json);
             } catch (\Throwable $e) {
-                $report->parseerrors[] = "cue id {$v1cue->id} (number {$v1cue->number}): " . $e->getMessage();
+                $report->parseerrors[] = get_string('migratev1_parseerror', 'mod_elang', (object) [
+                    'cueid' => $v1cue->id,
+                    'number' => $v1cue->number,
+                    'message' => $e->getMessage(),
+                ]);
                 continue;
             }
 
@@ -288,10 +302,10 @@ final class v1_migrator {
      * @param string $linkurl Empty string when the gap had no link at all
      * @param int $v1cueid For the report message
      * @param int $position For the report message (1-indexed within the cue)
-     * @param object $report Mutated in place
+     * @param \stdClass $report Mutated in place
      * @return string The link to store — either $linkurl unchanged, or ''
      */
-    private function validate_link(string $linkurl, int $v1cueid, int $position, object $report): string {
+    private function validate_link(string $linkurl, int $v1cueid, int $position, \stdClass $report): string {
         if ($linkurl === '') {
             return '';
         }
@@ -300,7 +314,11 @@ final class v1_migrator {
             return $linkurl;
         }
 
-        $report->invalidlinks[] = "cue id {$v1cueid} gap {$position}: {$linkurl}";
+        $report->invalidlinks[] = get_string('migratev1_invalidlink', 'mod_elang', (object) [
+            'cueid' => $v1cueid,
+            'position' => $position,
+            'url' => $linkurl,
+        ]);
 
         return '';
     }
@@ -312,10 +330,10 @@ final class v1_migrator {
      *
      * @param \stdClass $elang The V1/V2 shared elang row (for timestamps/language)
      * @param int $versionid The now-published elang_version id
-     * @param array $cuemap From migrate_cues()
+     * @param mixed[] $cuemap From migrate_cues()
      * @param string $gradingalgorithm This activity's mapped algorithm
      * @param float $jarothreshold This activity's mapped threshold
-     * @param object $report Mutated in place
+     * @param \stdClass $report Mutated in place
      * @return void No return value.
      */
     private function migrate_learners(
@@ -324,7 +342,7 @@ final class v1_migrator {
         array $cuemap,
         string $gradingalgorithm,
         float $jarothreshold,
-        object $report
+        \stdClass $report
     ): void {
         global $DB;
 
@@ -368,7 +386,10 @@ final class v1_migrator {
             foreach ($rows as $v1user) {
                 $v1cueid = (int) $v1user->id_cue;
                 if (!isset($cuemap[$v1cueid])) {
-                    $report->orphanedresponses[] = "id_user={$userid} id_cue={$v1cueid} (no matching migrated cue)";
+                    $report->orphanedresponses[] = get_string('migratev1_orphanedcue', 'mod_elang', (object) [
+                        'userid' => $userid,
+                        'cueid' => $v1cueid,
+                    ]);
                     continue;
                 }
 
@@ -376,8 +397,11 @@ final class v1_migrator {
                 foreach ($state as $position => $entry) {
                     $position = (int) $position;
                     if (!isset($cuemap[$v1cueid][$position])) {
-                        $report->orphanedresponses[] =
-                            "id_user={$userid} id_cue={$v1cueid} position={$position} (no matching migrated gap)";
+                        $report->orphanedresponses[] = get_string('migratev1_orphanedgap', 'mod_elang', (object) [
+                            'userid' => $userid,
+                            'cueid' => $v1cueid,
+                            'position' => $position,
+                        ]);
                         continue;
                     }
 

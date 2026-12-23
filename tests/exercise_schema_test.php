@@ -58,8 +58,8 @@ final class exercise_schema_test extends \advanced_testcase {
             'solution' => 'allez',
             'gradingalgorithm' => \mod_elang\local\grading\answer_evaluator::ALGORITHM_WORDRECOGNIZED,
         ]);
-        $variant = $generator->create_gapanswer(['gapid' => $gap->id, 'answer' => 'alez']);
-        $hint = $generator->create_gaphint(['gapid' => $gap->id, 'hinttype' => 'firstletter', 'hinttext' => 'a']);
+        $generator->create_gapanswer(['gapid' => $gap->id, 'answer' => 'alez']);
+        $generator->create_gaphint(['gapid' => $gap->id, 'hinttype' => 'firstletter', 'hinttext' => 'a']);
 
         $this->assertSame(1, $DB->count_records('elang_version', ['elangid' => $elang->id]));
         $this->assertSame($version->id, (int) $DB->get_field('elang', 'currentversionid', ['id' => $elang->id]));

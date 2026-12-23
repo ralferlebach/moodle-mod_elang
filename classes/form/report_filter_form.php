@@ -24,7 +24,7 @@ namespace mod_elang\form;
  * only have to carry the same parameters rather than replay a POST.
  *
  * The form only collects; every value is validated again in
- * attempt_report::clean_filters() before it reaches a query.
+ * report_filters::clean() before it reaches a query.
  *
  * @package    mod_elang
  * @copyright  2026 Ralf Erlebach
@@ -86,9 +86,9 @@ class report_filter_form extends \moodleform {
      * An empty table after a typo looks like an activity nobody has attempted;
      * saying so is the difference between a mistake and a mystery.
      *
-     * @param array $data The submitted values
-     * @param array $files The submitted files
-     * @return array Field name => error message
+     * @param array<int|string,mixed> $data The submitted values
+     * @param array<int|string,mixed> $files The submitted files
+     * @return array<string, string> Field name => error message
      */
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);

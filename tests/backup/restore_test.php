@@ -38,6 +38,17 @@ require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
  */
 final class restore_test extends \advanced_testcase {
     /**
+     * Define the backup and restore classes this class covers.
+     *
+     * @return void
+     */
+    public static function setUpBeforeClass(): void {
+        // The classes named as covered must exist before any test of the class.
+        require_once(__DIR__ . '/../fixtures/backup_classes.php');
+        parent::setUpBeforeClass();
+    }
+
+    /**
      * Seed a course with a student and a published elang activity (one cue, one
      * gap with an answer variant and a hint), with the current-version pointer
      * set.

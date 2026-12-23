@@ -117,7 +117,6 @@ $string['export_audiencealways'] = 'Os participantes podem baixá-la a qualquer 
 $string['export_docx'] = 'Baixar como Word (DOCX)';
 $string['export_downloadpdf'] = 'Baixar o PDF';
 $string['export_odt'] = 'Baixar como OpenDocument (ODT)';
-$string['export_pdf'] = 'Baixar como PDF';
 $string['export_text'] = 'Baixar como texto';
 $string['filearea_media'] = 'Mídia';
 $string['media_cuenote'] = 'As legendas e lacunas existentes são mantidas quando muda de mídia. Os respectivos tempos não são ajustados, por isso verifique-os depois no editor.';

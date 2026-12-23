@@ -1,0 +1,100 @@
+##############################################################################
+# OpenSSF Scorecard – mod_elang (#55 AK3)
+#
+# Runs the Scorecard checks on main and publishes the result to the public
+# Scorecard API (api.scorecard.dev), which the README badge reads; the SARIF
+# also goes to GitHub code scanning. The score is a measurement, not a
+# promise: docs/dev/ci-security-policy.md records the findings of the first
+# published run and what was done about each.
+#
+# The Scorecard API only accepts results from a workflow that keeps to its
+# restrictions, so this file deliberately has
+#   - no top-level env or defaults, and only read permissions at the top;
+#   - id-token: write on the analysis job only (OIDC proof of origin);
+#   - in that job only the approved actions (checkout, scorecard-action,
+#     upload-artifact, codeql-action/upload-sarif), no services/containers,
+#     a GitHub-hosted Ubuntu runner;
+#   - fail_on_publish_error, so a rejected publication fails the run instead of
+#     leaving the badge on an older result.
+# Triggers: push to main, weekly schedule, branch protection changes (the
+# Branch-Protection check reads them). Every action pinned to a commit SHA.
+##############################################################################
+
+name: Scorecard
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '41 3 * * 2'
+  branch_protection_rule:
+  workflow_dispatch:
+
+permissions: read-all
+
+jobs:
+  analysis:
+    name: Scorecard analysis
+    runs-on: ubuntu-24.04
+    permissions:
+      # Upload the SARIF to code scanning.
+      security-events: write
+      # OIDC token proving the result comes from this workflow (publish_results).
+      id-token: write
+      contents: read
+      actions: read
+      checks: read
+      issues: read
+      pull-requests: read
+    outputs:
+      published: ${{ steps.scorecard.outputs.results_published }}
+      status: ${{ steps.scorecard.outputs.publication_status }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Run Scorecard
+        id: scorecard
+        uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: scorecard.sarif
+          results_format: sarif
+          publish_results: true
+          fail_on_publish_error: true
+
+      - name: Keep the SARIF
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: scorecard-sarif
+          path: scorecard.sarif
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: Upload to code scanning
+        if: ${{ always() }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: scorecard.sarif
+
+  report:
+    name: Scorecard publication status
+    needs: analysis
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Report what was published
+        env:
+          PUBLISHED: ${{ needs.analysis.outputs.published }}
+          STATUS: ${{ needs.analysis.outputs.status }}
+          RESULT: ${{ needs.analysis.result }}
+        run: |
+          echo "Analysis: $RESULT, published: ${PUBLISHED:-unknown} (status: ${STATUS:-none})"
+          {
+            echo "### Scorecard"
+            echo "Analysis: \`$RESULT\`, published to api.scorecard.dev: \`${PUBLISHED:-unknown}\` (status: \`${STATUS:-none}\`)."
+            echo "The badge shows the last accepted publication; it is not updated by a failed run."
+          } >> "$GITHUB_STEP_SUMMARY"

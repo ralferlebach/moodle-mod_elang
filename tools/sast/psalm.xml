@@ -1,0 +1,328 @@
+<?xml version="1.0"?>
+<psalm
+    errorLevel="2"
+    phpVersion="8.1"
+    resolveFromConfigFile="true"
+    findUnusedBaselineEntry="false"
+    findUnusedCode="false"
+    findUnusedIssueHandlerSuppression="false"
+    cacheDirectory="build/psalm-cache"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns="https://getpsalm.org/schema/config"
+    xsi:schemaLocation="https://getpsalm.org/schema/config vendor/psalm/phar/config.xsd"
+>
+    <projectFiles>
+        <file name="../../admin_migrate_v1.php"/>
+        <file name="../../edit.php"/>
+        <file name="../../index.php"/>
+        <file name="../../lib.php"/>
+        <file name="../../media.php"/>
+        <file name="../../mod_form.php"/>
+        <file name="../../report.php"/>
+        <file name="../../settings.php"/>
+        <file name="../../transcript.php"/>
+        <file name="../../version.php"/>
+        <file name="../../view.php"/>
+        <directory name="../../backup"/>
+        <directory name="../../classes"/>
+        <directory name="../../cli"/>
+        <directory name="../../db"/>
+        <directory name="../../lang/en"/>
+        <ignoreFiles>
+            <!--
+                Extends core_courseformat\activityoverviewbase, which exists from
+                Moodle 5.0 on (core loads the class only there). PHPStan analyses
+                it against Moodle 5.3 (phpstan-53.neon); Semgrep covers it too.
+            -->
+            <file name="../../classes/courseformat/overview.php"/>
+        </ignoreFiles>
+    </projectFiles>
+    <!--
+        Moodle core 4.5 (pinned tag v4.5.17), as prepared by psalm-prepare.php
+        into build/: the files below are read in full (they declare functions
+        and constants), the directory is scanned for classes. build/ is
+        generated on every run and never committed.
+    -->
+    <stubs>
+        <!--
+            The plugin's own function libraries. Moodle loads lib.php for every
+            module request and upgradelib.php from db/upgrade.php through paths
+            Psalm cannot resolve ($CFG->dirroot); read in full, their functions
+            are known wherever they are called.
+        -->
+        <file name="../../lib.php" preloadClasses="false"/>
+        <file name="../../db/upgradelib.php" preloadClasses="false"/>
+        <file name="build/moodle-aliases.phpstub"/>
+        <file name="build/moodle/lib/setuplib.php"/>
+        <file name="build/moodle/lib/moodlelib.php"/>
+        <file name="build/moodle/lib/weblib.php"/>
+        <file name="build/moodle/lib/dmllib.php"/>
+        <file name="build/moodle/lib/datalib.php"/>
+        <file name="build/moodle/lib/accesslib.php"/>
+        <file name="build/moodle/lib/clilib.php"/>
+        <file name="build/moodle/lib/completionlib.php"/>
+        <file name="build/moodle/lib/filelib.php"/>
+        <file name="build/moodle/lib/grade/constants.php"/>
+        <file name="build/moodle/lib/gradelib.php"/>
+        <file name="build/moodle/lib/grouplib.php"/>
+        <file name="build/moodle/lib/modinfolib.php"/>
+        <file name="build/moodle/lib/sessionlib.php"/>
+        <file name="build/moodle/lib/upgradelib.php"/>
+        <file name="build/moodle/lib/xmldb/xmldb_constants.php"/>
+        <file name="build/moodle/lib/outputlib.php"/>
+        <file name="build/moodle/lib/deprecatedlib.php"/>
+        <file name="build/moodle/lib/enrollib.php"/>
+        <file name="build/moodle/lib/dml/moodle_database.php"/>
+        <file name="build/moodle/course/lib.php"/>
+    </stubs>
+    <extraFiles>
+        <directory name="build/moodle"/>
+    </extraFiles>
+    <globals>
+        <var name="DB" type="moodle_database"/>
+        <var name="CFG" type="stdClass"/>
+        <var name="USER" type="stdClass"/>
+        <var name="PAGE" type="moodle_page"/>
+        <var name="OUTPUT" type="core\output\core_renderer"/>
+        <var name="SESSION" type="stdClass"/>
+        <var name="COURSE" type="stdClass"/>
+        <var name="SITE" type="stdClass"/>
+        <var name="ADMIN" type="admin_root"/>
+    </globals>
+    <issueHandlers>
+        <!-- Moodle entry points include config.php from the site root, and library files through $CFG->dirroot / $CFG->libdir; neither path exists relative to a plugin checkout. Not a code finding. -->
+        <!-- Moodle core code (build/moodle), analysed only through inheritance; not ours to change. -->
+        <UnresolvableInclude>
+            <errorLevel type="suppress">
+                <file name="../../admin_migrate_v1.php"/>
+                <file name="../../backup/moodle2/backup_elang_activity_task.class.php"/>
+                <file name="../../backup/moodle2/restore_elang_activity_task.class.php"/>
+                <file name="../../backup/moodle2/restore_elang_stepslib.php"/>
+                <file name="../../classes/local/domain/learner_projection.php"/>
+                <file name="../../classes/privacy/provider.php"/>
+                <file name="../../cli/decommission_v1.php"/>
+                <file name="../../cli/migrate_v1.php"/>
+                <file name="../../db/upgrade.php"/>
+                <file name="../../lib.php"/>
+                <file name="../../media.php"/>
+                <file name="../../mod_form.php"/>
+                <file name="../../report.php"/>
+                <file name="../../transcript.php"/>
+                <file name="../../view.php"/>
+            </errorLevel>
+        </UnresolvableInclude>
+        <!-- Moodle entry points include config.php from the site root, and library files through $CFG->dirroot / $CFG->libdir; neither path exists relative to a plugin checkout. Not a code finding. -->
+        <MissingFile>
+            <errorLevel type="suppress">
+                <file name="../../admin_migrate_v1.php"/>
+                <file name="../../cli/decommission_v1.php"/>
+                <file name="../../cli/migrate_v1.php"/>
+                <file name="../../edit.php"/>
+                <file name="../../index.php"/>
+                <file name="../../media.php"/>
+                <file name="../../report.php"/>
+                <file name="../../transcript.php"/>
+                <file name="../../view.php"/>
+            </errorLevel>
+        </MissingFile>
+        <!-- Variables the including core file provides: $plugin (version.php), $ADMIN and $settings (settings.php, included by core\plugininfo\mod::load_settings()), $string (language file). -->
+        <UndefinedGlobalVariable>
+            <errorLevel type="suppress">
+                <file name="../../settings.php"/>
+                <file name="../../version.php"/>
+            </errorLevel>
+        </UndefinedGlobalVariable>
+        <!-- Variables the including core file provides: $plugin (version.php), $ADMIN and $settings (settings.php, included by core\plugininfo\mod::load_settings()), $string (language file). -->
+        <PossiblyUndefinedGlobalVariable>
+            <errorLevel type="suppress">
+                <file name="../../lang/en/elang.php"/>
+            </errorLevel>
+        </PossiblyUndefinedGlobalVariable>
+        <!-- Core initialises these inherited properties outside the constructor: events through \core\event\base::create(), the secondary navigation through initialise(), moodleform_mod through its own constructor chain. The plugin classes add no uninitialised property of their own. -->
+        <PropertyNotSetInConstructor>
+            <errorLevel type="suppress">
+                <file name="../../classes/event/course_module_instance_list_viewed.php"/>
+                <file name="../../classes/event/course_module_viewed.php"/>
+                <file name="../../classes/event/v1_decommission_approved.php"/>
+                <file name="../../classes/event/v1_migration_approved.php"/>
+                <file name="../../classes/navigation/views/secondary.php"/>
+                <file name="../../mod_form.php"/>
+            </errorLevel>
+        </PropertyNotSetInConstructor>
+        <!-- Psalm 6.4 types (object) [...] as an object shape, which it does not treat as stdClass; in PHP the cast always yields stdClass. Every occurrence in these files is such a cast passed or returned as stdClass (checked one by one, see docs/dev/sast.md). -->
+        <ArgumentTypeCoercion>
+            <errorLevel type="suppress">
+                <file name="../../backup/moodle2/restore_elang_stepslib.php"/>
+                <file name="../../classes/local/migration/v1_classifier.php"/>
+                <file name="../../classes/local/migration/v1_decommissioner.php"/>
+                <file name="../../classes/local/migration/v1_migrator.php"/>
+                <file name="../../classes/local/migration/v1_signoff.php"/>
+                <file name="../../classes/privacy/provider.php"/>
+                <file name="../../media.php"/>
+                <file name="../../mod_form.php"/>
+            </errorLevel>
+        </ArgumentTypeCoercion>
+        <!-- Psalm 6.4 types (object) [...] as an object shape, which it does not treat as stdClass; in PHP the cast always yields stdClass. Every occurrence in these files is such a cast passed or returned as stdClass (checked one by one, see docs/dev/sast.md). -->
+        <MoreSpecificReturnType>
+            <errorLevel type="suppress">
+                <file name="../../classes/local/import/subtitle_parser.php"/>
+                <file name="../../classes/local/migration/v1_decommission_blockers.php"/>
+                <file name="../../classes/local/migration/v1_detector.php"/>
+                <file name="../../classes/local/migration/v1_manifest.php"/>
+                <file name="../../classes/local/migration/v1_media_migrator.php"/>
+                <file name="../../classes/local/migration/v1_migrator.php"/>
+            </errorLevel>
+        </MoreSpecificReturnType>
+        <!-- Psalm 6.4 types (object) [...] as an object shape, which it does not treat as stdClass; in PHP the cast always yields stdClass. Every occurrence in these files is such a cast passed or returned as stdClass (checked one by one, see docs/dev/sast.md). -->
+        <LessSpecificReturnStatement>
+            <errorLevel type="suppress">
+                <file name="../../classes/local/import/subtitle_parser.php"/>
+                <file name="../../classes/local/migration/v1_decommission_blockers.php"/>
+                <file name="../../classes/local/migration/v1_detector.php"/>
+                <file name="../../classes/local/migration/v1_manifest.php"/>
+                <file name="../../classes/local/migration/v1_media_migrator.php"/>
+                <file name="../../classes/local/migration/v1_migrator.php"/>
+            </errorLevel>
+        </LessSpecificReturnStatement>
+        <!-- edit.php: $draft is either a version record or (object) ['mediakind' => null]; the shape limitation above makes Psalm drop the null case. -->
+        <TypeDoesNotContainType>
+            <errorLevel type="suppress">
+                <file name="../../edit.php"/>
+            </errorLevel>
+        </TypeDoesNotContainType>
+        <!-- Defensive casts and checks against Moodle docblock types. Database drivers return numeric columns as strings and core docblocks say int, so the casts are needed at run time; removing them to satisfy the docblock would change behaviour. Kept visible as info in the report. -->
+        <RedundantCastGivenDocblockType>
+            <errorLevel type="info">
+                <file name="../../backup/moodle2/restore_elang_stepslib.php"/>
+                <file name="../../classes/external/get_attempt_cues.php"/>
+                <file name="../../classes/external/get_attempt_exercise.php"/>
+                <file name="../../classes/external/get_version_content.php"/>
+                <file name="../../classes/local/domain/attempt_manager.php"/>
+                <file name="../../classes/local/domain/media_policy.php"/>
+                <file name="../../classes/local/domain/version_manager.php"/>
+                <file name="../../classes/local/migration/v1_lifecycle.php"/>
+                <file name="../../classes/local/migration/v1_manifest.php"/>
+                <file name="../../classes/local/migration/v1_verifier.php"/>
+                <file name="../../classes/local/report/attempt_report.php"/>
+                <file name="../../classes/local/report/report_scope.php"/>
+                <file name="../../classes/output/media_page.php"/>
+                <file name="../../classes/task/migrate_v1_activities_task.php"/>
+                <file name="../../lib.php"/>
+            </errorLevel>
+        </RedundantCastGivenDocblockType>
+        <!-- Defensive casts and checks against Moodle docblock types. Database drivers return numeric columns as strings and core docblocks say int, so the casts are needed at run time; removing them to satisfy the docblock would change behaviour. Kept visible as info in the report. -->
+        <RedundantCast>
+            <errorLevel type="info">
+                <file name="../../classes/external/get_attempt_cues.php"/>
+                <file name="../../classes/local/migration/v1_decommissioner.php"/>
+                <file name="../../classes/local/migration/v1_migrator.php"/>
+                <file name="../../classes/local/migration/v1_verifier.php"/>
+                <file name="../../classes/local/report/attempt_report.php"/>
+                <file name="../../edit.php"/>
+                <file name="../../lib.php"/>
+            </errorLevel>
+        </RedundantCast>
+        <!-- Defensive casts and checks against Moodle docblock types. Database drivers return numeric columns as strings and core docblocks say int, so the casts are needed at run time; removing them to satisfy the docblock would change behaviour. Kept visible as info in the report. -->
+        <DocblockTypeContradiction>
+            <errorLevel type="info">
+                <file name="../../classes/local/domain/content_validator.php"/>
+                <file name="../../classes/local/domain/media_policy.php"/>
+                <file name="../../classes/local/domain/version_manager.php"/>
+                <file name="../../classes/local/migration/v1_media_migrator.php"/>
+                <file name="../../classes/local/migration/v1_signoff.php"/>
+                <file name="../../lib.php"/>
+            </errorLevel>
+        </DocblockTypeContradiction>
+        <!-- Defensive casts and checks against Moodle docblock types. Database drivers return numeric columns as strings and core docblocks say int, so the casts are needed at run time; removing them to satisfy the docblock would change behaviour. Kept visible as info in the report. -->
+        <RedundantConditionGivenDocblockType>
+            <errorLevel type="info">
+                <file name="../../classes/local/domain/version_manager.php"/>
+                <file name="../../classes/local/migration/v1_signoff.php"/>
+            </errorLevel>
+        </RedundantConditionGivenDocblockType>
+        <!-- Defensive casts and checks against Moodle docblock types. Database drivers return numeric columns as strings and core docblocks say int, so the casts are needed at run time; removing them to satisfy the docblock would change behaviour. Kept visible as info in the report. -->
+        <RedundantCondition>
+            <errorLevel type="info">
+                <file name="../../classes/local/domain/version_manager.php"/>
+                <file name="../../edit.php"/>
+            </errorLevel>
+        </RedundantCondition>
+        <!-- Code-style findings without a type or security defect (truthiness of int|null / string|false, closures without a declared return type). Kept visible as info in the report; tracked for #48 clean-up, not suppressed. -->
+        <!-- Moodle core code (build/moodle), analysed only through inheritance; not ours to change. -->
+        <RiskyTruthyFalsyComparison>
+            <errorLevel type="info">
+                <file name="../../backup/moodle2/restore_elang_stepslib.php"/>
+                <file name="../../classes/local/domain/media_policy.php"/>
+                <file name="../../classes/local/grading/answer_evaluator.php"/>
+                <file name="../../classes/local/migration/v1_decommissioner.php"/>
+                <file name="../../classes/local/migration/v1_lifecycle.php"/>
+                <file name="../../classes/local/migration/v1_options_mapper.php"/>
+                <file name="../../classes/local/player/special_characters.php"/>
+            </errorLevel>
+            <errorLevel type="suppress">
+                <directory name="build/moodle"/>
+            </errorLevel>
+        </RiskyTruthyFalsyComparison>
+        <!-- Code-style findings without a type or security defect (truthiness of int|null / string|false, closures without a declared return type). Kept visible as info in the report; tracked for #48 clean-up, not suppressed. -->
+        <MissingClosureReturnType>
+            <errorLevel type="info">
+                <file name="../../classes/local/domain/attempt_manager.php"/>
+                <file name="../../classes/local/domain/version_manager.php"/>
+                <file name="../../mod_form.php"/>
+            </errorLevel>
+        </MissingClosureReturnType>
+        <!--
+            $OUTPUT is \core\output\core_renderer at run time. After an impure
+            core call (require_login()) Psalm widens the global and loses the
+            method; only these two core_renderer methods are affected.
+        -->
+        <UndefinedMethod>
+            <errorLevel type="suppress">
+                <referencedMethod name="core\output\renderer_base::footer"/>
+                <referencedMethod name="core\output\renderer_base::paging_bar"/>
+            </errorLevel>
+        </UndefinedMethod>
+        <!-- Moodle core code (build/moodle), analysed only through inheritance; not ours to change. -->
+        <InvalidArgument>
+            <errorLevel type="suppress">
+                <directory name="build/moodle"/>
+            </errorLevel>
+        </InvalidArgument>
+        <!-- Moodle core code (build/moodle), analysed only through inheritance; not ours to change. -->
+        <MissingConstructor>
+            <errorLevel type="suppress">
+                <directory name="build/moodle"/>
+            </errorLevel>
+        </MissingConstructor>
+        <!-- Moodle core code (build/moodle), analysed only through inheritance; not ours to change. -->
+        <MissingParamType>
+            <errorLevel type="suppress">
+                <directory name="build/moodle"/>
+            </errorLevel>
+        </MissingParamType>
+        <!-- Moodle core code (build/moodle), analysed only through inheritance; not ours to change. -->
+        <NullableReturnStatement>
+            <errorLevel type="suppress">
+                <directory name="build/moodle"/>
+            </errorLevel>
+        </NullableReturnStatement>
+        <!-- Moodle core code (build/moodle), analysed only through inheritance; not ours to change. -->
+        <PossiblyFalseArgument>
+            <errorLevel type="suppress">
+                <directory name="build/moodle"/>
+            </errorLevel>
+        </PossiblyFalseArgument>
+        <!-- Moodle core code (build/moodle), analysed only through inheritance; not ours to change. -->
+        <PossiblyNullArgument>
+            <errorLevel type="suppress">
+                <directory name="build/moodle"/>
+            </errorLevel>
+        </PossiblyNullArgument>
+        <!-- Moodle core code (build/moodle), analysed only through inheritance; not ours to change. -->
+        <PossiblyNullPropertyAssignmentValue>
+            <errorLevel type="suppress">
+                <directory name="build/moodle"/>
+            </errorLevel>
+        </PossiblyNullPropertyAssignmentValue>
+    </issueHandlers>
+</psalm>

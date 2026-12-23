@@ -60,11 +60,13 @@ class backup_elang_activity_task extends backup_activity_task {
 
         // Link to the activity index of a course.
         $search = "/(" . $base . "\/mod\/elang\/index.php\?id=)([0-9]+)/";
-        $content = preg_replace($search, '$@ELANGINDEX*$2@$', $content);
+        // A null from preg_replace() means an internal PCRE failure; the
+        // content then stays as it was instead of becoming empty (#54).
+        $content = preg_replace($search, '$@ELANGINDEX*$2@$', $content) ?? $content;
 
         // Link to one activity view by course module id.
         $search = "/(" . $base . "\/mod\/elang\/view.php\?id=)([0-9]+)/";
-        $content = preg_replace($search, '$@ELANGVIEWBYID*$2@$', $content);
+        $content = preg_replace($search, '$@ELANGVIEWBYID*$2@$', $content) ?? $content;
 
         return $content;
     }

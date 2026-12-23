@@ -89,7 +89,8 @@ class script_handler_manager {
             return $this->handlersbycode[$code];
         }
 
-        $primarysubtag = strtolower(strtok($code, '-'));
+        $primary = strtok($code, '-');
+        $primarysubtag = strtolower($primary === false ? '' : $primary);
         if (isset($this->handlersbycode[$primarysubtag])) {
             return $this->handlersbycode[$primarysubtag];
         }

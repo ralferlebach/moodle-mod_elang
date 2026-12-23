@@ -31,3 +31,19 @@ js/vendor/react/editor.bundle.js.map
 # no CLI guard. A git deployment keeps tools/ under the web root, so it must not
 # survive in one.
 tools/fix_phpdoc.php
+
+# Renamed to .txt in 2.1.0 (#60): PHP samples the static analysis is tested
+# with. They were never part of a release archive, but a git deployment keeps
+# tools/ under the web root, and a sample must not run there. Delete them from
+# any copy that was updated by unpacking an archive over a checkout.
+tools/sast/fixtures/psalm-taint/bad-echo.php
+tools/sast/fixtures/psalm-taint/bad-html.php
+tools/sast/fixtures/psalm-taint/bad-redirect.php
+tools/sast/fixtures/psalm-taint/bad-sql.php
+tools/sast/fixtures/psalm-taint/good.php
+tools/sast/fixtures/semgrep/elang-javascript-url-literal/bad.php
+tools/sast/fixtures/semgrep/elang-moodle-dml-sql-injection/bad-direct.php
+tools/sast/fixtures/semgrep/elang-moodle-dml-sql-injection/bad-indirect.php
+tools/sast/fixtures/semgrep/elang-moodle-dml-sql-injection/bad-interpolated.php
+tools/sast/fixtures/semgrep/elang-moodle-dml-sql-injection/bad-sort.php
+tools/sast/fixtures/semgrep/elang-moodle-dml-sql-injection/good.php

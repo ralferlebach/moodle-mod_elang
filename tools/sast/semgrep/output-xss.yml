@@ -1,0 +1,84 @@
+# Output encoding: Mustache, React and the DOM (#54 AK5).
+#
+# Moodle escapes {{x}} in Mustache, React escapes text children, and
+# textContent / setAttribute never parse HTML. Each rule finds the one way
+# around that in its stack. A use that is safe has to say why, here, as a
+# narrowly written exception naming the exact expression - never a blanket
+# path exclusion.
+rules:
+  - id: elang-mustache-unescaped
+    languages: [generic]
+    paths:
+      include: ["*.mustache"]
+    severity: ERROR
+    message: >-
+      Unescaped Mustache output ({{{...}}} or {{&...}}). The value is inserted as
+      HTML. Use {{...}} unless the value is HTML that core rendered.
+    metadata:
+      cwe: "CWE-79: Cross-site Scripting"
+      issue: "#54 AK5"
+    patterns:
+      - pattern-either:
+          - pattern-regex: \{\{\{\s*[^}]+\}\}\}
+          - pattern-regex: \{\{&\s*[^}]+\}\}
+      # Exception E-XSS-1: report_overview.mustache {{{actions}}} is
+      # $output->render(action_menu) - core's renderer output, built in
+      # classes/output/report_overview.php from moodle_url and get_string().
+      - pattern-not-regex: \{\{\{actions\}\}\}
+      # Exception E-XSS-2: media_page.mustache {{{formhtml}}} is
+      # moodleform::render() of mod_elang\form\media_form - core form HTML
+      # (media.php); the form escapes its own values.
+      - pattern-not-regex: \{\{\{formhtml\}\}\}
+
+  - id: elang-react-dangerously-set-inner-html
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      dangerouslySetInnerHTML inserts a string as HTML. Render text as a child
+      ({value}) so React escapes it.
+    metadata:
+      cwe: "CWE-79: Cross-site Scripting"
+      issue: "#54 AK5"
+    pattern-either:
+      - pattern: <$EL dangerouslySetInnerHTML={$V} />
+      - pattern: <$EL dangerouslySetInnerHTML={$V}>$...C</$EL>
+      - pattern: |
+          {dangerouslySetInnerHTML: $V}
+      - pattern: |
+          React.createElement($EL, {..., dangerouslySetInnerHTML: $V, ...}, ...)
+
+  - id: elang-dom-html-sink
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      A non-constant string is parsed as HTML ($SINK). Build the nodes with
+      createElement()/textContent, or use a Moodle template.
+    metadata:
+      cwe: "CWE-79: Cross-site Scripting"
+      issue: "#54 AK5"
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern-either:
+                  - pattern: $E.innerHTML = $V
+                  - pattern: $E.outerHTML = $V
+                  - pattern: $E.innerHTML += $V
+              - focus-metavariable: $V
+          - patterns:
+              - pattern: $E.insertAdjacentHTML($POS, $V)
+              - focus-metavariable: $V
+          - patterns:
+              - pattern-either:
+                  - pattern: document.write($V)
+                  - pattern: document.writeln($V)
+                  - pattern: $DOC.createRange().createContextualFragment($V)
+                  - pattern: new DOMParser().parseFromString($V, ...)
+              - focus-metavariable: $V
+          - patterns:
+              - pattern: $J.html($V)
+              - focus-metavariable: $V
+      # A string literal without markup is constant: clearing an element with
+      # innerHTML = '' is not an injection.
+      - pattern-not: |
+          "..."
+      - pattern-not: "``"

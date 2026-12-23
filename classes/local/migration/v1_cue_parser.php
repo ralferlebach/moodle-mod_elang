@@ -55,7 +55,7 @@ final class v1_cue_parser {
      * @param string $json The raw elang_cues.json value (a JSON array of
      *        {"type":"text","content":...} and {"type":"input","content":...,
      *        "order":int,"help":bool,"link":?string} segments)
-     * @return object{transcript: string, gaps: object[]} gaps entries have
+     * @return \stdClass With ->transcript (string) and ->gaps (\stdClass[]); gaps entries have
      *         ->charstart, ->charlength, ->solution, ->linkurl (string, empty
      *         when absent), ->hintsallowed (bool, from the segment's `help`)
      * @throws \moodle_exception if $json is not valid JSON or not an array

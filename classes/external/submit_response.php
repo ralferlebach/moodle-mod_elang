@@ -66,7 +66,7 @@ class submit_response extends external_api {
      * @param int $gapid Gap id being answered
      * @param string $responsetext The learner's raw response
      * @param int $expectedtries The tries count the caller last saw, or -1 to submit unconditionally
-     * @return array The evaluation outcome and updated aggregates, see execute_returns()
+     * @return array<string, mixed> The evaluation outcome and updated aggregates, see execute_returns()
      */
     public static function execute(int $attemptid, int $gapid, string $responsetext, int $expectedtries = -1): array {
         global $DB;

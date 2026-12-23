@@ -5,12 +5,27 @@ talks to it: Moodle web services (also used by the plugin's own JavaScript and
 by the Moodle app), the pages and their URL parameters, served files, exports,
 command-line scripts, the Moodle core APIs the plugin implements, and the
 third-party video providers it embeds. It is derived from the code of release
-2.1.0 (build 2026120701); the web-service tables are generated from the
-functions' own `execute_parameters()` / `execute_returns()` definitions.
+2.1.0 (build 2026120701) and updated for build 2026120804 (`expectedrevision`
+on `publish_version` and `set_draft_media`, #43) and build 2026120805 (negative
+revision tokens refused on every authoring service; the media page's token
+includes the published version, #43); the web-service tables are
+generated from the functions' own `execute_parameters()` / `execute_returns()`
+definitions, and `tests/documentation_contract_test.php` checks that every
+top-level parameter and return field is listed here.
 
 It is a reference, not a design document. Who may do what is explained in
 [capabilities.md](capabilities.md); the privacy behaviour of third-party
 embeds in [provider-embeds.md](provider-embeds.md).
+
+**Published release vs. development.** This reference describes the
+unreleased development line 2.1.0 (branch `development`). The latest published
+release is 2.0.0 (tag `v2.0.0`, build 2026092700); which tag, commit and
+version belong together is recorded in [release-tags.md](release-tags.md).
+This file does not exist at `v2.0.0` (it was written for #56, after that
+release); differences of 2.0.0 are listed in `CHANGELOG.md` under the 2.1.0
+sections. The interfaces of the CI
+and release pipeline itself (workflows, their triggers, permissions and
+inputs) are inventoried in [workflow-inventory.md](workflow-inventory.md).
 
 ## Conventions that apply everywhere
 
@@ -38,6 +53,21 @@ embeds in [provider-embeds.md](provider-embeds.md).
   levels, penalties, sizes, UTF-8, regular expressions and their cost — see
   [content-limits.md](content-limits.md)) and one media policy
   ([media-policy.md](media-policy.md)). A refused write changes nothing.
+- **Revision tokens (#43).** Every write to a draft — `save_draft_cues`,
+  `save_draft_version`, `set_draft_media` — and `publish_version` take the
+  draft's `expectedrevision`: the `revision` the caller last received from
+  the server (`get_version_content` or the previous write). Revisions start at
+  1 and only grow, so a real token is never negative. Since build 2026120805
+  a negative token is refused with `invalidparameter` before anything is read
+  or written; it is neither clamped to 0 nor used as "save unconditionally"
+  (that skip exists only for trusted internal callers of the version manager,
+  such as the V1 migration). A token that no longer matches is refused with
+  `error_draftrevisionmismatch`, a version that is no longer a draft with
+  `error_versionnotadraft`; the client reloads. The `versionid` names the
+  draft itself, so a draft that was published or replaced in the meantime
+  cannot be written through a web service; creating a draft from the
+  published version happens only on the media page (section 2), whose token
+  therefore also carries the published version.
 - Identifiers in examples are illustrative; no real data is shown.
 
 ## 1. Web services
@@ -78,8 +108,15 @@ Object-level rules that the tables below cannot show:
   additionally requires `mod/elang:useregex`. Both check the content against
   the storable rules before anything is removed; `save_draft_cues` also checks
   the resulting cue and gap counts of the whole draft. `set_draft_media` and
-  `publish_version` act on the draft named in the call; publishing always
-  validates (storable, publishable, media) and has no way to skip that.
+  `publish_version` act on the draft named in the call and, since 2026120804,
+  **require** the draft revision the caller saw (#43): every change — cues,
+  gaps, medium — bumps that one revision, so a medium never changes under an
+  editor and a publish confirms exactly the content and medium the publisher
+  saw; a stale revision is refused (`error_draftrevisionmismatch`), a negative
+  one cannot skip the check. Publishing always validates (storable,
+  publishable, media) and has no way to skip that.
+  The authorization of every function, row by row, is
+  [authorization-matrix.md](authorization-matrix.md).
 - **Concurrency.** Every learner write takes one lock per learner and activity
   ([concurrency.md](concurrency.md)); a different answer sent with a stale
   `expectedtries` is refused with `error_staleattemptstate` rather than given
@@ -329,7 +366,7 @@ Save some of a draft version's cues and leave the rest untouched.
 | Field | Type | Presence | Meaning |
 |---|---|---|---|
 | `versionid` | int | required | Id of the draft version to write to |
-| `expectedrevision` | int | required | The revision the caller last saw for this draft, for optimistic concurrency; -1 saves unconditionally |
+| `expectedrevision` | int | required | The revision the caller last saw for this draft (0 or more, as returned by the server), for optimistic concurrency; refused with error_draftrevisionmismatch if it has moved on |
 | `cues` | list | required | The cues to insert or replace. Cues not listed here are left untouched |
 | `cues[]` | object | required |  |
 | `cues[].cuekey` | string (a-z0-9_-) | required | Version-stable cue key |
@@ -382,7 +419,7 @@ Overwrite a draft version's content with the editor's current state.
 | Field | Type | Presence | Meaning |
 |---|---|---|---|
 | `versionid` | int | required | Id of the draft version to overwrite |
-| `expectedrevision` | int | required | The revision the caller last saw for this draft, for optimistic concurrency; -1 saves unconditionally |
+| `expectedrevision` | int | required | The revision the caller last saw for this draft (0 or more, as returned by the server), for optimistic concurrency; refused with error_draftrevisionmismatch if it has moved on |
 | `cues` | list | required | The draft's full cue list |
 | `cues[]` | object | required |  |
 | `cues[].cuekey` | string (a-z0-9_-) | required | Version-stable cue key |
@@ -433,6 +470,7 @@ Validate and publish a draft version.
 | Field | Type | Presence | Meaning |
 |---|---|---|---|
 | `versionid` | int | required | Id of the draft version to publish |
+| `expectedrevision` | int | required | Draft revision the publisher confirms (0 or more, as returned by the server); refused with error_draftrevisionmismatch if it has moved on |
 
 **Returns**
 
@@ -598,20 +636,23 @@ Set a draft version's medium: an uploaded file, a url, a provider, or none.
 | Field | Type | Presence | Meaning |
 |---|---|---|---|
 | `versionid` | int | required | Id of the draft version to set the medium on |
+| `expectedrevision` | int | required | Draft revision the caller last saw (0 or more, as returned by the server); refused with error_draftrevisionmismatch if it has moved on |
 | `kind` | string (letters) | required | file, url, provider, or empty for no medium |
 | `url` | string (URL) | optional, default `""` | Direct media URL when kind is url |
 | `provider` | string (a-z0-9_-) | optional, default `""` | Provider name when kind is provider |
 | `providerref` | string (raw) | optional, default `""` | Provider-specific reference when kind is provider |
 | `mime` | string (no tags) | optional, default `""` | Optional MIME type hint for the medium |
 | `duration` | int | optional, default `0` | Optional media duration in whole seconds, 0 if unknown |
-| `mediadraftitemid` | int | optional, default `0` | Draft file area id holding the uploaded media file when kind is file |
-| `posterdraftitemid` | int | optional, default `0` | Draft file area id holding the uploaded poster image when kind is file |
+| `files` | object | optional, default `[]` | The prepared draft file areas when kind is file |
+| `files.mediadraftitemid` | int | optional, default `0` | Draft file area id holding the uploaded media file when kind is file |
+| `files.posterdraftitemid` | int | optional, default `0` | Draft file area id holding the uploaded poster image when kind is file |
 
 **Returns**
 
 | Field | Type | Presence | Meaning |
 |---|---|---|---|
 | `versionid` | int | required | Id of the draft version |
+| `revision` | int | required | The draft revision after the change |
 | `mediakind` | string (letters) | required | file, url, provider, or empty for no medium |
 | `mediaurl` | string (raw) | required | Direct media URL, empty unless kind is url |
 | `mediaprovider` | string (raw) | required | Provider name, empty unless kind is provider |
@@ -624,7 +665,7 @@ Constraints ([media-policy.md](media-policy.md)): `url` must be an absolute
 `provider` must be on the allowlist and `providerref` is stored normalised;
 `mime` is a hint for `url` media only (an `audio/*` or `video/*` type) — for
 file media the type is read from the uploaded bytes; `duration` 0–86 400.
-`mediadraftitemid`/`posterdraftitemid` are read from the caller's own draft
+`files.mediadraftitemid`/`files.posterdraftitemid` (grouped since 2026120804) are read from the caller's own draft
 area only, may hold at most one file each, within the course upload limit, and
 must be audio/video respectively a JPEG, PNG, GIF or WebP image. Errors:
 `error_invalidmediakind`, `error_invalidsourceurl`, `error_unknownmediaprovider`,
@@ -645,7 +686,7 @@ required) and call `require_login()` with the course and course module. Two page
 | `/mod/elang/index.php` | course access (`require_course_login`) | `id` = **course** id | Lists the course's eLang activities. Read only. |
 | `/mod/elang/view.php` | `mod/elang:view` | — | Learner player. Read only; attempts are started and written through the web services above. |
 | `/mod/elang/edit.php` | `mod/elang:manage` | `createdraft` (bool, POST only, with `sesskey`) | Authoring editor (React). Content is read and saved through the authoring web services. Opening the page changes nothing: without a draft it offers a *Create a new draft* button, whose POST creates the draft (a copy of the published version). A GET with `createdraft` is refused (`error_postrequired`). |
-| `/mod/elang/media.php` | `mod/elang:manage` | form fields of the media form | Sets the draft's medium: uploaded file, direct URL, or provider reference (YouTube, Vimeo), under the media policy. Opening the page changes no activity data (it only prepares the user's own temporary file-picker area); saving — a POST with a valid `sesskey`, checked by the Moodle form — creates the draft if there is none. |
+| `/mod/elang/media.php` | `mod/elang:manage` | form fields of the media form, including the hidden token of the state the form was shown for (#43): `versionid` (the draft, 0 for none) and `revision` (its revision, 0 without a draft) since 2026120804, `publishedid` (the published version, 0 for none) since 2026120805. All three must be present and plain non-negative integers (`media_form::submitted_token()`); they are compared under the activity lock by `version_manager::set_activity_media()` | Sets the draft's medium: uploaded file, direct URL, or provider reference (YouTube, Vimeo), under the media policy. Opening the page changes no activity data (it only prepares the user's own temporary file-picker area); saving — a POST with a valid `sesskey`, checked by the Moodle form — creates the draft if there is none. A form shown for another draft, an older revision or another published version — including a form shown without a draft after someone else opened, changed and published a draft in the meantime — writes nothing and takes over none of its uploads (`error_draftchanged` / `error_draftrevisionmismatch` inside); the page reloads with the message `error_mediaformstale`. A missing, negative or non-numeric token is refused the same way. |
 | `/mod/elang/report.php` | `mod/elang:viewreports` | `attemptid` (int), `page` (int), `fuser` (int, person filter), `fstate` (`inprogress`, `finished` or `abandoned`; anything else is ignored), `ffrom`, `fto` (timestamps), `fattempt` (int), `tsort` (whitelisted column key), `tdir` (`ASC`/`DESC`), `dataformat` (export, see §4), `action=delete` with `attemptid`, `confirm`, `sesskey` | Attempt overview, attempt detail, export, delete. Every list, count, total, person filter, export and detail is limited to the groups the viewer may see (`report_scope`); in separate-groups mode a viewer without a group sees nobody. Export needs `mod/elang:exportreports`. Delete needs `mod/elang:deleteattempts` and a **POST** with `confirm=1` and a valid `sesskey` in the body; a GET only shows the confirmation page, and a GET carrying `confirm` is refused (`error_postrequired`). The gradebook is updated inside the learner lock. |
 | `/mod/elang/transcript.php` | `mod/elang:exporttranscript` (page entry, for everyone) | `format` (`pdf`, `txt`, `docx`, `odt`; anything else shows the page), `solution` (bool) | Transcript download, see §4. |
 | `/mod/elang/admin_migrate_v1.php` | site administration (`moodle/site:config` via `admin_externalpage_setup`) | `action` (`migrate`, `verify`, `approve`, `decommission`, `revokedecommission`), `elangid` (int), `digest` (the reviewed digest, with `approve`), `acceptfindings` (bool, with `approve`), `confirm` (bool), `sesskey` | Version 1.x data: start the migration, verify a migrated activity, approve exactly the reviewed state (stale or never reviewed digests are refused, differences need `acceptfindings`), approve or withdraw the removal of the legacy data. Approving the removal records a decision only; the next plugin upgrade carries it out (`docs/dev/v1-legacy-exit.md`). Every action is POST only with a valid `sesskey` in the body (`error_postrequired` otherwise); GET shows the overview and the confirmation page. Native version 2 activities are refused (`error_v1notmigrated`). |

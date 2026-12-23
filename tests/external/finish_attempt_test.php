@@ -90,6 +90,26 @@ final class finish_attempt_test extends \advanced_testcase {
     }
 
     /**
+     * An abandoned attempt cannot be finished: the web service refuses it
+     * before the attempt manager is asked, and the attempt stays abandoned.
+     *
+     * @return void
+     */
+    public function test_rejects_finishing_an_abandoned_attempt(): void {
+        global $DB;
+        $abandoned = \mod_elang\local\domain\attempt_manager::STATE_ABANDONED;
+        $DB->set_field('elang_attempt', 'state', $abandoned, ['id' => $this->attemptid]);
+
+        try {
+            finish_attempt::execute($this->attemptid);
+            $this->fail('an abandoned attempt was finished');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error_attemptnotinprogress', $e->errorcode);
+        }
+        $this->assertSame('abandoned', $DB->get_field('elang_attempt', 'state', ['id' => $this->attemptid]));
+    }
+
+    /**
      * A learner cannot finish another learner's attempt.
      *
      * @return void

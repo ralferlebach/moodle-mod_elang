@@ -28,6 +28,7 @@
 .github/       export-ignore
 docs/          export-ignore
 tools/         export-ignore
+.moodle-plugin-ci.yml export-ignore
 makefile       export-ignore
 lang/*         export-ignore
 lang/en/      -export-ignore
@@ -35,6 +36,13 @@ lang/en/      -export-ignore
 .gitignore     export-ignore
 .phpcsignore   export-ignore
 .phpmd-baseline.xml export-ignore
+# Repository governance and scanner configuration (#51, #55). SECURITY.md,
+# README.md and LICENSE ship: a site administrator needs to know how to report
+# a vulnerability and how to verify a release.
+CONTRIBUTING.md   export-ignore
+GOVERNANCE.md     export-ignore
+.gitleaks.toml    export-ignore
+.gitleaksignore   export-ignore
 
 # Test media. Four short clips in four aspect ratios, generated once so the
 # canvas tests have something with real dimensions to measure — a video element
@@ -46,6 +54,7 @@ tests/fixtures/media/ export-ignore
 # CI-only coverage tooling (pcov request recorder, report merger, path
 # helpers). It runs in the CI web server and on the runner, never on a site.
 tests/coverage/ export-ignore
+tests/fixtures/coverage/ export-ignore
 
 # Development and CI tooling that seeds or drives a test site (#41): the
 # Playwright suite and its seed, the load scenarios and their seed, and the
@@ -57,12 +66,16 @@ tests/playwright/ export-ignore
 tests/load/       export-ignore
 tests/migration/  export-ignore
 
-# Second processes of the concurrency tests, and the two tests that start them:
+# Second processes of the concurrency tests, and the tests that start them:
 # CLI entry points that drive the PHPUnit site. CI runs them from the checkout;
 # the release does not ship them (#41).
 tests/fixtures/hold_learner_lock.php         export-ignore
 tests/fixtures/learner_operation.php         export-ignore
+tests/fixtures/v1_operation.php              export-ignore
+tests/fixtures/authoring_operation.php       export-ignore
+tests/fixtures/barrier_race.php              export-ignore
 tests/fixtures/phpunit_child_bootstrap.php   export-ignore
 tests/local/domain/attempt_lock_test.php         export-ignore
 tests/local/domain/attempt_interleaving_test.php export-ignore
 tests/local/migration/v1_lifecycle_lock_test.php export-ignore
+tests/local/domain/media_revision_race_test.php  export-ignore

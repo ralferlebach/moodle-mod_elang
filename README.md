@@ -3,9 +3,12 @@ moodle-mod_elang
 
 <img src="pix/logo.svg" alt="eLang logo" width="72" align="right">
 
-[![Moodle Plugin CI](https://github.com/ralferlebach/moodle-mod_elang/actions/workflows/moodle-ci.yml/badge.svg?branch=development)](https://github.com/ralferlebach/moodle-mod_elang/actions/workflows/moodle-ci.yml)
+[![Moodle Plugin CI](https://github.com/ralferlebach/moodle-mod_elang/actions/workflows/moodle-release.yml/badge.svg?branch=main)](https://github.com/ralferlebach/moodle-mod_elang/actions/workflows/moodle-release.yml?query=branch%3Amain)
 [![MDL Shield](https://img.shields.io/endpoint?url=https%3A%2F%2Fmdlshield.com%2Fapi%2Fbadge%2Fmod_elang)](https://mdlshield.com/plugins/mod_elang)
 [![Coverage Status](https://coveralls.io/repos/github/ralferlebach/moodle-mod_elang/badge.svg?branch=main)](https://coveralls.io/github/ralferlebach/moodle-mod_elang?branch=main)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/ralferlebach/moodle-mod_elang/badge)](https://scorecard.dev/viewer/?uri=github.com/ralferlebach/moodle-mod_elang)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17713/badge)](https://www.bestpractices.dev/projects/17713)
+
 
 Video dictations for Moodle: gap-fill exercises on time-coded subtitles, with video or audio.
 
@@ -20,19 +23,25 @@ Requirements
 ------------
 
 This plugin requires Moodle 4.5+ (2024100700) and is declared as supported on
-Moodle 4.5 LTS through 5.3 LTS (`$plugin->supported = [405, 503]`). Moodle main is
-exercised in non-blocking CI jobs as an early warning; that is not a support
-claim.
+Moodle 4.5 LTS through Moodle 5.3 LTS (`$plugin->supported = [405, 503]`), that is
+on Moodle 4.5, 5.0, 5.1, 5.2 and 5.3. Moodle main is exercised in non-blocking CI
+jobs as an early warning; that is not a support claim.
 
-It is developed and supported on Moodle 4.5 LTS through Moodle 5.3 LTS, on PHP 8.1
-to 8.4, with PostgreSQL and MariaDB/MySQL, within the bounds each Moodle release
-sets itself. Moodle 5.3 requires PHP 8.3 or later, PostgreSQL 17 or later and
-MariaDB 11.4 or later.
+Within that range the plugin supports exactly what each Moodle release supports
+itself, on PHP 8.1 to 8.4 and with PostgreSQL, MariaDB and MySQL:
 
-PHP 8.1 (the minimum of Moodle 4.5) stays supported, but CI no longer executes
-tests on it (#31): the test matrices run PHP 8.2 to 8.4, and a static
-PHPCompatibility check (`testVersion 8.1-`) keeps the code free of anything
-PHP 8.1 lacks.
+| Moodle | PHP | PostgreSQL | MariaDB | MySQL |
+|---|---|---|---|---|
+| 4.5 LTS | 8.1 – 8.3 | 13+ | 10.6.7+ | 8.0+ |
+| 5.0 | 8.2 – 8.4 | 14+ | 10.11+ | 8.4+ |
+| 5.1 | 8.2 – 8.4 | 15+ | 10.11+ | 8.4+ |
+| 5.2 | 8.3 – 8.4 | 16+ | 10.11+ | 8.4+ |
+| 5.3 LTS | 8.3 – 8.4 | 17+ | 11.4+ | 8.4+ |
+
+Every release in this table is tested in blocking CI with its lowest and its
+highest PHP version and on all three databases, PHP 8.1 included (#31, #50).
+Microsoft SQL Server and Aurora are not tested and therefore not declared.
+The contract and how CI enforces it: `docs/dev/support-matrix.md`.
 
 
 Motivation for this plugin
@@ -54,6 +63,11 @@ Install the plugin into the folder
     mod/elang
 
 See http://docs.moodle.org/en/Installing_plugins for details on installing Moodle plugins.
+
+The release ZIP holds only what a site needs. A git checkout also holds the
+development files (`tools/`, `tests/`, `docs/`, `.github/`). None of them does
+anything over HTTP, but a site needs none of them either: prefer the ZIP, or keep
+your web server from serving these directories.
 
 
 Usage & Settings
@@ -288,6 +302,15 @@ log of any adopted passages (currently empty) — is kept **in the repository**
 under `docs/materials/`. It is not part of the installable package: a release
 archive contains the plugin, not its development history. This is not legal advice; institutions publishing the plugin
 should have a legally responsible body confirm the licensing and naming.
+
+
+Security
+--------
+
+Please report vulnerabilities **privately** as described in
+[SECURITY.md](SECURITY.md) (GitHub private vulnerability reporting), not in a
+public issue. SECURITY.md also lists the supported versions and how to verify
+a release ZIP (SHA-256, Sigstore signature, build provenance attestation).
 
 
 Maintainers

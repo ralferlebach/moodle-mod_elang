@@ -25,6 +25,7 @@
  */
 
 import {Answer, Gap, Hint, Translator} from '../types';
+import {fillString} from '../studio/format';
 
 /** The hint types the editor offers; the player shows each hint's text. */
 const HINTTYPES = ['text', 'firstletter', 'wordlength', 'partial', 'solution', 'translation'];
@@ -70,7 +71,7 @@ export function GapRow({gap, t, onChange, onDelete, selected}: Props): JSX.Eleme
                 field to fill in. They remain available for support work through
                 the data attribute below. */}
             <div className="sr-only visually-hidden" data-gaprange={gap.charstart + '-' + (gap.charstart + gap.charlength)}>
-                {t('editor_gaprange')}: {gap.charstart}–{gap.charstart + gap.charlength}
+                {fillString(t('editor_gaprangevalue'), {start: gap.charstart, end: gap.charstart + gap.charlength})}
             </div>
 
             <div className="row">

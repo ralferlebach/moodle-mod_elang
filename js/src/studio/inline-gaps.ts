@@ -21,13 +21,13 @@ import {Gap} from '../types';
 import {codepoints} from './text';
 
 /** A run of plain transcript between gaps. */
-export interface TextSegment {
+interface TextSegment {
     kind: 'text';
     text: string;
 }
 
 /** A gap, at the place in the text it covers. */
-export interface GapSegment {
+interface GapSegment {
     kind: 'gap';
     /** The stable key, so a click resolves to a gap rather than to a position. */
     gapkey: string;
@@ -47,7 +47,7 @@ export interface GapSegment {
  * worse than one shown as broken, because the author has no reason to look for
  * it.
  */
-export interface InvalidGapSegment {
+interface InvalidGapSegment {
     kind: 'invalid';
     gapkey: string;
     reason: 'outofrange' | 'overlap';

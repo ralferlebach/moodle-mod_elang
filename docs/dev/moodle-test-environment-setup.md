@@ -2,7 +2,7 @@
 
 Diese Anleitung richtet sich an eine **KI-Instanz (Claude)**, die in der
 Code-Execution-Sandbox arbeitet. Sie beschreibt Schritt für Schritt, wie eine
-echte, lauffähige Moodle-4.5-Umgebung aufgebaut wird, um `mod_vimipad`
+echte, lauffähige Moodle-4.5-Umgebung aufgebaut wird, um `mod_elang`
 **real** zu verifizieren (PHPUnit, phpcs/moodle-cs, moodle-plugin-ci, Grunt/AMD,
 Behat) statt nur statisch zu prüfen.
 
@@ -105,8 +105,8 @@ git clone --depth 1 --branch MOODLE_405_STABLE \
 Plugin an die richtige Stelle spiegeln (nach JEDER Code-Änderung wiederholen):
 
 ```bash
-rm -rf /home/claude/moodle/mod/vimipad
-cp -a /home/claude/vimipad /home/claude/moodle/mod/vimipad
+rm -rf /home/claude/moodle/mod/elang
+cp -a /home/claude/elang-repo /home/claude/moodle/mod/elang
 ```
 
 ---
@@ -164,10 +164,10 @@ Testkonfiguration bauen und Plugin-Tests laufen lassen:
 
 ```bash
 php admin/tool/phpunit/cli/util.php --buildconfig
-vendor/bin/phpunit --filter mod_vimipad
+vendor/bin/phpunit --testsuite mod_elang_testsuite
 ```
 
-Erwartung: grün (Stand MVP: 47 Tests / 809 Assertions).
+Erwartung: grün (Stand 2026120803: 701 Tests, davon 1 Skip unter 4.5).
 **Wichtig:** Nach jedem Plugin-Sync mit NEUEN Dateien vorher
 `php admin/tool/phpunit/cli/init.php` erneut ausführen.
 
@@ -191,7 +191,7 @@ Prüflauf (severity=1 = CI-Härte; JS/Docs/node_modules ausschließen):
 
 ```bash
 /tmp/moodlecs/vendor/bin/phpcs --standard=moodle --severity=1 --extensions=php \
-  --ignore=tools/,*/node_modules/*,*/js/*,*/docs/* /home/claude/vimipad
+  --ignore=tools/,*/node_modules/*,*/js/*,*/docs/* /home/claude/elang-repo
 ```
 
 Auto-Fix vieler Verstöße: `phpcbf` mit denselben Argumenten.
@@ -200,7 +200,7 @@ Auto-Fix vieler Verstöße: `phpcbf` mit denselben Argumenten.
 > moodle-cs-Version unterschiedlich. Verlässlich ist, die Lang-Keys selbst
 > streng nach `SORT_STRING` zu sortieren (byteweise). Prüfskript:
 > ```bash
-> php -r 'foreach (["lang/en/vimipad.php","lang/de/vimipad.php"] as $f){
+> php -r 'foreach (["lang/en/elang.php","lang/de/elang.php"] as $f){
 >   $k=[]; foreach(file($f) as $l) if(preg_match("/^\\\$string\\[.(.+?).\\]/",$l,$m)) $k[]=$m[1];
 >   $s=$k; sort($s,SORT_STRING); echo "$f: ".($k===$s?"OK":"NICHT sortiert")."\n";}'
 > ```
@@ -220,13 +220,13 @@ Statische Checks (brauchen die geladene Moodle-Umgebung → PG muss laufen):
 
 ```bash
 cd /home/claude
-php /tmp/mpc.phar phplint    vimipad
-php /tmp/mpc.phar phpmd      vimipad
-php /tmp/mpc.phar phpcpd     vimipad
-php /tmp/mpc.phar phpdoc     --moodle /home/claude/moodle /home/claude/moodle/mod/vimipad
-php /tmp/mpc.phar validate   --moodle /home/claude/moodle /home/claude/moodle/mod/vimipad
-cd /home/claude/moodle && php /tmp/mpc.phar savepoints mod/vimipad
-cd /home/claude/moodle && php /tmp/mpc.phar mustache   --moodle /home/claude/moodle mod/vimipad
+php /tmp/mpc.phar phplint    elang-repo
+php /tmp/mpc.phar phpmd      elang-repo
+php /tmp/mpc.phar phpcpd     elang-repo
+php /tmp/mpc.phar phpdoc     --moodle /home/claude/moodle /home/claude/moodle/mod/elang
+php /tmp/mpc.phar validate   --moodle /home/claude/moodle /home/claude/moodle/mod/elang
+cd /home/claude/moodle && php /tmp/mpc.phar savepoints mod/elang
+cd /home/claude/moodle && php /tmp/mpc.phar mustache   --moodle /home/claude/moodle mod/elang
 ```
 
 Hinweise:
@@ -250,24 +250,24 @@ npm ci        # installiert Moodles JS-Toolchain (einmalig; ggf. 'npm install')
 ESLint auf die AMD-Quellen und Build:
 
 ```bash
-npx grunt eslint --root=mod/vimipad
-npx grunt amd    --root=mod/vimipad
+npx grunt eslint --root=mod/elang
+npx grunt amd    --root=mod/elang
 ```
 
-Ergebnis nach `mod/vimipad/amd/build/` kopieren und ins Repo zurückspiegeln:
+Ergebnis nach `mod/elang/amd/build/` kopieren und ins Repo zurückspiegeln –
+oder gleich `tools/check_amd_builds.sh --sync=<Arbeitsbaum>` verwenden:
 
 ```bash
-cp -a /home/claude/moodle/mod/vimipad/amd/build/. /home/claude/vimipad/amd/build/
+cp -a /home/claude/moodle/mod/elang/amd/build/. /home/claude/elang-repo/amd/build/
 ```
 
-**Reproduzierbarkeit prüfen (CI-Kriterium):** ein zweiter Grunt-Lauf muss ein
-identisches `init.min.js` erzeugen:
+**Reproduzierbarkeit prüfen (CI-Kriterium):** ein erneuter Grunt-Lauf muss
+`amd/build/editor.min.js`, `playback.min.js`, `player.min.js` und ihre `.map`
+unverändert lassen. Das prüft `tools/check_amd_builds.sh` (Grunt wie in der CI,
+`--max-lint-warnings=0`, meldet jede abweichende Datei):
 
 ```bash
-cp /home/claude/vimipad/amd/build/init.min.js /tmp/b1.js
-cd /home/claude/moodle && npx grunt amd --root=mod/vimipad
-diff /tmp/b1.js /home/claude/moodle/mod/vimipad/amd/build/init.min.js \
-  && echo "AMD reproduzierbar"
+bash /home/claude/moodle/mod/elang/tools/check_amd_builds.sh && echo "AMD reproduzierbar"
 ```
 
 ---
@@ -292,7 +292,7 @@ Dry-run (validiert Gherkin + Step-Auflösung OHNE Browser/HTTP):
 
 ```bash
 vendor/bin/behat --config /home/claude/behatdata/behatrun/behat/behat.yml \
-  --dry-run --tags '@mod_vimipad' -f pretty > /tmp/dry.log 2>&1
+  --dry-run --tags '@mod_elang' -f pretty > /tmp/dry.log 2>&1
 grep -iE "undefined|snippet" /tmp/dry.log || echo "keine undefinierten Steps"
 ```
 
@@ -304,14 +304,15 @@ grep -iE "undefined|snippet" /tmp/dry.log || echo "keine undefinierten Steps"
 
 ## 11. Frontend (React/TS) ohne Moodle
 
-Direkt im Plugin-Repo (`/home/claude/vimipad`), unabhängig von Moodle:
+Direkt im Plugin-Repo (`/home/claude/elang-repo`), unabhängig von Moodle:
 
 ```bash
-cd /home/claude/vimipad
-npm install --no-audit --no-fund     # einmalig
+cd /home/claude/elang-repo
+npm ci                               # exakt das Lockfile (nicht 'npm install')
 ./node_modules/.bin/tsc --noEmit     # Typecheck (NICHT 'npx tsc' -> Fremdpaket!)
-node build.mjs                       # esbuild -> js/build/vimipad-editor.js
+node build.mjs                       # esbuild -> js/vendor/react/editor.bundle.js
 ./node_modules/.bin/jest             # Unit-Tests
+bash .github/scripts/check-reproducible-build.sh .   # Bundle = Quellen, zweimal gebaut
 ```
 
 > **Wichtig:** NIE `npx tsc` verwenden — ohne lokale Installation zieht npx das
@@ -331,26 +332,25 @@ fetch faked und prüft, dass der Editor montiert und Strings auflöst).
 service postgresql start; sleep 3
 
 # 1) Plugin spiegeln
-rm -rf /home/claude/moodle/mod/vimipad
-cp -a /home/claude/vimipad /home/claude/moodle/mod/vimipad
+rm -rf /home/claude/moodle/mod/elang
+cp -a /home/claude/elang-repo /home/claude/moodle/mod/elang
 
 # 2) PHP-Standard
 /tmp/moodlecs/vendor/bin/phpcs --standard=moodle --severity=1 --extensions=php \
-  --ignore=tools/,*/node_modules/*,*/js/*,*/docs/* /home/claude/moodle/mod/vimipad
+  --ignore=tools/,*/node_modules/*,*/js/*,*/docs/* /home/claude/moodle/mod/elang
 
 # 3) PHPUnit (bei neuen Dateien vorher init.php!)
 cd /home/claude/moodle
 php admin/tool/phpunit/cli/init.php >/dev/null 2>&1
-vendor/bin/phpunit --filter mod_vimipad
+vendor/bin/phpunit --testsuite mod_elang_testsuite
 
 # 4) AMD reproduzierbar
-npx grunt amd --root=mod/vimipad
-diff /home/claude/vimipad/amd/build/init.min.js \
-     /home/claude/moodle/mod/vimipad/amd/build/init.min.js && echo "AMD ok"
+bash /home/claude/moodle/mod/elang/tools/check_amd_builds.sh && echo "AMD ok"
 
 # 5) Frontend
-cd /home/claude/vimipad
-./node_modules/.bin/tsc --noEmit && node build.mjs && ./node_modules/.bin/jest
+cd /home/claude/elang-repo
+./node_modules/.bin/tsc --noEmit && ./node_modules/.bin/jest \
+  && bash .github/scripts/check-reproducible-build.sh .
 ```
 
 Zielzustand: PHPUnit grün, phpcs 0/0, AMD identisch, tsc/Jest grün,
@@ -360,36 +360,42 @@ phpdoc/validate/savepoints/mustache ohne Fehlerzeilen.
 
 ## 13. CI-Fallstrick: Build-Artefakte müssen eingecheckt sein
 
-Die Projekt-CI (moodle-plugin-ci) validiert das Plugin **aus dem Git-Repository**
-und baut React **nicht** selbst. Deshalb gilt:
+Die Projekt-CI (moodle-plugin-ci) validiert das Plugin **aus dem Git-Repository**;
+Sites führen weder Grunt noch npm aus. Deshalb gilt:
 
-- `amd/build/` darf NICHT in `.gitignore` stehen. Die gebauten Laufzeit-Artefakte
-  `amd/build/init.min.js` und `amd/build/editor_lazy.min.js` (der esbuild-React-
-  Bundle) müssen eingecheckt sein.
-- `thirdpartylibs.xml` verweist auf `amd/build/editor_lazy.min.js`. `grunt
-  ignorefiles` und der moodle-cs-Vendors-Check verlangen, dass jeder dort
-  genannte Pfad existiert. Fehlt die Datei (weil ignoriert), brechen
-  `install`/`grunt ignorefiles` mit ENOENT und `phpcs` mit „non-existent path" ab.
+- `amd/build/` darf NICHT in `.gitignore` stehen. Die von Moodles Grunt erzeugten
+  `amd/build/editor.min.js`, `playback.min.js`, `player.min.js` (mit `.map`)
+  müssen eingecheckt und aktuell sein; `moodle-plugin-ci grunt` baut neu und
+  meldet jede abweichende Datei als „stale".
+- Das React-Editor-Bundle liegt **nicht** unter `amd/build/`, sondern unter
+  `js/vendor/react/editor.bundle.js` (Grunt würde es sonst als nicht von ihm
+  erzeugt verwerfen; Begründung im Kopf von `build.mjs`). `thirdpartylibs.xml`
+  verweist auf das Verzeichnis `js/vendor/react`, das in jedem Checkout
+  existiert; `grunt ignorefiles` und der Vendor-Check von moodle-cs verlangen,
+  dass jeder dort genannte Pfad existiert.
 - phpcs der CI läuft OHNE `--ignore=tools/`. Alle Dateien unter `tools/` müssen
-  daher ebenfalls sauber sein (u. a. korrekter `@package mod_vimipad`-Tag).
+  daher ebenfalls sauber sein (u. a. korrekter `@package mod_elang`-Tag).
+
+Inventar und Reproduzierbarkeitsnachweis aller generierten Dateien:
+`docs/dev/generated-assets.md`.
 
 Prüfen, ob Git die Artefakte trackt:
 ```bash
-git check-ignore amd/build/editor_lazy.min.js   # darf NICHTS ausgeben
+git check-ignore amd/build/player.min.js js/vendor/react/editor.bundle.js   # darf NICHTS ausgeben
 ```
 
 ---
 
 ## 14. Tests IMMER auch isoliert laufen lassen
 
-`vendor/bin/phpunit --filter mod_vimipad` kann Fehler verbergen: Lädt eine frühe
+`vendor/bin/phpunit --testsuite mod_elang_testsuite` kann Fehler verbergen: Lädt eine frühe
 Testdatei eine nicht-autoloadbare Basisklasse (z. B.
 `externallib_advanced_testcase` aus `webservice/tests/helpers.php`), profitieren
 spätere Dateien davon — bis die CI sie EINZELN lädt und es knallt.
 
 Deshalb vor jeder Auslieferung jede Testdatei einzeln prüfen:
 ```bash
-for t in mod/vimipad/tests/*.php; do
+for t in mod/elang/tests/*_test.php mod/elang/tests/*/*_test.php; do
   vendor/bin/phpunit "$t" 2>&1 | grep -E "OK \(|FAILURES|ERRORS|not found"
 done
 ```

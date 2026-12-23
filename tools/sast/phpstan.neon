@@ -1,0 +1,71 @@
+# PHPStan for mod_elang (#54 AK1) — level 8, Moodle-aware.
+#
+# Run from anywhere (paths below are relative to this file):
+#   ELANG_MOODLE_DIR=/path/to/moodle-4.5.17 \
+#     php tools/sast/vendor/bin/phpstan analyse -c tools/sast/phpstan.neon
+#
+# Moodle awareness: micaherne/phpstan-moodle (pinned in composer.lock) scans the
+# Moodle core given in ELANG_MOODLE_DIR and bootstraps its class loader, so the
+# class aliases Moodle 4.5 relies on (moodle_url -> core\url, html_writer, ...)
+# resolve as they do at run time. The core is the supported floor, Moodle 4.5,
+# pinned to the tag v4.5.17 (CI clones exactly that tag; locally a copy of the
+# v4.5.17 test site is used). Never a running site: nothing is written there.
+#
+# Scope: every PHP file the release ZIP ships (see docs/dev/sast.md, "Scope").
+# Not analysed, each for a stated reason:
+#  - tests/        test code; exercised by PHPUnit/Behat themselves, and the
+#                  multi-process fixtures are export-ignored CLI drivers.
+#  - tools/        developer tooling, export-ignored (never on a site).
+#  - lang/xx/ (xx != en)  export-ignored (AMOS owns them); same shape as lang/en.
+#  - node_modules, js/vendor  third-party / generated JavaScript, no PHP.
+#  - classes/courseformat/overview.php  extends core_courseformat\activityoverviewbase,
+#                  which exists from Moodle 5.0 on; core loads the class only
+#                  there. It is analysed against Moodle 5.3 by phpstan-53.neon.
+includes:
+    - vendor/micaherne/phpstan-moodle/extension.neon
+
+parameters:
+    level: 8
+    phpVersion:
+        min: 80100
+        max: 80499
+    moodle:
+        rootDirectory: %env.ELANG_MOODLE_DIR%
+    tmpDir: %env.ELANG_SAST_TMP%/phpstan
+    paths:
+        - ../../admin_migrate_v1.php
+        - ../../edit.php
+        - ../../index.php
+        - ../../lib.php
+        - ../../media.php
+        - ../../mod_form.php
+        - ../../report.php
+        - ../../settings.php
+        - ../../transcript.php
+        - ../../version.php
+        - ../../view.php
+        - ../../backup
+        - ../../classes
+        - ../../cli
+        - ../../db
+        - ../../lang/en
+    excludePaths:
+        analyse:
+            - ../../classes/courseformat/overview.php
+    # Core docblocks wider than the core implementation, narrowed with a
+    # reference to the core lines each follows. Never used for plugin code.
+    stubFiles:
+        - stubs/moodle-core.phpstub
+    # Every finding is either fixed in the code or listed below with its reason.
+    # No baseline file, no wildcard path, no "ignore everything of a kind".
+    reportUnmatchedIgnoredErrors: true
+    ignoreErrors:
+        -
+            # transcript_masker::mask(iterable $gaps): Moodle's PHPDoc check
+            # (moodle-plugin-ci phpdoc) requires the documented type to equal
+            # the native "iterable"; the element type (stdClass or array with
+            # charstart, charlength, gapkey) is written in the description.
+            message: '#^Method mod_elang\\local\\domain\\transcript_masker::mask\(\) has parameter \$gaps with no value type specified in iterable type iterable\.$#'
+            identifier: missingType.iterableValue
+            path: ../../classes/local/domain/transcript_masker.php
+            count: 1

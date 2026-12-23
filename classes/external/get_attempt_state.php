@@ -54,7 +54,7 @@ class get_attempt_state extends external_api {
      * Return the attempt's aggregates and per-gap response state.
      *
      * @param int $attemptid Attempt id
-     * @return array See execute_returns()
+     * @return array<string, mixed> See execute_returns()
      */
     public static function execute(int $attemptid): array {
         global $DB;

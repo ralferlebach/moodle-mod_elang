@@ -37,7 +37,7 @@ final class v1_options_mapper {
      * gap in the activity, OR-combined, so every gap gets the SAME mapped
      * algorithm — there is no per-gap source to honour even in principle.
      *
-     * @param array $options Decoded elang.options
+     * @param mixed[] $options Decoded elang.options
      * @return array{0: string, 1: float} [gradingalgorithm, jarothreshold]
      */
     public static function map_grading_algorithm(array $options): array {

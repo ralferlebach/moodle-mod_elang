@@ -44,6 +44,11 @@ on:
   pull_request:
     branches: [main, development]
 
+# Read-only token for every job (#51 AK3): nothing in this workflow writes to
+# the repository, its releases or its settings.
+permissions:
+  contents: read
+
 concurrency:
   group: playwright-${{ github.ref }}
   cancel-in-progress: true
@@ -77,12 +82,13 @@ jobs:
 
     steps:
       - name: Check out plugin
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           path: plugin
 
       - name: Set up PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.3'
           extensions: pgsql, gd, intl, zip, soap, mbstring, curl, xml, exif
@@ -92,7 +98,7 @@ jobs:
           coverage: ${{ matrix.coverage && 'pcov' || 'none' }}
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
 
@@ -120,16 +126,13 @@ jobs:
           cp -a plugin "$PLUGINDIR"
           rm -rf "$PLUGINDIR/.git"
 
-          # A plugin root must contain exactly one version.php. More than one
+          # The plugin directory must hold exactly one plugin. A nested one
           # means a repository was copied into an existing plugin directory, in
           # which case the tested tree is not the one this workflow claims.
-          count=$(find "$PLUGINDIR" -name version.php | wc -l)
-          if [ "$count" -ne 1 ]; then
-            echo "$PLUGINDIR enthält $count version.php (erwartet: genau 1)"
-            find "$PLUGINDIR" -name version.php
-            exit 1
-          fi
-          echo "Plugin-Layout ist sauber."
+          # Test fixtures (tests/fixtures/**) and declared subplugins are not
+          # nested plugins; check-plugin-layout.py knows the difference and
+          # its fixtures (test-plugin-layout.sh, gate core) prove it (#50).
+          python3 plugin/.github/scripts/check-plugin-layout.py "$PLUGINDIR"
 
       # install.php WRITES config.php itself and aborts when one already exists,
       # so we must not pre-create one from config-dist.php. It also requires an
@@ -227,6 +230,19 @@ jobs:
           fi
           echo "Alle deklarierten Browser sind vorhanden."
 
+      # Coverage run only: Moodle's own pinned development dependencies
+      # (composer.lock of the Moodle branch, no scripts) provide the parser for
+      # the branch instrumentation and php-code-coverage, which merge.php uses
+      # to count lines as PHPUnit counts them. Then the instrumented copies for
+      # the branch measurement of the entry points (#49, docs/dev/coverage.md
+      # section 8), served on include by tests/coverage/branch_include.php.
+      - name: Instrumented copies for the branch measurement of the entry points
+        if: ${{ matrix.coverage }}
+        run: |
+          set -euo pipefail
+          composer install --working-dir moodle --no-interaction --no-progress --prefer-dist --no-scripts
+          php plugin/tests/coverage/branches.php instrument moodle "$PLUGINDIR" "$RUNNER_TEMP/instr"
+
       - name: Run Playwright tests
         run: |
           cd "$PLUGINDIR/tests/playwright"
@@ -244,14 +260,17 @@ jobs:
             # Read by tests/coverage/prepend.php inside the web server.
             export ELANG_COVERAGE_DIR="$RUNNER_TEMP/coverage-playwright"
             export ELANG_COVERAGE_PLUGINDIR="$PLUGINDIR"
-            mkdir -p "$ELANG_COVERAGE_DIR"
+            export ELANG_BRANCH_INCLUDE="$RUNNER_TEMP/instr/includemap.json"
+            export ELANG_BRANCH_DIR="$RUNNER_TEMP/branches-playwright"
+            mkdir -p "$ELANG_COVERAGE_DIR" "$ELANG_BRANCH_DIR"
           fi
           PHP_CLI_SERVER_WORKERS=8 php -S 127.0.0.1:8000 -t "$DOCROOT" \
             >/tmp/moodle-server.log 2>&1 &
           ready=0
           for _ in $(seq 1 40); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 \
-              http://127.0.0.1:8000/login/index.php || true)
+            # curl's own status is irrelevant here: no answer is code 000.
+            if ! code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 \
+              http://127.0.0.1:8000/login/index.php); then code=000; fi
             if [ "$code" = "200" ]; then ready=1; break; fi
             sleep 3
           done
@@ -264,17 +283,24 @@ jobs:
 
       - name: Show the tail of the server log on failure
         if: failure()
-        run: tail -100 /tmp/moodle-server.log || true
+        run: |
+          if [ -f /tmp/moodle-server.log ]; then tail -100 /tmp/moodle-server.log; else echo "Kein Serverlog vorhanden."; fi
 
-      - name: Keep the Playwright coverage report
+      # Lines counted as PHPUnit counts them, branches from the probes; both
+      # kept for the collector (coverage.yml), which judges scope php_entry.
+      - name: Keep the Playwright coverage reports
         if: ${{ always() && matrix.coverage }}
         run: |
-          php plugin/tests/coverage/merge.php "$RUNNER_TEMP/coverage-playwright" playwright.lcov
+          set -euo pipefail
+          php plugin/tests/coverage/merge.php "$RUNNER_TEMP/coverage-playwright" playwright.lcov moodle "$PLUGINDIR"
+          php plugin/tests/coverage/branches.php report "$RUNNER_TEMP/instr/branchmap.json" "$RUNNER_TEMP/branches-playwright" \
+            playwrightbranches.lcov
           bash plugin/tests/coverage/keep.sh playwright playwright.lcov
+          bash plugin/tests/coverage/keep.sh playwrightbranches playwrightbranches.lcov
 
-      - name: Upload the Playwright coverage report
+      - name: Upload the Playwright coverage reports
         if: ${{ always() && matrix.coverage }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage-playwright
           path: coverage-out
@@ -330,7 +356,7 @@ jobs:
 
       - name: Upload failures only
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: playwright-failures-${{ matrix.moodle }}
           path: ${{ runner.temp }}/playwright-failures
@@ -339,7 +365,7 @@ jobs:
 
       - name: Upload full report with videos
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: playwright-report-with-videos-${{ matrix.moodle }}
           path: |

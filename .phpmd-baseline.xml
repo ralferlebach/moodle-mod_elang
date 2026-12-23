@@ -40,7 +40,6 @@
   <violation rule="PHPMD\Rule\CyclomaticComplexity" file="classes/local/import/subtitle_parser.php" method="parse"/>
   <violation rule="PHPMD\Rule\Design\NpathComplexity" file="classes/local/import/subtitle_parser.php" method="parse"/>
   <violation rule="PHPMD\Rule\Design\LongMethod" file="classes/local/import/subtitle_parser.php" method="parse"/>
-  <violation rule="PHPMD\Rule\Naming\LongVariable" file="classes/local/migration/v1_decommissioner.php"/>
   <violation rule="PHPMD\Rule\CyclomaticComplexity" file="classes/local/migration/v1_migrator.php" method="migrate_learners"/>
   <violation rule="PHPMD\Rule\Design\NpathComplexity" file="classes/local/migration/v1_migrator.php" method="migrate_learners"/>
   <violation rule="PHPMD\Rule\Design\LongMethod" file="classes/local/migration/v1_migrator.php" method="migrate_learners"/>
@@ -73,16 +72,12 @@
   <violation rule="PHPMD\Rule\Design\NpathComplexity" file="tests/behat/behat_mod_elang.php" method="the_elang_report_spreadsheet_should_contain"/>
   <violation rule="PHPMD\Rule\CyclomaticComplexity" file="tests/coverage_scope_test.php" method="test_every_production_file_is_in_scope"/>
   <violation rule="PHPMD\Rule\Design\NpathComplexity" file="tests/coverage_scope_test.php" method="test_every_production_file_is_in_scope"/>
-  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="tests/exercise_schema_test.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="tests/external/get_attempt_exercise_test.php"/>
-  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="tests/external/get_attempt_exercise_test.php"/>
-  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="tests/external/save_draft_cues_test.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="tests/external/save_draft_version_security_test.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/external/security_contract_test.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="tests/external/submit_response_test.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="tests/fixtures/fake_script_handler.php"/>
   <violation rule="PHPMD\Rule\UnusedFormalParameter" file="tests/fixtures/restore_warning_capture.php"/>
-  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="tests/fixtures/v1_data_simulator.php"/>
   <violation rule="PHPMD\Rule\CyclomaticComplexity" file="tests/fixtures/v1_data_simulator.php" method="build_cue_from_template"/>
   <violation rule="PHPMD\Rule\CyclomaticComplexity" file="tests/fixtures/v1_data_simulator.php" method="simulate_learner"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="tests/lang_strings_test.php"/>
@@ -96,19 +91,15 @@
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="tests/local/domain/version_manager_test.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="tests/local/domain/version_manager_test.php"/>
   <violation rule="PHPMD\Rule\Design\WeightedMethodCount" file="tests/local/domain/version_manager_test.php"/>
-  <violation rule="PHPMD\Rule\Naming\LongVariable" file="tests/local/domain/version_manager_test.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="tests/local/domain/version_validator_test.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="tests/local/grading/answer_evaluator_test.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="tests/local/grading/latin_script_handler_test.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="tests/local/import/subtitle_parser_test.php"/>
-  <violation rule="PHPMD\Rule\UnusedLocalVariable" file="tests/local/migration/v1_detector_test.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="tests/local/player/playback_settings_test.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="tests/local/report/attempt_report_test.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="tests/local/report/report_scope_test.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="tests/local/report/report_scope_test.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortMethodName" file="tests/local/report/report_scope_test.php" method="cm"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="tests/navigation_test.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="tests/privacy/provider_test.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="tests/privacy/provider_test.php"/>
-  <violation rule="PHPMD\Rule\Naming\LongVariable" file="tests/privacy/provider_test.php"/>
 </phpmd-baseline>

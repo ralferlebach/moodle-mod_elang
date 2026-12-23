@@ -314,8 +314,8 @@ function elang_grade_item_update(stdClass $elang, $grades = null): int {
 /**
  * Recompute and push gradebook grades for one or all users of an elang instance.
  *
- * The grade is always the highest score among a user's FINISHED attempts
- * (see attempt_manager::get_best_score()) — no configurable grading method
+ * The grade is always the highest score among a user's FINISHED attempts,
+ * read below with one grouped query per chunk — no configurable grading method
  * (best/average/first/last across attempts) yet; that is a documented known
  * gap, not an oversight (see CHANGELOG). A user with no finished attempts
  * gets no grade pushed by default, or an explicit null grade (clearing any
@@ -444,7 +444,7 @@ function elang_get_scale_item_count(int $scaleid): int {
     require_once($CFG->libdir . '/gradelib.php');
 
     $scale = grade_scale::fetch(['id' => $scaleid]);
-    if (!$scale) {
+    if (!$scale instanceof grade_scale) {
         return 0;
     }
 
@@ -477,7 +477,7 @@ function elang_reset_course_form_definition($mform): void {
  * because the box happened to be pre-ticked.
  *
  * @param \stdClass $course The course being reset
- * @return array The defaults
+ * @return array<string, mixed> The defaults
  */
 function elang_reset_course_form_defaults($course): array {
     return ['reset_elang_attempts' => 0];
@@ -492,7 +492,7 @@ function elang_reset_course_form_defaults($course): array {
  * reset prepares a course for the next cohort, it does not empty it.
  *
  * @param \stdClass $data The reset form data
- * @return array Status lines for the reset report
+ * @return array<int, array<string, string|bool>> Status lines for the reset report
  */
 function elang_reset_userdata($data): array {
     global $DB;
@@ -562,7 +562,7 @@ function elang_reset_gradebook(int $courseid): void {
  * @param stdClass $course The course object
  * @param cm_info|stdClass $cm The course module
  * @param context $context The module context
- * @return array [(string) filearea] => (string) human-readable name
+ * @return array<string, mixed> [(string) filearea] => (string) human-readable name
  */
 function elang_get_file_areas($course, $cm, $context): array {
     return [
@@ -596,9 +596,9 @@ function elang_get_file_areas($course, $cm, $context): array {
  * @param cm_info|stdClass $cm The course module
  * @param context $context The module context
  * @param string $filearea The file area (media or poster)
- * @param array $args The remaining path segments: version id, then filepath and filename
+ * @param mixed[] $args The remaining path segments: version id, then filepath and filename
  * @param bool $forcedownload Whether to force download
- * @param array $options Additional options affecting file serving
+ * @param mixed[] $options Additional options affecting file serving
  * @return bool False if the file could not be served; otherwise sends the file and exits
  */
 function mod_elang_pluginfile(
@@ -641,11 +641,14 @@ function mod_elang_pluginfile(
     }
 
     $filename = array_pop($args);
+    if ($filename === null) {
+        return false;
+    }
     $filepath = $args ? '/' . implode('/', $args) . '/' : '/';
 
     $fs = get_file_storage();
     $file = $fs->get_file($context->id, 'mod_elang', $filearea, $versionid, $filepath, $filename);
-    if (!$file || $file->is_directory()) {
+    if (!$file instanceof \stored_file || $file->is_directory()) {
         return false;
     }
 

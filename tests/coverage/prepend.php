@@ -24,10 +24,17 @@
  * with pcov, and writes one small JSON file per request. merge.php turns those
  * into one LCOV report afterwards.
  *
+ * The plugin's command-line scripts (cli/) are measured the same way: the
+ * Behat step that runs them (tests/behat/behat_mod_elang_cli.php) starts each
+ * one as a child process with this file prepended and ELANG_COVERAGE_CLI=1 in
+ * its environment, and its lines land in the same directory as the requests'.
+ *
  * It does nothing unless all of these hold, so loading it anywhere else is
  * harmless:
  *
- *  - the PHP built-in web server is running it (not the CLI, not FPM);
+ *  - the PHP built-in web server is running it, or the CLI with
+ *    ELANG_COVERAGE_CLI=1 (never FPM, never any other CLI process: Behat's own
+ *    process, the installer and cron are not measured);
  *  - the environment variable ELANG_COVERAGE_DIR names a writable directory;
  *  - the pcov extension is loaded.
  *
@@ -45,8 +52,19 @@
 // reachable as a page — it is only ever named in a php.ini setting.
 // phpcs:disable moodle.Files.MoodleInternal.MoodleInternalGlobalState
 
+// Branch measurement of the entry points (#49 AK1): when the workflow has
+// written instrumented copies (tests/coverage/branches.php) and names their
+// include map, the web server serves those copies on include. Without the
+// variable this loads nothing.
+$elangcoveragemeasured = PHP_SAPI === 'cli-server' || (PHP_SAPI === 'cli' && getenv('ELANG_COVERAGE_CLI') === '1');
+if ($elangcoveragemeasured && getenv('ELANG_BRANCH_INCLUDE')) {
+    require_once(__DIR__ . '/branch_include.php');
+}
+unset($elangcoveragemeasured);
+
 (static function (): void {
-    if (PHP_SAPI !== 'cli-server' || !extension_loaded('pcov')) {
+    $measured = PHP_SAPI === 'cli-server' || (PHP_SAPI === 'cli' && getenv('ELANG_COVERAGE_CLI') === '1');
+    if (!$measured || !extension_loaded('pcov')) {
         return;
     }
     $outdir = getenv('ELANG_COVERAGE_DIR');

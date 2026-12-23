@@ -3490,6 +3490,235 @@ Statik   phpcs, PHPCompatibility, PHPMD (Baseline unverändert bis auf eine Lös
   Lösung an eine veröffentlichte Version.
 - Doku: `docs/dev/solution-policy.md`, Schnittstellenreferenz.
 
+## Inkrement 49 — Konsolidierte Nacharbeit aller 14 offenen Issues (2026120804)
+
+Auftrag: „mod-elang_2026120803_nacharbeit_revidiert" (09.12.2026) und Nachtrag
+Coverage-Collector. Basis `c8a15d2`. Eine einzige Lieferung für den Endstand.
+
+- **Arbeitsweise:** Nach Ralfs Vorgabe parallelisiert: sechs Stränge der ersten
+  Welle (SAST, Coverage/Collector, Supply Chain/Governance, I18n/A11y,
+  Authz/Privacy/Dead Code, Support/Last) und eine zweite Welle für #49
+  (PHP, Mutation, Einstiegspunkte, AMD, TS) und die Sprachpakete, jeweils in
+  eigenen Git-Worktrees; Integration, #36/#37/#39/#43 und Gates zentral.
+  Gemeinsame Testsites über eine Sperre (`locked.sh`), eigene Coverage-Sites.
+- **#36/#37:** Manifest-gebundener, versionierter Abbau im Upgrade-Block vor
+  dem Savepoint, Fortschritt dauerhaft, Prüfung vor jedem DROP; Freigabe
+  deckt `v1versionid` und alle vier Alttabellen; echte Core-Upgrade-, Restore-
+  und Zwei-Prozess-Tests.
+- **#39:** Formular warnt nach derselben Regel wie die Seite; Mehrprozess-Test
+  am letzten Versuchsplatz.
+- **#43:** Revisionstoken für Medien und Publish (Seite, Webservices, Editor);
+  Barrieren-Helfer gemeinsam mit #37; Playwright mit zwei Kontexten.
+- **#46–#55:** siehe Kommentar-ZIP je Issue.
+- **Integrationsbefunde:** versehentlich committeter `node_modules`-Symlink
+  entfernt (und `.gitignore` gegen Links gehärtet); PHPMD-Grenzwerte, die erst
+  im Zusammenspiel zweier Stränge überschritten wurden (Klassen geteilt statt
+  Baseline); 20 PHPStan- und 5 Psalm-Befunde aus der Integration; doppelte
+  Workflow-Schlüssel nach Merge; Journey-E2E wählte bei zwei Browsern die
+  falsche Sicherungsdatei; Autorisierungstest abhängig von Willkommens-
+  Nachrichten; Deprecation auf 5.3 im Reconcile-Test; makefile ohne `LOAD_DIR`;
+  Browser-Label-Vertrag nach den Einstiegspunkt-Features (Fixture- und
+  Entwicklertexte benannt, Aktivitätslabel über die Tabellenzeile geprüft);
+  der Editor speichert vor dem Veröffentlichen, eine veraltete Revision wird
+  daher schon beim Speichern abgewiesen (E2E-Erwartung angepasst); die
+  Journey findet die wiederhergestellte Kopie über den Kursinhalt; Jest-Doubles
+  ohne doppelte Exporte (Dead-Code-Scan).
+- **#49, zweite Welle:** Coverage je Scope über der Schwelle (`php`
+  98,94/95,35, `php_entry` 100/98,58, `amd` 99,86/99,46, `ts` 100/100);
+  Mutation kritischer Module nichtäquivalent ≥ 90 %. Dabei gefundene
+  Fehler behoben: vier im Player, drei im Editor (#43-Pfade).
+- **Umgebung:** Cloud-Neustart am Nachmittag (alle Prozesse beendet,
+  fortgesetzt); Nutzungslimit am Abend unterbrach die zweite Welle.
+- **Originale Issues:** in der Sandbox nicht lesbar; Fehler dokumentiert
+  (Kommentar-ZIP, Lesebestätigung).
+
+## Inkrement 50 — Re-Audit 2026120804: Integration und Restlücken der 12 Issues (2026120805)
+
+Grundlage: Gesamtauftrag 2026120804 (12 offene Issues, 90 offene Kriterien) und
+Rückbestätigung Pflichten/Architektur. Ursache der roten CI auf `b4be2bc`: das
+gelieferte Code-ZIP war ein `git archive` ohne die `export-ignore`-Pfade; künftig
+Bundle plus vollständiges Quellarchiv mit Manifest.
+
+- **#36/#37:** Intent-Journal vor jeder DDL (`v1_decommission_journal`),
+  Wiederanlauf nur bei eindeutig zuordenbarem Schritt; begonnener Abbau sperrt
+  Freigabe/Widerruf/Migration; busy/stale bei begonnenem Abbau lassen das
+  Upgrade scheitern; Manifest Format 2 bindet die Migrationsversion; Digests
+  fail closed; Upgrade-Schritt 2026120805 stuft Freigaben ohne Digest zurück.
+  Migrationsseite und CLI zeigen einen offenen Intent.
+- **#43:** Medienformular-Token mit veröffentlichter Version; negative
+  `expectedrevision` an allen vier WS abgewiesen.
+- **#47/#48:** Entrypoint-Abgleich als Test, Seitentests, Formel-Injection,
+  Privacy-Inventar, Krypto-Inventur; Inventar TS/Assets/Exporte,
+  Suppression-Inventar (235, alle begründet), LOC-/Bundle-Delta.
+- **#49:** Zweig-Outcomes je Operand, keine PHP-Ausschlüsse, zwei falsche
+  Äquivalenzen getötet, Stryker-Äquivalenzliste versioniert, ELA-Zuordnung.
+- **#50/#52/#54:** Layout-Prüfung (echter Defekt), Supportvertrag verschärft,
+  Release-ZIP-Inhaltsprüfung, Psalm-Einstufung, neue Lastszenarien.
+- **#53:** Screenreader-Lauf (Orca 46.1, Firefox, Xvfb) mit sieben behobenen
+  Mängeln; menschliche Läufe NVDA/VoiceOver/WebKit offen.
+- **Kanonische Messung (Produktionscode a764591):** php 98,94/95,95,
+  php_entry 100/98,54, amd 99,86/99,47, ts 100/100, Diff 99,22 %; Mutation
+  über nichtäquivalente Mutanten je 100 % (attempt, media_policy,
+  version_manager, v1_decommission, Stryker editor/player). Erste Messung riss
+  die Schwelle im V1-Modul (90,50 % Zweige) → neue Tests.
+- **Integration:** Behat-Gherkin-Cache lieferte nach parallelen Läufen alte
+  Feature-Fassungen (Ursache der roten 4.5-Szenarien); Cache vor Läufen leeren.
+
+## Inkrement 51 — CI-Korrekturen 2026120805 (ohne Versionsänderung)
+
+Drei rote Jobs auf `dee2b1d` (SCA wegen `tools/sast/composer.lock`, gitleaks auf
+einem Historien-Commit, Security-Mutanten wegen der `.git`-Kopie von
+moodle-plugin-ci) und danach die fünf MySQL-PHPUnit-Zellen auf `8b698b0`
+(MySQL-Fehler 1093: Unterabfrage auf die Tabelle eines DELETE im Test
+`v1_signoff_test`). Behoben ohne Versionsanhebung auf Wunsch; `development` =
+`5c6e590`, Tree identisch zum gelieferten `017e092`. CI-Nachabnahme 11.12.2026:
+alle Pflicht-Workflows grün, 3 Issues geschlossen, 5 offen (29 Kriterien).
+
+## Inkrement 52 — Nacharbeit nach grüner CI: fünf Issues, 29 Kriterien (2026121700)
+
+Grundlage: Nacharbeitsauftrag „CI-Nachabnahme" (11.12.2026), Original-Issues im
+Gesamtauftrag 2026120804. Version tagesaktuell 2026121700 (Ralf). Stränge: #37
+und das gemeinsame Gate zentral, #49 AK2/DoD3 und die Dokumente
+#51/#53/#55 in eigenen Worktrees.
+
+- **#37:** Format-1-Freigabe im Abbau nur mit Nachweis gegen die verbliebenen
+  V1-Quellen überführt (gespeicherter = neu berechneter Inhaltshash, kein
+  Inhaltsbefund von `v1_verifier::verify_content()`, `elang_cues` vorhanden);
+  sonst keine neue Baseline, kein DROP, Upgrade scheitert bei jedem Versuch,
+  Wiederanlauf aus der Sicherung. Wieder aufgetauchte Struktur stoppt den Lauf
+  vor dem nächsten DROP und vor dem Abschluss (Invariante: alle fünf fehlen).
+  Abbau in den neuen Block 2026121700 verschoben (echter Pfad 0805 → 1600).
+  Regressionen: `v1_decommission_residual_test`.
+- **#49/#51/#55 – Quality Gate:** Mutation in CI (Infection je Modul, Stryker
+  Editor/Player, gepinnt in `tools/mutation`), ein blockierender Job über alle
+  vier Scopes, kritische Module, Diff, Baseline und alle Mutationsberichte des
+  exakten Commits bzw. Merge-Kandidaten; Mutationsberichte fail closed;
+  Pflichtcheck im Release-Gate und Ruleset; Spec-Check verlangt PR-Läufe nach
+  main; signiertes Pre-Publish-Reportmanifest im Release.
+  `docs/dev/quality-gate.md`.
+- **#49 AK2/DoD3:** Lückenzuordnung der kritischen Bereiche und ELA-Abgleich
+  (`docs/dev/coverage-critical-gaps.md`).
+- **#51/#53/#55 Dokumente:** Freigabe-Reihenfolge, A11y-Prüfvorlage und
+  Einordnung der zwei Spaltenköpfe, OpenSSF-Matrizen v2026.08.28, Governance,
+  externe Publikation; Owner-Fragen gebündelt.
+
+## Inkrement 53 — Re-Audit 2026121700: 27 offene Kriterien (2026121701)
+
+Grundlage: Nacharbeitsauftrag 2026121700 (Remote `development` = `f410bd3`,
+identisch mit dem Freeze 2026121700). Alle fünf Original-Issues gelesen;
+27 offene Kriterien (#37 AK3/AK4; #49 AK2/AK3/AK4/DoD1; #51 DoD2/AK-BL2-2/
+DoD-BL2; #53 DoD1; #55 17).
+
+- **CI auf `f410bd3`:** Infection-Jobs scheiterten am blockierten
+  Composer-Plugin (`allow-plugins` in `tools/mutation/composer.json`),
+  Unterdrückungsinventar ohne die Stryker-Advisories, Playwright-Fokusprüfung
+  im Wettlauf mit dem Dialog (`expect.poll`). Lokales Gate bildet die
+  CI-Schritte jetzt nach (Inventar, Composer mit Plugins).
+- **#37:** Überführung von Format-1-Freigaben vollständig entfernt (fail
+  closed, Weg zurück: Sicherung); Upgrade-Block 2026121701; echte
+  Upgrade-Negativtests mit geändertem Inhalt und nachgeführtem Hash.
+- **#49:** Diff-Basis Pflicht (`diff_base.py`), Baseline ohne Toleranz,
+  Äquivalenz an Fundstelle gebunden (`occurrence.py`), Stryker-Statusklassen
+  mit Nachweis; HTTP-Test der Dateiauslieferung (`pluginfile.spec.ts`);
+  ELA-Titel #33/#40/#42/#45 als vom Re-Audit bestätigt.
+- **#51/#55 AK8:** Reportmanifest bindet gezählte Läufe/Versuche,
+  Pflichtchecks, Pflichtartefakte und den Quality-Lauf; externe Dienste wie
+  veröffentlicht; 29 Fixtures.
+- **#53:** Gleichwertigkeit nur als ausdrückliche Kriteriumsänderung des
+  Owners; konkrete Prüfschritte für die Spalten „Status“/„Beantwortet“;
+  keine ungeprüfte ARIA-Änderung.
+- **#55 Passing:** #22 anwendbar (öffentliche Audit-Issues gegen 2.0.0,
+  Sammelliste im CHANGELOG), #57/#58 nicht abschließend, Toolchain getrennt
+  von Laufzeit; #25/#26 aus der öffentlichen Issue-Historie ausgewertet;
+  Verzeichniseintrag selbst recherchiert.
+
+## Inkrement 54 — Re-Audit 2026121701: 23 offene Kriterien (2026121702)
+
+Grundlage: Nacharbeitsauftrag 2026121701 (Remote `development` = `167502a`,
+Tree = lokaler Freeze `336c6bf`; 4 Kriterien abgenommen: #49 AK2/AK3/DoD1,
+#55 AK1). Fünf Original-Issues erneut gelesen.
+
+- **#37:** Freigabe zählt nur, wenn ihr Entscheidungsdigest das gespeicherte
+  Manifest bindet (`v1_manifest::approval_bound()`); der unter 2026121700
+  umgeschriebene Zwischenstand stoppt jedes Upgrade („approval“).
+  Upgrade-Block 2026121702. Negativtest (Core-Upgrade von 1700 und 1701),
+  Positivkontrolle echte Format-2-Freigabe.
+- **#49 AK4:** privacy-Äquivalenzeintrag an den aktuellen Code gebunden.
+- **#55 AK8:** unerwartete Dienstantworten „unconfirmed“ ohne Absturz,
+  Quality-Manifest an das Repository gebunden; 38 Fixtures.
+- **Zufallsreihenfolge (Infection):** Migrationstests, die Funktionen aus
+  `db/upgradelib.php` in `@covers` nennen, laden die Datei jetzt in
+  `setUpBeforeClass()`; `db/upgrade.php` lädt sie erst beim Upgrade-Lauf, so
+  dass ein Test ohne Upgrade je nach Seed eine Warnung „@covers … is invalid“
+  auslöste (lokal mit Seed 1797522610 reproduziert, danach grün).
+
+## Inkrement 55 — Re-Audit 2026121702: 21 offene Kriterien (2026121703)
+
+Grundlage: Nacharbeitsauftrag 2026121702 (`development` = `089d87e`; #37
+geschlossen). Regulärer Lauf: PHP 8.4 SAST rot (Psalm `attempt_report.php:122`).
+
+- **#51/#55 SAST:** `str_replace()` → `explode()`/`implode()`; lokal Psalm
+  (PHP 8.3) grün, PHP 8.4 lokal nicht reproduzierbar (nur 8.3 installiert).
+- **#55 AK8:** „published“ nur mit vollständigen, typgerechten Berichtsfeldern;
+  49 Fixtures.
+- Version 2026121703, Abbau im Upgrade-Block 2026121703.
+
+## Inkrement 56 — CI auf PR #59 (`3a54578`, 21.12.2026) (2026122100)
+
+- **Grunt 5.3 „stale“:** Die 5.3-Toolchain transpiliert Template-Literale zu
+  `.concat()`, die 4.5-Toolchain nicht; zwei Template-Literale in
+  `amd/src/player.js` durch Verkettung ersetzt, beide Builds byte-gleich.
+  Lokales Gate prüft den 5.3-Build jetzt wie CI (vorher N/A).
+- **Behat-Coverage-Zelle:** Instrumentierung mit `always()`.
+- **phpcpd:** drei Test-Klone in Helfer ausgelagert; lokales Gate prüft phpcpd.
+- Version 2026122100, Abbau im Upgrade-Block 2026122100.
+
+## Inkrement 57 — Supply Chain und Infection auf PR #59 / development (2026122200)
+
+- **SCA-Fixture:** GHSA-c6wh (glob) wurde auf glob 14 eingegrenzt; der
+  Negativtest mit glob 7.2.3 bewies nichts mehr. Fixtures nehmen jetzt die
+  vom Scanner gemeldeten Advisories; Teilausnahme-Fall ergänzt. Ungenutzte
+  glob-Ausnahme gestrichen.
+- **Neues Advisory parse5 (hoch):** behoben per `overrides` 8.1.1.
+- **Infection version_manager (Seed 1797881391):** Restore-Tests laden die
+  Backup-/Restore-Klassen in `setUpBeforeClass()`; mit demselben Seed lokal
+  reproduziert und danach 173/173 grün. Gleiches für `db/upgrade.php` und
+  die Coverage-Klasse.
+
+## Inkrement 58 — Abschlussauftrag Dokumentation (2026122201)
+
+- Auftrag: nur Dokumentation (#55, #53 abgeschlossen), Buildnummer erhöhen,
+  keine neuen Testverfahren.
+- `SECURITY.md` (7 Kalendertage Erstreaktion, koordinierte Offenlegung),
+  `GOVERNANCE.md` (Owner-Bestätigung 22.12.2026), README-Absatz unter den
+  Badges entfernt, `accessibility.md` (menschliche Abnahme abbestellt,
+  Grenzen erhalten), Passing-/Baseline-Matrizen, `release-tags.md`,
+  konsolidierte 2.1.0-Release-Notes im `CHANGELOG.md`.
+- Neues Advisory wcmatch GHSA-5fhc-4v76-7q52 (22.12.2026 18:42 UTC, nach dem
+  PR-Lauf): Semgrep pinnt weiter `wcmatch~=8.3`; befristete Ausnahme wie
+  GHSA-53pm, damit der nächste reguläre SCA-Lauf nicht an einem nicht
+  behebbaren Werkzeugbefund scheitert.
+- Hinweis für den Tag: `release-artefact.yml` verlangt, dass das Datum in
+  `$plugin->version` dem Commit-Datum des getaggten `main`-Commits entspricht.
+
+## Inkrement 59 — Produktionsreife-Audit: #60, #51 AK3, #61 (2026122300)
+
+- **#60 (P0):** ausführbare PHP-Beispiele der SAST-Regeltests im Checkout.
+  Beispiele als `.txt`, `run.sh` erzeugt PHP nur in einem temporären
+  Verzeichnis außerhalb des Checkouts. SAPI-Sperre als erste Anweisung in jedem
+  Kommandozeilenskript. `tools/web_exposure.php` prüft statisch und über HTTP;
+  gegen 2026122201 meldet es 46 Befunde. Lehre: `export-ignore` ist keine
+  Web-Sicherheitsmaßnahme; Prüfumfang ist der ganze Checkout.
+- **#51 AK3:** `requirements-semgrep.txt` fehlte im CI-Aufruf von osv-scanner,
+  lokal war sie dabei. Eine Liste (`.github/sca-lockfiles.tsv`), Abgleich mit
+  Git, Dependabot und den gelesenen Paketzahlen (706, davon 67 Python).
+- **#61:** Seitenidentität vor jedem axe-Scan. Der Einzelscan von `view.php`
+  lief tatsächlich auf der Fehlermeldung des Players (Lehrkraft ohne
+  Versuchsrecht).
+- Offen für den Owner: Lehrkräfte sehen in der Aktivitätsansicht „The exercise
+  could not be loaded. Please reload the page.“, obwohl nur das Versuchsrecht
+  fehlt. Nicht geändert, kein Teil des Auftrags.
+
 ---
 
 ## Stand der acht UI-Issues

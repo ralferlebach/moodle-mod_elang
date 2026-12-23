@@ -37,6 +37,7 @@ use mod_elang\local\grading\script_handler_manager;
  * @covers     \mod_elang\local\domain\attempt_manager
  * @covers     \mod_elang\local\domain\learner_projection
  * @covers     \mod_elang\task\reconcile_learner_task
+ * @covers     \mod_elang\local\domain\attempt_policy
  */
 final class attempt_interleaving_test extends \advanced_testcase {
     /** @var \stdClass */
@@ -139,9 +140,10 @@ final class attempt_interleaving_test extends \advanced_testcase {
      *
      * @param array $first Arguments for learner_operation.php after the name
      * @param array $second Arguments for learner_operation.php after the name
+     * @param callable|null $whilefirstinside Run in this process while p1 holds the lock mid-operation
      * @return array{0: array, 1: array, 2: string[]} The two results and the lock log
      */
-    private function interleave(array $first, array $second): array {
+    private function interleave(array $first, array $second, ?callable $whilefirstinside = null): array {
         $dir = make_request_directory();
         $script = __DIR__ . '/../../fixtures/learner_operation.php';
         $procs = [];
@@ -159,6 +161,9 @@ final class attempt_interleaving_test extends \advanced_testcase {
             touch("$dir/p1-go");
             $this->wait_for("$dir/p1-inside");
             // The first process p1 now holds the learner lock, in the middle of its operation.
+            if ($whilefirstinside !== null) {
+                $whilefirstinside();
+            }
             touch("$dir/p2-go");
             $this->wait_for("$dir/p2-trying");
             // The second process p2 has started its operation and can only proceed once p1 is done.
@@ -496,5 +501,74 @@ final class attempt_interleaving_test extends \advanced_testcase {
         \mod_elang\task\reconcile_learner_task::queue($elangid, $userid);
         $this->runAdhocTasks(\mod_elang\task\reconcile_learner_task::class);
         $this->assertNull($this->grade());
+    }
+
+    /**
+     * The attempt limit and the solution release under real concurrency
+     * (#39 DoD2): two processes start at the last allowed attempt, and a
+     * start races the finish of the last one. The open attempt is resumed,
+     * never a further one created; the solution is released neither before
+     * the last finish is committed nor for another version.
+     *
+     * @return void
+     */
+    public function test_attempt_limit_and_solution_release_under_concurrency(): void {
+        global $DB;
+        $elangid = (int) $this->elang->id;
+        $userid = (int) $this->student->id;
+        $DB->update_record('elang', (object) [
+            'id' => $elangid,
+            'attemptlimit' => 2,
+            'solutionavailability' => 'aftersubmission',
+            'solutionrelease' => 'final',
+        ]);
+        $context = get_fast_modinfo($this->course->id)->get_cm((int) $this->elang->cmid)->context;
+        $released = function (?int $versionid = null) use ($elangid, $context, $userid, $DB): bool {
+            $record = $DB->get_record('elang', ['id' => $elangid], '*', MUST_EXIST);
+            return elang_can_export_solution($record, $context, $userid, $versionid);
+        };
+        $first = $this->manager()->start_attempt($elangid, $userid, (int) $this->v1->id);
+        $this->manager()->finish_attempt((int) $first->id, learner_projection::for_attempt());
+
+        // Two starts at the last slot: one attempt is created, the other
+        // process resumes that same open attempt.
+        [$r1, $r2] = $this->interleave(['start', $elangid, $userid], ['start', $elangid, $userid]);
+        $this->assertTrue($r1['ok'] && $r2['ok']);
+        $this->assertSame($r1['attemptid'], $r2['attemptid'], 'the second start resumed the open attempt');
+        $this->assertCount(2, $this->attempts());
+        $this->assertFalse($released(), 'the last attempt is still open');
+
+        // Finish of the last attempt against a further start: the finish
+        // commits first, the start is refused, no third attempt exists. While
+        // the finish is in progress the solution is not yet released.
+        $last = (int) $r1['attemptid'];
+        [$f, $s] = $this->interleave(['finish', $last], ['start', $elangid, $userid], function () use ($released): void {
+            $this->assertFalse($released(), 'no release before the finish is committed');
+        });
+        $this->assertTrue($f['ok']);
+        $this->assertFalse($s['ok']);
+        $this->assertSame('error_attemptlimitreached', $s['error']);
+        $this->assertCount(2, $this->attempts());
+        $this->assertTrue($released());
+        $this->assertSame(0.0, $this->grade(), 'no gap was answered, so the best finished attempt is 0');
+
+        // Start against finish in the other order: the start resumes the open
+        // attempt, which the finish then closes — still two attempts.
+        $DB->delete_records('elang_attempt');
+        $a = $this->manager()->start_attempt($elangid, $userid, (int) $this->v1->id);
+        $this->manager()->finish_attempt((int) $a->id, learner_projection::for_attempt());
+        $b = $this->manager()->start_attempt($elangid, $userid, (int) $this->v1->id);
+        [$s, $f] = $this->interleave(['start', $elangid, $userid], ['finish', $b->id]);
+        $this->assertTrue($s['ok'] && $f['ok']);
+        $this->assertSame((int) $b->id, $s['attemptid']);
+        $this->assertCount(2, $this->attempts());
+        $this->assertTrue($released());
+
+        // A newer version: the release belongs to the version the attempts
+        // were made at, not to the one now published.
+        $v2 = $this->publish('Le chien dort', 'chien', 3);
+        $this->assertFalse($released(), 'the new version is not released by attempts at the old one');
+        $this->assertFalse($released((int) $this->v1->id), 'learners never get an unpublished version');
+        $this->assertSame((int) $v2->id, (int) $DB->get_field('elang', 'currentversionid', ['id' => $elangid]));
     }
 }

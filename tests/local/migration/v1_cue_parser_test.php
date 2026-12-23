@@ -217,4 +217,21 @@ final class v1_cue_parser_test extends \basic_testcase {
         $this->assertSame(2, $result->gaps[0]->charstart);
         $this->assertSame('b', $result->gaps[0]->solution);
     }
+
+    /**
+     * A segment without a type is text, and one without content contributes
+     * nothing: the parser reproduces what is there, the validation of the
+     * migrated version judges it.
+     *
+     * @return void
+     */
+    public function test_segments_without_type_or_content(): void {
+        $result = v1_cue_parser::parse('[{"content":"Le "},{"type":"input"},{"type":"text"}]');
+
+        $this->assertSame('Le ', $result->transcript);
+        $this->assertCount(1, $result->gaps);
+        $this->assertSame(3, $result->gaps[0]->charstart);
+        $this->assertSame(0, $result->gaps[0]->charlength);
+        $this->assertSame('', $result->gaps[0]->solution);
+    }
 }

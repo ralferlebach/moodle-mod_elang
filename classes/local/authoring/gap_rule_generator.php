@@ -42,7 +42,7 @@ final class gap_rule_generator {
      * Generate gap spans for a transcript from a rule.
      *
      * @param string $transcript The cue transcript.
-     * @param array $rule The rule: a 'type' plus its parameters (see the RULE_* constants).
+     * @param mixed[] $rule The rule: a 'type' plus its parameters (see the RULE_* constants).
      * @return \stdClass[] Gap spans with ->charstart, ->charlength (codepoint offsets) and ->solution,
      *                     ordered by position and never overlapping.
      */
@@ -109,7 +109,7 @@ final class gap_rule_generator {
      * Select the tokens whose text matches an entry in the rule's word list.
      *
      * @param \stdClass[] $words The transcript tokens.
-     * @param array $rule The rule; 'words' is the target list, 'casesensitive' defaults to false.
+     * @param mixed[] $rule The rule; 'words' is the target list, 'casesensitive' defaults to false.
      * @return \stdClass[] The matching tokens.
      */
     private function select_by_word_list(array $words, array $rule): array {
@@ -134,7 +134,7 @@ final class gap_rule_generator {
      * Select every nth token, starting from an optional offset.
      *
      * @param \stdClass[] $words The transcript tokens.
-     * @param array $rule The rule; 'n' is the interval (at least 1), 'offset' the zero-based start.
+     * @param mixed[] $rule The rule; 'n' is the interval (at least 1), 'offset' the zero-based start.
      * @return \stdClass[] The selected tokens.
      */
     private function select_every_nth(array $words, array $rule): array {

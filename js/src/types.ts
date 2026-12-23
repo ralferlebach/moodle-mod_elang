@@ -64,7 +64,7 @@ export interface Cue {
 }
 
 /** A gap recognised from V1 inline markers by preview_import's parsegaps option. */
-export interface ImportedGap {
+interface ImportedGap {
     charstart: number;
     charlength: number;
     solution: string;
@@ -87,7 +87,7 @@ export interface RuleGapSpan {
     solution: string;
 }
 
-export interface ImportedCue {
+interface ImportedCue {
     sortorder: number;
     starttime: number;
     endtime: number;
@@ -113,7 +113,7 @@ export interface Media {
 }
 
 /** One curated media provider the player can embed. */
-export interface ProviderOption {
+interface ProviderOption {
     key: string;
     name: string;
 }

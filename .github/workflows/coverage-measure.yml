@@ -1,0 +1,581 @@
+##############################################################################
+# Coverage measurement and the coverage gate for pushes and pull requests (#49)
+#
+# Two measurements no other workflow makes, and the gate that judges them:
+#
+#   php    PHPUnit on Moodle 4.5 / PHP 8.3 / PostgreSQL 16 with line coverage
+#          (pcov) and branch coverage from tests/coverage/branches.php. pcov
+#          has no branches, and Xdebug's path mode does not finish under
+#          Moodle's PHPUnit bootstrap (docs/dev/coverage.md), so the branches
+#          come from probe-instrumented copies of the plugin's files, served on
+#          include only (tests/coverage/branch_include.php), in the same run.
+#          The branch report (phpbranches.lcov) is kept as the artefact
+#          coverage-php-branches for the Coveralls collector (coverage.yml).
+#   js     Jest with coverage of the TypeScript editor (js/src) and the AMD
+#          modules (amd/src), every file including the ones no test imports.
+#   gate   tests/coverage/gate.py over both: scopes php, amd and ts against
+#          their thresholds, the critical modules, and the diff gate (≥ 95 %
+#          of the executable lines this push or pull request adds or changes).
+#          The php job also removes real security checks from the test site's
+#          copy one at a time (tests/coverage/security_mutants.py): each removal
+#          must make its guarding tests fail.
+#          The gate job runs the negative fixtures of the gate, the collector and
+#          the run selection first (tests/coverage/test_gate.sh): a gate whose
+#          own refusals no longer work must not pass anything.
+#
+# The entry points (pages, settings.php, CLI scripts; scope php_entry) start
+# with require(config.php) and are reached by Behat and Playwright, not by
+# PHPUnit. They are judged by the quality gate below, which merges those
+# reports (and, for Coveralls only, by coverage.yml).
+#
+# Quality gate (pushes to main/development, pull requests into them; #49 AK3,
+# AK4, #51 AK1, AK-BL2-2, #55 AK1, AK8; docs/dev/quality-gate.md):
+#   mutation-php   Infection over every module of tests/coverage/mutation.json,
+#                  one Moodle configuration (4.5 / PHP 8.3 / PostgreSQL), not per
+#                  matrix cell
+#   mutation-js    Stryker over the editor and the player
+#   quality        THE blocking internal gate on exactly this event's commit
+#                  (the merge candidate of a pull request): waits for this
+#                  commit's test runs of the same event (Moodle Plugin (Release)
+#                  CI, Playwright), validates every coverage manifest against
+#                  this commit, ref, event and run (collect.py), merges once and
+#                  judges all four scopes, the critical modules, the diff and
+#                  the released baseline (gate.py), and every required mutation
+#                  report (mutation_gate.py, fail closed when one is missing or
+#                  invalid). Writes the quality manifest (quality_manifest.py).
+#                  External publication (Coveralls) is not part of it.
+#
+# Runs the pushed or proposed code with no secret and a read-only token
+# (the quality job also reads the runs and artefacts of this commit).
+##############################################################################
+
+name: Coverage measurement
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coverage-measure-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MOODLE_CI: '^4'
+
+jobs:
+  php:
+    name: PHPUnit lines and branches (Moodle 4.5 / PHP 8.3 / PostgreSQL)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    services:
+      pgsql:
+        image: postgres:16
+        env:
+          POSTGRES_USER: moodle
+          POSTGRES_PASSWORD: moodle
+          POSTGRES_DB: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd="pg_isready -U moodle"
+          --health-interval=10s --health-retries=5
+    steps:
+      - name: Check out the plugin
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: plugin
+          persist-credentials: false
+
+      - name: Set up PHP with pcov
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo, pdo_pgsql, gd, xml, zip, intl, sodium
+          ini-values: max_input_vars=5000
+          coverage: pcov
+
+      - name: Install en_AU.UTF-8 locale
+        run: sudo locale-gen en_AU.UTF-8 && sudo update-locale
+
+      - name: Install moodle-plugin-ci
+        run: |
+          composer create-project -n --no-dev moodlehq/moodle-plugin-ci ci "$MOODLE_CI"
+          echo "$GITHUB_WORKSPACE/ci/bin"        >> "$GITHUB_PATH"
+          echo "$GITHUB_WORKSPACE/ci/vendor/bin" >> "$GITHUB_PATH"
+
+      - name: Install Moodle and plugin
+        run: |
+          moodle-plugin-ci install --plugin ./plugin --db-host 127.0.0.1 --db-port 5432 \
+            --db-user moodle --db-pass moodle --db-name moodle
+        env:
+          DB: pgsql
+          MOODLE_BRANCH: MOODLE_405_STABLE
+
+      - name: Instrumented copies for the branch measurement
+        run: |
+          set -euo pipefail
+          cd moodle
+          php admin/tool/phpunit/cli/util.php --buildcomponentconfigs > /dev/null
+          php "$GITHUB_WORKSPACE/plugin/tests/coverage/branches.php" instrument \
+            "$GITHUB_WORKSPACE/moodle" "$GITHUB_WORKSPACE/moodle/mod/elang" "$RUNNER_TEMP/instr"
+
+      - name: PHPUnit with line coverage and branch probes
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hits" reports
+          cd moodle
+          # branch_include.php serves the instrumented copies on include only;
+          # the plugin on disk stays the original.
+          ELANG_BRANCH_DIR="$RUNNER_TEMP/hits" ELANG_BRANCH_INCLUDE="$RUNNER_TEMP/instr/includemap.json" \
+            php -d auto_prepend_file="$GITHUB_WORKSPACE/plugin/tests/coverage/branch_include.php" \
+            -d pcov.enabled=1 -d pcov.directory="$PWD/mod/elang" \
+            -d memory_limit=2G vendor/bin/phpunit -c mod/elang/phpunit.xml --fail-on-warning \
+            --coverage-clover "$GITHUB_WORKSPACE/reports/clover.xml" \
+            --coverage-cobertura "$GITHUB_WORKSPACE/reports/cobertura.xml" \
+            --coverage-html "$GITHUB_WORKSPACE/reports/html" \
+            --log-junit "$GITHUB_WORKSPACE/reports/junit.xml" 2>&1 | tee "$GITHUB_WORKSPACE/reports/phpunit.log"
+
+      - name: Branch report
+        run: |
+          set -euo pipefail
+          php plugin/tests/coverage/branches.php report "$RUNNER_TEMP/instr/branchmap.json" "$RUNNER_TEMP/hits" phpbranches.lcov
+          sed -e "s#$GITHUB_WORKSPACE/moodle/mod/elang/##g" reports/clover.xml > reports/clover.rel.xml
+          mv reports/clover.rel.xml reports/clover.xml
+          cp phpbranches.lcov reports/
+          cp "$RUNNER_TEMP/instr/branchmap.json" reports/
+
+      # The fixture edits plugin files and refuses to run in a git checkout.
+      # moodle/mod/elang is moodle-plugin-ci's copy of the checkout in
+      # plugin/, .git included; drop that copy's .git (the checkout itself
+      # stays untouched) and refuse if the site plugin were a link to it.
+      - name: Negative fixture — removed security checks must fail their tests
+        run: |
+          set -euo pipefail
+          if [ -L moodle/mod/elang ]; then
+            echo "moodle/mod/elang links to the checkout; the fixture needs a copy."
+            exit 1
+          fi
+          rm -rf moodle/mod/elang/.git
+          python3 -I plugin/tests/coverage/security_mutants.py moodle 2>&1 | tee reports/security-mutants.log
+
+      - name: Keep the branch report for the collector
+        run: bash plugin/tests/coverage/keep.sh phpbranches phpbranches.lcov
+
+      - name: Upload the branch report (collector input)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coverage-php-branches
+          path: coverage-out
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload the PHP reports (gate input, Clover, Cobertura, HTML, JUnit)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gate-php
+          path: reports
+          retention-days: 14
+          if-no-files-found: error
+
+  js:
+    name: Jest lines and branches (TypeScript editor, AMD)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the plugin
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+
+      - name: Install the locked dependencies
+        run: set -o pipefail; npm ci --ignore-scripts 2>&1 | tee npm-ci.log
+
+      - name: Jest with coverage
+        run: set -o pipefail; npx jest --coverage --coverageReporters=lcov --coverageReporters=cobertura --coverageReporters=clover --coverageReporters=json-summary --coverageReporters=text-summary 2>&1 | tee jest.log
+
+      - name: Upload the Jest reports (gate input, LCOV, Cobertura, Clover, HTML)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gate-jest
+          path: |
+            coverage
+            jest.log
+          retention-days: 14
+          if-no-files-found: error
+
+  gate:
+    name: Coverage gate (scopes, critical modules, diff)
+    runs-on: ubuntu-24.04
+    needs: [php, js]
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the plugin with history (diff gate)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Negative fixtures of the gate, the collector and the run selection
+        run: set -o pipefail; bash tests/coverage/test_gate.sh 2>&1 | tee gate-fixtures.log
+
+      - name: Download the reports of this run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: gate-*
+          path: reports
+
+      - name: Coverage gate
+        env:
+          # Event fields are data: passed through the environment, never
+          # pasted into the script.
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          # Required and verified for main, development and pull requests;
+          # a missing base fails here instead of switching the diff gate off.
+          base=$(python3 -I tests/coverage/diff_base.py --event "$EVENT" --ref-name "$REF_NAME" \
+                   --pr-base "$PR_BASE" --before "$BEFORE")
+          args=(--config tests/coverage/gate.json --root . --scope php --scope amd --scope ts
+                --require-branches php --require-branches amd --require-branches ts
+                --clover reports/gate-php/clover.xml --lcov reports/gate-php/phpbranches.lcov
+                --branchmap reports/gate-php/branchmap.json
+                --lcov reports/gate-jest/coverage/lcov.info --out gate-report
+                # Jest writes absolute paths of the checkout.
+                --strip "$GITHUB_WORKSPACE/")
+          if [ -n "$base" ]; then
+            args+=(--diff-base "$base")
+          else
+            # Only a push to another branch gets here (diff_base.py); every
+            # file it adds is still judged by the scope thresholds.
+            echo "::notice::No base commit for the diff gate (push to $REF_NAME); scopes and critical modules still apply."
+          fi
+          status=0
+          python3 tests/coverage/gate.py "${args[@]}" || status=$?
+          cat gate-report/summary.md >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      - name: Upload the gate report (summary, gaps)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gate-report
+          path: |
+            gate-report
+            gate-fixtures.log
+          retention-days: 14
+          if-no-files-found: warn
+
+  mutation-php:
+    name: Mutation (Infection, ${{ matrix.module }})
+    if: >-
+      (github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'development'))
+      || (github.event_name == 'pull_request' && (github.base_ref == 'main' || github.base_ref == 'development'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # The modules of tests/coverage/mutation.json; mutation_gate.py fails
+        # when one of them has no report, so a module added there and not here
+        # cannot pass unnoticed.
+        module: [grading, attempt, version_manager, v1_decommission, media_policy, privacy]
+    services:
+      pgsql:
+        image: postgres:16
+        env:
+          POSTGRES_USER: moodle
+          POSTGRES_PASSWORD: moodle
+          POSTGRES_DB: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd="pg_isready -U moodle"
+          --health-interval=10s --health-retries=5
+    steps:
+      - name: Check out the plugin
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: plugin
+          persist-credentials: false
+
+      - name: Set up PHP with pcov
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo, pdo_pgsql, gd, xml, zip, intl, sodium
+          ini-values: max_input_vars=5000
+          coverage: pcov
+
+      - name: Install en_AU.UTF-8 locale
+        run: sudo locale-gen en_AU.UTF-8 && sudo update-locale
+
+      - name: Install moodle-plugin-ci
+        run: |
+          composer create-project -n --no-dev moodlehq/moodle-plugin-ci ci "$MOODLE_CI"
+          echo "$GITHUB_WORKSPACE/ci/bin"        >> "$GITHUB_PATH"
+          echo "$GITHUB_WORKSPACE/ci/vendor/bin" >> "$GITHUB_PATH"
+
+      - name: Install Moodle and plugin
+        run: |
+          moodle-plugin-ci install --plugin ./plugin --db-host 127.0.0.1 --db-port 5432 \
+            --db-user moodle --db-pass moodle --db-name moodle
+        env:
+          DB: pgsql
+          MOODLE_BRANCH: MOODLE_405_STABLE
+
+      # Pinned by tools/mutation/composer.lock (Infection 0.29.14), audited by
+      # the SCA job of supply-chain.yml; installed outside the site.
+      - name: Install the locked Infection
+        run: composer install -n --no-progress --working-dir="$GITHUB_WORKSPACE/plugin/tools/mutation"
+
+      - name: Infection over the module
+        env:
+          MODULE: ${{ matrix.module }}
+        run: |
+          set -euo pipefail
+          status=0
+          bash plugin/tests/coverage/mutation.sh moodle "$GITHUB_WORKSPACE/plugin/tools/mutation/vendor/bin/infection" \
+            "$MODULE" "$RUNNER_TEMP/mut" || status=$?
+          mkdir -p "mutation-php-$MODULE"
+          for f in infection.json report.log run.log summary.log; do
+            if [ -f "$RUNNER_TEMP/mut/$f" ]; then cp "$RUNNER_TEMP/mut/$f" "mutation-php-$MODULE/"; fi
+          done
+          exit "$status"
+
+      - name: Upload the mutation report (quality gate input)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mutation-php-${{ matrix.module }}
+          path: mutation-php-${{ matrix.module }}
+          retention-days: 30
+          if-no-files-found: warn
+
+  mutation-js:
+    name: Mutation (Stryker, ${{ matrix.module }})
+    if: >-
+      (github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'development'))
+      || (github.event_name == 'pull_request' && (github.base_ref == 'main' || github.base_ref == 'development'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - module: editor
+            config: tests/coverage/stryker.conf.json
+          - module: player
+            config: tests/coverage/stryker-player.conf.json
+    steps:
+      - name: Check out the plugin
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+
+      # The editor's locked dependencies (Jest), and Stryker from its own
+      # lockfile (tools/mutation/stryker), never mixed into the plugin's.
+      - name: Install the locked dependencies
+        run: |
+          set -o pipefail
+          npm ci --ignore-scripts 2>&1 | tee npm-ci.log
+          (cd tools/mutation/stryker && npm ci --ignore-scripts) 2>&1 | tee -a npm-ci.log
+
+      - name: Stryker over the module
+        env:
+          MODULE: ${{ matrix.module }}
+          CONFIG: ${{ matrix.config }}
+        run: |
+          set -euo pipefail
+          status=0
+          bash tests/coverage/stryker.sh tools/mutation/stryker "$CONFIG" 2>&1 | tee stryker.log || status=$?
+          mkdir -p "mutation-js-$MODULE"
+          report=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["jsonReporter"]["fileName"])' "$CONFIG")
+          if [ -f "$report" ]; then cp "$report" "mutation-js-$MODULE/stryker.json"; fi
+          cp stryker.log "mutation-js-$MODULE/"
+          exit "$status"
+
+      - name: Upload the mutation report (quality gate input)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mutation-js-${{ matrix.module }}
+          path: mutation-js-${{ matrix.module }}
+          retention-days: 30
+          if-no-files-found: warn
+
+  quality:
+    name: Quality gate (coverage of all scopes, mutation, diff, baseline)
+    needs: [php, js, mutation-php, mutation-js]
+    # Always decides once the measurements are over: a needed job that failed
+    # or was skipped leaves a report missing, which fails the gate here,
+    # instead of skipping the check (a skipped required check is no pass).
+    if: >-
+      always() && (
+      (github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'development'))
+      || (github.event_name == 'pull_request' && (github.base_ref == 'main' || github.base_ref == 'development')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    permissions:
+      contents: read
+      # Reading the runs of this commit and downloading their coverage artefacts.
+      actions: read
+    steps:
+      - name: Check out the plugin with history (diff gate)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Negative fixtures of the gate tooling
+        run: set -o pipefail; bash tests/coverage/test_gate.sh 2>&1 | tee gate-fixtures.log
+
+      - name: Wait for this commit's test runs of the same event
+        id: runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          # The runs API reports the head of a pull request, not its merge
+          # commit; the reports themselves are checked against github.sha.
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          HEAD_BRANCH: ${{ github.head_ref || github.ref_name }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          BASE: ${{ github.base_ref || github.ref_name }}
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 200); do
+            gh api --paginate --method GET "repos/$REPO/actions/runs" -f head_sha="$HEAD_SHA" -f event="$EVENT" \
+              -F per_page=100 --jq '.workflow_runs[] | tojson' > runs.jsonl
+            : > decision
+            python3 -I tests/coverage/quality_runs.py --event "$EVENT" --base "$BASE" --head-sha "$HEAD_SHA" \
+              --head-branch "$HEAD_BRANCH" --repository "$REPO" --head-repository "$HEAD_REPO" \
+              --own-run "$GITHUB_RUN_ID" --own-attempt "$GITHUB_RUN_ATTEMPT" --runs runs.jsonl \
+              --output decision --selected selected.json
+            state=$(sed -n 's/^state=//p' decision)
+            if [ "$state" = ready ]; then
+              cat decision >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep 60
+          done
+          echo "::error::The test runs of $HEAD_SHA did not finish in time; the gate cannot judge."
+          exit 1
+
+      - name: Download the coverage artefacts of exactly those runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUNS: ${{ steps.runs.outputs.runs }}
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          for id in $RUNS; do
+            [[ "$id" =~ ^[0-9]+$ ]] || { echo "::error::Not a run id: $id"; exit 1; }
+            # This run's own artefacts come from the steps below.
+            if [ "$id" = "$GITHUB_RUN_ID" ]; then continue; fi
+            gh run download "$id" --repo "$REPO" --pattern 'coverage-*' --dir "reports/$id"
+          done
+
+      - name: This run's branch report
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: coverage-*
+          path: reports/${{ github.run_id }}
+
+      # A mutation job that uploaded nothing leaves its module without a
+      # report; mutation_gate.py fails on that, it is not skipped here.
+      - name: This run's mutation reports
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: mutation-*
+          path: mutation
+
+      - name: List what is judged
+        run: find reports mutation -type f 2>/dev/null | sort
+
+      - name: Validate every report against this commit and merge once
+        env:
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.base_ref || github.ref_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p quality
+          python3 -I tests/coverage/collect.py --reports reports --src . --sha "$GITHUB_SHA" --branch "$BASE" \
+            --event "$EVENT" --ref "$GITHUB_REF" --repository "$REPO" --selected selected.json \
+            --config tests/coverage/gate.json --out quality/merged.lcov --manifest quality/inputs.json
+          cp selected.json quality/
+
+      - name: Coverage of all scopes, critical modules, diff and baseline
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+          REF_NAME: ${{ github.base_ref || github.ref_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p quality/coverage
+          status=0
+          # The quality gate only runs for main, development and pull requests
+          # into them: a verified base is required, and gate.py refuses to run
+          # without one (--require-diff).
+          base=$(python3 -I tests/coverage/diff_base.py --event "$EVENT" --ref-name "$REF_NAME" \
+                   --pr-base "$PR_BASE" --before "$BEFORE") || status=$?
+          args=(--config tests/coverage/gate.json --root . --lcov quality/merged.lcov
+                --require-branches php --require-branches php_entry --require-branches amd --require-branches ts
+                --baseline tests/coverage/baseline.json --require-diff --out quality/coverage)
+          if [ -n "$base" ]; then args+=(--diff-base "$base"); fi
+          if [ "$status" -eq 0 ]; then python3 -I tests/coverage/gate.py "${args[@]}" || status=$?; fi
+          echo "$status" > quality/coverage.exit
+          if [ -f quality/coverage/summary.md ]; then cat quality/coverage/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Every required mutation report, fail closed
+        run: |
+          set -uo pipefail
+          status=0
+          python3 -I tests/coverage/mutation_gate.py --reports mutation --root . --out quality/mutation.json \
+            2>&1 | tee quality/mutation.log || status=$?
+          echo "$status" > quality/mutation.exit
+
+      - name: Quality manifest and decision
+        env:
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          SERVER: ${{ github.server_url }}
+        run: |
+          set -euo pipefail
+          python3 -I tests/coverage/quality_manifest.py --dir quality --repository "$REPO" --sha "$GITHUB_SHA" \
+            --ref "$GITHUB_REF" --event "$EVENT" --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" \
+            --server "$SERVER" --out quality/quality.json --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the quality report (summary, gaps, mutation, manifest)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: quality-gate
+          path: |
+            quality
+            gate-fixtures.log
+          retention-days: 90
+          if-no-files-found: warn

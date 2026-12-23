@@ -30,6 +30,8 @@ use mod_elang\fixtures\v1_legacy_schema;
  * @copyright  2026 Ralf Erlebach
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \mod_elang\local\migration\v1_decommissioner
+ * @covers     \mod_elang\local\migration\v1_decommission_blockers
+ * @covers     \mod_elang\local\migration\v1_manifest
  */
 final class v1_decommissioner_test extends \advanced_testcase {
     public static function setUpBeforeClass(): void {
@@ -60,7 +62,7 @@ final class v1_decommissioner_test extends \advanced_testcase {
     public function test_without_legacy_data_there_is_nothing_to_approve(): void {
         v1_decommission_fixture::drop_options();
         $this->assertSame([], v1_decommission_fixture::left());
-        $this->assertSame([], v1_decommissioner::blockers());
+        $this->assertSame([], v1_decommission_blockers::all());
         try {
             v1_decommissioner::approve(2);
             $this->fail('approval without legacy data');
@@ -81,7 +83,7 @@ final class v1_decommissioner_test extends \advanced_testcase {
         v1_legacy_schema::insert_sample_activity();
 
         $refused = function (string $expected) {
-            $blockers = v1_decommissioner::blockers();
+            $blockers = v1_decommission_blockers::all();
             $this->assertStringContainsString($expected, implode(' ', $blockers));
             try {
                 v1_decommissioner::approve(2);

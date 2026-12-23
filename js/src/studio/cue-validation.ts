@@ -21,7 +21,7 @@
 import type {Cue} from '../types';
 
 /** What can be wrong with a cue on its own. */
-export type CueProblemCode =
+type CueProblemCode =
     | 'negativestart'
     | 'endbeforestart'
     | 'afterduration';

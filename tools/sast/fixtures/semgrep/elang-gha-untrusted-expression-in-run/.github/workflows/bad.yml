@@ -1,0 +1,11 @@
+# Fixture (#54 DoD2): a pull request title pasted into shell code.
+name: Fixture
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  greet:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          echo "Title: ${{ github.event.pull_request.title }}"
